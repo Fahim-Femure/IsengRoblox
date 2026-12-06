@@ -1,0 +1,91 @@
+# PLAN — Milestone 0: Prototipe sinyal
+
+Cabang: `m0-signal-prototype`. Rujukan: `ROADMAP.md` M0, `GDD.md` bagian 3, `DECISIONS.md` D1–D6.
+
+**Pertanyaan yang dijawab M0:** apakah menyambung sinyal itu menyenangkan dan mudah dipahami?
+
+Pemilik mulai dari nol, jadi setiap langkah punya bagian **"Yang Anda lakukan"** bila ada pekerjaan di luar repo (instalasi, Studio).
+
+---
+
+## Langkah
+
+### 1. Toolchain
+- Pasang Rokit. Lalu `rokit init`, dan `rokit add` untuk Rojo, StyLua, Selene, Lune. Versi diverifikasi saat itu dan dicatat di `rokit.toml`.
+- Buat `default.project.json`, `stylua.toml`, `selene.toml`, `.gitignore`.
+- **Yang Anda lakukan:** setujui unduhan Rokit; pasang plugin Rojo di Studio (dijelaskan langkah demi langkah saat itu).
+- Selesai jika: `rojo --version`, `stylua --version`, `selene --version`, `lune --version` jalan di terminal proyek.
+
+### 2. Spike `require` (risiko teknis pertama)
+- Satu modul kecil di `src/shared/signal/`, di-`require` oleh skrip Lune dan oleh skrip di Studio.
+- Verifikasi di dokumentasi resmi apakah `require` dengan string path didukung Roblox. Jika tidak, pakai pola loader yang menyuntikkan dependensi.
+- Selesai jika: modul yang sama jalan di Lune dan di Studio (lewat `rojo serve`) tanpa diubah.
+
+### 3. Runner tes
+- `tests/run.luau`: menemukan file `*.spec.luau`, menjalankannya, mencetak ringkasan, dan keluar dengan kode ≠ 0 jika ada yang gagal.
+- Selesai jika: `lune run tests/run` lulus dengan satu tes contoh dan gagal dengan tes yang sengaja salah.
+
+### 4. Tipe dan config
+- `src/shared/types.luau`: `Device`, `Port`, `Cable`, `Connection`, `ConnectorType`, `SignalClass`.
+- `src/shared/config/`: `devices.luau`, `cables.luau`, `levelMatch.luau`, `power.luau`.
+- Isi M0:
+  - mic dinamis
+  - gitar
+  - amp (in INSTRUMENT, Line Out LINE)
+  - mixer 4ch (2 input MIC/XLR, 2 input LINE/TRS, 1 main out)
+  - power strip 4 soket
+  - kabel XLR dan TS, masing-masing basic dan premium
+  - kabel TRS basic
+- Tes: setiap entri config valid (port unik, konektor dikenal, nilai dalam rentang).
+
+### 5. Aturan sambungan (GDD 3.3, D1, D3)
+- `src/shared/signal/Rules.luau`: `canConnect(graph, fromPort, toPort, cable) -> { ok, errors: {Code}, warnings: {Code}, levelFactor }`.
+- Kode: `DIRECTION_INVALID`, `CONNECTOR_MISMATCH`, `PORT_OCCUPIED`, `LEVEL_MISMATCH` (warning), `SPEAKER_TO_NON_SPEAKER` (error), `NO_POWER`, `POWER_OVERLOAD`, `SAME_DEVICE`, `CYCLE`.
+- Tes: satu kasus lulus dan satu kasus gagal untuk setiap kode.
+
+### 6. Graf dan skor (GDD 3.4)
+- `src/shared/signal/Graph.luau`: tambah dan hapus sambungan, cari jalur dari sumber ke output.
+- `src/shared/signal/Score.luau`: `pathScore(path)`, `studioSignalScore(paths, weights)`. `roomFactor = 1` di M0.
+- Tes: angka diperiksa manual. Contoh: mic 0.85 × XLR basic (1 − 0.15) × mixer × level 1.0. Juga jalur putus, alat tanpa daya, dan bobot vokal.
+
+### 7. Hint
+- `src/shared/signal/Hints.luau`: dari keadaan graf dan kebutuhan klien dummy, hasilkan "langkah berikutnya" (dasar tombol "Sarankan sambungan").
+- Tes: dari ruangan kosong, urutan hint membawa ke kebutuhan yang terpenuhi.
+
+### 8. Ruangan di Studio dan server
+- `src/server/services/SignalService.luau`:
+  - menyimpan graf per pemain;
+  - menerima intent `RequestConnect` / `RequestDisconnect`;
+  - memvalidasi tipe argumen, kepemilikan, dan rate limit;
+  - memanggil `Rules`, lalu mengirim state kembali ke klien.
+- Ruangan diisi part sederhana (blok berwarna) dengan port. Model 3D sungguhan menyusul.
+- **Yang Anda lakukan:** jalankan `rojo serve`, sambungkan plugin, tekan Play.
+
+### 9. UI penyambungan (klien)
+- `src/client/controllers/WiringController.luau`:
+  - tap port, lalu tap port tujuan;
+  - port yang cocok menyala;
+  - kabel digambar di klien;
+  - pesan error/warning ditampilkan dari kode penyebab.
+- Warna + bentuk per konektor. Target sentuh ≥ 44 px.
+- Satu klien dummy (Solo Acoustic: 1 mic + gitar) dan indikator kualitas sinyal (merah/kuning/hijau + angka).
+
+### 10. Playtest dan keputusan
+- Uji ke 3–5 orang. Catat waktu sampai sambungan pertama (target < 2 menit tanpa penjelasan lisan).
+- Catat juga apakah colok daya terasa seperti pekerjaan (D3).
+- Keputusan lanjut / sederhanakan / ubah arah dicatat di `DECISIONS.md`.
+
+---
+
+## Kriteria selesai M0
+- `lune run tests/run` lulus. Semua aturan sambungan dan perhitungan skor punya tes.
+- `selene src tests` bersih, `stylua --check src tests` bersih.
+- `rojo serve` tersinkron ke Studio tanpa error.
+- Satu ruangan bisa dimainkan: sambung mic dan gitar, kualitas sinyal tampil dan berubah sesuai kabel.
+- Hasil playtest tercatat.
+
+## Di luar M0
+Ekonomi, toko, save, klien sungguhan, plot, model 3D final, audio. Semua itu masuk M1+.
+
+## Urutan sesi kerja
+Langkah 1–3 → laporan. Langkah 4–7 (logika murni, tanpa UI) → laporan. Langkah 8–9 → laporan dan instruksi uji di Studio. Langkah 10 dikerjakan pemilik.

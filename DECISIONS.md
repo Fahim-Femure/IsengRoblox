@@ -1,0 +1,69 @@
+# DECISIONS
+
+Format: tanggal — keputusan — alasan. Entri terbaru di bawah.
+
+---
+
+## 2026-12-07 — Profil pemilik (jawaban HANDOFF bagian 3)
+
+| # | Pertanyaan | Jawaban |
+|---|---|---|
+| 1 | Kemampuan Luau/Studio | Mulai dari nol |
+| 2 | Tim | Sendiri. Aset 3D, UI, audio dikerjakan pemilik; eksekusi teknis oleh Claude Code. Tugas ringan boleh lewat Antigravity (Gemini). Audio dicari pemilik. |
+| 3 | Target pasar | Umum global (bukan 18+ AS). Avatar R6/R15 bebas; rate DevEx standar. |
+| 4 | Nama | Belum final. Kandidat: **"Rent the Studio"**. Cek keunikan nama di Roblox sebelum rilis. |
+| 5 | Anggaran/jadwal | Tidak ada target. Estimasi waktu di `ROADMAP.md` (yang mengasumsikan pemilik sudah nyaman dengan Luau) tidak berlaku; ukur dari kecepatan nyata. |
+| 6 | OS/editor | Windows 11. Roblox Studio, VS Code, dan Antigravity terpasang. Rojo/Rokit/StyLua/Selene belum terpasang (dicek 2026-12-07). |
+
+Akibat:
+- Karena pemilik mulai dari nol, setiap langkah yang harus dikerjakan di Studio dijelaskan langkah demi langkah.
+- Audio yang dicari pemilik harus berlisensi jelas atau milik sendiri. Jangan memakai lagu atau band nyata.
+
+---
+
+## 2026-12-07 — Enam ambiguitas spesifikasi (pemilik menyerahkan keputusan ke Claude Code)
+
+### D1. Level sinyal tidak cocok: dua tingkat, bukan satu
+- **Error (sambungan ditolak):** pasangan yang di dunia nyata bisa merusak alat atau tidak masuk akal. `SPEAKER_LEVEL` ke input selain speaker; output ke output; input ke input.
+- **Warning (sambungan diterima, skor turun):** pasangan yang "dipaksa" tapi tetap bersuara. `levelMatchFactor` diambil dari config `levelMatch[sourceClass][inputClass]`. Nilai awal:
+
+| Sumber ↓ / Input → | MIC input | INSTRUMENT input | LINE input |
+|---|---|---|---|
+| MIC | 1.0 | 0.5 | 0.4 |
+| INSTRUMENT | 0.6 | 1.0 | 0.6 |
+| LINE | 0.5 | 0.8 | 1.0 |
+
+- Alasan: GDD 3.3 (ditolak) dan 3.4 (`levelMatchFactor` turun) bertentangan. Dua tingkat memenuhi keduanya. Pemain belajar dari skor yang turun, bukan hanya dari penolakan, sesuai pilar "nyata tapi ramah".
+
+### D2. Jalur gitar di M0: gitar → amp → line out → mixer
+- Amp punya port `in` INSTRUMENT (TS) dan port `out` LINE (`TRS_QUARTER`, "Line Out"). Speaker amp bersifat internal dan tidak dimodelkan di M0.
+- Mic di depan amp (mic-ing kabinet) ditunda ke fase akustik ruangan.
+- Alasan: speaker amp tidak boleh masuk mixer (D1). Line out memberi satu jalur yang jelas dan mudah diajarkan.
+
+### D3. Daya ada di M0, tetapi ringan
+- Logika daya (GDD 3.3 aturan 5) diimplementasikan dan dites penuh di `shared/signal`.
+- Ruangan M0 punya satu power strip (4 soket, kapasitas dari config). Pemain menyambung daya dengan satu tap per alat.
+- Pertanyaan playtest M0: "apakah colok daya terasa seperti pekerjaan?" Jika ya, M1 membuat daya tersambung otomatis.
+- Alasan: aturan daya murah untuk dites sekarang. Menyembunyikan atau mengotomatiskannya nanti lebih mudah daripada menambahkannya belakangan.
+
+### D4. Controller Synth Duo = perangkat MIDI, ditunda ke M2
+- Controller tidak memakai channel audio. Ia butuh konektor `MIDI` (atau `USB`), yang masuk fase berikutnya.
+- Synth Duo baru muncul di M2, jadi M0/M1 tidak terdampak.
+
+### D5. Jumlah channel per alat ditulis eksplisit di config
+- `channelsProvided`: drum kit = 3 (kick, snare, overhead), keyboard = 1, alat lain = 1.
+- Alasan: kolom "Min. channel" di GDD 4.1 hanya konsisten jika drum dihitung 3. Angka ini sekarang disimpan sebagai data, bukan asumsi tersirat.
+
+### D6. Toolchain
+| Alat | Fungsi |
+|---|---|
+| Rokit | manajer toolchain (`rokit.toml`) |
+| Rojo | sinkronisasi file ke Studio |
+| StyLua | format |
+| Selene | lint |
+| Lune | menjalankan tes modul murni di luar Roblox |
+| git | versi; satu cabang per milestone |
+
+- Tes M0 memakai runner kecil buatan sendiri yang dijalankan oleh Lune. Jest-Lua/TestEZ butuh runtime Roblox; itu ditunda sampai ada tes yang menyentuh Instance (M1).
+- Versi persis diverifikasi saat instalasi, lalu dicatat di `rokit.toml`.
+- Risiko yang harus diverifikasi di awal M0: cara `require` yang sama harus jalan di Lune dan di Roblox. Lihat `PLAN.md` langkah 2.
