@@ -65,5 +65,5 @@ Akibat:
 | git | versi; satu cabang per milestone |
 
 - Tes M0 memakai runner kecil buatan sendiri yang dijalankan oleh Lune. Jest-Lua/TestEZ butuh runtime Roblox; itu ditunda sampai ada tes yang menyentuh Instance (M1).
-- Versi persis diverifikasi saat instalasi, lalu dicatat di `rokit.toml`.
+- Versi persis diverifikasi saat instalasi, lalu dicatat di `rokit.toml`. Terpasang 2026-12-07: Rokit 1.2.0, Rojo 7.7.1, StyLua 2.6.0, Selene 0.33.0, Lune 0.11.2.
 - Risiko yang harus diverifikasi di awal M0: cara `require` yang sama harus jalan di Lune dan di Roblox. Lihat `PLAN.md` langkah 2.

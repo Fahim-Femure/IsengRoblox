@@ -1,0 +1,16 @@
+# Build outputs
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+*.rbxl.lock
+*.rbxlx.lock
+
+# Generated
+sourcemap.json
+roblox.yml
+
+# Editor / OS
+.vscode/
+.DS_Store
+Thumbs.db
