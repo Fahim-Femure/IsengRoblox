@@ -1226,6 +1226,97 @@ function guitarSheets() {
   ];
 }
 
+// ---------------------------------------------------------------- mixer 4 channel
+// Prisma dari profil samping (z, y) yang direntangkan sepanjang X.
+function prismX(part, color, profile, x0, x1) {
+  const p = prism(part, color, profile, x0, x1); // dibuat di bidang XY lalu sumbu X<->Z ditukar
+  const sw = (v) => [v[2], v[1], v[0]];
+  const faces = p.faces.map((f) => ({ pts: f.pts.map(sw), n: sw(f.n) }));
+  const sep = [faces[0], faces[1]];
+  return { part, color, faces, c: sw(p.c), sepFaces: sep };
+}
+
+// Badan meja miring: depan rendah (0,12), belakang tinggi (0,36). Port semua di panel belakang.
+const MIXER = { W: 0.75, front: 0.55, back: -0.55, yF: 0.12, yB: 0.36 };
+const MIXER_SLOPE = (() => {
+  const d = norm([0, MIXER.yB - MIXER.yF, MIXER.back - MIXER.front]); // dari depan ke belakang, naik
+  const n = norm(cross([1, 0, 0], d)); // normal permukaan miring (ke atas-depan)
+  return { d, n: n[1] < 0 ? mul(n, -1) : n };
+})();
+// Titik di permukaan miring: x, s = jarak dari tepi depan sepanjang kemiringan, h = tinggi di atas permukaan.
+const onSlope = (x, s, h = 0) => add(add([x, MIXER.yF, MIXER.front], mul(MIXER_SLOPE.d, s)), mul(MIXER_SLOPE.n, h));
+
+function mixer4() {
+  const { W, front, back, yF, yB } = MIXER;
+  const { d, n } = MIXER_SLOPE;
+  const L = Math.hypot(yB - yF, front - back);
+  const p = [
+    prismX("Badan miring", C.P01, [[back, 0.03], [front, 0.03], [front, yF], [back + 0.06, yB], [back, yB]], -W, W),
+    prismX("Pipi kayu", C.P07, [[back - 0.01, 0.02], [front + 0.01, 0.02], [front + 0.01, yF + 0.02], [back + 0.05, yB + 0.03], [back - 0.01, yB + 0.03]], -W - 0.04, -W),
+    prismX("Pipi kayu", C.P07, [[back - 0.01, 0.02], [front + 0.01, 0.02], [front + 0.01, yF + 0.02], [back + 0.05, yB + 0.03], [back - 0.01, yB + 0.03]], W, W + 0.04),
+    slab("Panel atas", C.P11, onSlope(-W + 0.02, L / 2, 0.004), onSlope(W - 0.02, L / 2, 0.004), L - 0.08, 0.008, n),
+    slab("Panel master", C.P04, onSlope(0.38, L / 2, 0.01), onSlope(0.7, L / 2, 0.01), L - 0.12, 0.006, n),
+    box("Pelat port belakang", C.P00, [-0.7, 0.06, back - 0.012], [0.7, 0.3, back]),
+    ...[-0.62, 0.62].flatMap((x) => [-0.42, 0.42].map((z) => box("Kaki", C.P00, [x - 0.06, 0, z - 0.05], [x + 0.06, 0.03, z + 0.05]))),
+  ];
+  const strip = (x, master = false) => {
+    p.push(slab("Jalur fader", C.P00, onSlope(x, 0.1, 0.012), onSlope(x, 0.48, 0.012), 0.035, 0.006, d));
+    p.push(beam("Tutup fader", C.P15, onSlope(x, master ? 0.36 : 0.26, 0.012), onSlope(x, master ? 0.36 : 0.26, 0.07), 0.07));
+    if (!master)
+      for (const s of [0.6, 0.73, 0.86]) {
+        p.push(beam("Kenop", C.P00, onSlope(x, s, 0.012), onSlope(x, s, 0.06), 0.065));
+        p.push(beam("Penunjuk kenop", C.P08, onSlope(x, s, 0.06), onSlope(x, s, 0.066), 0.02));
+      }
+  };
+  [-0.6, -0.36, -0.12, 0.12].forEach((x) => strip(x));
+  [0.46, 0.6].forEach((x) => strip(x, true));
+  // meter level di panel master
+  p.push(slab("Meter", C.P00, onSlope(0.46, 0.8, 0.014), onSlope(0.62, 0.8, 0.014), 0.14, 0.006, n));
+  p.push(slab("Meter (nyala)", C.P10, onSlope(0.48, 0.78, 0.018), onSlope(0.56, 0.78, 0.018), 0.05, 0.004, n));
+  p.push(slab("Meter (puncak)", C.P09, onSlope(0.56, 0.78, 0.018), onSlope(0.6, 0.78, 0.018), 0.05, 0.004, n));
+  return p;
+}
+const MIXER_PORTS = [
+  ["in1", "XLR", "MIC", -0.55], ["in2", "XLR", "MIC", -0.33], ["in3", "TRS_QUARTER", "LINE", -0.1],
+  ["in4", "TRS_QUARTER", "LINE", 0.1], ["main_out", "TRS_QUARTER", "LINE", 0.35], ["power", "POWER", "POWER", 0.6],
+].map(([id, connector, signal, x]) => ({ id, connector, signal, p: [x, id === "power" ? 0.13 : 0.2, MIXER.back - 0.012], n: [0, 0, -1], showEdge: false }));
+
+function mixerSheet() {
+  return sheet({
+    name: "SM_Mixer_4ch — lembar orthografik",
+    subtitle: "Kelas besar · target 800–2.000 segitiga · pivot tengah bawah · 1 stud = 28 cm · gambar: 1 stud = 130 px, grid 0,25 stud",
+    prims: mixer4(),
+    ports: MIXER_PORTS,
+    S: 130,
+    gridStep: 0.25,
+    scaleS: 48,
+    scaleItems: [
+      { label: "avatar", prims: avatar() },
+      { label: "mixer", prims: mixer4() },
+    ],
+    notes: [
+      "Badan meja miring (depan 0,12 → belakang 0,36 stud)",
+      "  + pipi kayu di kiri-kanan: ciri siluet 'mixer'.",
+      "4 channel: jalur fader + 3 kenop; master: 2 fader + meter.",
+      "Badan 1,58 × 0,39 × 1,12 stud (termasuk pipi & kaki).",
+      "Semua port di pelat belakang (datar):",
+      "  in1–in2 XLR, in3–in4 TRS, main_out TRS, power.",
+      "Diletakkan di meja; tinggi meja diatur di lembar ruangan.",
+      "Perkiraan: ±900 segitiga.",
+    ],
+    swatches: [
+      { id: "P01", part: "badan" },
+      { id: "P11", part: "panel atas" },
+      { id: "P04", part: "panel master" },
+      { id: "P07", part: "pipi kayu" },
+      { id: "P00", part: "jalur fader, kenop, pelat port, kaki" },
+      { id: "P15", part: "tutup fader" },
+      { id: "P08", part: "penunjuk kenop" },
+      { id: "P10", part: "meter (P09 untuk puncak)" },
+    ],
+  });
+}
+
 function paletteParts(svg) {
   const inner = svg.slice(svg.indexOf(">") + 1, svg.lastIndexOf("</svg>"));
   part("Palet usulan — T_Palette_512", "Lembar palet", 0, 0, 1920, 760, inner);
@@ -1251,6 +1342,7 @@ write("palette/glow_palette.svg", glowPaletteSheet());
 write("SM_MicStand/SM_MicStand_sheet.svg", micStandSheet());
 write("SM_PowerStrip_4/SM_PowerStrip_4_sheet.svg", powerStripSheet());
 for (const [k, svg] of guitarSheets()) write(`SM_Guitar_${k}/SM_Guitar_${k}_sheet.svg`, svg);
+write("SM_Mixer_4ch/SM_Mixer_4ch_sheet.svg", mixerSheet());
 
 // Bagian Figma (bukan untuk git): art/concept/_tools/build/figma_parts.json
 const build = path.join(HERE, "build");

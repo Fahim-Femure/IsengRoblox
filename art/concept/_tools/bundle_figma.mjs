@@ -17,7 +17,21 @@ const a = find(/^\/\/ -+ palet$/);
 const b = find(/^const PORT_NOTE = /);
 const c = find(/^\/\/ -+ power strip \(final/);
 const d = find(/^\/\/ -+ tulis$/);
-let body = [...lines.slice(a, b), ...lines.slice(c, d)].join("\n");
+let picked = [...lines.slice(a, b), ...lines.slice(c, d)];
+
+// Argumen ke-2 (opsional): nama deklarasi tingkat atas yang dibuang, dipisah koma (model yang tak dipakai).
+const drop = new Set((process.argv[3] || "").split(",").filter(Boolean));
+if (drop.size) {
+  const startRe = /^(?:export )?(?:function|const|let|class) ([A-Za-z_$][\w$]*)/;
+  let current = null;
+  picked = picked.filter((l) => {
+    const m = l.match(startRe);
+    if (m) current = m[1];
+    else if (/^\S/.test(l) && !/^[}\])]/.test(l) && !/^\/\//.test(l)) current = null;
+    return !drop.has(current);
+  });
+}
+let body = picked.join("\n");
 
 // Rampingkan: buang baris komentar penuh, indentasi, dan kata kunci export.
 body = body
@@ -26,7 +40,9 @@ body = body
   .map((l) => l.replace(/^\s+/, ""))
   .filter((l) => l.length)
   .join("\n")
-  .replace(/^export /gm, "");
+  .replace(/^export /gm, "")
+  // `??=` belum tentu didukung sandbox plugin Figma: tulis ulang ke bentuk lama.
+  .replace(/\((\w+\[\w+\]) \?\?= \[\]\)/g, "($1 = $1 || [])");
 
 const driver = process.argv[2];
 const code = `${body}
