@@ -16,6 +16,11 @@ Lembar konsep sebelum pemodelan Blender. Standar: `ART.md`. Tugas: `HANDOFF_ART2
 | `SM_Mic_Dynamic` | `SM_Mic_Dynamic/` | style tile, menunggu persetujuan |
 | `SM_Amp_Basic` | `SM_Amp_Basic/` | style tile, menunggu persetujuan |
 | Uji siluet (mic+stand, amp, power strip blockout) | `silhouette/` | style tile |
+| Palet glow (mesh `_Glow`, Neon) | `palette/glow_palette.svg` | style tile, menunggu persetujuan |
+| Tier T1 vs T5: mic, amp | `*/<aset>_tiers.svg` | style tile, menunggu persetujuan |
+
+Lembar orthografik = geometri dasar untuk semua tier (D8, ART.md §2.1). Tier hanya mengubah warna,
+detail permukaan, dan mesh glow. Model tier ada di `micDynamic(tier)` dan `ampBasic(tier)`.
 
 Aset lain (stand, gitar, mixer, power strip final, kepala colokan, ruangan) dikerjakan setelah style tile disetujui.
 

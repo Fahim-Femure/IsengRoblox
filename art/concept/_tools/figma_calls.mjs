@@ -14,6 +14,8 @@ const LAYOUT = [
   { key: "SM_Mic_Dynamic — lembar orthografik (style tile)", y: 860, w: 1920, h: 1060, bg: "#F6F2EC" },
   { key: "SM_Amp_Basic — lembar orthografik (style tile)", y: 2020, w: 1920, h: 1060, bg: "#F6F2EC" },
   { key: "Uji siluet — style tile", y: 3180, w: 1920, h: 980, bg: "#FFFFFF" },
+  { key: "SM_Mic_Dynamic — tier T1 vs T5 (style tile)", y: 4260, w: 1920, h: 560, bg: "#F6F2EC" },
+  { key: "SM_Amp_Basic — tier T1 vs T5 (style tile)", y: 4920, w: 1920, h: 560, bg: "#F6F2EC" },
 ];
 
 const LIMIT = 40 * 1024;
