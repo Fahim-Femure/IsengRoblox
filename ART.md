@@ -88,6 +88,17 @@ Merek orisinal dan bertingkat. **Bukan plesetan merek nyata.** Nama di bawah ini
 ## 4. Port dan kabel
 
 - **Port tidak dimodelkan.** Game memunculkan part port dengan warna + bentuk per `ConnectorType`, supaya aksesibilitasnya konsisten dan diatur dari satu tempat.
+- Warna dan bentuk konektor (nilai awal; nanti dipindah ke config pada PLAN langkah 9):
+
+  | Konektor | Warna | Hex | Bentuk penanda |
+  |---|---|---|---|
+  | XLR | kuning | `#FFC83D` | lingkaran |
+  | TS_QUARTER | hijau | `#3DBE5A` | segitiga |
+  | TRS_QUARTER | biru tua | `#2A3FA8` | belah ketupat |
+  | SPEAKER | merah | `#E0453A` | kotak |
+  | POWER | arang | `#2B2B2B` + ikon petir putih | segi enam |
+
+  Warna-warna ini sengaja di luar rentang hue palet glow (krem, cyan, ungu, pink: G00–G03 di `art/concept/palette/`). Power tidak memakai putih, karena terlalu dekat dengan glow krem G00. Bentuk penanda memastikan konektor tetap terbedakan bagi pemain buta warna.
 - Di Blender, letakkan **empty** bernama `PORT_<portId>` di posisi colokan. `portId` sama dengan id di `src/shared/config/devices.luau`. Sumbu Z empty menghadap keluar dari panel.
 - Offset empty terhadap pivot dibaca lewat Blender MCP lalu disalin ke config. Empty tidak ikut diexport.
 - Modelkan hanya **area panel datar** tempat port akan muncul.
@@ -96,7 +107,7 @@ Merek orisinal dan bertingkat. **Bukan plesetan merek nyata.** Nama di bawah ini
 ## 5. Penamaan dan struktur
 
 - Mesh: `SM_<Kategori>_<Varian>`, contoh `SM_Mic_Dynamic`, `SM_Amp_Basic`, `SM_Mixer_4ch`, `SM_Plug_XLR`.
-- Varian tier: akhiran `_T1`–`_T5`, contoh `SM_Guitar_SStyle_T3`. Bagian glow: `SM_Guitar_SStyle_T4_Glow`.
+- Varian tier: akhiran `_T1`–`_T5`, contoh `SM_Guitar_SStyle_T3`. Bagian glow: `SM_Guitar_SStyle_T4_Glow`. Satu MeshPart hanya punya satu `Color`, jadi glow berwarna lebih dari satu dipecah menjadi beberapa mesh bernomor: `_Glow`, `_Glow2`, `_Glow3`, dan seterusnya. Satu mesh glow memakai satu warna palet glow.
 - Material: `MAT_Palette`. Tekstur: `T_Palette_512`.
 - Collection Blender: `COL_Devices`, `COL_Plugs`, `COL_Room`, `COL_Ref`.
 - Pivot: **tengah bawah** untuk alat yang berdiri di lantai atau meja; **ujung belakang** untuk kepala colokan (titik masuk ke port).
