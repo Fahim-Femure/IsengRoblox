@@ -1,0 +1,730 @@
+// Generator konsep 2D (style tile).
+// Setiap aset dideskripsikan sebagai daftar primitif 3D low-poly (kotak, silinder, bola faset, balok).
+// Satu model -> semua tampilan (orthografik, 3/4, siluet) memakai proyeksi yang sama,
+// sehingga ukuran di gambar = ukuran di Blender. Daftar primitif ini juga menjadi acuan blockout.
+//
+// Jalankan: node art/concept/_tools/gen.mjs
+// Sumbu: X = lebar (kanan +), Y = tinggi (atas +), Z = kedalaman (depan +). 1 unit = 1 stud = 28 cm.
+
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const OUT = path.resolve(HERE, "..");
+
+// ---------------------------------------------------------------- palet
+// Grid 8x8 sel @ 64 px pada T_Palette_512. Sel yang belum dipakai = magenta (#FF00FF)
+// agar UV yang salah sasaran langsung terlihat.
+export const PALETTE = [
+  { id: "P00", name: "Charcoal", hex: "#2B2A2E", use: "badan amp (tolex), kenop, badan gelap" },
+  { id: "P01", name: "Graphite", hex: "#45434A", use: "gagang mic, pegangan, panel belakang" },
+  { id: "P02", name: "Slate", hex: "#6E6A74", use: "logam gelap, tabung stand, ujung konektor" },
+  { id: "P03", name: "Silver", hex: "#BDB8B1", use: "grill mic, pelindung sudut, logam terang" },
+  { id: "P04", name: "Cream", hex: "#F3E7D1", use: "faceplate panel kontrol" },
+  { id: "P05", name: "Sand", hex: "#D8C09C", use: "kayu terang, aksen netral" },
+  { id: "P06", name: "Oak", hex: "#B9844F", use: "kayu gitar, meja" },
+  { id: "P07", name: "Walnut", hex: "#6F4429", use: "kain grill amp, kayu gelap" },
+  { id: "P08", name: "Amber", hex: "#F2A33A", use: "aksen merek fiktif, penunjuk kenop" },
+  { id: "P09", name: "Tomato", hex: "#DE5A3E", use: "lampu indikator, aksen merah" },
+  { id: "P10", name: "Mustard", hex: "#E9C24A", use: "aksen kuning, pita/strip" },
+  { id: "P11", name: "Teal", hex: "#2E8C86", use: "aksen dingin (mixer, badan gitar alternatif)" },
+  { id: "P12", name: "Brick", hex: "#A55642", use: "dinding garasi" },
+  { id: "P13", name: "Concrete", hex: "#9A948C", use: "lantai garasi" },
+  { id: "P14", name: "Foam", hex: "#3D3A5A", use: "panel akustik" },
+  { id: "P15", name: "Chalk", hex: "#FAF6EF", use: "putih hangat, tanda, plafon" },
+];
+const C = Object.fromEntries(PALETTE.map((p) => [p.id, p.hex]));
+const AVATAR_GREY = "#CFCAC3"; // hanya untuk figur pembanding, bukan bagian palet
+
+// ---------------------------------------------------------------- vektor
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = (a) => {
+  const l = Math.hypot(a[0], a[1], a[2]) || 1;
+  return [a[0] / l, a[1] / l, a[2] / l];
+};
+const avg = (pts) => mul(pts.reduce((s, p) => add(s, p), [0, 0, 0]), 1 / pts.length);
+const rad = (d) => (d * Math.PI) / 180;
+
+// ---------------------------------------------------------------- primitif
+// Semua primitif cembung: normal diarahkan keluar memakai titik pusat primitif.
+function convex(part, color, faces) {
+  const all = faces.flat();
+  const c = avg(all);
+  const out = [];
+  for (let pts of faces) {
+    // buang titik kembar (kutub bola)
+    pts = pts.filter((p, i) => {
+      const q = pts[(i + 1) % pts.length];
+      return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) > 1e-9;
+    });
+    if (pts.length < 3) continue;
+    let n = norm(cross(sub(pts[1], pts[0]), sub(pts[2], pts[0])));
+    if (dot(n, sub(avg(pts), c)) < 0) {
+      n = mul(n, -1);
+      pts = pts.slice().reverse();
+    }
+    out.push({ pts, n });
+  }
+  return { part, color, faces: out, c };
+}
+
+function box(part, color, [x0, y0, z0], [x1, y1, z1]) {
+  const v = (x, y, z) => [x, y, z];
+  return convex(part, color, [
+    [v(x0, y0, z1), v(x1, y0, z1), v(x1, y1, z1), v(x0, y1, z1)],
+    [v(x0, y0, z0), v(x0, y1, z0), v(x1, y1, z0), v(x1, y0, z0)],
+    [v(x1, y0, z0), v(x1, y1, z0), v(x1, y1, z1), v(x1, y0, z1)],
+    [v(x0, y0, z0), v(x0, y0, z1), v(x0, y1, z1), v(x0, y1, z0)],
+    [v(x0, y1, z0), v(x0, y1, z1), v(x1, y1, z1), v(x1, y1, z0)],
+    [v(x0, y0, z0), v(x1, y0, z0), v(x1, y0, z1), v(x0, y0, z1)],
+  ]);
+}
+
+function axisBasis(axis) {
+  if (axis === "y") return [[0, 1, 0], [1, 0, 0], [0, 0, 1]];
+  if (axis === "z") return [[0, 0, 1], [1, 0, 0], [0, 1, 0]];
+  return [[1, 0, 0], [0, 0, 1], [0, 1, 0]];
+}
+
+// Silinder / frustum. base = pusat alas, len sepanjang sumbu.
+function cyl(part, color, { axis = "y", base, len, r0, r1 = r0, seg = 8, phase = 0.5 }) {
+  const [a, u, v] = axisBasis(axis);
+  const ring = (r, t) =>
+    Array.from({ length: seg }, (_, i) => {
+      const ang = ((i + phase) / seg) * Math.PI * 2;
+      return add(add(base, mul(a, t)), add(mul(u, Math.cos(ang) * r), mul(v, Math.sin(ang) * r)));
+    });
+  const A = ring(r0, 0);
+  const B = ring(r1, len);
+  const faces = [A, B];
+  for (let i = 0; i < seg; i++) {
+    const j = (i + 1) % seg;
+    faces.push([A[i], A[j], B[j], B[i]]);
+  }
+  return convex(part, color, faces);
+}
+
+// Bola faset low-poly (seg x rings).
+function ball(part, color, { center, r, seg = 8, rings = 4, squash = 1 }) {
+  const lat = Array.from({ length: rings + 1 }, (_, k) => -90 + (180 * k) / rings);
+  const pt = (la, lo) => [
+    center[0] + r * Math.cos(rad(la)) * Math.cos(lo),
+    center[1] + r * squash * Math.sin(rad(la)),
+    center[2] + r * Math.cos(rad(la)) * Math.sin(lo),
+  ];
+  const faces = [];
+  for (let k = 0; k < rings; k++)
+    for (let i = 0; i < seg; i++) {
+      const lo0 = ((i + 0.5) / seg) * Math.PI * 2;
+      const lo1 = ((i + 1.5) / seg) * Math.PI * 2;
+      faces.push([pt(lat[k], lo0), pt(lat[k], lo1), pt(lat[k + 1], lo1), pt(lat[k + 1], lo0)]);
+    }
+  return convex(part, color, faces);
+}
+
+// Balok persegi dari p0 ke p1, tebal t.
+function beam(part, color, p0, p1, t) {
+  const d = norm(sub(p1, p0));
+  const ref = Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+  const u = mul(norm(cross(d, ref)), t / 2);
+  const v = mul(norm(cross(u, d)), t / 2);
+  const q = (p, su, sv) => add(add(p, mul(u, su)), mul(v, sv));
+  const A = [q(p0, -1, -1), q(p0, 1, -1), q(p0, 1, 1), q(p0, -1, 1)];
+  const B = [q(p1, -1, -1), q(p1, 1, -1), q(p1, 1, 1), q(p1, -1, 1)];
+  const faces = [A, B];
+  for (let i = 0; i < 4; i++) faces.push([A[i], A[(i + 1) % 4], B[(i + 1) % 4], B[i]]);
+  return convex(part, color, faces);
+}
+
+const translate = (prims, o) =>
+  prims.map((p) => ({
+    ...p,
+    c: add(p.c, o),
+    faces: p.faces.map((f) => ({ n: f.n, pts: f.pts.map((q) => add(q, o)) })),
+  }));
+
+// ---------------------------------------------------------------- model aset
+function micDynamic() {
+  return [
+    cyl("Ujung konektor XLR", C.P02, { base: [0, 0, 0], len: 0.05, r0: 0.085 }),
+    cyl("Gagang (meruncing)", C.P01, { base: [0, 0.05, 0], len: 0.45, r0: 0.095, r1: 0.13 }),
+    ball("Kepala grill (bola faset)", C.P03, { center: [0, 0.68, 0], r: 0.17, seg: 8, rings: 4 }),
+    cyl("Cincin aksen", C.P08, { base: [0, 0.5, 0], len: 0.045, r0: 0.142 }),
+  ];
+}
+const MIC_PORTS = [{ id: "out", connector: "XLR", signal: "MIC", p: [0, 0, 0], n: [0, -1, 0] }];
+
+function micStand() {
+  const legs = [90, 210, 330].map((deg) =>
+    beam("Kaki tripod", C.P00, [0, 0.5, 0], [0.85 * Math.cos(rad(deg)), 0.035, 0.85 * Math.sin(rad(deg))], 0.07),
+  );
+  return [
+    ...legs,
+    cyl("Hub tripod", C.P00, { base: [0, 0.36, 0], len: 0.26, r0: 0.085 }),
+    cyl("Tabung bawah", C.P02, { base: [0, 0.62, 0], len: 2.0, r0: 0.055 }),
+    cyl("Kunci tinggi (clutch)", C.P00, { base: [0, 2.62, 0], len: 0.09, r0: 0.085 }),
+    cyl("Tabung atas", C.P03, { base: [0, 2.71, 0], len: 1.0, r0: 0.04 }),
+    cyl("Klip mic", C.P00, { base: [0, 3.71, 0], len: 0.2, r0: 0.12, r1: 0.14 }),
+  ];
+}
+const MIC_ON_STAND_Y = 3.66; // alas mic saat dijepit klip; kepala mic ~ setinggi mulut avatar
+
+function ampBasic() {
+  const W = 1.0, D = 0.5, yb = 0.06, yt = 1.66;
+  const p = [
+    box("Badan (tolex)", C.P00, [-W, yb, -D], [W, yt, D]),
+    // kaki
+    ...[-0.78, 0.78].flatMap((x) =>
+      [-0.32, 0.32].map((z) => box("Kaki", C.P01, [x - 0.12, 0, z - 0.1], [x + 0.12, yb, z + 0.1])),
+    ),
+    // pelindung sudut (8)
+    ...[-1, 1].flatMap((sx) =>
+      [yb, yt].flatMap((y) =>
+        [-1, 1].map((sz) => {
+          const s = 0.085;
+          const cx = sx * W, cz = sz * D;
+          return box("Pelindung sudut", C.P03, [cx - s, y - s, cz - s], [cx + s, y + s, cz + s]);
+        }),
+      ),
+    ),
+    // panel kontrol depan
+    box("Faceplate kontrol", C.P04, [-0.9, 1.3, D], [0.9, 1.58, D + 0.012]),
+    ...[-0.38, -0.1, 0.18, 0.46].map((x) =>
+      cyl("Kenop", C.P00, { axis: "z", base: [x, 1.44, D + 0.012], len: 0.075, r0: 0.075, r1: 0.065 }),
+    ),
+    ...[-0.38, -0.1, 0.18, 0.46].map((x) =>
+      box("Penunjuk kenop", C.P08, [x - 0.012, 1.46, D + 0.087], [x + 0.012, 1.505, D + 0.093]),
+    ),
+    cyl("Lampu indikator", C.P09, { axis: "z", base: [0.74, 1.44, D + 0.012], len: 0.03, r0: 0.04 }),
+    // grill
+    box("Kain grill", C.P07, [-0.88, 0.17, D], [0.88, 1.21, D + 0.016]),
+    box("Plakat merek (kosong)", C.P08, [-0.78, 1.06, D + 0.016], [-0.46, 1.13, D + 0.026]),
+    // pegangan atas
+    ...[-0.42, 0.42].map((x) => box("Dudukan pegangan", C.P03, [x - 0.07, yt, -0.08], [x + 0.07, yt + 0.07, 0.08])),
+    box("Pegangan", C.P01, [-0.42, yt + 0.07, -0.065], [0.42, yt + 0.14, 0.065]),
+    // panel belakang (area datar untuk port)
+    box("Pelat port belakang", C.P01, [-0.62, 0.86, -D - 0.012], [0.62, 1.5, -D]),
+  ];
+  return p;
+}
+const AMP_PORTS = [
+  { id: "in", connector: "TS_QUARTER", signal: "INSTRUMENT", p: [-0.72, 1.44, 0.512], n: [0, 0, 1] },
+  { id: "line_out", connector: "TRS_QUARTER", signal: "LINE", p: [-0.3, 1.24, -0.512], n: [0, 0, -1] },
+  { id: "power", connector: "POWER", signal: "POWER", p: [0.32, 1.06, -0.512], n: [0, 0, -1] },
+];
+
+function powerStripBlockout() {
+  return [
+    box("Badan", C.P01, [-0.8, 0, -0.18], [0.8, 0.18, 0.18]),
+    ...[-0.5, -0.17, 0.16, 0.49].map((x) => box("Soket", C.P00, [x - 0.11, 0.18, -0.11], [x + 0.11, 0.2, 0.11])),
+    box("Saklar", C.P09, [0.66, 0.18, -0.07], [0.76, 0.22, 0.07]),
+    cyl("Kabel (potongan)", C.P00, { axis: "x", base: [0.8, 0.09, 0], len: 0.25, r0: 0.04 }),
+  ];
+}
+
+function avatar() {
+  const g = AVATAR_GREY;
+  return [
+    box("kaki", g, [-1, 0, -0.5], [-0.02, 2, 0.5]),
+    box("kaki", g, [0.02, 0, -0.5], [1, 2, 0.5]),
+    box("badan", g, [-1, 2, -0.5], [1, 4, 0.5]),
+    box("lengan", g, [-2, 2, -0.5], [-1.02, 4, 0.5]),
+    box("lengan", g, [1.02, 2, -0.5], [2, 4, 0.5]),
+    cyl("kepala", g, { base: [0, 4.0, 0], len: 1.0, r0: 0.62, seg: 10 }),
+  ];
+}
+
+// ---------------------------------------------------------------- kamera
+function camera(name) {
+  switch (name) {
+    case "front": return { r: [1, 0, 0], u: [0, 1, 0], t: [0, 0, 1] };
+    case "back": return { r: [-1, 0, 0], u: [0, 1, 0], t: [0, 0, -1] };
+    case "right": return { r: [0, 0, -1], u: [0, 1, 0], t: [1, 0, 0] };
+    case "left": return { r: [0, 0, 1], u: [0, 1, 0], t: [-1, 0, 0] };
+    case "top": return { r: [1, 0, 0], u: [0, 0, -1], t: [0, 1, 0] };
+    default: {
+      const yaw = rad(35), pitch = rad(24);
+      const t = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
+      const r = norm(cross([0, 1, 0], t));
+      return { r, u: cross(t, r), t, persp: true };
+    }
+  }
+}
+const LIGHT = norm([-0.45, 0.85, 0.6]);
+
+const hexToRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const shadeHex = (h, s) =>
+  "#" + hexToRgb(h).map((c) => Math.max(0, Math.min(255, Math.round(c * s))).toString(16).padStart(2, "0")).join("");
+const f1 = (x) => Math.round(x).toString(); // bilangan bulat: cukup presisi, file lebih kecil
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const FONT = `font-family="Inter, Arial, sans-serif"`;
+const INK = "#1E1D22";
+const MUTED = "#6B6873";
+
+function project(cam, p) {
+  return [dot(p, cam.r), -dot(p, cam.u), dot(p, cam.t)];
+}
+
+// Proyeksi model ke ruang stud 2D. Kembalikan bbox (stud) untuk penempatan.
+function bounds(prims, cam) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of prims)
+    for (const f of p.faces)
+      for (const q of f.pts) {
+        const [x, y] = project(cam, q);
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      }
+  return { x0, y0, x1, y1 };
+}
+
+// Urutan gambar antar primitif cembung (painter).
+// 1) Bidang pemisah: jika B seluruhnya di sisi luar satu muka A, arah muka itu terhadap kamera
+//    menentukan siapa di depan. 2) Jika tidak terpisah: kedalaman titik pusat, lalu urutan daftar.
+function separation(A, B, t) {
+  const verts = (P) => P.faces.flatMap((f) => f.pts);
+  const test = (P, Q, sign) => {
+    const qv = verts(Q);
+    for (const f of P.faces) {
+      const nt = dot(f.n, t);
+      if (Math.abs(nt) < 1e-6) continue;
+      const d0 = dot(f.n, f.pts[0]);
+      if (qv.every((v) => dot(f.n, v) - d0 >= -1e-6)) return nt > 0 ? sign : -sign;
+    }
+    return 0;
+  };
+  // +1: B di depan A (gambar A dulu); -1: B di belakang A
+  return test(A, B, 1) || -test(B, A, 1);
+}
+
+function orderPrims(prims, t) {
+  const n = prims.length;
+  const depth = prims.map((p) => dot(p.c, t));
+  const after = Array.from({ length: n }, () => []); // i harus digambar sebelum j
+  const indeg = new Array(n).fill(0);
+  for (let i = 0; i < n; i++)
+    for (let j = i + 1; j < n; j++) {
+      const s = separation(prims[i], prims[j], t);
+      if (s > 0) { after[i].push(j); indeg[j]++; }
+      else if (s < 0) { after[j].push(i); indeg[i]++; }
+    }
+  const key = (i) => [depth[i], i];
+  const less = (a, b) => (Math.abs(key(a)[0] - key(b)[0]) < 1e-6 ? a - b : key(a)[0] - key(b)[0]);
+  const ready = [];
+  for (let i = 0; i < n; i++) if (indeg[i] === 0) ready.push(i);
+  const out = [];
+  const done = new Array(n).fill(false);
+  while (out.length < n) {
+    if (!ready.length) {
+      // siklus: ambil yang paling jauh di antara sisa
+      const rest = [...Array(n).keys()].filter((i) => !done[i]).sort(less);
+      ready.push(rest[0]);
+      indeg[rest[0]] = 0;
+    }
+    ready.sort(less);
+    const i = ready.shift();
+    if (done[i]) continue;
+    done[i] = true;
+    out.push(prims[i]);
+    for (const j of after[i]) if (!done[j] && --indeg[j] === 0) ready.push(j);
+  }
+  return out;
+}
+
+// Gambar model. place = {S, ox, oy}: layar = ox + x*S, oy + y*S.
+function drawModel(prims, cam, { S, ox, oy }, { silhouette = false, stroke = true } = {}) {
+  if (silhouette) {
+    // Siluet: satu path hitam (semua muka sebagai sub-path), presisi 0,1 px.
+    const r = (v) => (Math.round(v * 10) / 10).toString();
+    let d = "";
+    for (const p of prims)
+      for (const f of p.faces) {
+        if (dot(f.n, cam.t) <= 1e-6) continue;
+        d += "M" + f.pts.map((q) => { const [x, y] = project(cam, q); return `${r(ox + x * S)} ${r(oy + y * S)}`; }).join("L") + "Z";
+      }
+    return `<path d="${d}" fill="#000000" fill-rule="nonzero" stroke="#000000" stroke-width="0.6" stroke-linejoin="round"/>`;
+  }
+  const ordered = orderPrims(prims, cam.t);
+  let s = "";
+  for (const p of ordered) {
+    const faces = p.faces
+      .filter((f) => dot(f.n, cam.t) > 1e-6)
+      .map((f) => ({ f, d: dot(avg(f.pts), cam.t) }))
+      .sort((a, b) => a.d - b.d);
+    for (const { f } of faces) {
+      const pts = f.pts
+        .map((q) => {
+          const [x, y] = project(cam, q);
+          return `${f1(ox + x * S)},${f1(oy + y * S)}`;
+        })
+        .join(" ");
+      let fill;
+      if (silhouette) fill = "#000000";
+      else if (cam.persp) fill = shadeHex(p.color, 0.6 + 0.4 * Math.max(0, dot(f.n, LIGHT)));
+      else fill = shadeHex(p.color, 0.72 + 0.28 * dot(f.n, cam.t));
+      s += `<polygon points="${pts}" fill="${fill}"/>`;
+    }
+  }
+  const st = silhouette ? `stroke="#000000" stroke-width="0.6"` : stroke ? `stroke="${INK}" stroke-width="0.8" stroke-linejoin="round"` : "";
+  return `<g ${st}>${s}</g>`;
+}
+
+function grid(x, y, w, h, place, step) {
+  const px = step * place.S;
+  let s = `<g stroke="#E4DFD7" stroke-width="1">`;
+  const sx = place.ox - Math.floor((place.ox - x) / px) * px;
+  for (let gx = sx; gx <= x + w; gx += px) s += `<line x1="${f1(gx)}" y1="${y}" x2="${f1(gx)}" y2="${y + h}"/>`;
+  const sy = place.oy - Math.floor((place.oy - y) / px) * px;
+  for (let gy = sy; gy <= y + h; gy += px) s += `<line x1="${x}" y1="${f1(gy)}" x2="${x + w}" y2="${f1(gy)}"/>`;
+  return s + `</g>`;
+}
+
+function dimH(x0, x1, y, label) {
+  return (
+    `<g stroke="${MUTED}" stroke-width="1"><line x1="${f1(x0)}" y1="${f1(y)}" x2="${f1(x1)}" y2="${f1(y)}"/>` +
+    `<line x1="${f1(x0)}" y1="${f1(y - 6)}" x2="${f1(x0)}" y2="${f1(y + 6)}"/><line x1="${f1(x1)}" y1="${f1(y - 6)}" x2="${f1(x1)}" y2="${f1(y + 6)}"/></g>` +
+    `<text x="${f1((x0 + x1) / 2)}" y="${f1(y + 18)}" text-anchor="middle" font-size="12" fill="${INK}" ${FONT}>${esc(label)}</text>`
+  );
+}
+function dimV(x, y0, y1, label) {
+  const cy = (y0 + y1) / 2;
+  return (
+    `<g stroke="${MUTED}" stroke-width="1"><line x1="${f1(x)}" y1="${f1(y0)}" x2="${f1(x)}" y2="${f1(y1)}"/>` +
+    `<line x1="${f1(x - 6)}" y1="${f1(y0)}" x2="${f1(x + 6)}" y2="${f1(y0)}"/><line x1="${f1(x - 6)}" y1="${f1(y1)}" x2="${f1(x + 6)}" y2="${f1(y1)}"/></g>` +
+    `<text x="${f1(x - 8)}" y="${f1(cy)}" text-anchor="middle" font-size="12" fill="${INK}" ${FONT} transform="rotate(-90 ${f1(x - 8)} ${f1(cy)})">${esc(label)}</text>`
+  );
+}
+const studLabel = (v) => `${v.toFixed(2)} stud · ${Math.round(v * 28)} cm`;
+
+function facing(n) {
+  const [x, y, z] = n;
+  const m = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
+  if (m === Math.abs(z)) return z > 0 ? "menghadap depan" : "menghadap belakang";
+  if (m === Math.abs(y)) return y > 0 ? "menghadap atas" : "menghadap bawah";
+  return x > 0 ? "menghadap kanan" : "menghadap kiri";
+}
+
+// Penanda port: titik + garis penunjuk ke label di kanan.
+function drawPorts(ports, cam, place, labelX) {
+  const vis = ports
+    .filter((pt) => dot(pt.n, cam.t) > -0.01)
+    .map((pt) => {
+      const [x, y] = project(cam, pt.p);
+      return { pt, sx: place.ox + x * place.S, sy: place.oy + y * place.S, edge: Math.abs(dot(pt.n, cam.t)) < 0.01 };
+    })
+    .sort((a, b) => a.sy - b.sy);
+  let lastY = -Infinity;
+  let s = "";
+  for (const v of vis) {
+    const ly = Math.max(v.sy, lastY + 34);
+    lastY = ly;
+    s +=
+      `<polyline points="${f1(v.sx)},${f1(v.sy)} ${f1(labelX - 30)},${f1(ly)} ${f1(labelX - 4)},${f1(ly)}" fill="none" stroke="#C2410C" stroke-width="1.2"/>` +
+      `<circle cx="${f1(v.sx)}" cy="${f1(v.sy)}" r="5.5" fill="#FFFFFF" stroke="#C2410C" stroke-width="2"/>` +
+      `<circle cx="${f1(v.sx)}" cy="${f1(v.sy)}" r="1.8" fill="#C2410C"/>` +
+      `<text x="${f1(labelX)}" y="${f1(ly - 2)}" font-size="12" font-weight="700" fill="#C2410C" ${FONT}>PORT_${esc(v.pt.id)}</text>` +
+      `<text x="${f1(labelX)}" y="${f1(ly + 12)}" font-size="11" fill="${MUTED}" ${FONT}>${esc(v.pt.connector)} · ${esc(v.pt.signal)}${v.edge ? ` (${facing(v.pt.n)})` : ""}</text>`;
+  }
+  return s;
+}
+
+const VIEW_TITLES = {
+  front: "DEPAN (+Z)",
+  back: "BELAKANG (−Z)",
+  left: "SAMPING KIRI (−X)",
+  right: "SAMPING KANAN (+X)",
+  top: "ATAS (+Y)",
+  q34: "TAMPILAN 3/4",
+};
+
+// Satu sel tampilan: kotak, judul, grid, model, ukuran, port.
+function viewCell(prims, ports, view, x, y, w, h, S, opts = {}) {
+  const cam = camera(view);
+  const b = bounds(prims, cam);
+  const modelW = (b.x1 - b.x0) * S, modelH = (b.y1 - b.y0) * S;
+  const hasPorts = ports.some((pt) => dot(pt.n, cam.t) > -0.01);
+  const areaW = hasPorts ? w - 170 : w;
+  const ox = x + 40 + (areaW - 40 - modelW) / 2 - b.x0 * S;
+  const oy = y + 34 + (h - 34 - 40 - modelH) / 2 - b.y0 * S;
+  const place = { S, ox, oy };
+  let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/>`;
+  s += `<svg x="${x}" y="${y}" width="${w}" height="${h}" overflow="hidden"><g transform="translate(${-x} ${-y})">`;
+  if (!cam.persp) s += grid(x, y + 30, w, h - 30, place, opts.gridStep ?? 0.25);
+  s += `</g></svg>`;
+  s += `<text x="${x + 14}" y="${y + 22}" font-size="13" font-weight="700" fill="${INK}" ${FONT}>${VIEW_TITLES[view]}</text>`;
+  s += drawModel(prims, cam, place);
+  const sx0 = ox + b.x0 * S, sx1 = ox + b.x1 * S, sy0 = oy + b.y0 * S, sy1 = oy + b.y1 * S;
+  if (!cam.persp) {
+    s += dimH(sx0, sx1, sy1 + 16, studLabel(b.x1 - b.x0));
+    s += dimV(sx0 - 18, sy0, sy1, studLabel(b.y1 - b.y0));
+  }
+  if (view === "front") {
+    const [px, py] = project(cam, [0, 0, 0]);
+    const cx = ox + px * S, cy = oy + py * S;
+    s += `<g stroke="#2563EB" stroke-width="1.5"><line x1="${f1(cx - 8)}" y1="${f1(cy)}" x2="${f1(cx + 8)}" y2="${f1(cy)}"/><line x1="${f1(cx)}" y1="${f1(cy - 8)}" x2="${f1(cx)}" y2="${f1(cy + 8)}"/></g>`;
+    s += `<text x="${f1(cx + 10)}" y="${f1(cy - 6)}" font-size="10" fill="#2563EB" ${FONT}>pivot</text>`;
+  }
+  if (hasPorts) s += drawPorts(ports, cam, place, x + w - 160);
+  return s;
+}
+
+// Panel skala: avatar + aset (tampilan depan) + kubus 1 stud.
+function scaleCell(items, x, y, w, h, S) {
+  const cam = camera("front");
+  const ground = y + h - 46;
+  let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/>`;
+  s += `<text x="${x + 14}" y="${y + 22}" font-size="13" font-weight="700" fill="${INK}" ${FONT}>SKALA vs AVATAR (1 stud = ${S} px)</text>`;
+  s += `<line x1="${x + 14}" y1="${ground}" x2="${x + w - 14}" y2="${ground}" stroke="${MUTED}" stroke-width="1.5"/>`;
+  let cursor = x + 30;
+  for (const it of items) {
+    const b = bounds(it.prims, cam);
+    const ox = cursor - b.x0 * S;
+    s += drawModel(it.prims, cam, { S, ox, oy: ground });
+    const top = ground + b.y0 * S;
+    const cx = ox + ((b.x0 + b.x1) / 2) * S;
+    s += `<text x="${f1(cx)}" y="${f1(top - 8)}" text-anchor="middle" font-size="11" fill="${INK}" ${FONT}>${esc(it.label)}</text>`;
+    s += `<text x="${f1(cx)}" y="${f1(ground + 16)}" text-anchor="middle" font-size="11" fill="${MUTED}" ${FONT}>${esc((-b.y0).toFixed(2))} stud</text>`;
+    cursor += (b.x1 - b.x0) * S + 26;
+  }
+  // kubus 1 stud
+  const cube = [box("1 stud", "#FFFFFF", [0, 0, 0], [1, 1, 1])];
+  s += drawModel(cube, cam, { S, ox: cursor, oy: ground });
+  s += `<text x="${f1(cursor + S / 2)}" y="${f1(ground - S - 8)}" text-anchor="middle" font-size="11" fill="${INK}" ${FONT}>1 stud</text>`;
+  s += `<text x="${x + 14}" y="${y + h - 12}" font-size="10" fill="${MUTED}" ${FONT}>Figur: proporsi blok ±5 stud (perkiraan). Verifikasi tinggi avatar di Studio.</text>`;
+  return s;
+}
+
+function notesCell(x, y, w, h, title, lines, swatches) {
+  let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/>`;
+  s += `<text x="${x + 14}" y="${y + 22}" font-size="13" font-weight="700" fill="${INK}" ${FONT}>${esc(title)}</text>`;
+  let ty = y + 46;
+  for (const l of lines) {
+    s += `<text x="${x + 14}" y="${ty}" font-size="12" fill="${INK}" ${FONT}>${esc(l)}</text>`;
+    ty += 18;
+  }
+  ty += 8;
+  s += `<text x="${x + 14}" y="${ty}" font-size="12" font-weight="700" fill="${INK}" ${FONT}>Warna (T_Palette_512)</text>`;
+  ty += 10;
+  for (const sw of swatches) {
+    const p = PALETTE.find((q) => q.id === sw.id);
+    s += `<rect x="${x + 14}" y="${ty}" width="22" height="16" rx="3" fill="${p.hex}" stroke="${INK}" stroke-width="0.6"/>`;
+    s += `<text x="${x + 44}" y="${ty + 12}" font-size="11" fill="${INK}" ${FONT}>${p.id} ${p.name} ${p.hex} — ${esc(sw.part)}</text>`;
+    ty += 21;
+  }
+  return s;
+}
+
+// Bagian-bagian untuk Figma: tiap sel menjadi node SVG terpisah (batas ukuran panggilan MCP).
+export const FIGMA_PARTS = {};
+function part(sheetName, name, x, y, w, h, inner) {
+  (FIGMA_PARTS[sheetName] ??= []).push({
+    name, x, y, w, h,
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${inner}</svg>`,
+  });
+  return `<g transform="translate(${x} ${y})">${inner}</g>`;
+}
+
+function sheet({ name, subtitle, prims, ports, S, gridStep, scaleItems, scaleS, notes, swatches }) {
+  const W = 1920, H = 1060, cw = 462, ch = 440, g = 12, x0 = 24, r1 = 96, r2 = r1 + ch + g;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
+  s += `<rect width="${W}" height="${H}" fill="#F6F2EC"/>`;
+  s += part(name, "Judul", 0, 0, W, 86,
+    `<text x="${x0}" y="44" font-size="26" font-weight="700" fill="${INK}" ${FONT}>${esc(name)}</text>` +
+    `<text x="${x0}" y="72" font-size="13" fill="${MUTED}" ${FONT}>${esc(subtitle)}</text>`);
+  const cols = [0, 1, 2, 3].map((i) => x0 + i * (cw + g));
+  ["front", "back", "left", "right"].forEach((v, i) =>
+    (s += part(name, VIEW_TITLES[v], cols[i], r1, cw, ch, viewCell(prims, ports, v, 0, 0, cw, ch, S, { gridStep }))));
+  s += part(name, VIEW_TITLES.top, cols[0], r2, cw, ch, viewCell(prims, ports, "top", 0, 0, cw, ch, S, { gridStep }));
+  s += part(name, VIEW_TITLES.q34, cols[1], r2, cw, ch, viewCell(prims, ports, "q34", 0, 0, cw, ch, S));
+  s += part(name, "Skala vs avatar", cols[2], r2, cw, ch, scaleCell(scaleItems, 0, 0, cw, ch, scaleS));
+  s += part(name, "Catatan", cols[3], r2, cw, ch, notesCell(0, 0, cw, ch, "CATATAN", notes, swatches));
+  return s + `</svg>`;
+}
+
+// ---------------------------------------------------------------- lembar
+const PORT_NOTE = "Port = titik + label saja. Bentuk/warna port dibuat kode (ART.md §4).";
+
+function micSheet() {
+  const mic = micDynamic();
+  const stand = micStand();
+  return sheet({
+    name: "SM_Mic_Dynamic — lembar orthografik (style tile)",
+    subtitle: "Kelas kecil · target 200–800 segitiga · pivot tengah bawah · 1 stud = 28 cm · gambar: 1 stud = 300 px, grid 0,25 stud",
+    prims: mic,
+    ports: MIC_PORTS,
+    S: 300,
+    gridStep: 0.25,
+    scaleS: 48,
+    scaleItems: [
+      { label: "avatar", prims: avatar() },
+      { label: "mic + SM_MicStand", prims: [...stand, ...translate(mic, [0, MIC_ON_STAND_Y, 0])] },
+    ],
+    notes: [
+      "Bentuk: kepala bola faset 8×4 di atas gagang meruncing.",
+      "Simetris putar: depan/belakang/kiri/kanan sama.",
+      "Ø kepala 0,34 · Ø gagang 0,19→0,26 · panjang 0,85 stud.",
+      "Cincin Amber = identitas merek fiktif (tanpa logo/teks).",
+      "Di stand: kepala mic ±4,4 stud = setinggi mulut avatar.",
+      "Perkiraan: ±150 segitiga (8 sisi).",
+      PORT_NOTE,
+    ],
+    swatches: [
+      { id: "P03", part: "kepala grill" },
+      { id: "P08", part: "cincin aksen" },
+      { id: "P01", part: "gagang" },
+      { id: "P02", part: "ujung konektor" },
+    ],
+  });
+}
+
+function ampSheet() {
+  const amp = ampBasic();
+  return sheet({
+    name: "SM_Amp_Basic — lembar orthografik (style tile)",
+    subtitle: "Kelas besar · target 800–2.000 segitiga · pivot tengah bawah · 1 stud = 28 cm · gambar: 1 stud = 112 px, grid 0,25 stud",
+    prims: amp,
+    ports: AMP_PORTS,
+    S: 112,
+    gridStep: 0.25,
+    scaleS: 48,
+    scaleItems: [
+      { label: "avatar", prims: avatar() },
+      { label: "amp", prims: amp },
+    ],
+    notes: [
+      "Combo amp generik: kotak + pegangan + deret kenop.",
+      "Badan 2,00 × 1,60 × 1,00 stud (+ kaki & pegangan).",
+      "Panel kontrol di depan atas: 4 kenop + lampu.",
+      "Grill polos (tanpa pola ikonik), plakat merek kosong.",
+      "Pelindung sudut perak = ciri siluet ‘amp’.",
+      "Port in di depan; line_out & power di pelat belakang.",
+      "Perkiraan: ±600 segitiga.",
+      PORT_NOTE,
+    ],
+    swatches: [
+      { id: "P00", part: "badan, kenop" },
+      { id: "P07", part: "kain grill" },
+      { id: "P04", part: "faceplate" },
+      { id: "P03", part: "sudut, dudukan pegangan" },
+      { id: "P01", part: "pegangan, kaki, pelat belakang" },
+      { id: "P08", part: "penunjuk kenop, plakat" },
+      { id: "P09", part: "lampu indikator" },
+    ],
+  });
+}
+
+function paletteSheet() {
+  const W = 1920, H = 760;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
+  s += `<rect width="${W}" height="${H}" fill="#F6F2EC"/>`;
+  s += `<text x="24" y="44" font-size="26" font-weight="700" fill="${INK}" ${FONT}>Palet usulan — T_Palette_512</text>`;
+  s += `<text x="24" y="72" font-size="13" fill="${MUTED}" ${FONT}>512×512 px, grid 8×8 sel @ 64 px. Baris 0–1 terpakai (16 warna). Sel kosong = magenta #FF00FF agar UV yang salah langsung terlihat. Warna port tidak ada di palet (diatur kode).</text>`;
+  // grid 8x8 diperbesar
+  const cs = 72, gx = 24, gy = 96;
+  for (let r = 0; r < 8; r++)
+    for (let c = 0; c < 8; c++) {
+      const p = PALETTE[r * 8 + c];
+      s += `<rect x="${gx + c * cs}" y="${gy + r * cs}" width="${cs}" height="${cs}" fill="${p ? p.hex : "#FF00FF"}" stroke="#FFFFFF" stroke-width="1"/>`;
+      if (p)
+        s += `<text x="${gx + c * cs + 6}" y="${gy + r * cs + 16}" font-size="11" font-weight="700" fill="${hexToRgb(p.hex).reduce((a, b) => a + b) > 420 ? INK : "#FFFFFF"}" ${FONT}>${p.id}</text>`;
+    }
+  // legenda
+  const lx = 24 + 8 * cs + 40;
+  let ly = 110;
+  s += `<text x="${lx}" y="${ly - 8}" font-size="12" font-weight="700" fill="${MUTED}" ${FONT}>ID    NAMA        HEX       SEL (kolom,baris)  UV pusat (u,v)     PEMAKAIAN</text>`;
+  PALETTE.forEach((p, i) => {
+    const c = i % 8, r = Math.floor(i / 8);
+    const u = ((c + 0.5) / 8).toFixed(4), v = (1 - (r + 0.5) / 8).toFixed(4);
+    const y = ly + 8 + i * 34;
+    s += `<rect x="${lx}" y="${y}" width="40" height="26" rx="4" fill="${p.hex}" stroke="${INK}" stroke-width="0.6"/>`;
+    s += `<text x="${lx + 52}" y="${y + 18}" font-size="13" font-weight="700" fill="${INK}" ${FONT}>${p.id}</text>`;
+    s += `<text x="${lx + 96}" y="${y + 18}" font-size="13" fill="${INK}" ${FONT}>${p.name}</text>`;
+    s += `<text x="${lx + 196}" y="${y + 18}" font-size="13" fill="${INK}" ${FONT}>${p.hex}</text>`;
+    s += `<text x="${lx + 286}" y="${y + 18}" font-size="13" fill="${MUTED}" ${FONT}>(${c},${r})</text>`;
+    s += `<text x="${lx + 356}" y="${y + 18}" font-size="13" fill="${MUTED}" ${FONT}>(${u}, ${v})</text>`;
+    s += `<text x="${lx + 486}" y="${y + 18}" font-size="13" fill="${INK}" ${FONT}>${esc(p.use)}</text>`;
+  });
+  return s + `</svg>`;
+}
+
+function paletteTexture() {
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" shape-rendering="crispEdges">`;
+  for (let r = 0; r < 8; r++)
+    for (let c = 0; c < 8; c++) {
+      const p = PALETTE[r * 8 + c];
+      s += `<rect x="${c * 64}" y="${r * 64}" width="64" height="64" fill="${p ? p.hex : "#FF00FF"}"/>`;
+    }
+  return s + `</svg>`;
+}
+
+function silhouetteSheet() {
+  const mic = micDynamic();
+  const items = [
+    { label: "Mic + stand", prims: [...micStand(), ...translate(mic, [0, MIC_ON_STAND_Y, 0])] },
+    { label: "Amp", prims: ampBasic() },
+    { label: "Power strip (blockout sementara)", prims: powerStripBlockout() },
+  ];
+  const N = "Uji siluet — style tile";
+  const W = 1920, H = 980;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
+  s += `<rect width="${W}" height="${H}" fill="#FFFFFF"/>`;
+  s += part(N, "Judul", 0, 0, W, 86,
+    `<rect width="${W}" height="86" fill="#FFFFFF"/>` +
+    `<text x="24" y="44" font-size="26" font-weight="700" fill="${INK}" ${FONT}>${N}</text>` +
+    `<text x="24" y="72" font-size="13" fill="${MUTED}" ${FONT}>Hitam polos, tanpa garis dalam. Baris atas ≈ ukuran di layar HP (1 stud = 14 px). Baris bawah diperbesar (1 stud = 56 px). Power strip baru blockout untuk dibandingkan dengan amp (ART.md §6).</text>`);
+  const rows = [
+    { S: 14, y0: 86, h: 190, base: 210, title: "Ukuran HP — 1 stud = 14 px" },
+    { S: 56, y0: 276, h: 704, base: 780, title: "Diperbesar — 1 stud = 56 px" },
+  ];
+  for (const row of rows) {
+    const yb = row.base - row.y0;
+    let r = `<rect width="${W}" height="${row.h}" fill="#FFFFFF"/>`;
+    r += `<text x="24" y="30" font-size="14" font-weight="700" fill="${INK}" ${FONT}>${row.title}</text>`;
+    let cursor = 40;
+    for (const v of ["front", "q34"]) {
+      const cam = camera(v);
+      for (const it of items) {
+        const b = bounds(it.prims, cam);
+        const ox = cursor - b.x0 * row.S;
+        r += drawModel(it.prims, cam, { S: row.S, ox, oy: yb }, { silhouette: true });
+        r += `<text x="${f1(cursor + ((b.x1 - b.x0) * row.S) / 2)}" y="${yb + 22}" text-anchor="middle" font-size="11" fill="${MUTED}" ${FONT}>${esc(it.label)}${v === "q34" ? " · 3/4" : " · depan"}</text>`;
+        cursor += Math.max((b.x1 - b.x0) * row.S, row.S === 14 ? 150 : 0) + (row.S === 14 ? 40 : 60);
+      }
+      cursor += row.S === 14 ? 60 : 40;
+    }
+    s += part(N, row.title, 0, row.y0, W, row.h, r);
+  }
+  return s + `</svg>`;
+}
+
+function paletteParts(svg) {
+  const inner = svg.slice(svg.indexOf(">") + 1, svg.lastIndexOf("</svg>"));
+  part("Palet usulan — T_Palette_512", "Lembar palet", 0, 0, 1920, 760, inner);
+  return svg;
+}
+
+// ---------------------------------------------------------------- tulis
+function write(rel, content) {
+  const p = path.join(OUT, rel);
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, content);
+  console.log(`${rel}  ${(content.length / 1024).toFixed(1)} KB`);
+}
+
+write("palette/palette_sheet.svg", paletteParts(paletteSheet()));
+write("palette/T_Palette_512.svg", paletteTexture());
+write("SM_Mic_Dynamic/SM_Mic_Dynamic_sheet.svg", micSheet());
+write("SM_Amp_Basic/SM_Amp_Basic_sheet.svg", ampSheet());
+write("silhouette/silhouette_styletile.svg", silhouetteSheet());
+
+// Bagian Figma (bukan untuk git): art/concept/_tools/build/figma_parts.json
+const build = path.join(HERE, "build");
+fs.mkdirSync(build, { recursive: true });
+fs.writeFileSync(path.join(build, "figma_parts.json"), JSON.stringify(FIGMA_PARTS));
+for (const [k, v] of Object.entries(FIGMA_PARTS))
+  console.log(`  [figma] ${k}: ${v.map((p) => `${p.name}=${(p.svg.length / 1024).toFixed(1)}KB`).join(", ")}`);
