@@ -1,0 +1,121 @@
+--!strict
+-- Shared type definitions for the signal system. Pure data: no Instances.
+-- See GDD.md section 3 and DECISIONS.md D1-D5.
+
+export type ConnectorType = "XLR" | "TS_QUARTER" | "TRS_QUARTER" | "SPEAKER" | "POWER"
+export type SignalClass = "MIC" | "INSTRUMENT" | "LINE" | "SPEAKER_LEVEL" | "POWER"
+export type Direction = "in" | "out"
+export type DeviceKind = "source" | "processor" | "mixer" | "power"
+
+export type PortDef = {
+	id: string,
+	direction: Direction,
+	connector: ConnectorType,
+	signalClass: SignalClass,
+	label: string,
+}
+
+export type DeviceDef = {
+	id: string,
+	displayName: string,
+	kind: DeviceKind,
+	qualityFactor: number, -- 0..1
+	ports: { PortDef },
+	channelsProvided: number, -- mixer channels this device uses (drum kit = 3, D5)
+	powerDraw: number, -- 0 = passive, needs no power
+	powerCapacity: number?, -- power strips only
+	passThrough: { [string]: string }?, -- input port id -> output port id
+	isSink: boolean?, -- a path ends here (mixer / interface)
+}
+
+export type CableDef = {
+	id: string,
+	displayName: string,
+	tier: number,
+	connectorA: ConnectorType,
+	connectorB: ConnectorType,
+	noiseFactor: number, -- 0..1, lower is better
+	cost: number,
+}
+
+-- levelMatch[sourceClass][inputClass] = factor in 0..1; missing = incompatible.
+export type LevelMatchTable = { [string]: { [string]: number } }
+
+export type Catalog = {
+	devices: { [string]: DeviceDef },
+	cables: { [string]: CableDef },
+	levelMatch: LevelMatchTable,
+}
+
+export type PortRef = { deviceId: string, portId: string }
+export type DeviceInstance = { id: string, defId: string }
+export type Connection = { from: PortRef, to: PortRef, cableId: string, levelFactor: number }
+
+export type Graph = {
+	catalog: Catalog,
+	devices: { [string]: DeviceInstance },
+	deviceOrder: { string },
+	connections: { Connection },
+}
+
+export type ErrorCode =
+	"UNKNOWN_DEVICE"
+	| "UNKNOWN_PORT"
+	| "UNKNOWN_CABLE"
+	| "SAME_DEVICE"
+	| "DIRECTION_INVALID"
+	| "CONNECTOR_MISMATCH"
+	| "PORT_OCCUPIED"
+	| "SPEAKER_TO_NON_SPEAKER"
+	| "LEVEL_INCOMPATIBLE"
+	| "CYCLE"
+	| "POWER_OVERLOAD"
+
+export type WarningCode = "LEVEL_MISMATCH"
+
+export type CheckResult = {
+	ok: boolean,
+	errors: { ErrorCode },
+	warnings: { WarningCode },
+	levelFactor: number,
+}
+
+export type PathBreak = "DISCONNECTED" | "NO_POWER" | "DEAD_END"
+
+export type PathResult = {
+	complete: boolean,
+	breakReason: PathBreak?,
+	breakAt: PortRef?, -- the open output port, or the port where an unpowered device was entered
+	score: number, -- 0..100, 0 when incomplete
+	deviceIds: { string },
+	cableIds: { string },
+}
+
+export type RequirementItem = { defId: string, weight: number }
+export type ClientRequirement = { id: string, displayName: string, items: { RequirementItem } }
+
+export type ItemEvaluation = {
+	defId: string,
+	weight: number,
+	deviceId: string?, -- nil when the studio lacks this device
+	path: PathResult?,
+}
+
+export type Evaluation = {
+	signalScore: number, -- weighted average of path scores, 0..100
+	items: { ItemEvaluation },
+}
+
+export type HintKind = "CONNECT" | "POWER" | "MISSING_DEVICE" | "NO_TARGET" | "NO_POWER_SOCKET" | "DONE"
+
+export type Hint = {
+	kind: HintKind,
+	from: PortRef?,
+	to: PortRef?,
+	cableId: string?,
+	defId: string?,
+	deviceId: string?,
+}
+
+-- Type-only module; Roblox ModuleScripts must still return a value.
+return {}

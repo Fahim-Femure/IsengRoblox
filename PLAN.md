@@ -77,6 +77,17 @@ Pemilik mulai dari nol, jadi setiap langkah punya bagian **"Yang Anda lakukan"**
 
 ---
 
+## Status (2026-12-07)
+- Langkah 1 selesai (toolchain).
+- Langkah 2 setengah: string require jalan di Lune. Di Roblox, path-nya sesuai dokumentasi `require` (`./` = `script.Parent`), tetapi belum dicoba di Studio. Pemeriksaannya ada di `src/server/init.server.luau`: saat Play, Output harus menampilkan `Signal self-check OK`.
+- Langkah 3–7 selesai: 37 tes lulus, lint dan format bersih. Uji mutasi (sengaja merusak dua aturan) membuat 7 tes gagal, jadi tes benar-benar menangkap kesalahan.
+- Penyesuaian terhadap rencana awal:
+  - Data daya (`powerDraw`, `powerCapacity`) disimpan di `devices.luau`; tidak ada file `power.luau`.
+  - Modul tambahan: `Catalog` (lookup + validasi) dan `Wiring` (menerapkan intent setelah dicek `Rules`).
+  - Kode `UNKNOWN_*` dan `LEVEL_INCOMPATIBLE` ditambahkan. `NO_POWER` menjadi alasan jalur putus (`PathResult.breakReason`), bukan penolakan sambungan: kabel boleh dipasang sebelum alat diberi daya.
+  - Sinyal berakhir di mixer (`isSink`). `main_out` belum dipakai di M0.
+- Berikutnya: langkah 8–9 (ruangan di Studio, `SignalService`, UI penyambungan).
+
 ## Kriteria selesai M0
 - `lune run tests/run` lulus. Semua aturan sambungan dan perhitungan skor punya tes.
 - `selene src tests` bersih, `stylua --check src tests` bersih.
