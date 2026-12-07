@@ -67,3 +67,19 @@ Akibat:
 - Tes M0 memakai runner kecil buatan sendiri yang dijalankan oleh Lune. Jest-Lua/TestEZ butuh runtime Roblox; itu ditunda sampai ada tes yang menyentuh Instance (M1).
 - Versi persis diverifikasi saat instalasi, lalu dicatat di `rokit.toml`. Terpasang 2026-12-07: Rokit 1.2.0, Rojo 7.7.1, StyLua 2.6.0, Selene 0.33.0, Lune 0.11.2.
 - Risiko yang harus diverifikasi di awal M0: cara `require` yang sama harus jalan di Lune dan di Roblox. Lihat `PLAN.md` langkah 2.
+
+---
+
+## 2026-12-07 — D7. Pipeline aset 3D
+
+Standar lengkap ada di `ART.md`.
+
+- Model final dibuat setelah gerbang M0 lulus. M0 memakai blok berwarna.
+  - Alasan: jika sistem sinyal dirombak setelah playtest, model yang sudah jadi bisa terbuang.
+- Gaya low-poly dengan **satu tekstur palet bersama** (`T_Palette_512`). SurfaceAppearance/PBR tidak dipakai di MVP.
+  - Alasan: Roblox membatasi 1 material per mesh; satu tekstur hemat memori mobile; pemilik bekerja sendiri.
+- **Port dan kabel tidak dimodelkan.** Port dimunculkan kode dengan warna + bentuk per konektor. Posisinya diambil dari empty `PORT_<id>` di Blender lalu disalin ke config. Yang dimodelkan hanya kepala colokan.
+  - Alasan: aksesibilitas konsisten (GDD 3.5), dan kabel digambar di klien (GDD 12.5).
+- Setiap alat wajib lulus uji siluet hitam di ukuran kecil.
+  - Alasan: amp, speaker, dan power strip mudah tertukar di layar HP.
+- Export FBX, 1 unit Blender = 1 stud, sesuai dokumentasi Roblox (dicek 2026-12-07). Aturan pivot dan collision fidelity belum terverifikasi.
