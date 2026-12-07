@@ -122,6 +122,23 @@ Disetujui pemilik setelah review di Figma. Sumber: `art/concept/` (generator `_t
 
 ---
 
+## 2026-12-07 — D10. Konsep 2D aset lengkap disetujui (alat M0–M1, colokan, ruangan, tier T1–T5, siluet final)
+
+Disetujui pemilik setelah review seluruh lembar di Figma (`art/concept/`, generator `_tools/gen.mjs`). Melengkapi D9 untuk seluruh daftar komponen awal (`ART.md` §7).
+
+1. **Ukuran modul ruangan (`Room_GarageBooth`):** grid 4 stud — dinding 4 × 9 × 0,4 stud, pintu 2 × 6 stud (avatar ±5 stud), lantai 4 × 4 stud, panel akustik 2 × 2 stud, ruang M0 12 × 12 stud (3 × 3 modul lantai). Pivot modul di tengah bawah.
+2. **Kepala colokan (`SM_Plug_XLR`, `SM_Plug_TS`, `SM_Plug_TRS`, `SM_Plug_Power`):** pivot di ujung masuk (`y = 0`, `ART.md` §5). Pita penanda warna adalah mesh terpisah `_Band` yang diwarnai kode sesuai konektor (`ART.md` §4; warna konektor tidak diambil dari palet).
+3. **Port gitar (`SM_Guitar_SStyle`, `TStyle`, `LPStyle`):** `PORT_out` (`TS_QUARTER` · `INSTRUMENT`) berada di ujung bawah badan pada posisi yang sama untuk ketiga arketipe (satu config port).
+4. **Port mixer & power strip:** semua port `SM_Mixer_4ch` (`in1`–`in4`, `main_out`, `power`) berada di pelat datar belakang; keempat soket `SM_PowerStrip_4` (`s1`–`s4`) menghadap ke atas.
+5. **Aturan tier per alat (8 alat, T1–T5):**
+   - **T1 (Garage):** warna pudar + lakban / bagian hilang, tanpa efek.
+   - **T2 (Practice):** geometri dasar bersih, tanpa efek.
+   - **T3 (Band Room):** aksen krom + LED indikator kecil (G00).
+   - **T4 (Recording):** trim LED badan (G01) + glow lembut.
+   - **T5 (Pro):** gaya sci-fi (bentuk boleh berubah, posisi port tetap sama, siluet tetap terbaca saat efek dimatikan — diverifikasi di `silhouette/silhouette_final.svg`).
+
+---
+
 ## 2026-12-09 — D13. Band legendaris, alat koleksi, dan trading
 
 Nomor D9–D12 sudah dipakai sesi desain 2D di cabang `art-2d-concepts`. Rincian desain: GDD bagian 16.

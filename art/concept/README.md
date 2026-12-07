@@ -12,17 +12,22 @@ Lembar konsep sebelum pemodelan Blender. Standar: `ART.md`. Tugas: `HANDOFF_ART2
 
 | Lembar | File | Status |
 |---|---|---|
-| Palet `T_Palette_512` | `palette/` | style tile, menunggu persetujuan |
-| `SM_Mic_Dynamic` | `SM_Mic_Dynamic/` | style tile, menunggu persetujuan |
-| `SM_Amp_Basic` | `SM_Amp_Basic/` | style tile, menunggu persetujuan |
-| Uji siluet (mic+stand, amp, power strip blockout) | `silhouette/` | style tile |
-| Palet glow (mesh `_Glow`, Neon) | `palette/glow_palette.svg` | style tile, menunggu persetujuan |
-| Tier T1 vs T5: mic, amp | `*/<aset>_tiers.svg` | style tile, menunggu persetujuan |
+| Palet `T_Palette_512` | `palette/` | disetujui (D9), di Figma |
+| Palet glow (mesh `_Glow`, Neon) | `palette/glow_palette.svg` | disetujui (D9), di Figma |
+| `SM_Mic_Dynamic` (orthografik + tier T1/T5) | `SM_Mic_Dynamic/` | disetujui (D9), di Figma |
+| `SM_Amp_Basic` (orthografik + tier T1/T5) | `SM_Amp_Basic/` | disetujui (D9), di Figma |
+| `SM_MicStand` | `SM_MicStand/` | disetujui (D10), di Figma |
+| `SM_PowerStrip_4` | `SM_PowerStrip_4/` | disetujui (D10), di Figma |
+| `SM_Guitar_SStyle / TStyle / LPStyle` | `SM_Guitar_*/` | disetujui (D10), di Figma |
+| `SM_Mixer_4ch` | `SM_Mixer_4ch/` | disetujui (D10), di Figma |
+| Kepala colokan (`XLR / TS / TRS / Power`) | `SM_Plug/SM_Plug_sheet.svg` | disetujui (D10), di Figma |
+| Ruangan Garage Booth (modul + rakitan + denah) | `Room_GarageBooth/` | disetujui (D10), di Figma |
+| Tier T1–T5 untuk 8 alat | `tiers/*.svg` | disetujui (D10), di Figma |
+| Uji siluet final (semua alat + T5 efek mati) | `silhouette/silhouette_final.svg` | disetujui (D10), di Figma (menggantikan `silhouette_styletile.svg`) |
 
-Lembar orthografik = geometri dasar untuk semua tier (D8, ART.md §2.1). Tier hanya mengubah warna,
-detail permukaan, dan mesh glow. Model tier ada di `micDynamic(tier)` dan `ampBasic(tier)`.
+Lembar orthografik = geometri dasar (T2). Tier T1–T4 mengubah warna, detail permukaan, dan trim LED; T5 bergaya sci-fi dan boleh mengubah bentuk selama posisi port tetap dan siluet dengan efek mati tetap terbaca (`ART.md` §2.1, §6, D9, D10).
 
-Aset lain (stand, gitar, mixer, power strip final, kepala colokan, ruangan) dikerjakan setelah style tile disetujui.
+Semua lembar konsep 2D untuk komponen awal M0–M1 (`ART.md` §7) sudah disetujui dan siap dipakai sebagai acuan pemodelan Blender setelah gerbang M0 lulus.
 
 ## Membuat ulang
 
