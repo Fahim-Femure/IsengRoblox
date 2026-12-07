@@ -142,11 +142,11 @@ function beam(part, color, p0, p1, t) {
 }
 
 const translate = (prims, o) =>
-  prims.map((p) => ({
-    ...p,
-    c: add(p.c, o),
-    faces: p.faces.map((f) => ({ n: f.n, pts: f.pts.map((q) => add(q, o)) })),
-  }));
+  prims.map((p) => {
+    const faces = p.faces.map((f) => ({ n: f.n, pts: f.pts.map((q) => add(q, o)) }));
+    const sep = p.sepFaces ? p.sepFaces.map((sf) => faces[p.faces.indexOf(sf)]) : undefined;
+    return { ...p, c: add(p.c, o), faces, sepFaces: sep };
+  });
 
 // ---------------------------------------------------------------- palet glow (D8, ART.md §2.1)
 // Warna untuk mesh `SM_<...>_Glow` bermaterial Neon. Bukan bagian T_Palette_512.
@@ -380,6 +380,7 @@ function camera(name) {
     case "right": return { r: [0, 0, -1], u: [0, 1, 0], t: [1, 0, 0] };
     case "left": return { r: [0, 0, 1], u: [0, 1, 0], t: [-1, 0, 0] };
     case "top": return { r: [1, 0, 0], u: [0, 0, -1], t: [0, 1, 0] };
+    case "bottom": return { r: [1, 0, 0], u: [0, 0, 1], t: [0, -1, 0] };
     default: {
       const yaw = rad(35), pitch = rad(24);
       const t = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
@@ -624,7 +625,7 @@ function viewCell(prims, ports, view, x, y, w, h, S, opts = {}) {
   s += `<svg x="${x}" y="${y}" width="${w}" height="${h}" overflow="hidden"><g transform="translate(${-x} ${-y})">`;
   if (!cam.persp) s += grid(x, y + 30, w, h - 30, place, opts.gridStep ?? 0.25);
   s += `</g></svg>`;
-  s += `<text x="${x + 14}" y="${y + 22}" font-size="13" font-weight="700" fill="${INK}" ${FONT}>${VIEW_TITLES[view]}</text>`;
+  s += `<text x="${x + 14}" y="${y + 22}" font-size="13" font-weight="700" fill="${INK}" ${FONT}>${esc(opts.title ?? VIEW_TITLES[view])}</text>`;
   s += drawModel(prims, cam, place);
   const sx0 = ox + b.x0 * S, sx1 = ox + b.x1 * S, sy0 = oy + b.y0 * S, sy1 = oy + b.y1 * S;
   if (!cam.persp) {
@@ -1317,6 +1318,352 @@ function mixerSheet() {
   });
 }
 
+// ================================================================ sisa aset: kepala colokan, ruangan, tier, siluet
+// Sel dengan skala otomatis (muat ke kotak).
+function fitCell(prims, view, x, y, w, h, { title, dark = false, gridStep = 0, pad = 40, dimsOn = false, sub = "" } = {}) {
+  const cam = camera(view);
+  const b = bounds(prims, cam);
+  const S = Math.min((w - pad) / (b.x1 - b.x0), (h - 60 - (dimsOn ? 40 : 0) - (sub ? 14 : 0)) / (b.y1 - b.y0));
+  const ox = x + (w - (b.x1 - b.x0) * S) / 2 - b.x0 * S + (dimsOn ? 10 : 0);
+  const oy = y + 34 + (h - 34 - (dimsOn ? 40 : 10) - (b.y1 - b.y0) * S) / 2 - b.y0 * S;
+  const place = { S, ox, oy };
+  let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${dark ? "#1B1A24" : "#FFFFFF"}" stroke="#DDD6CC"/>`;
+  if (gridStep && !cam.persp) s += `<svg x="${x}" y="${y}" width="${w}" height="${h}" overflow="hidden"><g transform="translate(${-x} ${-y})">${grid(x, y + 30, w, h - 30, place, gridStep)}</g></svg>`;
+  s += `<text x="${x + 14}" y="${y + 22}" font-size="13" font-weight="700" fill="${dark ? "#F3E7D1" : INK}" ${FONT}>${esc(title)}</text>`;
+  if (sub) s += `<text x="${x + 14}" y="${y + 38}" font-size="11" fill="${dark ? "#BDB8B1" : MUTED}" ${FONT}>${esc(sub)}</text>`;
+  s += drawModel(prims, cam, place);
+  if (dimsOn && !cam.persp) {
+    const sx0 = ox + b.x0 * S, sx1 = ox + b.x1 * S, sy0 = oy + b.y0 * S, sy1 = oy + b.y1 * S;
+    s += dimH(sx0, sx1, sy1 + 14, studLabel(b.x1 - b.x0)) + dimV(sx0 - 16, sy0, sy1, studLabel(b.y1 - b.y0));
+  }
+  return s;
+}
+const svgWrap = (w, h, inner) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${inner}</svg>`;
+function titlePart(name, subtitle, W = 1920) {
+  return part(name, "Judul", 0, 0, W, 86,
+    `<text x="24" y="44" font-size="26" font-weight="700" fill="${INK}" ${FONT}>${esc(name)}</text>` +
+    `<text x="24" y="72" font-size="13" fill="${MUTED}" ${FONT}>${esc(subtitle)}</text>`);
+}
+function textCell(name, cellName, x, y, w, h, title, lines) {
+  let s = `<rect x="0" y="0" width="${w}" height="${h}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="22" font-size="13" font-weight="700" fill="${INK}" ${FONT}>${esc(title)}</text>`;
+  lines.forEach((l, i) => (s += `<text x="14" y="${46 + i * 18}" font-size="12" fill="${INK}" ${FONT}>${esc(l)}</text>`));
+  return part(name, cellName, x, y, w, h, s);
+}
+
+// ---------------------------------------------------------------- kepala colokan
+// Sumbu colokan = Y. Ujung masuk ke port di y = 0 (pivot, ART.md §5), kabel keluar ke atas.
+// Pita warna = mesh terpisah `_Band`, warnanya diset kode = warna konektor (ART.md §4), bukan palet.
+const band = (conn, y, r, seg = 10) => wrap(cyl("Pita warna (_Band)", CONNECTOR[conn].hex, { base: [0, y, 0], len: 0.03, r0: r, seg }));
+const tail = (y) => [
+  cyl("Pelindung kabel", C.P00, { base: [0, y, 0], len: 0.12, r0: 0.05, r1: 0.03, seg: 8 }),
+  cyl("Kabel", C.P00, { base: [0, y + 0.12, 0], len: 0.14, r0: 0.024, seg: 6 }),
+];
+function plugXLR() {
+  return [
+    ...[[-0.025, -0.014], [0.025, -0.014], [0, 0.028]].map(([x, z]) => cyl("Pin", C.P03, { base: [x, 0, z], len: 0.04, r0: 0.008, seg: 6 })),
+    cyl("Ujung logam", C.P03, { base: [0, 0.04, 0], len: 0.07, r0: 0.072, seg: 10 }),
+    cyl("Badan", C.P01, { base: [0, 0.11, 0], len: 0.24, r0: 0.078, r1: 0.07, seg: 10 }),
+    band("XLR", 0.26, 0.076),
+    ...tail(0.35),
+  ];
+}
+function plugJack(conn, rings) {
+  return [
+    cyl("Ujung", C.P03, { base: [0, 0, 0], len: 0.025, r0: 0.01, r1: 0.022, seg: 8 }),
+    cyl("Batang", C.P03, { base: [0, 0.025, 0], len: 0.14, r0: 0.022, seg: 8 }),
+    ...rings.map((y) => wrap(cyl("Cincin isolator", C.P00, { base: [0, y, 0], len: 0.01, r0: 0.0235, seg: 8 }))),
+    cyl("Badan", C.P01, { base: [0, 0.165, 0], len: 0.22, r0: 0.056, r1: 0.05, seg: 10 }),
+    band(conn, 0.33, 0.054),
+    ...tail(0.385),
+  ];
+}
+function plugPower() {
+  return [
+    ...[-0.05, 0.05].map((x) => cyl("Pin", C.P03, { base: [x, 0, 0], len: 0.08, r0: 0.016, seg: 6 })),
+    box("Badan", C.P15, [-0.095, 0.08, -0.055], [0.095, 0.3, 0.055]),
+    wrap(box("Pita warna (_Band)", CONNECTOR.POWER.hex, [-0.098, 0.24, -0.058], [0.098, 0.27, 0.058])),
+    ...tail(0.3),
+  ];
+}
+const PLUGS = [
+  ["SM_Plug_XLR", "XLR", plugXLR(), "masuk ke port XLR (in mixer, out mic)"],
+  ["SM_Plug_TS", "TS_QUARTER", plugJack("TS_QUARTER", [0.05]), "1 cincin isolator · masuk ke port TS (gitar, amp in)"],
+  ["SM_Plug_TRS", "TRS_QUARTER", plugJack("TRS_QUARTER", [0.05, 0.085]), "2 cincin isolator · masuk ke port TRS (line)"],
+  ["SM_Plug_Power", "POWER", plugPower(), "2 pin bulat · masuk ke soket power"],
+];
+function plugsSheet() {
+  const N = "Kepala colokan — SM_Plug_XLR / TS / TRS / Power";
+  titlePart(N, "Kelas kecil · target 200–800 segitiga · pivot = ujung masuk (y = 0, ART.md §5) · pita warna = mesh _Band diwarnai kode sesuai konektor");
+  const views = [["front", "DEPAN"], ["back", "BELAKANG"], ["left", "KIRI"], ["right", "KANAN"], ["top", "ATAS"], ["bottom", "BAWAH (ujung masuk)"], ["q34", "3/4"]];
+  const cw = 258, ch = 230, g = 10;
+  PLUGS.forEach(([mesh, conn, prims, note], r) => {
+    const y = 96 + r * (ch + g);
+    views.forEach(([v, t], c) => {
+      const x = 24 + c * (cw + g);
+      part(N, `${mesh} · ${t}`, x, y, cw, ch, fitCell(prims, v, 0, 0, cw, ch, { title: `${mesh.replace("SM_Plug_", "")} · ${t}`, gridStep: 0.05, dimsOn: v !== "q34", sub: c === 0 ? note : "" }));
+    });
+  });
+  return N;
+}
+
+// ---------------------------------------------------------------- ruangan Garage Booth (modular)
+// Grid 4 stud. Dinding 4 × 9 × 0,4. Pintu 2 × 6 (avatar 5 stud). Lantai 4 × 4. Panel akustik 2 × 2.
+function wallModule() {
+  return [
+    box("Dinding bata", C.P12, [-2, 0, -0.2], [2, 9, 0.2]),
+    box("Plint", C.P13, [-2, 0, 0.2], [2, 0.4, 0.26]),
+    box("Lis atas", C.P15, [-2, 8.7, 0.2], [2, 9, 0.25]),
+  ];
+}
+function doorModule() {
+  return [
+    box("Dinding kiri", C.P12, [-2, 0, -0.2], [-1.2, 9, 0.2]),
+    box("Dinding kanan", C.P12, [1.2, 0, -0.2], [2, 9, 0.2]),
+    box("Dinding atas", C.P12, [-1.2, 6.2, -0.2], [1.2, 9, 0.2]),
+    box("Kusen kiri", C.P15, [-1.2, 0, -0.22], [-1.0, 6.2, 0.28]),
+    box("Kusen kanan", C.P15, [1.0, 0, -0.22], [1.2, 6.2, 0.28]),
+    box("Kusen atas", C.P15, [-1.0, 6.0, -0.22], [1.0, 6.2, 0.28]),
+    box("Daun pintu", C.P06, [-1.0, 0, -0.04], [1.0, 6.0, 0.04]),
+    cyl("Gagang", C.P03, { axis: "z", base: [0.72, 3, 0.04], len: 0.12, r0: 0.06, seg: 6 }),
+    box("Plint", C.P13, [-2, 0, 0.2], [-1.2, 0.4, 0.26]),
+    box("Plint", C.P13, [1.2, 0, 0.2], [2, 0.4, 0.26]),
+    box("Lis atas", C.P15, [-2, 8.7, 0.2], [2, 9, 0.25]),
+  ];
+}
+function floorTile() {
+  return [
+    box("Lantai beton", C.P13, [-2, -0.2, -2], [2, 0, 2]),
+    box("Nat", C.P02, [-2, 0, -0.03], [2, 0.006, 0.03]),
+    box("Nat", C.P02, [-0.03, 0, -2], [0.03, 0.006, 2]),
+  ];
+}
+function acousticPanel() {
+  const p = [box("Panel busa", C.P14, [-1, 0, 0], [1, 2, 0.1])];
+  for (const x of [-0.5, 0.5]) for (const y of [0.5, 1.5]) p.push(cyl("Piramida busa", C.P14, { axis: "z", base: [x, y, 0.1], len: 0.16, r0: 0.62, r1: 0.05, seg: 4, phase: 0.5 }));
+  return p;
+}
+// Rakitan: 3 × 3 lantai (12 × 12), dinding belakang (pintu di tengah) dan dinding kiri (panel akustik).
+function rotY90(prims) {
+  // putar 90° di sekitar sumbu Y: (x, y, z) -> (z, y, -x)
+  const r = (v) => [v[2], v[1], -v[0]];
+  return prims.map((p) => ({ ...p, c: r(p.c), faces: p.faces.map((f) => ({ n: r(f.n), pts: f.pts.map(r) })), sepFaces: p.sepFaces ? p.sepFaces.map((f) => ({ n: r(f.n), pts: f.pts.map(r) })) : undefined }));
+}
+function garageBooth() {
+  const p = [];
+  for (const x of [-4, 0, 4]) for (const z of [-4, 0, 4]) p.push(...translate(floorTile(), [x, 0, z]));
+  p.push(...translate(wallModule(), [-4, 0, -6.2]), ...translate(doorModule(), [0, 0, -6.2]), ...translate(wallModule(), [4, 0, -6.2]));
+  for (const z of [-4, 0, 4]) p.push(...translate(rotY90(wallModule()), [-6.2, 0, z]));
+  for (const z of [-3.5, 0, 3.5]) p.push(...translate(rotY90(acousticPanel()), [-5.94, 3.2, z]));
+  // isi contoh untuk skala
+  p.push(...translate(ampBasic(), [-3.5, 0, -4]));
+  p.push(...translate([...micStand(), ...translate(micDynamic(), [0, MIC_ON_STAND_Y, 0])], [1, 0, -1]));
+  p.push(...translate(powerStrip4(), [-3.8, 0, -1.5]));
+  p.push(...translate(avatar(), [3.5, 0, 2]));
+  return p;
+}
+function roomSheet() {
+  const N = "Ruangan Garage Booth — modul + rakitan";
+  titlePart(N, "Modul grid 4 stud · dinding 4 × 9 × 0,4 · pintu 2 × 6 (avatar ±5) · lantai 4 × 4 · panel akustik 2 × 2 · pivot modul: tengah bawah");
+  const cw = 462, ch = 440, g = 12, col = (i) => 24 + i * (cw + g), r1 = 96, r2 = r1 + ch + g, r3 = r2 + ch + g;
+  const cells = [
+    ["SM_Wall_Garage · depan", 0, r1, wallModule(), "front", true],
+    ["SM_Door_Garage · depan", 1, r1, doorModule(), "front", true],
+    ["SM_AcousticPanel · depan", 2, r1, acousticPanel(), "front", true],
+    ["SM_AcousticPanel · samping", 3, r1, acousticPanel(), "right", true],
+    ["SM_Floor_Garage · atas", 0, r2, floorTile(), "top", true],
+    ["SM_Wall_Garage · 3/4", 1, r2, wallModule(), "q34", false],
+    ["SM_Door_Garage · 3/4", 2, r2, doorModule(), "q34", false],
+    ["SM_AcousticPanel · 3/4", 3, r2, acousticPanel(), "q34", false],
+  ];
+  for (const [t, c, y, prims, v, dimsOn] of cells) part(N, t, col(c), y, cw, ch, fitCell(prims, v, 0, 0, cw, ch, { title: t, gridStep: v === "q34" ? 0 : 0.5, dimsOn }));
+  const room = garageBooth();
+  part(N, "Rakitan 3/4", col(0), r3, cw * 2 + g, 560, fitCell(room, "q34", 0, 0, cw * 2 + g, 560, { title: "Rakitan Garage Booth · 3/4 (dinding depan & kanan disembunyikan)" }));
+  part(N, "Denah atas", col(2), r3, cw, 560, fitCell(room, "top", 0, 0, cw, 560, { title: "Denah · atas (12 × 12 stud)", gridStep: 4, dimsOn: true }));
+  textCell(N, "Catatan", col(3), r3, cw, 560, "CATATAN", [
+    "Ruang M0: 12 × 12 stud (3 × 3 modul lantai).",
+    "Dinding: bata (P12), plint beton (P13), lis atas (P15).",
+    "Pintu: daun kayu (P06), kusen (P15), gagang (P03).",
+    "Panel akustik: busa P14, 4 piramida low-poly.",
+    "Tidak ada tekstur bata: warna polos dari palet.",
+    "Dinding depan & kanan dibuat kode (bisa transparan",
+    "  untuk kamera), modulnya sama.",
+    "Isi contoh: amp, mic + stand, power strip, avatar.",
+    "Tier ruangan (T1–T5) mengikuti tahap studio;",
+    "  lembar ini = T1 Garage.",
+    "Perkiraan: modul 12–60 segitiga, panel ±50.",
+  ]);
+  return N;
+}
+
+// ---------------------------------------------------------------- tier T1–T5 untuk semua alat
+const recolor = (prims, map) => prims.map((p) => (map[p.color] ? { ...p, color: map[p.color] } : p));
+const recolorParts = (prims, map) => prims.map((p) => (map[p.part] ? { ...p, color: map[p.part] } : p));
+const without = (prims, name, n = Infinity) => { let k = 0; return prims.filter((p) => !(p.part === name && k++ < n)); };
+const glowBeam = (name, g, p0, p1, t = 0.02) => glow(beam(name, g, p0, p1, t));
+const outlineTrim = (outline, z, g, name, t = 0.018) => outline.map((a, i) => { const b = outline[(i + 1) % outline.length]; return glowBeam(name, g, [a[0], a[1], z], [b[0], b[1], z], t); });
+const asGlow = (prims, name, g) => prims.map((p) => (p.part === name ? glow({ ...p, color: g, part: p.part + " (_Glow)" }) : p));
+
+const GUITAR_DEFS = {
+  SStyle: { model: guitarS, body: () => guitarS()[0], zf: 0.08, fret: 0.085, color: C.P11 },
+  TStyle: { model: guitarT, body: () => guitarT()[0], zf: 0.075, fret: 0.08, color: C.P09 },
+  LPStyle: { model: guitarLP, body: () => guitarLP()[0], zf: 0.135, fret: 0.1, color: C.P07 },
+};
+function guitarOutline(key) { return guitarOutlinePts[key]; }
+const guitarOutlinePts = {};
+function guitarTier(key, t) {
+  const D = GUITAR_DEFS[key];
+  const base = D.model();
+  const outline = guitarOutlinePts[key] || (guitarOutlinePts[key] = base[0].sepFaces[0].pts.map(([x, y]) => [x, y]));
+  if (t === 1) return [...recolor(base, { [C.P11]: C.P13, [C.P09]: C.P12, [C.P07]: C.P05, [C.P06]: C.P05 }), box("Lakban", C.P13, [-0.3, 0.12, D.zf], [-0.12, 0.2, D.zf + 0.008])];
+  if (t === 2) return base;
+  const t3 = [...recolor(base, { [C.P15]: C.P03 }), glow(cyl("LED indikator (_Glow)", G.G00, { axis: "z", base: [-0.3, 0.75, D.zf], len: 0.012, r0: 0.018, seg: 6 }))];
+  if (t === 3) return t3;
+  if (t === 4) return [...t3, ...outlineTrim(outline, D.zf + 0.011, G.G01, "Trim LED badan (_Glow2)")];
+  const dark = recolor(base, { [D.color]: C.P00, [C.P06]: C.P14, [C.P04]: C.P03, [C.P15]: C.P03 });
+  const wing = (s) => prism("Sirip krom", C.P03, [[s * 0.44, 0.1], [s * 0.66, -0.04], [s * 0.52, 0.3]].map(([x, y]) => [x, y]), -0.05, 0.05);
+  return [
+    ...dark, wing(1), wing(-1),
+    ...outlineTrim(outline, D.zf + 0.011, G.G02, "Garis neon badan (_Glow2)"),
+    glowBeam("Inlay neon fretboard (_Glow)", G.G01, [0, 1.0, D.fret + 0.012], [0, 2.28, D.fret + 0.012], 0.025),
+  ];
+}
+function micTier(t) {
+  if (t === 1) return micDynamic("T1");
+  if (t === 2) return micDynamic();
+  if (t === 5) return micDynamic("T5");
+  const t3 = [...recolorParts(micDynamic(), { "Cincin aksen": C.P03 }), glow(cyl("LED indikator (_Glow)", G.G00, { axis: "z", base: [0, 0.36, 0.115], len: 0.012, r0: 0.018, seg: 6 }))];
+  if (t === 3) return t3;
+  return [...t3, glow(cyl("Cincin LED (_Glow2)", G.G01, { base: [0, 0.47, 0], len: 0.02, r0: 0.136, seg: 8 }))];
+}
+function ampTier(t) {
+  if (t === 1) return ampBasic("T1");
+  if (t === 2) return ampBasic();
+  if (t === 5) return ampBasic("T5");
+  const D = 0.5;
+  const t3 = [...asGlow(recolorParts(ampBasic(), { "Faceplate kontrol": C.P03 }), "Lampu indikator", G.G00)];
+  if (t === 3) return t3;
+  const z0 = D + 0.016, z1 = D + 0.03, th = 0.025;
+  return [...t3,
+    glow(box("Trim LED grill (_Glow2)", G.G01, [-0.9, 1.21, z0], [0.9, 1.21 + th, z1])),
+    glow(box("Trim LED grill (_Glow2)", G.G01, [-0.9, 0.17 - th, z0], [0.9, 0.17, z1])),
+    glow(box("Trim LED grill (_Glow2)", G.G01, [-0.9, 0.17, z0], [-0.9 + th, 1.21, z1])),
+    glow(box("Trim LED grill (_Glow2)", G.G01, [0.9 - th, 0.17, z0], [0.9, 1.21, z1]))];
+}
+function standTier(t) {
+  const base = micStand();
+  if (t === 1) return [...recolor(base, { [C.P03]: C.P05, [C.P02]: C.P13 }), wrap(cyl("Lakban", C.P13, { base: [0, 1.4, 0], len: 0.1, r0: 0.062 }))];
+  if (t === 2) return base;
+  const t3 = [...recolorParts(base, { "Kunci tinggi (clutch)": C.P03 }), glow(cyl("LED indikator (_Glow)", G.G00, { axis: "z", base: [0, 2.665, 0.085], len: 0.012, r0: 0.015, seg: 6 }))];
+  if (t === 3) return t3;
+  if (t === 4) return [...t3, glow(cyl("Cincin LED hub (_Glow2)", G.G01, { base: [0, 0.62, 0], len: 0.02, r0: 0.09 }))];
+  const legsNeon = [90, 210, 330].map((deg) => glowBeam("Garis neon kaki (_Glow2)", G.G02, [0.1 * Math.cos(rad(deg)), 0.58, 0.1 * Math.sin(rad(deg))], [0.8 * Math.cos(rad(deg)), 0.1, 0.8 * Math.sin(rad(deg))], 0.022));
+  return [...recolorParts(base, { "Kaki tripod": C.P03, "Tabung atas": C.P00, "Tabung bawah": C.P03, "Kunci tinggi (clutch)": C.P03 }), ...legsNeon,
+    glow(cyl("Cincin neon hub (_Glow)", G.G01, { base: [0, 0.62, 0], len: 0.02, r0: 0.1 })),
+    glow(cyl("Cincin neon clutch (_Glow)", G.G01, { base: [0, 2.71, 0], len: 0.015, r0: 0.09 }))];
+}
+function powerTier(t) {
+  const base = powerStrip4();
+  if (t === 1) return [...without(recolor(base, { [C.P04]: C.P05 }), "Tutup ujung", 1), box("Lakban", C.P13, [-0.42, 0.17, -0.19], [-0.34, 0.18, 0.19])];
+  if (t === 2) return base;
+  const t3 = asGlow(recolorParts(base, { "Pelat soket": C.P03 }), "Lampu saklar", G.G00);
+  if (t === 3) return t3;
+  if (t === 4) return [...t3, glowBeam("Strip LED depan (_Glow2)", G.G01, [-0.78, 0.05, 0.195], [0.78, 0.05, 0.195])];
+  const fin = (s) => prismX("Sirip ujung", C.P03, [[-0.2, 0], [0.2, 0], [0.12, 0.26], [-0.12, 0.26]], s > 0 ? 0.83 : -0.89, s > 0 ? 0.89 : -0.83);
+  return [...asGlow(recolorParts(without(base, "Tutup ujung"), { Badan: C.P00, "Pelat soket": C.P03 }), "Lampu saklar", G.G01), fin(1), fin(-1),
+    glowBeam("Garis neon atas (_Glow2)", G.G02, [-0.78, 0.18, 0.165], [0.78, 0.18, 0.165]),
+    glowBeam("Garis neon atas (_Glow2)", G.G02, [-0.78, 0.18, -0.165], [0.78, 0.18, -0.165]),
+    glowBeam("Strip neon depan (_Glow)", G.G01, [-0.78, 0.05, 0.195], [0.78, 0.05, 0.195])];
+}
+function mixerTier(t) {
+  const base = mixer4();
+  if (t === 1) return [...without(recolor(base, { [C.P11]: C.P13, [C.P07]: C.P05, [C.P01]: C.P02 }), "Tutup fader", 1), box("Lakban", C.P13, [-0.4, 0.06, 0.55], [-0.1, 0.12, 0.56])];
+  if (t === 2) return base;
+  const t3 = asGlow(recolorParts(base, { "Tutup fader": C.P03 }), "Meter (nyala)", G.G00);
+  if (t === 3) return t3;
+  if (t === 4) return [...t3, glowBeam("Strip LED depan (_Glow2)", G.G01, [-0.75, 0.06, 0.575], [0.75, 0.06, 0.575])];
+  const W = MIXER.W + 0.04 + 0.014;
+  const cheekNeon = [-1, 1].map((s) => glowBeam("Garis neon pipi (_Glow2)", G.G02, [s * W, MIXER.yF + 0.03, MIXER.front + 0.01], [s * W, MIXER.yB + 0.04, MIXER.back + 0.05], 0.022));
+  return [...asGlow(asGlow(recolor(base, { [C.P01]: C.P00, [C.P11]: C.P14, [C.P07]: C.P03 }), "Tutup fader", G.G01), "Meter (nyala)", G.G03), ...cheekNeon,
+    glowBeam("Strip neon depan (_Glow)", G.G01, [-0.75, 0.06, 0.575], [0.75, 0.06, 0.575])];
+}
+const TIER_DEVICES = [
+  ["SM_Mic_Dynamic", micTier], ["SM_MicStand", standTier], ["SM_Amp_Basic", ampTier], ["SM_PowerStrip_4", powerTier],
+  ["SM_Guitar_SStyle", (t) => guitarTier("SStyle", t)], ["SM_Guitar_TStyle", (t) => guitarTier("TStyle", t)],
+  ["SM_Guitar_LPStyle", (t) => guitarTier("LPStyle", t)], ["SM_Mixer_4ch", mixerTier],
+];
+const TIER_INFO = [
+  ["T1 GARAGE", "bekas: pudar, lakban, bagian hilang · tanpa efek"],
+  ["T2 PRACTICE", "bersih = geometri dasar · tanpa efek"],
+  ["T3 BAND ROOM", "aksen krom + LED indikator kecil (G00)"],
+  ["T4 RECORDING", "trim LED badan (G01) + glow lembut"],
+  ["T5 PRO", "sci-fi: bentuk berubah, neon penuh, partikel (kode)"],
+];
+// Daftar mesh glow per tier: satu mesh per warna, urut kemunculan (ART.md §5).
+function glowMeshes(mesh, t, prims) {
+  const cols = [];
+  for (const p of prims) if (p.glow && !cols.includes(p.color)) cols.push(p.color);
+  return cols.map((c, i) => `${mesh}_T${t}_Glow${i ? i + 1 : ""} = ${GLOW.find((g) => g.hex === c).id}`);
+}
+function tierSheets() {
+  const names = [];
+  for (const [mesh, fn] of TIER_DEVICES) {
+    const N = `${mesh} — tier T1–T5`;
+    titlePart(N, "Tampilan 3/4 per tier (ART.md §2.1, D8/D9). Port di posisi sama pada semua tier. Denyut glow, cahaya, partikel diatur kode/config.");
+    const cw = 364, ch = 420, g = 12;
+    for (let t = 1; t <= 5; t++) {
+      const prims = fn(t);
+      const x = 24 + (t - 1) * (cw + g);
+      part(N, `T${t} · 3/4`, x, 96, cw, ch, fitCell(prims, "q34", 0, 0, cw, ch, { title: TIER_INFO[t - 1][0], sub: TIER_INFO[t - 1][1], dark: t >= 4 }));
+      const lines = glowMeshes(mesh, t, prims);
+      let s = `<rect x="0" y="0" width="${cw}" height="96" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="12" y="20" font-size="11" font-weight="700" fill="${INK}" ${FONT}>Mesh glow (Neon)</text>`;
+      (lines.length ? lines : ["— tidak ada"]).forEach((l, i) => (s += `<text x="12" y="${38 + i * 16}" font-size="10.5" fill="${MUTED}" ${FONT}>${esc(l)}</text>`));
+      part(N, `T${t} · glow`, x, 96 + ch + 8, cw, 96, s);
+    }
+    names.push(N);
+  }
+  return names;
+}
+
+// ---------------------------------------------------------------- siluet final (semua alat)
+function silhouetteFinal() {
+  const N = "Uji siluet — final (semua alat)";
+  titlePart(N, "Hitam polos. Baris 1–2: ukuran HP (1 stud = 14 px), tampilan depan & 3/4. Baris 3: T5 dengan efek mati. Baris 4: diperbesar (1 stud = 40 px).");
+  const items = [
+    ["Mic + stand", [...micStand(), ...translate(micDynamic(), [0, MIC_ON_STAND_Y, 0])], [...standTier(5), ...translate(micTier(5), [0, MIC_ON_STAND_Y, 0])]],
+    ["Gitar S", guitarS(), guitarTier("SStyle", 5)],
+    ["Gitar T", guitarT(), guitarTier("TStyle", 5)],
+    ["Gitar LP", guitarLP(), guitarTier("LPStyle", 5)],
+    ["Amp", ampBasic(), ampTier(5)],
+    ["Mixer", mixer4(), mixerTier(5)],
+    ["Power strip", powerStrip4(), powerTier(5)],
+  ];
+  const rows = [
+    ["Ukuran HP · depan", 14, "front", 1, 150],
+    ["Ukuran HP · 3/4", 14, "q34", 1, 150],
+    ["T5 efek mati · depan (ukuran HP)", 14, "front", 2, 150],
+    ["Diperbesar · depan", 40, "front", 1, 300],
+  ];
+  let y = 96;
+  for (const [title, S, view, idx, h] of rows) {
+    const cam = camera(view);
+    let r = `<rect width="1920" height="${h}" fill="#FFFFFF"/><text x="24" y="24" font-size="14" font-weight="700" fill="${INK}" ${FONT}>${esc(title)}</text>`;
+    const base = h - 30;
+    let cursor = 40;
+    for (const it of items) {
+      const prims = it[idx];
+      const b = bounds(prims, cam);
+      const ox = cursor - b.x0 * S;
+      r += drawModel(prims, cam, { S, ox, oy: base - b.y1 * S }, { silhouette: true });
+      const wpx = (b.x1 - b.x0) * S;
+      r += `<text x="${f1(cursor + wpx / 2)}" y="${base + 18}" text-anchor="middle" font-size="11" fill="${MUTED}" ${FONT}>${esc(it[0])}</text>`;
+      cursor += Math.max(wpx, 110) + 50;
+    }
+    part(N, title, 0, y, 1920, h, r);
+    y += h + 10;
+  }
+  return N;
+}
+
 function paletteParts(svg) {
   const inner = svg.slice(svg.indexOf(">") + 1, svg.lastIndexOf("</svg>"));
   part("Palet usulan — T_Palette_512", "Lembar palet", 0, 0, 1920, 760, inner);
@@ -1343,6 +1690,16 @@ write("SM_MicStand/SM_MicStand_sheet.svg", micStandSheet());
 write("SM_PowerStrip_4/SM_PowerStrip_4_sheet.svg", powerStripSheet());
 for (const [k, svg] of guitarSheets()) write(`SM_Guitar_${k}/SM_Guitar_${k}_sheet.svg`, svg);
 write("SM_Mixer_4ch/SM_Mixer_4ch_sheet.svg", mixerSheet());
+// Lembar yang dibuat dari bagian (FIGMA_PARTS) saja: susun jadi satu SVG untuk repo.
+function composeSheet(name, W, H) {
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="#F6F2EC"/>`;
+  for (const p of FIGMA_PARTS[name]) s += `<g transform="translate(${p.x} ${p.y})">${p.svg.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "")}</g>`;
+  return s + "</svg>";
+}
+write("SM_Plug/SM_Plug_sheet.svg", composeSheet(plugsSheet(), 1920, 1070));
+write("Room_GarageBooth/Room_GarageBooth_sheet.svg", composeSheet(roomSheet(), 1920, 1590));
+for (const n of tierSheets()) write(`tiers/${n.split(" ")[0]}_tiers.svg`, composeSheet(n, 1920, 650));
+write("silhouette/silhouette_final.svg", composeSheet(silhouetteFinal(), 1920, 920));
 
 // Bagian Figma (bukan untuk git): art/concept/_tools/build/figma_parts.json
 const build = path.join(HERE, "build");
