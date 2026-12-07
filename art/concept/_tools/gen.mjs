@@ -423,7 +423,7 @@ function separation(A, B, t) {
   const verts = (P) => P.faces.flatMap((f) => f.pts);
   const test = (P, Q, sign) => {
     const qv = verts(Q);
-    for (const f of P.faces) {
+    for (const f of P.sepFaces ?? P.faces) {
       const nt = dot(f.n, t);
       if (Math.abs(nt) < 1e-6) continue;
       const d0 = dot(f.n, f.pts[0]);
@@ -1084,6 +1084,148 @@ function powerStripSheet() {
   });
 }
 
+// ---------------------------------------------------------------- prisma dari garis luar 2D (boleh non-cembung)
+// outline: titik (x, y) di bidang depan, z0..z1 = tebal. Normal tiap sisi dihitung dari arah lilitan,
+// bukan dari titik pusat. Untuk urutan gambar, hanya muka depan/belakang yang dipakai sebagai bidang pemisah.
+function prism(part, color, outline, z0, z1) {
+  let pts = outline;
+  const area = pts.reduce((s, [x, y], i) => { const [x2, y2] = pts[(i + 1) % pts.length]; return s + x * y2 - x2 * y; }, 0);
+  if (area < 0) pts = pts.slice().reverse(); // pastikan berlawanan jarum jam (dilihat dari +Z)
+  const F = pts.map(([x, y]) => [x, y, z1]);
+  const B = pts.map(([x, y]) => [x, y, z0]);
+  const front = { pts: F, n: [0, 0, 1] };
+  const back = { pts: B.slice().reverse(), n: [0, 0, -1] };
+  const faces = [front, back];
+  for (let i = 0; i < pts.length; i++) {
+    const j = (i + 1) % pts.length;
+    const [ax, ay] = pts[i], [bx, by] = pts[j];
+    faces.push({ pts: [B[i], B[j], F[j], F[i]], n: norm([by - ay, -(bx - ax), 0]) });
+  }
+  const c = avg([...F, ...B]);
+  return { part, color, faces, c, sepFaces: [front, back] };
+}
+
+// ---------------------------------------------------------------- gitar (D8: 3 arketipe, headstock orisinal)
+// Berdiri tegak, leher ke atas, muka depan +Z. Pivot tengah bawah. Ukuran relatif avatar (±2,9 stud).
+// PORT_out sama untuk semua arketipe: ujung bawah badan (seperti end-pin jack), menghadap bawah.
+const GUITAR_PORTS = [{ id: "out", connector: "TS_QUARTER", signal: "INSTRUMENT", p: [0.05, 0, 0], n: [0, -1, 0] }];
+
+function guitarNeck(headOutline, tuners, z = 0.065) {
+  const p = [
+    prism("Leher", C.P06, [[-0.085, 0.85], [0.085, 0.85], [0.07, 2.34], [-0.07, 2.34]], -0.02, z),
+    prism("Fretboard", C.P07, [[-0.08, 0.98], [0.08, 0.98], [0.066, 2.32], [-0.066, 2.32]], z, z + 0.02),
+    prism("Nut", C.P15, [[-0.07, 2.31], [0.07, 2.31], [0.07, 2.34], [-0.07, 2.34]], z, z + 0.03),
+    prism("Headstock", C.P06, headOutline, -0.02, 0.04),
+  ];
+  for (const [x, y] of tuners) p.push(cyl("Tuner", C.P03, { axis: "z", base: [x, y, 0.04], len: 0.03, r0: 0.022, seg: 6 }));
+  return p;
+}
+
+function guitarS() {
+  const body = [[-0.1, 0], [0.2, 0], [0.36, 0.06], [0.48, 0.18], [0.53, 0.36], [0.5, 0.55], [0.42, 0.68], [0.41, 0.8],
+    [0.47, 0.98], [0.46, 1.16], [0.38, 1.21], [0.3, 1.1], [0.24, 0.96], [0.12, 0.92], [-0.12, 0.92], [-0.22, 0.98],
+    [-0.3, 1.18], [-0.38, 1.29], [-0.48, 1.24], [-0.49, 1.02], [-0.44, 0.82], [-0.46, 0.66], [-0.53, 0.5], [-0.52, 0.28], [-0.44, 0.12], [-0.28, 0.03]];
+  const guard = [[-0.3, 0.18], [0.1, 0.1], [0.38, 0.3], [0.36, 0.6], [0.22, 0.86], [0.1, 0.9], [-0.1, 0.9], [-0.3, 0.8], [-0.38, 0.5]];
+  // headstock "bilah" asimetris dengan takik: orisinal, tuner 6 segaris
+  const head = [[-0.07, 2.33], [0.07, 2.33], [0.1, 2.44], [0.06, 2.6], [0.13, 2.76], [0.05, 2.88], [-0.07, 2.87], [-0.12, 2.7], [-0.11, 2.48]];
+  const p = [
+    prism("Badan", C.P11, body, -0.07, 0.07),
+    prism("Pickguard", C.P04, guard, 0.07, 0.08),
+    ...[0.75, 0.6, 0.43].map((y) => box("Pickup single", C.P15, [-0.11, y - 0.03, 0.08], [0.11, y + 0.03, 0.1])),
+    box("Bridge", C.P03, [-0.14, 0.24, 0.08], [0.14, 0.32, 0.1]),
+    ...[[0.2, 0.4], [0.26, 0.29], [0.3, 0.18]].map(([x, y]) => cyl("Kenop", C.P15, { axis: "z", base: [x, y, 0.08], len: 0.03, r0: 0.035, seg: 8 })),
+    ...guitarNeck(head, [0, 1, 2, 3, 4, 5].map((i) => [-0.06 + i * 0.012, 2.42 + i * 0.075])),
+  ];
+  return p;
+}
+
+function guitarT() {
+  const body = [[-0.1, 0], [0.2, 0], [0.4, 0.07], [0.5, 0.25], [0.5, 0.5], [0.44, 0.66], [0.4, 0.74], [0.42, 0.85],
+    [0.34, 0.91], [0.2, 0.86], [0.11, 0.88], [0.11, 1.05], [-0.12, 1.08], [-0.35, 1.12], [-0.47, 1.02], [-0.5, 0.82],
+    [-0.45, 0.68], [-0.5, 0.5], [-0.49, 0.25], [-0.38, 0.07]];
+  const guard = [[-0.42, 0.7], [-0.1, 0.6], [0.08, 0.62], [0.09, 0.86], [-0.1, 1.02], [-0.33, 1.07], [-0.45, 0.98]];
+  // headstock "dayung segi enam" 3+3: orisinal
+  const head = [[-0.07, 2.3], [0.07, 2.3], [0.13, 2.42], [0.13, 2.7], [0.06, 2.82], [-0.06, 2.82], [-0.13, 2.7], [-0.13, 2.42]];
+  const tuners = [2.45, 2.58, 2.71].flatMap((y) => [[-0.085, y], [0.085, y]]);
+  return [
+    prism("Badan", C.P09, body, -0.065, 0.065),
+    prism("Pickguard", C.P15, guard, 0.065, 0.075),
+    box("Pickup leher", C.P03, [-0.1, 0.82, 0.075], [0.1, 0.88, 0.095]),
+    box("Pickup bridge", C.P00, [-0.11, 0.34, 0.065], [0.11, 0.41, 0.09]),
+    box("Bridge", C.P03, [-0.15, 0.2, 0.065], [0.15, 0.28, 0.085]),
+    ...[[0.26, 0.42], [0.33, 0.52]].map(([x, y]) => cyl("Kenop", C.P03, { axis: "z", base: [x, y, 0.065], len: 0.03, r0: 0.035, seg: 8 })),
+    ...guitarNeck(head, tuners, 0.06),
+  ];
+}
+
+function guitarLP() {
+  const body = [[-0.1, 0], [0.2, 0], [0.42, 0.08], [0.55, 0.28], [0.55, 0.5], [0.47, 0.64], [0.45, 0.72], [0.5, 0.85],
+    [0.45, 0.98], [0.36, 1.0], [0.26, 0.92], [0.12, 0.88], [0.12, 1.0], [-0.12, 1.04], [-0.3, 1.12], [-0.47, 1.05],
+    [-0.52, 0.86], [-0.47, 0.68], [-0.55, 0.5], [-0.54, 0.28], [-0.42, 0.08]];
+  const top = body.map(([x, y]) => [x * 0.9, 0.55 + (y - 0.55) * 0.9]);
+  // headstock "perisai" meruncing ke atas: orisinal, bukan bentuk "open book"
+  const head = [[-0.08, 2.3], [0.08, 2.3], [0.14, 2.45], [0.13, 2.68], [0, 2.84], [-0.13, 2.68], [-0.14, 2.45]];
+  const tuners = [2.42, 2.53, 2.64].flatMap((y) => [[-0.085, y], [0.085, y]]);
+  return [
+    prism("Badan", C.P07, body, -0.085, 0.085),
+    prism("Top melengkung", C.P06, top, 0.085, 0.11),
+    ...[0.77, 0.5].map((y) => box("Pickup humbucker", C.P00, [-0.14, y - 0.05, 0.11], [0.14, y + 0.05, 0.135])),
+    box("Bridge", C.P03, [-0.15, 0.32, 0.11], [0.15, 0.36, 0.135]),
+    box("Tailpiece", C.P03, [-0.15, 0.21, 0.11], [0.15, 0.25, 0.135]),
+    ...[[0.24, 0.34], [0.37, 0.41], [0.27, 0.2], [0.4, 0.27]].map(([x, y]) => cyl("Kenop", C.P15, { axis: "z", base: [x, y, 0.11], len: 0.035, r0: 0.035, seg: 8 })),
+    cyl("Saklar pickup", C.P15, { axis: "z", base: [-0.33, 0.95, 0.11], len: 0.04, r0: 0.02, seg: 6 }),
+    ...guitarNeck(head, tuners, 0.08),
+  ];
+}
+
+function guitarSheet(key, title, model, notes, swatches) {
+  return sheet({
+    name: `SM_Guitar_${key} — lembar orthografik`,
+    subtitle: `${title} · kelas sedang · target 400–1.200 segitiga · pivot tengah bawah · 1 stud = 28 cm · gambar: 1 stud = 112 px, grid 0,25 stud`,
+    prims: model,
+    ports: GUITAR_PORTS,
+    S: 112,
+    gridStep: 0.25,
+    scaleS: 48,
+    scaleItems: [
+      { label: "avatar", prims: avatar() },
+      { label: "gitar", prims: model },
+    ],
+    notes,
+    swatches,
+  });
+}
+const GUITAR_COMMON = [
+  "Senar tidak dimodelkan (terlalu tipis untuk low-poly).",
+  "PORT_out di ujung bawah badan, sama untuk 3 arketipe.",
+  "Headstock desain sendiri (D8). Tanpa logo/teks.",
+];
+function guitarSheets() {
+  return [
+    ["SStyle", guitarSheet("SStyle", "S-style (double-cut)", guitarS(), [
+      "Double-cut, tanduk bass lebih panjang dari tanduk treble.",
+      "Headstock bilah asimetris dengan takik, 6 tuner segaris.",
+      "3 pickup single, pickguard krem, 3 kenop.",
+      "Tinggi 2,88 stud · lebar 1,06 · tebal 0,14 (+ leher).",
+      ...GUITAR_COMMON,
+    ], [{ id: "P11", part: "badan" }, { id: "P04", part: "pickguard" }, { id: "P06", part: "leher, headstock" }, { id: "P07", part: "fretboard" }, { id: "P15", part: "pickup, kenop, nut" }, { id: "P03", part: "bridge, tuner" }])],
+    ["TStyle", guitarSheet("TStyle", "T-style (single-cut ramping)", guitarT(), [
+      "Single-cut ramping, bahu bass datar.",
+      "Headstock dayung segi enam, tuner 3+3.",
+      "Pickup leher krom + pickup bridge hitam, 2 kenop.",
+      "Tinggi 2,82 stud · lebar 1,00 · tebal 0,13 (+ leher).",
+      ...GUITAR_COMMON,
+    ], [{ id: "P09", part: "badan" }, { id: "P15", part: "pickguard, nut" }, { id: "P06", part: "leher, headstock" }, { id: "P07", part: "fretboard" }, { id: "P03", part: "pickup leher, bridge, kenop, tuner" }, { id: "P00", part: "pickup bridge" }])],
+    ["LPStyle", guitarSheet("LPStyle", "LP-style (single-cut tebal)", guitarLP(), [
+      "Single-cut tebal, top melengkung (lapisan kedua).",
+      "Headstock perisai meruncing, tuner 3+3 (bukan 'open book').",
+      "2 humbucker, bridge + tailpiece, 4 kenop, saklar.",
+      "Tinggi 2,84 stud · lebar 1,10 · tebal 0,2 (+ leher).",
+      ...GUITAR_COMMON,
+    ], [{ id: "P07", part: "badan" }, { id: "P06", part: "top, leher, headstock" }, { id: "P00", part: "humbucker" }, { id: "P03", part: "bridge, tailpiece, tuner" }, { id: "P15", part: "kenop, saklar, nut" }])],
+  ];
+}
+
 function paletteParts(svg) {
   const inner = svg.slice(svg.indexOf(">") + 1, svg.lastIndexOf("</svg>"));
   part("Palet usulan — T_Palette_512", "Lembar palet", 0, 0, 1920, 760, inner);
@@ -1108,6 +1250,7 @@ write("SM_Amp_Basic/SM_Amp_Basic_tiers.svg", ampTierSheet());
 write("palette/glow_palette.svg", glowPaletteSheet());
 write("SM_MicStand/SM_MicStand_sheet.svg", micStandSheet());
 write("SM_PowerStrip_4/SM_PowerStrip_4_sheet.svg", powerStripSheet());
+for (const [k, svg] of guitarSheets()) write(`SM_Guitar_${k}/SM_Guitar_${k}_sheet.svg`, svg);
 
 // Bagian Figma (bukan untuk git): art/concept/_tools/build/figma_parts.json
 const build = path.join(HERE, "build");

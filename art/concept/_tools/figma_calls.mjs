@@ -18,6 +18,9 @@ const LAYOUT = [
   { key: "SM_Amp_Basic — tier T1 vs T5 (style tile)", y: 4920, w: 1920, h: 560, bg: "#F6F2EC" },
   { key: "SM_MicStand — lembar orthografik", x: 2020, y: 400, w: 1920, h: 1060, bg: "#F6F2EC" },
   { key: "SM_PowerStrip_4 — lembar orthografik", x: 2020, y: 1560, w: 1920, h: 1060, bg: "#F6F2EC" },
+  { key: "SM_Guitar_SStyle — lembar orthografik", x: 2020, y: 2720, w: 1920, h: 1060, bg: "#F6F2EC" },
+  { key: "SM_Guitar_TStyle — lembar orthografik", x: 2020, y: 3880, w: 1920, h: 1060, bg: "#F6F2EC" },
+  { key: "SM_Guitar_LPStyle — lembar orthografik", x: 2020, y: 5040, w: 1920, h: 1060, bg: "#F6F2EC" },
 ];
 
 const LIMIT = 40 * 1024;
