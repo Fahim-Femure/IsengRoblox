@@ -83,3 +83,22 @@ Standar lengkap ada di `ART.md`.
 - Setiap alat wajib lulus uji siluet hitam di ukuran kecil.
   - Alasan: amp, speaker, dan power strip mudah tertukar di layar HP.
 - Export FBX, 1 unit Blender = 1 stud, sesuai dokumentasi Roblox (dicek 2026-12-07). Aturan pivot dan collision fidelity belum terverifikasi.
+
+---
+
+## 2026-12-07 — D8. Gaya visual bertingkat, bentuk gitar, dan merek
+
+Usulan pemilik, disetujui setelah diskusi. Rincian di `ART.md` §2.1–2.3.
+
+1. **Makin mahal makin bercahaya.** Lima tingkat visual mengikuti tahap studio (GDD 5.2): T1 Garage (bekas, tanpa efek) sampai T5 Pro (neon penuh, partikel, glow berdenyut).
+   - Kabel menyala saat sinyal mengalir, terangnya mengikuti `pathScore`. Dengan begitu efek ikut menunjukkan kualitas sinyal, tidak hanya hiasan.
+   - Warna efek diambil dari palet terpisah dan tidak boleh menimpa warna port (kode konektor, aksesibilitas).
+   - Bagian yang menyala adalah mesh terpisah bermaterial Neon (aturan 1 material per mesh). Lampu dan partikel dibatasi per ruangan, dan ada opsi kualitas rendah untuk HP.
+2. **Bentuk gitar memakai arketipe umum:** S-style (double-cut), T-style (single-cut ramping), LP-style (single-cut tebal).
+   - Headstock wajib desain sendiri.
+   - Bentuk khas yang pernah dimenangkan Gibson di pengadilan (Flying V, Explorer, SG) dihindari atau diubah jelas.
+   - Nama model nyata (Stratocaster, Telecaster, Les Paul, dll.) tidak dipakai di game.
+3. **Merek orisinal, bukan plesetan.** Usulan plesetan seperti "Giftson" ditolak.
+   - Alasan: plesetan yang jelas menunjuk ke satu merek nyata tetap berisiko klaim merek dagang dan takedown di Roblox. Game ini komersial (Robux), dan manfaat plesetannya kecil. Ini juga konsisten dengan aturan GDD 11 dan HANDOFF.
+   - Merek orisinal bertingkat mengikuti studio, dan bisa dipakai untuk kosmetik dan koleksi.
+   - Penilaian ini adalah penilaian risiko, bukan nasihat hukum.

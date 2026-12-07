@@ -31,6 +31,51 @@ Belum terverifikasi: aturan pivot dan collision fidelity. Cek di Studio saat imp
 - Warna hangat, kontras jelas untuk layar kecil (GDD 11). Detail kecil cukup dari bentuk, bukan dari tekstur.
 - Warna port/konektor **tidak** diambil dari palet ini. Warna dan bentuk port diatur oleh kode (lihat §4).
 
+### 2.1 Tingkat visual per studio (D8)
+
+Makin mahal alat, makin bercahaya. Tingkat visual = tahap studio (GDD 5.2).
+
+| Tier | Studio | Bahan dan kesan | Efek |
+|---|---|---|---|
+| T1 | Garage Booth | bekas, kayu kusam, lakban, cat terkelupas | tanpa efek |
+| T2 | Practice Room | bersih, cat polos, plastik | tanpa efek |
+| T3 | Band Room | aksen krom, lampu indikator | LED indikator kecil menyala |
+| T4 | Recording Studio | trim LED pada badan, finishing mengilap | glow lembut (Neon) + cahaya redup |
+| T5 | Pro Studio | bahan premium, garis neon penuh | glow berdenyut + partikel |
+
+Aturan:
+- **Bagian yang menyala adalah mesh terpisah** (`SM_<...>_Glow`) bermaterial Neon, menempel di badan. Badan tetap memakai `MAT_Palette`.
+- **Warna efek** diambil dari palet glow tersendiri. Warna itu tidak boleh sama dengan warna konektor port (§4).
+- **Kabel menyala** saat sinyal mengalir, terangnya mengikuti `pathScore`. Efek ini diatur kode, tidak perlu dimodelkan.
+- **Batas performa:** jumlah sumber cahaya dan emitter partikel per ruangan dibatasi lewat config. Ada mode kualitas rendah yang mematikan partikel dan cahaya, dan hanya menyisakan Neon.
+- Efek di T5 harus tetap lulus uji siluet (§6) dengan efek dimatikan.
+
+### 2.2 Bentuk gitar (D8)
+
+| Arketipe | Badan | Catatan |
+|---|---|---|
+| S-style | double-cut, lekuk simetris | headstock orisinal |
+| T-style | single-cut ramping, tepi datar | headstock orisinal |
+| LP-style | single-cut tebal, puncak melengkung | headstock orisinal, bukan bentuk "open book" |
+
+- Headstock wajib desain sendiri untuk semua arketipe.
+- Hindari bentuk Flying V, Explorer, dan SG, atau ubah sampai jelas berbeda.
+- Nama model nyata tidak dipakai. Nama model memakai nama sendiri di bawah merek fiktif (§2.3).
+
+### 2.3 Merek fiktif (D8)
+
+Merek orisinal dan bertingkat. **Bukan plesetan merek nyata.** Nama di bawah ini contoh awal, final ditentukan pemilik.
+
+| Tier | Contoh merek |
+|---|---|
+| T1–T2 | Rustline, Kettle Audio |
+| T3 | Bluefret, Ohmwerk Amps |
+| T4–T5 | Aurora Strings, Solstice Pro |
+
+- Hindari akhiran atau unsur yang identik dengan merek nyata (misalnya "-caster").
+- Sebelum dipakai, cari nama itu di internet untuk memastikan bukan merek alat musik yang sudah ada.
+- Logo merek dibuat sederhana dan orisinal, dan boleh dipakai untuk kosmetik dan koleksi.
+
 ## 3. Anggaran segitiga
 
 | Kelas | Contoh | Target |
@@ -51,6 +96,7 @@ Belum terverifikasi: aturan pivot dan collision fidelity. Cek di Studio saat imp
 ## 5. Penamaan dan struktur
 
 - Mesh: `SM_<Kategori>_<Varian>`, contoh `SM_Mic_Dynamic`, `SM_Amp_Basic`, `SM_Mixer_4ch`, `SM_Plug_XLR`.
+- Varian tier: akhiran `_T1`–`_T5`, contoh `SM_Guitar_SStyle_T3`. Bagian glow: `SM_Guitar_SStyle_T4_Glow`.
 - Material: `MAT_Palette`. Tekstur: `T_Palette_512`.
 - Collection Blender: `COL_Devices`, `COL_Plugs`, `COL_Room`, `COL_Ref`.
 - Pivot: **tengah bawah** untuk alat yang berdiri di lantai atau meja; **ujung belakang** untuk kepala colokan (titik masuk ke port).
