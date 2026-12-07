@@ -458,7 +458,30 @@ function facing(n) {
   return x > 0 ? "menghadap kanan" : "menghadap kiri";
 }
 
-// Penanda port: titik + garis penunjuk ke label di kanan.
+// Warna + bentuk penanda konektor (ART.md §4). Di game dibuat kode; di sini hanya acuan.
+const CONNECTOR = {
+  XLR: { hex: "#FFC83D", shape: "circle" },
+  TS_QUARTER: { hex: "#3DBE5A", shape: "triangle" },
+  TRS_QUARTER: { hex: "#2A3FA8", shape: "diamond" },
+  SPEAKER: { hex: "#E0453A", shape: "square" },
+  POWER: { hex: "#2B2B2B", shape: "hexagon", bolt: true },
+};
+function portMarker(connector, cx, cy, r) {
+  const c = CONNECTOR[connector];
+  const poly = (pts) => `<polygon points="${pts.map(([x, y]) => `${f1(cx + x)},${f1(cy + y)}`).join(" ")}" fill="${c.hex}" stroke="#FFFFFF" stroke-width="1.5"/>`;
+  const ring = (n, rot) => Array.from({ length: n }, (_, i) => { const a = rot + (i / n) * Math.PI * 2; return [r * Math.cos(a), r * Math.sin(a)]; });
+  let s;
+  if (c.shape === "circle") s = `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${r}" fill="${c.hex}" stroke="#FFFFFF" stroke-width="1.5"/>`;
+  else if (c.shape === "triangle") s = poly(ring(3, -Math.PI / 2).map(([x, y]) => [x * 1.15, y * 1.15 + 1]));
+  else if (c.shape === "diamond") s = poly(ring(4, -Math.PI / 2).map(([x, y]) => [x * 1.15, y * 1.15]));
+  else if (c.shape === "square") s = poly(ring(4, -Math.PI / 4));
+  else s = poly(ring(6, 0).map(([x, y]) => [x * 1.1, y * 1.1]));
+  if (c.bolt) s += `<polygon points="${[[1, -5], [-3, 1], [0, 1], [-1, 5], [3, -1], [0, -1]].map(([x, y]) => `${f1(cx + x)},${f1(cy + y)}`).join(" ")}" fill="#FFFFFF"/>`;
+  // garis luar gelap tipis supaya terbaca di atas warna apa pun
+  return `<g>${s.replace(/stroke="#FFFFFF" stroke-width="1.5"/, `stroke="${INK}" stroke-width="1"`)}</g>`;
+}
+
+// Penanda port: bentuk + warna konektor, garis penunjuk ke label di kanan.
 function drawPorts(ports, cam, place, labelX) {
   const vis = ports
     .filter((pt) => dot(pt.n, cam.t) > -0.01)
@@ -470,14 +493,15 @@ function drawPorts(ports, cam, place, labelX) {
   let lastY = -Infinity;
   let s = "";
   for (const v of vis) {
+    const step = v.edge ? 46 : 34;
     const ly = Math.max(v.sy, lastY + 34);
-    lastY = ly;
+    lastY = ly + (step - 34);
     s +=
-      `<polyline points="${f1(v.sx)},${f1(v.sy)} ${f1(labelX - 30)},${f1(ly)} ${f1(labelX - 4)},${f1(ly)}" fill="none" stroke="#C2410C" stroke-width="1.2"/>` +
-      `<circle cx="${f1(v.sx)}" cy="${f1(v.sy)}" r="5.5" fill="#FFFFFF" stroke="#C2410C" stroke-width="2"/>` +
-      `<circle cx="${f1(v.sx)}" cy="${f1(v.sy)}" r="1.8" fill="#C2410C"/>` +
-      `<text x="${f1(labelX)}" y="${f1(ly - 2)}" font-size="12" font-weight="700" fill="#C2410C" ${FONT}>PORT_${esc(v.pt.id)}</text>` +
-      `<text x="${f1(labelX)}" y="${f1(ly + 12)}" font-size="11" fill="${MUTED}" ${FONT}>${esc(v.pt.connector)} · ${esc(v.pt.signal)}${v.edge ? ` (${facing(v.pt.n)})` : ""}</text>`;
+      `<polyline points="${f1(v.sx)},${f1(v.sy)} ${f1(labelX - 30)},${f1(ly)} ${f1(labelX - 4)},${f1(ly)}" fill="none" stroke="${INK}" stroke-width="1"/>` +
+      portMarker(v.pt.connector, v.sx, v.sy, 7) +
+      `<text x="${f1(labelX)}" y="${f1(ly - 2)}" font-size="12" font-weight="700" fill="${INK}" ${FONT}>PORT_${esc(v.pt.id)}</text>` +
+      `<text x="${f1(labelX)}" y="${f1(ly + 12)}" font-size="11" fill="${MUTED}" ${FONT}>${esc(v.pt.connector)} · ${esc(v.pt.signal)}</text>` +
+      (v.edge ? `<text x="${f1(labelX)}" y="${f1(ly + 25)}" font-size="10" fill="${MUTED}" ${FONT}>${facing(v.pt.n)}</text>` : "");
   }
   return s;
 }
@@ -518,7 +542,11 @@ function viewCell(prims, ports, view, x, y, w, h, S, opts = {}) {
     s += `<g stroke="#2563EB" stroke-width="1.5"><line x1="${f1(cx - 8)}" y1="${f1(cy)}" x2="${f1(cx + 8)}" y2="${f1(cy)}"/><line x1="${f1(cx)}" y1="${f1(cy - 8)}" x2="${f1(cx)}" y2="${f1(cy + 8)}"/></g>`;
     s += `<text x="${f1(cx + 10)}" y="${f1(cy - 6)}" font-size="10" fill="#2563EB" ${FONT}>pivot</text>`;
   }
-  if (hasPorts) s += drawPorts(ports, cam, place, x + w - 160);
+  if (hasPorts) {
+    const ps = drawPorts(ports, cam, place, x + w - 160);
+    s += ps;
+    if (CUR_SHEET) (PORT_OVERLAYS[CUR_SHEET] ??= []).push({ name: VIEW_TITLES[view], svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${ps}</svg>` });
+  }
   return s;
 }
 
@@ -578,7 +606,10 @@ function part(sheetName, name, x, y, w, h, inner) {
   return `<g transform="translate(${x} ${y})">${inner}</g>`;
 }
 
+export const PORT_OVERLAYS = {};
+let CUR_SHEET = null;
 function sheet({ name, subtitle, prims, ports, S, gridStep, scaleItems, scaleS, notes, swatches }) {
+  CUR_SHEET = name;
   const W = 1920, H = 1060, cw = 462, ch = 440, g = 12, x0 = 24, r1 = 96, r2 = r1 + ch + g;
   let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
   s += `<rect width="${W}" height="${H}" fill="#F6F2EC"/>`;
@@ -894,3 +925,6 @@ fs.mkdirSync(build, { recursive: true });
 fs.writeFileSync(path.join(build, "figma_parts.json"), JSON.stringify(FIGMA_PARTS));
 for (const [k, v] of Object.entries(FIGMA_PARTS))
   console.log(`  [figma] ${k}: ${v.map((p) => `${p.name}=${(p.svg.length / 1024).toFixed(1)}KB`).join(", ")}`);
+
+fs.writeFileSync(path.join(build, "port_overlays.json"), JSON.stringify(PORT_OVERLAYS));
+for (const [k, v] of Object.entries(PORT_OVERLAYS)) console.log(`  [ports] ${k}: ${v.map((p) => `${p.name}=${p.svg.length}`).join(", ")}`);
