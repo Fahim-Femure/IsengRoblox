@@ -165,6 +165,7 @@ const wrap = (prim) => ({ ...prim, layer: 1 }); // melilit bagian lain: gambar s
 // tier: "base" (geometri lembar orthografik), "T1" (Garage, bekas), "T5" (Pro, neon).
 // Proporsi sama di semua tier; tier hanya mengubah warna, detail permukaan, dan mesh glow.
 function micDynamic(tier = "base") {
+  if (tier === "T5") return micT5();
   const handle = { base: C.P01, T1: C.P02, T5: C.P00 }[tier];
   const p = [
     cyl("Ujung konektor XLR", C.P02, { base: [0, 0, 0], len: 0.05, r0: 0.085 }),
@@ -198,6 +199,7 @@ function micStand() {
 const MIC_ON_STAND_Y = 3.66; // alas mic saat dijepit klip; kepala mic ~ setinggi mulut avatar
 
 function ampBasic(tier = "base") {
+  if (tier === "T5") return ampT5();
   const W = 1.0, D = 0.5, yb = 0.06, yt = 1.66;
   const L = {
     base: { body: C.P00, grill: C.P07, face: C.P04, corner: C.P03, plaque: C.P08, light: C.P09 },
@@ -254,6 +256,95 @@ function ampBasic(tier = "base") {
   }
   return p;
 }
+// Pelat tipis dari p0 ke p1, lebar w, tebal t. `nrm` = arah tebal (normal pelat).
+function slab(part, color, p0, p1, w, t, nrm) {
+  const d = norm(sub(p1, p0));
+  const u = mul(norm(cross(d, nrm)), w / 2);
+  const v = mul(norm(cross(u, d)), t / 2);
+  const q = (p, su, sv) => add(add(p, mul(u, su)), mul(v, sv));
+  const A = [q(p0, -1, -1), q(p0, 1, -1), q(p0, 1, 1), q(p0, -1, 1)];
+  const B = [q(p1, -1, -1), q(p1, 1, -1), q(p1, 1, 1), q(p1, -1, 1)];
+  const faces = [A, B];
+  for (let i = 0; i < 4; i++) faces.push([A[i], A[(i + 1) % 4], B[(i + 1) % 4], B[i]]);
+  return convex(part, color, faces);
+}
+
+// ---------------------------------------------------------------- T5 sci-fi (bentuk ikut berubah)
+// Arah gaya disetujui pemilik: futuristik sci-fi. Port tetap di posisi yang sama dengan lembar dasar.
+function micT5() {
+  const p = [
+    cyl("Ujung konektor XLR", C.P02, { base: [0, 0, 0], len: 0.05, r0: 0.085 }),
+    cyl("Gagang heksagonal", C.P00, { base: [0, 0.05, 0], len: 0.45, r0: 0.1, r1: 0.14, seg: 6, phase: 0 }),
+    ball("Kepala kapsul krom", C.P03, { center: [0, 0.71, 0], r: 0.17, seg: 8, rings: 4, squash: 1.2 }),
+    cyl("Kerah krom", C.P03, { base: [0, 0.5, 0], len: 0.045, r0: 0.152, seg: 6, phase: 0 }),
+  ];
+  // sirip krom radial di pangkal
+  for (const deg of [60, 180, 300]) {
+    const r = [Math.cos(rad(deg)), 0, Math.sin(rad(deg))];
+    const tg = [-r[2], 0, r[0]];
+    p.push(slab("Sirip krom", C.P03, add(mul(r, 0.13), [0, 0.06, 0]), add(mul(r, 0.13), [0, 0.24, 0]), 0.09, 0.025, tg));
+  }
+  // garis neon vertikal di 3 sisi gagang
+  for (const deg of [0, 120, 240]) {
+    const r = [Math.cos(rad(deg)), 0, Math.sin(rad(deg))];
+    p.push(glow(beam("Garis neon gagang (_Glow2)", G.G02, add(mul(r, 0.102), [0, 0.1, 0]), add(mul(r, 0.133), [0, 0.47, 0]), 0.025)));
+  }
+  // halo neon mengambang di sekeliling kepala (8 ruas)
+  const R = 0.235, n = 8;
+  for (let i = 0; i < n; i++) {
+    const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;
+    p.push(glow(beam("Halo neon (_Glow)", G.G01, [R * Math.cos(a0), 0.72, R * Math.sin(a0)], [R * Math.cos(a1), 0.72, R * Math.sin(a1)], 0.028)));
+  }
+  p.push(glow(cyl("Cincin bawah neon (_Glow)", G.G01, { base: [0, 0.05, 0], len: 0.02, r0: 0.108, seg: 6, phase: 0 })));
+  return p;
+}
+
+function ampT5() {
+  const W = 1.0, D = 0.5, yb = 0.22, yt = 1.66;
+  const tilt = norm([0, Math.sin(rad(35)), Math.cos(rad(35))]);
+  const p = [
+    box("Badan", C.P00, [-W, yb, -D], [W, yt, D]),
+    box("Panel depan gelap", C.P14, [-0.9, 0.3, D], [0.9, 1.32, D + 0.005]),
+    // speaker bulat besar + kerucut
+    cyl("Speaker", C.P01, { axis: "z", base: [0, 0.81, D + 0.015], len: 0.03, r0: 0.4, seg: 10 }),
+    cyl("Kerucut speaker", C.P03, { axis: "z", base: [0, 0.81, D + 0.045], len: 0.05, r0: 0.13, r1: 0.06, seg: 10 }),
+    glow(cyl("Cincin speaker neon (_Glow)", G.G01, { axis: "z", base: [0, 0.81, D + 0.005], len: 0.01, r0: 0.45, seg: 10 })),
+    // dek kontrol miring (krom), sisakan area datar kiri untuk PORT_in
+    slab("Dek kontrol miring", C.P03, [-0.52, 1.47, D + 0.03], [0.9, 1.47, D + 0.03], 0.26, 0.05, tilt),
+    box("Pelat jack krom", C.P03, [-0.86, 1.36, D], [-0.58, 1.56, D + 0.012]),
+    // pegangan bersudut
+    beam("Tiang pegangan", C.P03, [-0.45, yt, 0], [-0.34, 1.9, 0], 0.08),
+    beam("Tiang pegangan", C.P03, [0.45, yt, 0], [0.34, 1.9, 0], 0.08),
+    box("Pegangan", C.P00, [-0.38, 1.88, -0.05], [0.38, 1.96, 0.05]),
+    glow(box("Strip neon pegangan (_Glow2)", G.G02, [-0.3, 1.96, -0.02], [0.3, 1.975, 0.02])),
+    // spoiler belakang
+    slab("Spoiler belakang", C.P03, [-0.95, yt + 0.06, -D + 0.08], [0.95, yt + 0.06, -D + 0.08], 0.22, 0.04, norm([0, Math.cos(rad(30)), -Math.sin(rad(30))])),
+    // pelat port belakang (posisi sama dengan dasar)
+    box("Pelat port belakang", C.P01, [-0.62, 0.86, -D - 0.012], [0.62, 1.5, -D]),
+  ];
+  // tombol kotak di dek + tutup neon
+  for (const x of [-0.3, -0.02, 0.26, 0.54]) {
+    const b0 = [x, 1.47 + tilt[1] * 0.025, D + 0.03 + tilt[2] * 0.025];
+    p.push(beam("Tombol", C.P00, b0, add(b0, mul(tilt, 0.05)), 0.1));
+    p.push(glow(beam("Tutup tombol neon (_Glow)", G.G01, add(b0, mul(tilt, 0.05)), add(b0, mul(tilt, 0.062)), 0.07)));
+  }
+  // bantalan melayang + cakram neon di bawahnya
+  for (const x of [-0.7, 0.7])
+    for (const z of [-0.3, 0.3]) {
+      p.push(cyl("Bantalan melayang", C.P02, { base: [x, 0.09, z], len: 0.13, r0: 0.16, r1: 0.12, seg: 8 }));
+      p.push(glow(cyl("Cakram neon (_Glow)", G.G01, { base: [x, 0.05, z], len: 0.02, r0: 0.13, seg: 8 })));
+    }
+  // garis neon: tepi depan atas/bawah + X di kedua sisi
+  p.push(glow(beam("Tepi neon atas (_Glow2)", G.G02, [-W, yt, D], [W, yt, D], 0.035)));
+  p.push(glow(beam("Tepi neon bawah (_Glow2)", G.G02, [-W, yb, D], [W, yb, D], 0.035)));
+  for (const sx of [-1, 1]) {
+    const x = sx * (W + 0.017); // seluruh balok di luar badan, supaya bidang pemisah bekerja
+    p.push(glow(beam("X neon sisi (_Glow2)", G.G02, [x, 0.34, 0.4], [x, 1.54, -0.4], 0.03)));
+    p.push(glow(beam("X neon sisi (_Glow2)", G.G02, [x, 0.34, -0.4], [x, 1.54, 0.4], 0.03)));
+  }
+  return p;
+}
+
 const AMP_PORTS = [
   { id: "in", connector: "TS_QUARTER", signal: "INSTRUMENT", p: [-0.72, 1.44, 0.512], n: [0, 0, 1] },
   { id: "line_out", connector: "TRS_QUARTER", signal: "LINE", p: [-0.3, 1.24, -0.512], n: [0, 0, -1] },
@@ -365,8 +456,8 @@ function orderPrims(prims, t) {
   const done = new Array(n).fill(false);
   while (out.length < n) {
     if (!ready.length) {
-      // siklus: ambil yang paling jauh di antara sisa
-      const rest = [...Array(n).keys()].filter((i) => !done[i]).sort(less);
+      // siklus: ambil yang paling sedikit melanggar urutan, lalu yang paling jauh
+      const rest = [...Array(n).keys()].filter((i) => !done[i]).sort((a, b) => indeg[a] - indeg[b] || less(a, b));
       ready.push(rest[0]);
       indeg[rest[0]] = 0;
     }
@@ -395,8 +486,8 @@ function drawModel(prims, cam, { S, ox, oy }, { silhouette = false, stroke = tru
   }
   const ordered = orderPrims(prims, cam.t);
   let s = "";
-  let halo = "";
   for (const p of ordered) {
+    let halo = "";
     const faces = p.faces
       .filter((f) => dot(f.n, cam.t) > 1e-6)
       .map((f) => ({ f, d: dot(avg(f.pts), cam.t) }))
@@ -416,9 +507,9 @@ function drawModel(prims, cam, { S, ox, oy }, { silhouette = false, stroke = tru
       s += `<polygon points="${pts}" fill="${fill}"/>`;
       if (p.glow) halo += `<polygon points="${pts}" fill="none" stroke="${p.color}"/>`;
     }
+    // Halo (pendaran Neon) tepat setelah bagiannya, supaya ikut tertutup bagian di depannya.
+    if (halo) s += `<g stroke-width="7" stroke-opacity="0.35" stroke-linejoin="round">${halo}</g>`;
   }
-  // Halo glow digambar di atas model (pendaran Neon), garis tebal transparan.
-  if (halo) s += `<g stroke-width="7" stroke-opacity="0.35" stroke-linejoin="round">${halo}</g>`;
   const st = silhouette ? `stroke="#000000" stroke-width="0.6"` : stroke ? `stroke="${INK}" stroke-width="0.8" stroke-linejoin="round"` : "";
   return `<g ${st}>${s}</g>`;
 }
@@ -816,7 +907,7 @@ function tierNotes(x, y, w, h, { lines, glowParts, silPrims, silS }) {
   const cam = camera("front");
   const b = bounds(silPrims, cam);
   const sy = y + h - 24;
-  s += `<text x="${x + 14}" y="${y + h - 10}" font-size="11" fill="${MUTED}" ${FONT}>Siluet T5, efek mati (1 stud = ${silS} px): bentuk sama dengan lembar dasar.</text>`;
+  s += `<text x="${x + 14}" y="${y + h - 10}" font-size="11" fill="${MUTED}" ${FONT}>Siluet T5, efek mati (1 stud = ${silS} px): tetap terbaca sebagai alat yang sama.</text>`;
   s += drawModel(silPrims, cam, { S: silS, ox: x + w - 30 - (b.x1 - b.x0) * silS - b.x0 * silS, oy: sy }, { silhouette: true });
   return s;
 }
@@ -839,7 +930,7 @@ function tierSheet({ name, subtitle, t1, t5, S, notes, glowParts, silS }) {
 function micTierSheet() {
   return tierSheet({
     name: "SM_Mic_Dynamic — tier T1 vs T5 (style tile)",
-    subtitle: "Proporsi sama dengan lembar dasar. Tier hanya mengubah warna, detail permukaan, dan mesh glow (ART.md §2.1). Merek = contoh, final dipilih pemilik.",
+    subtitle: "T1 memakai geometri dasar. T5 = gaya futuristik sci-fi (bentuk ikut berubah); posisi port tetap. Merek = contoh, final dipilih pemilik.",
     t1: micDynamic("T1"),
     t5: micDynamic("T5"),
     S: 300,
@@ -848,19 +939,23 @@ function micTierSheet() {
       "T1 · contoh merek Rustline:",
       "  gagang Slate pudar, cincin Sand pudar, lakban di gagang.",
       "  Tanpa efek. Lakban = bagian badan (MAT_Palette).",
-      "T5 · contoh merek Solstice Pro:",
-      "  gagang Charcoal, kepala Silver.",
-      "  Cincin aksen diganti cincin neon + cincin bawah.",
+      "T5 · sci-fi · contoh merek Solstice Pro:",
+      "  kepala kapsul krom, gagang heksagonal, 3 sirip krom,",
+      "  halo neon mengambang, garis neon di gagang.",
+      "  Tinggi 0,92 stud (dasar 0,85). Port tetap di bawah.",
       "  Denyut glow + partikel diatur kode/config, tidak digambar.",
     ],
-    glowParts: [{ id: "G01", mesh: "SM_Mic_Dynamic_T5_Glow", part: "2 cincin" }],
+    glowParts: [
+      { id: "G01", mesh: "SM_Mic_Dynamic_T5_Glow", part: "halo + cincin bawah" },
+      { id: "G02", mesh: "SM_Mic_Dynamic_T5_Glow2", part: "garis gagang" },
+    ],
   });
 }
 
 function ampTierSheet() {
   return tierSheet({
     name: "SM_Amp_Basic — tier T1 vs T5 (style tile)",
-    subtitle: "Proporsi sama dengan lembar dasar. Tier hanya mengubah warna, detail permukaan, dan mesh glow (ART.md §2.1). Merek = contoh, final dipilih pemilik.",
+    subtitle: "T1 memakai geometri dasar. T5 = gaya futuristik sci-fi (bentuk ikut berubah); posisi port tetap. Merek = contoh, final dipilih pemilik.",
     t1: ampBasic("T1"),
     t5: ampBasic("T5"),
     S: 112,
@@ -870,13 +965,14 @@ function ampTierSheet() {
       "  tolex Graphite pudar, grill Sand, faceplate Concrete.",
       "  1 pelindung sudut hilang, 1 kenop beda warna,",
       "  lakban di tepi kiri atas, cat terkelupas di sisi kanan.",
-      "T5 · contoh merek Solstice Pro:",
-      "  grill Foam gelap, faceplate Silver, bingkai neon di grill.",
-      "  1 MeshPart = 1 warna, jadi glow dibagi per warna (2 mesh).",
+      "T5 · sci-fi · contoh merek Solstice Pro:",
+      "  speaker bulat + cincin neon, dek kontrol miring krom,",
+      "  tombol kotak, pegangan bersudut, spoiler belakang,",
+      "  bantalan melayang, X neon di sisi. Port di posisi sama.",
     ],
     glowParts: [
-      { id: "G02", mesh: "SM_Amp_Basic_T5_Glow", part: "bingkai grill" },
-      { id: "G01", mesh: "SM_Amp_Basic_T5_Glow2", part: "penunjuk kenop + lampu" },
+      { id: "G01", mesh: "SM_Amp_Basic_T5_Glow", part: "cincin speaker, tombol, cakram" },
+      { id: "G02", mesh: "SM_Amp_Basic_T5_Glow2", part: "tepi depan, X sisi, pegangan" },
     ],
   });
 }
