@@ -16,6 +16,8 @@ const LAYOUT = [
   { key: "Uji siluet — style tile", y: 3180, w: 1920, h: 980, bg: "#FFFFFF" },
   { key: "SM_Mic_Dynamic — tier T1 vs T5 (style tile)", y: 4260, w: 1920, h: 560, bg: "#F6F2EC" },
   { key: "SM_Amp_Basic — tier T1 vs T5 (style tile)", y: 4920, w: 1920, h: 560, bg: "#F6F2EC" },
+  { key: "SM_MicStand — lembar orthografik", x: 2020, y: 400, w: 1920, h: 1060, bg: "#F6F2EC" },
+  { key: "SM_PowerStrip_4 — lembar orthografik", x: 2020, y: 1560, w: 1920, h: 1060, bg: "#F6F2EC" },
 ];
 
 const LIMIT = 40 * 1024;
@@ -47,7 +49,7 @@ calls.forEach((c, i) => {
 const PARTS=${JSON.stringify(c.parts.map(({ name, x, y, svg }) => ({ name, x, y, svg })))};
 let sheet=figma.currentPage.findChild(n=>n.type==="FRAME"&&n.name===SHEET);
 const created=[];
-if(!sheet){sheet=figma.createFrame();sheet.name=SHEET;sheet.resize(${c.sheet.w},${c.sheet.h});sheet.x=0;sheet.y=${c.sheet.y};sheet.fills=[{type:"SOLID",color:${hex(c.sheet.bg)}}];sheet.clipsContent=true;created.push(sheet.id);}
+if(!sheet){sheet=figma.createFrame();sheet.name=SHEET;sheet.resize(${c.sheet.w},${c.sheet.h});sheet.x=${c.sheet.x ?? 0};sheet.y=${c.sheet.y};sheet.fills=[{type:"SOLID",color:${hex(c.sheet.bg)}}];sheet.clipsContent=true;created.push(sheet.id);}
 for(const p of PARTS){
   const old=sheet.findChild(n=>n.name===p.name); if(old) old.remove();
   const node=figma.createNodeFromSvg(p.svg); node.name=p.name; node.fills=[]; sheet.appendChild(node); node.x=p.x; node.y=p.y; created.push(node.id);

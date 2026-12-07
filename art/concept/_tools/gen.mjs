@@ -573,10 +573,13 @@ function portMarker(connector, cx, cy, r) {
   return `<g>${s.replace(/stroke="#FFFFFF" stroke-width="1.5"/, `stroke="#FAF6EF" stroke-width="2"`)}</g>`;
 }
 
+// Port tampil bila menghadap kamera, atau tegak lurus (edge-on) kecuali port ditandai showEdge: false.
+const portVisible = (pt, cam) => { const d = dot(pt.n, cam.t); return pt.showEdge === false ? d > 0.01 : d > -0.01; };
+
 // Penanda port: bentuk + warna konektor, garis penunjuk ke label di kanan.
 function drawPorts(ports, cam, place, labelX) {
   const vis = ports
-    .filter((pt) => dot(pt.n, cam.t) > -0.01)
+    .filter((pt) => portVisible(pt, cam))
     .map((pt) => {
       const [x, y] = project(cam, pt.p);
       return { pt, sx: place.ox + x * place.S, sy: place.oy + y * place.S, edge: Math.abs(dot(pt.n, cam.t)) < 0.01 };
@@ -612,7 +615,7 @@ function viewCell(prims, ports, view, x, y, w, h, S, opts = {}) {
   const cam = camera(view);
   const b = bounds(prims, cam);
   const modelW = (b.x1 - b.x0) * S, modelH = (b.y1 - b.y0) * S;
-  const hasPorts = ports.some((pt) => dot(pt.n, cam.t) > -0.01);
+  const hasPorts = ports.some((pt) => portVisible(pt, cam));
   const areaW = hasPorts ? w - 170 : w;
   const ox = x + 40 + (areaW - 40 - modelW) / 2 - b.x0 * S;
   const oy = y + 34 + (h - 34 - 40 - modelH) / 2 - b.y0 * S;
@@ -993,6 +996,94 @@ function glowPaletteSheet() {
   return s + `</svg>`;
 }
 
+// ---------------------------------------------------------------- power strip (final, geometri dasar)
+function powerStrip4() {
+  const L = 0.8, Wd = 0.18, H = 0.17;
+  const p = [
+    box("Badan", C.P04, [-L, 0.02, -Wd], [L, H, Wd]),
+    // kaki karet
+    ...[-0.65, 0.65].flatMap((x) => [-0.12, 0.12].map((z) => box("Kaki karet", C.P01, [x - 0.05, 0, z - 0.04], [x + 0.05, 0.02, z + 0.04]))),
+    // ujung badan gelap (tutup)
+    box("Tutup ujung", C.P01, [-L - 0.03, 0.02, -Wd - 0.005], [-L, H + 0.005, Wd + 0.005]),
+    box("Tutup ujung", C.P01, [L, 0.02, -Wd - 0.005], [L + 0.03, H + 0.005, Wd + 0.005]),
+    // saklar + lampu
+    box("Saklar", C.P09, [0.58, H, -0.07], [0.72, H + 0.035, 0.07]),
+    cyl("Lampu saklar", C.P10, { base: [0.5, H, 0], len: 0.015, r0: 0.02, seg: 6 }),
+    // kabel keluar dari ujung kanan + pelindung kabel
+    cyl("Pelindung kabel", C.P01, { axis: "x", base: [L + 0.03, 0.095, 0], len: 0.08, r0: 0.05, r1: 0.035, seg: 6 }),
+    cyl("Kabel (potongan)", C.P00, { axis: "x", base: [L + 0.11, 0.095, 0], len: 0.22, r0: 0.025, seg: 6 }),
+  ];
+  // 4 soket: pelat sedikit timbul di atas badan
+  for (const x of POWER_SOCKETS_X) p.push(box("Pelat soket", C.P01, [x - 0.12, H, -0.12], [x + 0.12, H + 0.012, 0.12]));
+  return p;
+}
+const POWER_SOCKETS_X = [-0.54, -0.22, 0.1, 0.42];
+const POWER_PORTS = POWER_SOCKETS_X.map((x, i) => ({ id: `s${i + 1}`, connector: "POWER", signal: "POWER", p: [x, 0.182, 0], n: [0, 1, 0], showEdge: false }));
+
+function micStandSheet() {
+  return sheet({
+    name: "SM_MicStand — lembar orthografik",
+    subtitle: "Kelas sedang · target 400–1.200 segitiga · pivot tengah bawah · 1 stud = 28 cm · gambar: 1 stud = 78 px, grid 0,5 stud",
+    prims: micStand(),
+    ports: [],
+    S: 78,
+    gridStep: 0.5,
+    scaleS: 48,
+    scaleItems: [
+      { label: "avatar", prims: avatar() },
+      { label: "stand + mic", prims: [...micStand(), ...translate(micDynamic(), [0, MIC_ON_STAND_Y, 0])] },
+    ],
+    notes: [
+      "Tripod 3 kaki (balok miring) + hub, tabung bawah + atas.",
+      "Kunci tinggi (clutch) di sambungan tabung.",
+      "Klip mic di puncak: alas mic di 3,66 stud,",
+      "  kepala mic ±4,4 stud = setinggi mulut avatar.",
+      "Jejak tripod Ø ±1,7 stud. Tanpa port.",
+      "Tier: T1 tabung kusam/lakban; T5 sci-fi = kaki bersudut",
+      "  + cincin neon di hub (dibuat di lembar tier).",
+      "Perkiraan: ±250 segitiga.",
+    ],
+    swatches: [
+      { id: "P00", part: "kaki, hub, clutch, klip" },
+      { id: "P02", part: "tabung bawah" },
+      { id: "P03", part: "tabung atas" },
+    ],
+  });
+}
+
+function powerStripSheet() {
+  return sheet({
+    name: "SM_PowerStrip_4 — lembar orthografik",
+    subtitle: "Kelas sedang · target 400–1.200 segitiga · pivot tengah bawah · 1 stud = 28 cm · gambar: 1 stud = 140 px, grid 0,25 stud",
+    prims: powerStrip4(),
+    ports: POWER_PORTS,
+    S: 140,
+    gridStep: 0.25,
+    scaleS: 48,
+    scaleItems: [
+      { label: "avatar", prims: avatar() },
+      { label: "power strip", prims: powerStrip4() },
+    ],
+    notes: [
+      "Panjang dan pipih: badan 1,60 × 0,17 × 0,36 stud.",
+      "Badan krem terang = kontras dengan amp yang gelap",
+      "  (uji siluet & warna, ART.md §6).",
+      "4 soket di atas (PORT_s1–s4), saklar merah + lampu.",
+      "Kabel keluar dari ujung kanan (potongan saja;",
+      "  kabel sebenarnya digambar kode).",
+      "Perkiraan: ±300 segitiga.",
+      "Port = titik + label saja. Bentuk/warna port dibuat kode (ART.md §4).",
+    ],
+    swatches: [
+      { id: "P04", part: "badan" },
+      { id: "P01", part: "pelat soket, tutup ujung, kaki" },
+      { id: "P09", part: "saklar" },
+      { id: "P10", part: "lampu saklar" },
+      { id: "P00", part: "kabel" },
+    ],
+  });
+}
+
 function paletteParts(svg) {
   const inner = svg.slice(svg.indexOf(">") + 1, svg.lastIndexOf("</svg>"));
   part("Palet usulan — T_Palette_512", "Lembar palet", 0, 0, 1920, 760, inner);
@@ -1015,6 +1106,8 @@ write("silhouette/silhouette_styletile.svg", silhouetteSheet());
 write("SM_Mic_Dynamic/SM_Mic_Dynamic_tiers.svg", micTierSheet());
 write("SM_Amp_Basic/SM_Amp_Basic_tiers.svg", ampTierSheet());
 write("palette/glow_palette.svg", glowPaletteSheet());
+write("SM_MicStand/SM_MicStand_sheet.svg", micStandSheet());
+write("SM_PowerStrip_4/SM_PowerStrip_4_sheet.svg", powerStripSheet());
 
 // Bagian Figma (bukan untuk git): art/concept/_tools/build/figma_parts.json
 const build = path.join(HERE, "build");
