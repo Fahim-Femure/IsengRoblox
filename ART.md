@@ -99,6 +99,7 @@ Merek orisinal dan bertingkat. **Bukan plesetan merek nyata.** Nama di bawah ini
   | POWER | arang | `#2B2B2B` + ikon petir putih | segi enam |
 
   Warna-warna ini sengaja di luar rentang hue palet glow (krem, cyan, ungu, pink: G00–G03 di `art/concept/palette/`). Power tidak memakai putih, karena terlalu dekat dengan glow krem G00. Bentuk penanda memastikan konektor tetap terbedakan bagi pemain buta warna.
+- **Setiap penanda port diberi cincin luar terang** `#FAF6EF`, supaya tetap terlihat di badan alat yang gelap. Contohnya penanda POWER `#2B2B2B` di atas badan amp `#2B2A2E`, yang hampir hilang tanpa cincin. Cincin ini diatur kode, bukan dimodelkan (PLAN langkah 9).
 - Di Blender, letakkan **empty** bernama `PORT_<portId>` di posisi colokan. `portId` sama dengan id di `src/shared/config/devices.luau`. Sumbu Z empty menghadap keluar dari panel.
 - Offset empty terhadap pivot dibaca lewat Blender MCP lalu disalin ke config. Empty tidak ikut diexport.
 - Modelkan hanya **area panel datar** tempat port akan muncul.
