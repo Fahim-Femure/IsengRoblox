@@ -478,7 +478,8 @@ function portMarker(connector, cx, cy, r) {
   else s = poly(ring(6, 0).map(([x, y]) => [x * 1.1, y * 1.1]));
   if (c.bolt) s += `<polygon points="${[[1, -5], [-3, 1], [0, 1], [-1, 5], [3, -1], [0, -1]].map(([x, y]) => `${f1(cx + x)},${f1(cy + y)}`).join(" ")}" fill="#FFFFFF"/>`;
   // garis luar gelap tipis supaya terbaca di atas warna apa pun
-  return `<g>${s.replace(/stroke="#FFFFFF" stroke-width="1.5"/, `stroke="${INK}" stroke-width="1"`)}</g>`;
+  // cincin terang #FAF6EF 2 px (ART.md §4): terbaca di badan gelap maupun terang
+  return `<g>${s.replace(/stroke="#FFFFFF" stroke-width="1.5"/, `stroke="#FAF6EF" stroke-width="2"`)}</g>`;
 }
 
 // Penanda port: bentuk + warna konektor, garis penunjuk ke label di kanan.
