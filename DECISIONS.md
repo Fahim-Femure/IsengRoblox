@@ -105,6 +105,23 @@ Usulan pemilik, disetujui setelah diskusi. Rincian di `ART.md` §2.1–2.3.
 
 ---
 
+## 2026-12-07 — D9. Style tile aset disetujui (palet, tier T1/T5, gaya T5 sci-fi)
+
+Disetujui pemilik setelah review di Figma. Sumber: `art/concept/` (generator `_tools/gen.mjs`) dan file Figma di `art/concept/README.md`.
+
+1. **Palet badan `T_Palette_512`:** grid 8×8 sel @ 64 px. 16 warna di baris 0–1 (P00 Charcoal … P15 Chalk), daftar lengkap di `art/concept/palette/`. Sel kosong diisi magenta `#FF00FF` supaya UV yang salah langsung terlihat.
+2. **Palet glow** (warna MeshPart Neon, bukan tekstur): G00 Warm LED `#FFE3B0`, G01 Aqua `#4FE3E0`, G02 Violet `#A07CFF`, G03 Rose `#FF6FB5`. Hue-nya sengaja di luar warna konektor (ART.md §4).
+3. **Proporsi dasar:** `SM_Mic_Dynamic` 0,85 stud (Ø kepala 0,34) dan `SM_Amp_Basic` 2,0 × 1,6 × 1,0 stud badan (2,17 × 1,82 × 1,18 dengan sudut dan pegangan). Lembar orthografik = geometri dasar.
+4. **T1 (Garage):** geometri dasar dengan tanda pakai (warna pudar, lakban, cat terkelupas, bagian hilang atau beda warna). Tanpa efek.
+5. **T4–T5: gaya futuristik sci-fi, dan bentuk boleh berubah** (panel bersudut, krom, sirip, halo, bagian melayang, garis neon). Batasnya:
+   - posisi port sama dengan geometri dasar (config port satu per alat, bukan per tier);
+   - siluet dengan efek mati tetap terbaca sebagai alat yang sama (ART.md §6);
+   - mesh glow dipecah per warna: `_Glow`, `_Glow2`, … (ART.md §5).
+   - Alasan: pemilik ingin tier atas terasa "heboh", bukan sekadar ditambah glow.
+6. **Merek di lembar** (Rustline, Kettle Audio, Solstice Pro) masih contoh. Nama final dipilih pemilik (D8).
+
+---
+
 ## 2026-12-09 — D13. Band legendaris, alat koleksi, dan trading
 
 Nomor D9–D12 sudah dipakai sesi desain 2D di cabang `art-2d-concepts`. Rincian desain: GDD bagian 16.
