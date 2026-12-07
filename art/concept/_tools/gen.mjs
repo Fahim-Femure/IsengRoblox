@@ -422,18 +422,23 @@ function bounds(prims, cam) {
 //    menentukan siapa di depan. 2) Jika tidak terpisah: kedalaman titik pusat, lalu urutan daftar.
 function separation(A, B, t) {
   const verts = (P) => P.faces.flatMap((f) => f.pts);
+  let pos = false, neg = false;
   const test = (P, Q, sign) => {
     const qv = verts(Q);
     for (const f of P.sepFaces ?? P.faces) {
       const nt = dot(f.n, t);
       if (Math.abs(nt) < 1e-6) continue;
       const d0 = dot(f.n, f.pts[0]);
-      if (qv.every((v) => dot(f.n, v) - d0 >= -1e-6)) return nt > 0 ? sign : -sign;
+      if (qv.every((v) => dot(f.n, v) - d0 >= -1e-6)) {
+        const s = nt > 0 ? sign : -sign;
+        if (s > 0) pos = true; else neg = true;
+        if (pos && neg) return;
+      }
     }
-    return 0;
   };
-  // +1: B di depan A (gambar A dulu); -1: B di belakang A
-  return test(A, B, 1) || -test(B, A, 1);
+  test(A, B, 1);
+  if (!(pos && neg)) test(B, A, -1);
+  return pos && neg ? 0 : pos ? 1 : neg ? -1 : 0;
 }
 
 function orderPrims(prims, t) {
@@ -1175,7 +1180,7 @@ function guitarLP() {
     box("Tailpiece", C.P03, [-0.15, 0.21, 0.11], [0.15, 0.25, 0.135]),
     ...[[0.24, 0.34], [0.37, 0.41], [0.27, 0.2], [0.4, 0.27]].map(([x, y]) => cyl("Kenop", C.P15, { axis: "z", base: [x, y, 0.11], len: 0.035, r0: 0.035, seg: 8 })),
     cyl("Saklar pickup", C.P15, { axis: "z", base: [-0.33, 0.95, 0.11], len: 0.04, r0: 0.02, seg: 6 }),
-    ...guitarNeck(head, tuners, 0.08),
+    ...guitarNeck(head, tuners, 0.11),
   ];
 }
 
@@ -1256,25 +1261,26 @@ function mixer4() {
     prismX("Pipi kayu", C.P07, [[back - 0.01, 0.02], [front + 0.01, 0.02], [front + 0.01, yF + 0.02], [back + 0.05, yB + 0.03], [back - 0.01, yB + 0.03]], -W - 0.04, -W),
     prismX("Pipi kayu", C.P07, [[back - 0.01, 0.02], [front + 0.01, 0.02], [front + 0.01, yF + 0.02], [back + 0.05, yB + 0.03], [back - 0.01, yB + 0.03]], W, W + 0.04),
     slab("Panel atas", C.P11, onSlope(-W + 0.02, L / 2, 0.004), onSlope(W - 0.02, L / 2, 0.004), L - 0.08, 0.008, n),
-    slab("Panel master", C.P04, onSlope(0.38, L / 2, 0.01), onSlope(0.7, L / 2, 0.01), L - 0.12, 0.006, n),
+    slab("Panel master", C.P04, onSlope(0.38, L / 2, 0.011), onSlope(0.7, L / 2, 0.011), L - 0.12, 0.006, n),
     box("Pelat port belakang", C.P00, [-0.7, 0.06, back - 0.012], [0.7, 0.3, back]),
     ...[-0.62, 0.62].flatMap((x) => [-0.42, 0.42].map((z) => box("Kaki", C.P00, [x - 0.06, 0, z - 0.05], [x + 0.06, 0.03, z + 0.05]))),
   ];
   const strip = (x, master = false) => {
-    p.push(slab("Jalur fader", C.P00, onSlope(x, 0.1, 0.012), onSlope(x, 0.48, 0.012), 0.035, 0.006, d));
-    p.push(beam("Tutup fader", C.P15, onSlope(x, master ? 0.36 : 0.26, 0.012), onSlope(x, master ? 0.36 : 0.26, 0.07), 0.07));
+    const h0 = master ? 0.014 : 0.008;
+    p.push(slab("Jalur fader", C.P00, onSlope(x, 0.1, h0 + 0.003), onSlope(x, 0.48, h0 + 0.003), 0.035, 0.006, n));
+    p.push(beam("Tutup fader", C.P15, onSlope(x, master ? 0.36 : 0.26, h0 + 0.006), onSlope(x, master ? 0.36 : 0.26, h0 + 0.064), 0.07));
     if (!master)
       for (const s of [0.6, 0.73, 0.86]) {
-        p.push(beam("Kenop", C.P00, onSlope(x, s, 0.012), onSlope(x, s, 0.06), 0.065));
-        p.push(beam("Penunjuk kenop", C.P08, onSlope(x, s, 0.06), onSlope(x, s, 0.066), 0.02));
+        p.push(beam("Kenop", C.P00, onSlope(x, s, h0), onSlope(x, s, h0 + 0.048), 0.065));
+        p.push(beam("Penunjuk kenop", C.P08, onSlope(x, s, h0 + 0.048), onSlope(x, s, h0 + 0.054), 0.02));
       }
   };
   [-0.6, -0.36, -0.12, 0.12].forEach((x) => strip(x));
   [0.46, 0.6].forEach((x) => strip(x, true));
   // meter level di panel master
-  p.push(slab("Meter", C.P00, onSlope(0.46, 0.8, 0.014), onSlope(0.62, 0.8, 0.014), 0.14, 0.006, n));
-  p.push(slab("Meter (nyala)", C.P10, onSlope(0.48, 0.78, 0.018), onSlope(0.56, 0.78, 0.018), 0.05, 0.004, n));
-  p.push(slab("Meter (puncak)", C.P09, onSlope(0.56, 0.78, 0.018), onSlope(0.6, 0.78, 0.018), 0.05, 0.004, n));
+  p.push(slab("Meter", C.P00, onSlope(0.46, 0.8, 0.017), onSlope(0.62, 0.8, 0.017), 0.14, 0.006, n));
+  p.push(slab("Meter (nyala)", C.P10, onSlope(0.48, 0.78, 0.022), onSlope(0.56, 0.78, 0.022), 0.05, 0.004, n));
+  p.push(slab("Meter (puncak)", C.P09, onSlope(0.56, 0.78, 0.022), onSlope(0.6, 0.78, 0.022), 0.05, 0.004, n));
   return p;
 }
 const MIXER_PORTS = [
@@ -1323,8 +1329,9 @@ function mixerSheet() {
 function fitCell(prims, view, x, y, w, h, { title, dark = false, gridStep = 0, pad = 40, dimsOn = false, sub = "" } = {}) {
   const cam = camera(view);
   const b = bounds(prims, cam);
-  const S = Math.min((w - pad) / (b.x1 - b.x0), (h - 60 - (dimsOn ? 40 : 0) - (sub ? 14 : 0)) / (b.y1 - b.y0));
-  const ox = x + (w - (b.x1 - b.x0) * S) / 2 - b.x0 * S + (dimsOn ? 10 : 0);
+  const padL = dimsOn ? 46 : pad / 2, padR = pad / 2;
+  const S = Math.min((w - padL - padR) / (b.x1 - b.x0), (h - 60 - (dimsOn ? 40 : 0) - (sub ? 14 : 0)) / (b.y1 - b.y0));
+  const ox = x + padL + (w - padL - padR - (b.x1 - b.x0) * S) / 2 - b.x0 * S;
   const oy = y + 34 + (h - 34 - (dimsOn ? 40 : 10) - (b.y1 - b.y0) * S) / 2 - b.y0 * S;
   const place = { S, ox, oy };
   let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${dark ? "#1B1A24" : "#FFFFFF"}" stroke="#DDD6CC"/>`;
@@ -1386,10 +1393,10 @@ function plugPower() {
   ];
 }
 const PLUGS = [
-  ["SM_Plug_XLR", "XLR", plugXLR(), "masuk ke port XLR (in mixer, out mic)"],
-  ["SM_Plug_TS", "TS_QUARTER", plugJack("TS_QUARTER", [0.05]), "1 cincin isolator · masuk ke port TS (gitar, amp in)"],
-  ["SM_Plug_TRS", "TRS_QUARTER", plugJack("TRS_QUARTER", [0.05, 0.085]), "2 cincin isolator · masuk ke port TRS (line)"],
-  ["SM_Plug_Power", "POWER", plugPower(), "2 pin bulat · masuk ke soket power"],
+  ["SM_Plug_XLR", "XLR", plugXLR(), "port XLR (in mixer, out mic)"],
+  ["SM_Plug_TS", "TS_QUARTER", plugJack("TS_QUARTER", [0.05]), "1 cincin · port TS (gitar, amp)"],
+  ["SM_Plug_TRS", "TRS_QUARTER", plugJack("TRS_QUARTER", [0.05, 0.085]), "2 cincin · port TRS (line)"],
+  ["SM_Plug_Power", "POWER", plugPower(), "2 pin bulat · soket power"],
 ];
 function plugsSheet() {
   const N = "Kepala colokan — SM_Plug_XLR / TS / TRS / Power";
@@ -1456,7 +1463,7 @@ function garageBooth() {
   for (const z of [-3.5, 0, 3.5]) p.push(...translate(rotY90(acousticPanel()), [-5.94, 3.2, z]));
   // isi contoh untuk skala
   p.push(...translate(ampBasic(), [-3.5, 0, -4]));
-  p.push(...translate([...micStand(), ...translate(micDynamic(), [0, MIC_ON_STAND_Y, 0])], [1, 0, -1]));
+  p.push(...translate([...micStand(), ...translate(micDynamic(), [0, MIC_ON_STAND_Y, 0])], [3.0, 0, -3.0]));
   p.push(...translate(powerStrip4(), [-3.8, 0, -1.5]));
   p.push(...translate(avatar(), [3.5, 0, 2]));
   return p;
@@ -1500,13 +1507,18 @@ const recolor = (prims, map) => prims.map((p) => (map[p.color] ? { ...p, color: 
 const recolorParts = (prims, map) => prims.map((p) => (map[p.part] ? { ...p, color: map[p.part] } : p));
 const without = (prims, name, n = Infinity) => { let k = 0; return prims.filter((p) => !(p.part === name && k++ < n)); };
 const glowBeam = (name, g, p0, p1, t = 0.02) => glow(beam(name, g, p0, p1, t));
-const outlineTrim = (outline, z, g, name, t = 0.018) => outline.map((a, i) => { const b = outline[(i + 1) % outline.length]; return glowBeam(name, g, [a[0], a[1], z], [b[0], b[1], z], t); });
+const outlineTrim = (outline, z, g, name, t = 0.018) =>
+  outline.flatMap((a, i) => {
+    const b = outline[(i + 1) % outline.length];
+    if (a[0] > 0 && b[0] < 0 && a[1] > 0.85 && b[1] > 0.85) return [];
+    return [glowBeam(name, g, [a[0], a[1], z], [b[0], b[1], z], t)];
+  });
 const asGlow = (prims, name, g) => prims.map((p) => (p.part === name ? glow({ ...p, color: g, part: p.part + " (_Glow)" }) : p));
 
 const GUITAR_DEFS = {
   SStyle: { model: guitarS, body: () => guitarS()[0], zf: 0.08, fret: 0.085, color: C.P11 },
   TStyle: { model: guitarT, body: () => guitarT()[0], zf: 0.075, fret: 0.08, color: C.P09 },
-  LPStyle: { model: guitarLP, body: () => guitarLP()[0], zf: 0.135, fret: 0.1, color: C.P07 },
+  LPStyle: { model: guitarLP, body: () => guitarLP()[0], zf: 0.135, fret: 0.13, color: C.P07 },
 };
 function guitarOutline(key) { return guitarOutlinePts[key]; }
 const guitarOutlinePts = {};
