@@ -1,6 +1,6 @@
 # ART — Standar aset 3D (Blender → Roblox)
 
-Status: v0.1, 2026-12-07. Keputusan pendukung: `DECISIONS.md` D7.
+Status: v0.2, 2026-12-09. Keputusan pendukung: `DECISIONS.md` D7, D8, D9, D10. Daftar aset M1–M3 (§7.2–7.6) masih usulan.
 
 **Kapan:** model final dibuat **setelah gerbang M0 lulus**. Prototipe M0 memakai blok berwarna. Sebelum itu, yang dikerjakan hanya standar dan satu style tile.
 
@@ -143,17 +143,83 @@ Setiap alat harus dikenali dari **siluet hitam polos di ukuran kecil** (setara l
 
 Amp, speaker, dan power strip paling mudah tertukar. Uji ketiganya berdampingan.
 
-## 7. Daftar komponen awal (M0–M1)
+## 7. Daftar aset per milestone
+
+Sumber: GDD 3.3, 4.1, 5.2, 5.3, 6, 8, 10 dan ROADMAP M1–M4. Nama mesh di sini adalah usulan; nama final ditetapkan saat lembar konsepnya dibuat. Klien memakai avatar Roblox standar, jadi tidak dimodelkan. Kabel juga tidak dimodelkan (§4).
+
+Setiap alat butuh lembar orthografik (geometri T2) dan lembar tier T1–T5 (§2.1), kecuali disebut lain di §7.6.
+
+### 7.1 Komponen awal (M0–M1) — konsep 2D disetujui (D10)
 
 1. `SM_Mic_Dynamic` + `SM_MicStand`
-2. `SM_Guitar_Basic`
+2. Gitar listrik, 3 arketipe (D8): `SM_Guitar_SStyle`, `SM_Guitar_TStyle`, `SM_Guitar_LPStyle`
 3. `SM_Amp_Basic`
 4. `SM_Mixer_4ch`
 5. `SM_PowerStrip_4`
 6. `SM_Plug_XLR`, `SM_Plug_TS`, `SM_Plug_TRS`, `SM_Plug_Power`
 7. Ruangan Garage Booth: dinding modular, lantai, pintu, panel akustik
 
-Klien memakai avatar Roblox standar, jadi tidak dimodelkan.
+### 7.2 Tambahan M1 (vertical slice) — belum ada konsep
+
+| Aset | Alasan (sumber) |
+|---|---|
+| `SM_Mixer_2ch` (mixer sangat kecil) | alat Garage Booth (GDD 5.2) |
+| `SM_Guitar_Acoustic` | alat wajib Solo Acoustic (GDD 4.1) |
+| `SM_Rack_Slot` (rak/slot alat, mixer, power, dekorasi) | struktur studio (GDD 5.1) |
+| Ruangan Practice Room: modul dinding/lantai/pintu versi T2 | studio tahap 2 (ROADMAP M1) |
+| Dekorasi dasar: poster, karpet, lampu | `environmentFit` dan slot dekorasi (GDD 4.2, 5.1) |
+| Penanda klien (titik antre, area duduk/bermain) | antrean klien (GDD 4.3) |
+
+### 7.3 M2 (alpha) — belum ada konsep
+
+**Alat per tahap studio (GDD 5.2):**
+
+| Studio | Aset |
+|---|---|
+| Band Room | `SM_DrumKit`, `SM_Bass`, `SM_Mixer_8ch`, `SM_PowerStrip_6` (kapasitas lebih besar) |
+| Recording Studio | `SM_AudioInterface`, `SM_Monitor` (speaker monitor, konektor `SPEAKER`), panel akustik lanjutan (bass trap, diffuser) |
+| Pro Studio | `SM_Mixer_16ch`, `SM_PatchPanel`, perabot ruang kontrol (meja konsol, kaca pemisah) |
+
+**Alat penengah sinyal (GDD 3.3):** `SM_DIBox`, `SM_Pedal`, `SM_Preamp`, `SM_Headphones` (TRS).
+
+**Alat khas spesialisasi dan archetype (GDD 4.1, 5.3):**
+
+| Aset | Dipakai oleh |
+|---|---|
+| `SM_Mic_Condenser` | Akustik/Jazz |
+| `SM_Mic_Broadcast` (+ lengan mic meja) | Podcast/Voice |
+| `SM_Keyboard` | Cover Band, Pop Group |
+| `SM_Piano` | Jazz Quartet |
+| `SM_Synth`, `SM_Controller` | Synth Duo, Elektronik |
+
+**Ruangan:** Band Room, Recording Studio, Pro Studio + ruang kontrol (modul dinding/lantai/pintu per tier).
+
+**Tambahan uji siluet (§6):** speaker monitor vs amp vs power strip; drum kit; keyboard vs synth vs controller; piano.
+
+### 7.4 M3 (prestige dan monetisasi) — belum ada konsep
+
+- **Tema kota (GDD 6):** Kota Rock, Kota Jazz, Kota Elektronik, Kota Pop. Minimal 2 di M3 (ROADMAP). Isi per kota: modul ruangan bertema, dekorasi khas, eksterior plot.
+- **VIP Studio Skin** (GDD 8.1): tema ruangan premium.
+- **Kosmetik (GDD 8.3):** poster, lampu panggung, skin alat, tema ruangan. Skin alat memakai mesh yang sama; hanya warna/glow yang berubah.
+- **Logo merek fiktif** (§2.3), sederhana, untuk kosmetik dan koleksi.
+
+### 7.5 Aset 2D dan UI (M1–M4)
+
+Bukan model 3D, tetapi perlu dirancang dengan palet yang sama:
+- HUD: cash, reputasi, tombol antrean, toko, quest (GDD 10.1).
+- Panel klien dan panel studio (indikator kualitas sinyal, daftar masalah).
+- Ikon item toko untuk setiap alat dan tier.
+- Ikon archetype klien (8) dan spesialisasi (4).
+- Ikon kode penyebab (`CONNECTOR_MISMATCH`, `LEVEL_MISMATCH`, `NO_POWER`, …) dan penanda port (§4).
+- Ikon game pass dan developer product (GDD 8).
+- Halaman game: ikon dan thumbnail (ROADMAP M4).
+
+### 7.6 Pertanyaan terbuka (perlu keputusan pemilik)
+
+1. **Punk Trio di M1:** ROADMAP M1 memakai Punk Trio (drum, 2 gitar, bass, 1 mic, 7 channel), tetapi drum, bass, dan mixer 8ch baru muncul di Band Room (M2). Ganti archetype M1, atau majukan drum/bass/mixer 8ch ke M1?
+2. **Tier untuk alat tahap atas:** apakah alat yang baru muncul di studio tahap 3–5 (misalnya patch panel) tetap butuh T1–T5, atau hanya tier mulai tahapnya?
+3. **"backing" pada Pop Group (GDD 4.1):** alat apa yang dimaksud (pemutar backing track, mic backing vokal, atau lainnya)?
+4. **Output akhir jalur sinyal di M0–M1:** sebelum ada interface/monitor (M2), apakah `main_out` mixer perlu tujuan yang dimodelkan (misalnya speaker kecil atau perekam)?
 
 ## 8. Alur kerja
 
