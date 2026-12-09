@@ -4289,6 +4289,152 @@ function cityMoodboard() {
   return N;
 }
 
+// ================================================================ gedung studio 5 lantai (MAP.md §7, D23) — P1 konsep visual
+// x = lebar (tengah 0), y = tinggi, z = kedalaman (fasad depan di z = 0, menghadap jalan +z). Satuan stud.
+// Warna port (kuning, hijau, biru tua, merah, arang) tidak dipakai; P09/P10 dihindari karena dekat merah/kuning port.
+const BLD = { W: 56, D: 48, FH: [16, 16, 16, 16, 24], yard: 16 };
+const floorY = (i) => BLD.FH.slice(0, i).reduce((a, b) => a + b, 0);
+const FLOOR_INFO = [
+  { name: "L1 Garage Booth", tier: "T1", mat: "bata garasi + pintu gulung; etalase pajangan + lobi kaca", sw: [["P12", "bata"], ["P02", "pintu gulung"], ["P00", "bingkai etalase"], ["P03", "kaca/mullion"]], glow: "— (etalase: lampu sorot pedestal G00)" },
+  { name: "L2 Practice Room", tier: "T2", mat: "plester dicat krem + lis teal", sw: [["P04", "plester"], ["P11", "lis"], ["P15", "kusen"], ["P03", "kaca"]], glow: "— (jendela sesi aktif G00)" },
+  { name: "L3 Band Room", tier: "T3", mat: "panel logam + strip krom + jendela pita", sw: [["P02", "panel logam"], ["P03", "strip krom"], ["P00", "kaca gelap"]], glow: "LED indikator G00 di sudut" },
+  { name: "L4 Recording Studio", tier: "T4", mat: "dinding kaca + mullion + strip LED", sw: [["P14", "kaca"], ["P03", "mullion"], ["P01", "pelat lantai"]], glow: "strip LED tepi lantai G01" },
+  { name: "L5 Pro Studio", tier: "T5", mat: "kaca penuh + bingkai neon + papan nama menyala; teras atap", sw: [["P14", "kaca"], ["P00", "bingkai"], ["P15", "papan nama"]], glow: "bingkai neon G02, papan nama G00, papan atap G03, antena G03" },
+];
+const W2 = BLD.W / 2;
+function floorPrims(i, { night = false, active = false } = {}) {
+  const y0 = floorY(i), h = BLD.FH[i], y1 = y0 + h, p = [];
+  const win = (x0, x1, a, b, col = C.P03, frame = C.P15) => {
+    p.push(box("Kusen jendela", frame, [x0 - 0.4, y0 + a - 0.4, 0], [x1 + 0.4, y0 + b + 0.4, 0.15]));
+    if (night && active) p.push(glow(box("Jendela sesi aktif (_Glow)", G.G00, [x0, y0 + a, 0.15], [x1, y0 + b, 0.25])));
+    else p.push(box("Kaca jendela", col, [x0, y0 + a, 0.15], [x1, y0 + b, 0.22]));
+  };
+  // pelat lantai menonjol (lapisan antar lantai)
+  p.push(box("Pelat lantai", C.P01, [-W2 - 0.6, y0, -BLD.D - 0.6], [W2 + 0.6, y0 + 0.8, 0.6]));
+  if (i === 0) {
+    // L1: blok kanan penuh, kiri = ceruk etalase (kaca tak digambar, hanya mullion)
+    p.push(box("Dinding bata (blok kanan)", C.P12, [8, 0.8, -BLD.D], [W2, h, 0]));
+    p.push(box("Dinding bata (blok belakang)", C.P12, [-W2, 0.8, -BLD.D], [8, h, -10]));
+    p.push(box("Balok atas etalase", C.P12, [-W2, 12, -10], [8, h, 0]));
+    p.push(box("Dinding samping kiri", C.P12, [-W2, 0.8, -10], [-W2 + 1, 12, 0]));
+    p.push(box("Dinding lobi (dalam)", C.P04, [-W2 + 1, 0.8, -10.2], [8, 12, -10]));
+    p.push(box("Lantai etalase", C.P13, [-W2 + 1, 0.8, -10], [8, 1, 0]));
+    p.push(box("Bingkai etalase", C.P00, [-W2, 11.4, 0], [8, 12, 0.3]), box("Bingkai etalase", C.P00, [-W2, 0.8, 0], [8, 1.3, 0.3]));
+    for (let x = -W2 + 6; x < 8; x += 6) p.push(box("Mullion kaca", C.P03, [x - 0.15, 1.3, 0], [x + 0.15, 11.4, 0.2]));
+    // pajangan di balik kaca: 6 pedestal + Kolam Pasang
+    const items = [pedestalWith(howlGuitar(), C.P08), LANTERN.display(), NEON_ABACUS.display(), STARLING.display(), SPECIALS[0].display(), SPECIALS[6].display()];
+    items.forEach((it, k) => p.push(...translate(it, [-24 + k * 4.4, 1, -5])));
+    p.push(...translate(tideDisplayMythic(tidebellLyre(), false).map((q) => q), [4, 1, -5.5]));
+    // pintu masuk kaca + pintu gulung
+    p.push(box("Kusen pintu masuk", C.P00, [10, 0.8, 0], [18, 9, 0.3]), box("Pintu kaca", C.P03, [10.5, 0.8, 0.3], [17.5, 8.5, 0.35]));
+    p.push(box("Kanopi pintu", C.P00, [9, 9, 0], [19, 9.5, 3]));
+    p.push(box("Pintu gulung", C.P02, [19.5, 0.8, 0], [27, 9, 0.2]));
+    for (let y = 1.6; y < 9; y += 1) p.push(box("Garis pintu gulung", C.P13, [19.5, y, 0.2], [27, y + 0.15, 0.25]));
+    for (const z of [-40, -28, -16]) p.push(box("Jendela samping", C.P03, [W2, 4, z], [W2 + 0.2, 10, z + 8]));
+  } else if (i === 1) {
+    p.push(box("Plester dicat", C.P04, [-W2, y0 + 0.8, -BLD.D], [W2, y1, 0]));
+    p.push(box("Lis teal", C.P11, [-W2, y1 - 2, 0], [W2, y1 - 1.2, 0.2]));
+    for (const x of [-24, -12, 0, 12]) win(x, x + 8, 4, 12, C.P03, C.P15);
+  } else if (i === 2) {
+    p.push(box("Panel logam", C.P02, [-W2, y0 + 0.8, -BLD.D], [W2, y1, 0]));
+    for (let x = -W2 + 4; x < W2; x += 7) p.push(box("Strip krom", C.P03, [x - 0.3, y0 + 0.8, 0], [x + 0.3, y1, 0.25]));
+    win(-24, 24, 5, 11, C.P00, C.P03);
+    if (night) p.push(glow(cyl("LED indikator (_Glow)", G.G00, { axis: "z", base: [24.5, y0 + 13.5, 0.25], len: 0.1, r0: 0.4, seg: 6 })));
+  } else if (i === 3) {
+    p.push(box("Dinding kaca", C.P14, [-W2, y0 + 0.8, -BLD.D], [W2, y1, 0]));
+    for (let x = -W2 + 7; x < W2; x += 7) p.push(box("Mullion", C.P03, [x - 0.25, y0 + 0.8, 0], [x + 0.25, y1, 0.2]));
+    p.push(box("Mullion", C.P03, [-W2, y0 + 8.2, 0], [W2, y0 + 8.6, 0.2]));
+    if (night && active) for (const x of [-21, -7, 7]) p.push(glow(box("Jendela sesi aktif (_Glow)", G.G00, [x + 0.4, y0 + 2, 0.2], [x + 6.6, y0 + 8, 0.28])));
+    const led = night ? (q) => glow(q) : (q) => q;
+    p.push(led(box("Strip LED (_Glow)", night ? G.G01 : C.P03, [-W2 - 0.6, y0 + 0.8, 0.6], [W2 + 0.6, y0 + 1.2, 0.9])));
+  } else {
+    p.push(box("Kaca penuh", C.P14, [-W2, y0 + 0.8, -BLD.D], [W2, y1, 0]));
+    for (let x = -W2 + 8; x < W2; x += 8) p.push(box("Mullion", C.P00, [x - 0.3, y0 + 0.8, 0], [x + 0.3, y1 - 4, 0.2]));
+    p.push(box("Papan nama L5", C.P00, [-16, y1 - 4, 0], [16, y1 - 0.4, 0.4]), box("Muka papan nama", C.P15, [-15, y1 - 3.4, 0.4], [15, y1 - 1, 0.5]));
+    if (night) {
+      p.push(...gBeamPath("Bingkai neon L5 (_Glow2)", G.G02, [[-W2, y0 + 1], [W2, y0 + 1], [W2, y1 - 0.2], [-W2, y1 - 0.2], [-W2, y0 + 1]], 0.4, 0.3));
+      p.push(...gBeamPath("Papan nama menyala (_Glow3)", G.G00, [[-15, y1 - 3.4], [15, y1 - 3.4], [15, y1 - 1], [-15, y1 - 1], [-15, y1 - 3.4]], 0.55, 0.22));
+      if (active) for (const x of [-24, -8, 8]) p.push(glow(box("Jendela sesi aktif (_Glow)", G.G00, [x + 0.6, y0 + 3, 0.2], [x + 7.4, y0 + 16, 0.28])));
+    }
+  }
+  return p;
+}
+function roofPrims(top, { night = false } = {}) {
+  const y = top, p = [
+    box("Pelat atap", C.P01, [-W2 - 0.6, y, -BLD.D - 0.6], [W2 + 0.6, y + 0.8, 0.6]),
+    box("Parapet depan", C.P00, [-W2, y + 0.8, -0.4], [W2, y + 2, 0]), box("Parapet belakang", C.P00, [-W2, y + 0.8, -BLD.D], [W2, y + 2, -BLD.D + 0.4]),
+    box("Parapet kiri", C.P00, [-W2, y + 0.8, -BLD.D], [-W2 + 0.4, y + 2, 0]), box("Parapet kanan", C.P00, [W2 - 0.4, y + 0.8, -BLD.D], [W2, y + 2, 0]),
+    // papan nama atap besar
+    box("Tiang papan atap", C.P02, [-14, y + 0.8, -6], [-13, y + 6, -5]), box("Tiang papan atap", C.P02, [13, y + 0.8, -6], [14, y + 6, -5]),
+    box("Papan nama atap", C.P00, [-20, y + 6, -6], [20, y + 13, -5]), box("Muka papan atap", C.P15, [-19, y + 6.8, -5], [19, y + 12.2, -4.8]),
+    // teras atap: rangka lampu panggung + antena siaran
+    beam("Rangka lampu panggung", C.P02, [-22, y + 0.8, -30], [-22, y + 7, -30], 0.4), beam("Rangka lampu panggung", C.P02, [-8, y + 0.8, -30], [-8, y + 7, -30], 0.4), beam("Rangka lampu panggung", C.P02, [-22, y + 7, -30], [-8, y + 7, -30], 0.4),
+    cyl("Antena siaran", C.P03, { base: [20, y + 0.8, -32], len: 16, r0: 0.35, r1: 0.15, seg: 6 }),
+    ...[0.4, 0.65, 0.9].map((t) => beam("Lengan antena", C.P03, [18.6, y + 0.8 + 16 * t, -32], [21.4, y + 0.8 + 16 * t, -32], 0.2)),
+  ];
+  for (const x of [-19, -15, -11]) p.push(night ? glow(cyl("Lampu panggung (_Glow)", G.G00, { base: [x, y + 6.2, -30], len: 0.8, r0: 0.6, r1: 0.4, seg: 6 })) : cyl("Lampu panggung", C.P00, { base: [x, y + 6.2, -30], len: 0.8, r0: 0.6, r1: 0.4, seg: 6 }));
+  if (night) {
+    p.push(...gBeamPath("Papan atap menyala (_Glow2)", G.G03, [[-20, y + 6], [20, y + 6], [20, y + 13], [-20, y + 13], [-20, y + 6]], -4.7, 0.35));
+    p.push(glow(ball("Lampu antena (_Glow2)", G.G03, { center: [20, y + 17.2, -32], r: 0.5, seg: 6, rings: 3 })));
+  }
+  return p;
+}
+// lift kaca di luar (sisi kanan), kabin di lantai aktif
+function elevatorPrims(top, activeFloor, { night = false } = {}) {
+  const x0 = W2 + 0.6, x1 = W2 + 9, z0 = -16, z1 = -6, p = [];
+  for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) p.push(box("Tiang lift", C.P03, [x - 0.3, 0, z - 0.3], [x + 0.3, top + 4, z + 0.3]));
+  for (let i = 0; i <= BLD.FH.length; i++) { const yy = Math.min(floorY(i), top); if (yy > top) break; p.push(box("Cincin lantai lift", C.P03, [x0, yy, z0], [x1, yy + 0.4, z1])); if (yy >= top) break; }
+  p.push(box("Atap lift", C.P00, [x0 - 0.4, top + 4, z0 - 0.4], [x1 + 0.4, top + 4.8, z1 + 0.4]));
+  const cy = floorY(activeFloor) + 1;
+  p.push(box("Kabin lift", C.P15, [x0 + 0.6, cy, z0 + 0.6], [x1 - 0.6, cy + 8, z1 - 0.6]));
+  if (night) p.push(glow(box("Lampu kabin (_Glow)", G.G00, [x0 + 0.8, cy + 7.6, z0 + 0.8], [x1 - 0.8, cy + 7.9, z1 - 0.8])));
+  return p;
+}
+function scaffoldPrims(y0, floorNo, price) {
+  const h = 16, p = [];
+  for (const x of [-W2, -W2 / 2, 0, W2 / 2, W2]) for (const z of [0.5, -BLD.D]) p.push(beam("Pipa perancah", C.P02, [x, y0, z], [x, y0 + h, z], 0.35));
+  for (const yy of [y0 + 5, y0 + 10, y0 + h]) { p.push(beam("Pipa datar", C.P02, [-W2, yy, 0.5], [W2, yy, 0.5], 0.3)); p.push(box("Papan pijakan", C.P05, [-W2, yy - 0.2, 0.5], [W2, yy, 2])); }
+  p.push(box("Spanduk harga", C.P15, [-14, y0 + 6, 0.8], [14, y0 + 11, 1.0]), box("Pita spanduk", C.P14, [-14, y0 + 10.2, 1.0], [14, y0 + 11, 1.05]));
+  return p;
+}
+function buildingPrims(floors, { night = false, activeFloors = [1, 3], liftAt = 1, price = "" } = {}) {
+  const top = floorY(floors);
+  const p = [box("Halaman depan", C.P13, [-W2 - 10, -0.2, 0], [W2 + 10, 0, BLD.yard])];
+  for (let i = 0; i < floors; i++) p.push(...floorPrims(i, { night, active: activeFloors.includes(i) }));
+  if (floors >= 5) p.push(...roofPrims(top, { night }));
+  else { p.push(box("Atap sementara", C.P01, [-W2, top, -BLD.D], [W2, top + 0.8, 0])); p.push(...scaffoldPrims(top + 0.8, floors + 1, price)); }
+  p.push(...elevatorPrims(floors >= 5 ? top : top, Math.min(liftAt, floors - 1), { night }));
+  return p;
+}
+function buildingConceptSheet() {
+  const N = "Gedung studio — 5 lantai penuh: tampak depan & 3/4, siang & malam (P1)";
+  titlePart(N, "MAP.md §7, D23 · satu lantai = satu studio (L1 Garage → L5 Pro) · fasad berlapis tier dari bawah ke atas · lift kaca luar · papan nama atap + teras · malam: sesi aktif di L2 & L4 (jendela G00), lift di L2");
+  const cw = 930, ch = 560, g = 12, x = (i) => 24 + i * (cw + g);
+  const day = buildingPrims(5, { night: false }), night = buildingPrims(5, { night: true });
+  part(N, "Depan siang", x(0), 96, cw, ch, fitCell(day, "front", 0, 0, cw, ch, { title: "TAMPAK DEPAN · SIANG", gridStep: 8, dimsOn: true }));
+  part(N, "Depan malam", x(1), 96, cw, ch, fitCell(night, "front", 0, 0, cw, ch, { title: "TAMPAK DEPAN · MALAM (neon)", dark: true }));
+  part(N, "3/4 siang", x(0), 96 + ch + g, cw, ch, fitCell(day, "q34", 0, 0, cw, ch, { title: "3/4 · SIANG" }));
+  part(N, "3/4 malam", x(1), 96 + ch + g, cw, ch, fitCell(night, "q34", 0, 0, cw, ch, { title: "3/4 · MALAM (neon)", dark: true }));
+  return N;
+}
+function floorFacadeSheet() {
+  const N = "Gedung studio — lembar fasad per lantai (P1)";
+  titlePart(N, "Bahan, aksen, dan glow per tier (ART.md §2.1, D8) · palet T_Palette_512 + glow G00–G03 · tanpa warna port (P09/P10 juga dihindari karena dekat merah/kuning port)");
+  const cw = 364, ch = 360, g = 12, x = (i) => 24 + i * (cw + g);
+  FLOOR_INFO.forEach((f, i) => {
+    const prims = translate(floorPrims(i, { night: false }), [0, -floorY(i), 0]);
+    const primsN = translate(floorPrims(i, { night: true, active: true }), [0, -floorY(i), 0]);
+    part(N, `${f.name} · siang`, x(i), 96, cw, ch, fitCell(prims, "q34", 0, 0, cw, ch, { title: `${f.name} · ${f.tier} · siang` }));
+    part(N, `${f.name} · malam`, x(i), 96 + ch + g, cw, ch, fitCell(primsN, "front", 0, 0, cw, ch, { title: "malam · sesi aktif", dark: true }));
+    let s = `<rect width="${cw}" height="250" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="12" y="22" font-size="12" font-weight="700" fill="${INK}" ${FONT}>${esc(f.name)} (${f.tier}) · tinggi ${BLD.FH[i]}</text>`;
+    wrapText(`Bahan: ${f.mat}`, 46).forEach((l, k) => (s += `<text x="12" y="${44 + k * 16}" font-size="11" fill="${INK}" ${FONT}>${esc(l.trim())}</text>`));
+    f.sw.forEach(([id, use], k) => { s += `<rect x="12" y="${92 + k * 24}" width="22" height="16" rx="3" fill="${C[id]}" stroke="${INK}" stroke-width="0.6"/><text x="42" y="${104 + k * 24}" font-size="11" fill="${INK}" ${FONT}>${id} ${PALETTE.find((q) => q.id === id).name} — ${esc(use)}</text>`; });
+    wrapText(`Glow: ${f.glow}`, 46).forEach((l, k) => (s += `<text x="12" y="${200 + k * 16}" font-size="11" fill="${MUTED}" ${FONT}>${esc(l.trim())}</text>`));
+    part(N, `${f.name} · bahan`, x(i), 96 + 2 * (ch + g), cw, 250, s);
+  });
+  return N;
+}
+
 function paletteParts(svg) {
   const inner = svg.slice(svg.indexOf(">") + 1, svg.lastIndexOf("</svg>"));
   part("Palet usulan — T_Palette_512", "Lembar palet", 0, 0, 1920, 760, inner);
@@ -4349,6 +4495,8 @@ for (const B of SPECIALS) writeSpecial(B);
 write("map/plot_plan.svg", composeSheet(plotPlanSheet(), 1920, 1130));
 { const sp = serverPlanSheet(); write("map/server_plan.svg", composeSheet(sp.N, 1920, sp.H)); }
 write("map/flows.svg", composeSheet(flowsSheet(), 1920, 96 + 3 * 182 + 12));
+write("map/building/building_5f_concept.svg", composeSheet(buildingConceptSheet(), 1920, 96 + 2 * 572 + 24));
+write("map/building/building_floor_facades.svg", composeSheet(floorFacadeSheet(), 1920, 96 + 2 * 372 + 250 + 24));
 write("map/facades.svg", composeSheet(facadesSheet(), 1920, 96 + 2 * 342 + 420 + 24));
 write("map/city_moodboard.svg", composeSheet(cityMoodboard(), 1920, 96 + 640 + 12 + 120 + 24));
 write("special/roster/roster_35.svg", composeSheet(rosterSheet(), 1920, 96 + 30 * (ROSTER.length + 1) + 60));

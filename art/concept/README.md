@@ -98,3 +98,12 @@ Halaman Figma: **Peta (denah 2D)**.
 | Diagram alur: pemain, klien NPC, band istimewa (G2) | `map/flows.svg` | disetujui (D22) |
 | Tampak depan fasad T1/T5, pajangan kosong & terisi (G3) | `map/facades.svg` | disetujui pemilik (G3) |
 | Moodboard 4 kota (G3) | `map/city_moodboard.svg` | disetujui pemilik (G3) |
+
+## Gedung studio 5 lantai (MAP.md 7, D23)
+
+Halaman Figma: **Gedung studio (5 lantai)**.
+
+| Lembar | File | Status |
+|---|---|---|
+| Konsep 5 lantai: depan + 3/4, siang + malam (P1) | `map/building/building_5f_concept.svg` | menunggu pemilik |
+| Fasad per lantai (P1) | `map/building/building_floor_facades.svg` | menunggu pemilik |
