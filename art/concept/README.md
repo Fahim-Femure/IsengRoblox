@@ -96,5 +96,5 @@ Halaman Figma: **Peta (denah 2D)**.
 | Denah satu plot (G1) | `map/plot_plan.svg` | disetujui (D22) |
 | Denah server: 6 plot + area bersama (G2) | `map/server_plan.svg` | disetujui (D22) |
 | Diagram alur: pemain, klien NPC, band istimewa (G2) | `map/flows.svg` | disetujui (D22) |
-| Tampak depan fasad T1/T5, pajangan kosong & terisi (G3) | `map/facades.svg` | menunggu pemilik |
-| Moodboard 4 kota (G3) | `map/city_moodboard.svg` | menunggu pemilik |
+| Tampak depan fasad T1/T5, pajangan kosong & terisi (G3) | `map/facades.svg` | disetujui pemilik (G3) |
+| Moodboard 4 kota (G3) | `map/city_moodboard.svg` | disetujui pemilik (G3) |
