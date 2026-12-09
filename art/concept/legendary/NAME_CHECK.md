@@ -43,3 +43,14 @@ Anggota: Kip, Lume, Pell (nama panggung fiktif).
 | Sugar Satellite | Tidak ada. Hasil terdekat: Sun Satellite, Sunshine Satellite, Sugar (band AS 90-an). | cadangan |
 
 Anggota: Juno, Remy, Tali, Nico (nama panggung fiktif).
+
+## Mythical — opsi konsep (Gate 3, D16) — 2026-12-09
+
+| Nama | Hasil | Status |
+|---|---|---|
+| Orrery Nine | Tidak ada band dengan nama persis ini, tetapi sangat mirip **Orpheus Nine** (band prog rock AS). Ada juga band prog bernama Orrery (Cleveland). | **dibuang** |
+| Halcyon Orrery | Tidak ada band dengan nama ini, tetapi memuat "Orrery" (band prog Cleveland) dan "Halcyon" (judul lagu terkenal grup Orbital). | **dibuang** |
+| **Ninth Meridian** (opsi A) | Tidak ada. Hasil terdekat: The Ninth Wave, Ninth Moon Black, beberapa band bernama Meridian. | bersih |
+| **Tidebell** (opsi B) | Tidak ada. Hasil terdekat: Tide Bends, Tide Lines, Tidepools. | bersih |
+| Ashgrove Engine | Tidak ada band dengan nama ini, tetapi ada Ashgrove Band (folk rock) dan Engine (band boogie rock Inggris). | **dibuang** |
+| **Cinder Foundry** (opsi C) | Tidak ada. Hasil terdekat: Foundry (rock, Las Vegas), Cinder (rock, Florida), On The Cinder, Days of Cinder. | bersih |

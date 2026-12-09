@@ -3188,6 +3188,184 @@ function costumeKitSheet() {
   return N;
 }
 
+// ================================================================ Mythical — 3 opsi konsep ringan (Gate 3)
+const ringBeams = (name, col, [cx, cy, cz], r, plane = "xy", seg = 12, t = 0.05, a0 = 0, a1 = 360) =>
+  Array.from({ length: seg }, (_, i) => {
+    const p = rad(a0 + ((a1 - a0) * i) / seg), q = rad(a0 + ((a1 - a0) * (i + 1)) / seg);
+    const pt = (a) => (plane === "xy" ? [cx + r * Math.cos(a), cy + r * Math.sin(a), cz] : plane === "xz" ? [cx + r * Math.cos(a), cy, cz + r * Math.sin(a)] : [cx, cy + r * Math.sin(a), cz + r * Math.cos(a)]);
+    return beam(name, col, pt(p), pt(q), t);
+  });
+const tilt = (prims, deg) => { const c = Math.cos(rad(deg)), s = Math.sin(rad(deg)); const r = (v) => [v[0] * c - v[1] * s, v[0] * s + v[1] * c, v[2]]; return prims.map((p) => ({ ...p, c: r(p.c), faces: p.faces.map((f) => ({ n: r(f.n), pts: f.pts.map(r) })), sepFaces: p.sepFaces ? p.sepFaces.map((f) => ({ n: r(f.n), pts: f.pts.map(r) })) : undefined })); };
+// A. Ninth Meridian — gitar halo (badan cincin)
+function haloGuitar(lit = false) {
+  const cy = 0.66, R = 0.64, r = 0.4, n = 14, p = [];
+  for (let i = 0; i < n; i++) {
+    const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;
+    if (i === 3) continue; // celah di atas tempat leher masuk
+    p.push(convex("Badan cincin", C.P14, [[0.07, 0], [-0.07, 0]].flatMap(() => []).concat([
+      [[R * Math.cos(a0), cy + R * Math.sin(a0), 0.07], [R * Math.cos(a1), cy + R * Math.sin(a1), 0.07], [r * Math.cos(a1), cy + r * Math.sin(a1), 0.07], [r * Math.cos(a0), cy + r * Math.sin(a0), 0.07]],
+      [[R * Math.cos(a0), cy + R * Math.sin(a0), -0.07], [r * Math.cos(a0), cy + r * Math.sin(a0), -0.07], [r * Math.cos(a1), cy + r * Math.sin(a1), -0.07], [R * Math.cos(a1), cy + R * Math.sin(a1), -0.07]],
+      [[R * Math.cos(a0), cy + R * Math.sin(a0), -0.07], [R * Math.cos(a1), cy + R * Math.sin(a1), -0.07], [R * Math.cos(a1), cy + R * Math.sin(a1), 0.07], [R * Math.cos(a0), cy + R * Math.sin(a0), 0.07]],
+      [[r * Math.cos(a0), cy + r * Math.sin(a0), -0.07], [r * Math.cos(a0), cy + r * Math.sin(a0), 0.07], [r * Math.cos(a1), cy + r * Math.sin(a1), 0.07], [r * Math.cos(a1), cy + r * Math.sin(a1), -0.07]],
+    ])));
+  }
+  p.push(box("Palang pickup", C.P02, [-r - 0.02, cy - 0.06, -0.03], [r + 0.02, cy + 0.06, 0.09]));
+  p.push(box("Pickup", C.P15, [-0.12, cy - 0.04, 0.09], [0.12, cy + 0.04, 0.11]));
+  for (const a of [200, 250, 330]) p.push(ball("Kenop bulan", C.P15, { center: [R * 0.82 * Math.cos(rad(a)), cy + R * 0.82 * Math.sin(rad(a)), 0.09], r: 0.05, seg: 6, rings: 3 }));
+  const head = [[-0.07, 2.33], [0.07, 2.33], [0.2, 2.5], [0.07, 2.62], [0.12, 2.86], [0, 2.74], [-0.12, 2.86], [-0.07, 2.62], [-0.2, 2.5]];
+  p.push(...guitarNeck(head, [0, 1, 2].flatMap((i) => [[-0.09, 2.43 + i * 0.09], [0.09, 2.43 + i * 0.09]]), 0.065).map((q) => (q.part === "Leher" ? { ...q } : q)));
+  if (lit) {
+    p.push(...ringGlow("Tepi dalam (_Glow)", G.G02, [0, cy, 0.075], r + 0.015, 14, 0.02));
+    p.push(glowBeam("Palang menyala (_Glow2)", G.G01, [-r, cy, 0.095], [r, cy, 0.095], 0.025));
+    for (const a of [40, 160, 280]) p.push(glow(ball("Bulan orbit (_Glow3)", G.G00, { center: [(R + 0.2) * Math.cos(rad(a)), cy + (R + 0.2) * Math.sin(rad(a)), 0.0], r: 0.06, seg: 6, rings: 3 })));
+    p.push(glow(prism("Bintang headstock (_Glow4)", G.G03, star4(0, 2.7, 0.06), 0.04, 0.05)));
+  }
+  return p;
+}
+function planetariumDisplay(item) {
+  return [
+    cyl("Alas bundar", C.P14, { base: [0, 0, 0], len: 0.9, r0: 1.7, seg: 12 }),
+    cyl("Cincin alas", C.P15, { base: [0, 0.9, 0], len: 0.08, r0: 1.5, seg: 12 }),
+    ...tilt(ringBeams("Orbit", C.P03, [0, 2.3, 0], 1.45, "xz", 16, 0.05), 18).map((q) => wrap(q)),
+    ...tilt(ringBeams("Orbit", C.P03, [0, 2.6, 0], 1.25, "xz", 16, 0.05), -24).map((q) => wrap(q)),
+    ball("Planet", C.P11, { center: [1.3, 2.75, 0.3], r: 0.16, seg: 8, rings: 4 }),
+    ball("Planet", C.P15, { center: [-1.1, 2.1, -0.5], r: 0.12, seg: 8, rings: 4 }),
+    ...translate(item, [0, 0.98, 0]),
+  ];
+}
+// B. Tidebell — lira lonceng
+function bellLyre(lit = false) {
+  const p = [
+    cyl("Kaki lira", C.P05, { base: [0, 0, 0], len: 0.15, r0: 0.42, r1: 0.36, seg: 10 }),
+    box("Pangkal", C.P05, [-0.32, 0.15, -0.1], [0.32, 0.32, 0.1]),
+    ...[-1, 1].flatMap((s) => [beam("Lengan lira", C.P05, [s * 0.28, 0.3, 0], [s * 0.52, 1.2, 0], 0.11), beam("Lengan lira", C.P05, [s * 0.52, 1.2, 0], [s * 0.38, 2.1, 0], 0.11), beam("Ujung lengan", C.P05, [s * 0.38, 2.1, 0], [s * 0.55, 2.35, 0], 0.09)]),
+    box("Palang atas", C.P03, [-0.42, 2.05, -0.05], [0.42, 2.13, 0.05]),
+  ];
+  for (let i = 0; i < 6; i++) { const x = -0.22 + i * 0.088; p.push(beam("Senar", C.P15, [x, 0.32, 0], [x, 2.05, 0], 0.012)); }
+  [-0.3, -0.1, 0.1, 0.3].forEach((x, i) => {
+    p.push(beam("Tali lonceng", C.P03, [x, 2.05, 0.12], [x, 1.75 - i * 0.06, 0.12], 0.012));
+    p.push(cyl("Lonceng", C.P03, { base: [x, 1.6 - i * 0.06, 0.12], len: 0.16, r0: 0.09, r1: 0.04, seg: 8 }));
+  });
+  if (lit) {
+    for (const q of p.filter((q) => q.part === "Lonceng")) Object.assign(q, glow({ ...q, color: G.G00, part: "Lonceng (_Glow)" }));
+    p.push(...[-1, 1].map((s) => glowBeam("Trim lengan (_Glow2)", G.G02, [s * 0.555, 1.2, 0.06], [s * 0.415, 2.1, 0.06], 0.02)));
+    p.push(glowBeam("Senar tengah (_Glow3)", G.G01, [0, 0.32, 0.01], [0, 2.05, 0.01], 0.016));
+    p.push(...arcGlow("Riak pasang (_Glow4)", G.G03, [0, 0.12, 0.43], 0.3, 200, 340, 6, 0.016));
+  }
+  return p.map((q) => (q.part === "Lonceng (_Glow)" ? glow(q) : q));
+}
+function tideDisplay(item) {
+  return [
+    cyl("Kolam batu", C.P13, { base: [0, 0, 0], len: 0.45, r0: 1.75, seg: 12 }),
+    cyl("Air", C.P11, { base: [0, 0.45, 0], len: 0.02, r0: 1.55, seg: 12 }),
+    cyl("Batu tengah", C.P05, { base: [0, 0.45, 0], len: 0.35, r0: 0.6, r1: 0.5, seg: 8 }),
+    box("Tiang lengkung", C.P05, [-1.45, 0.45, -1.2], [-1.15, 4.0, -0.9]),
+    box("Tiang lengkung", C.P05, [1.15, 0.45, -1.2], [1.45, 4.0, -0.9]),
+    ...ringBeams("Lengkung", C.P05, [0, 4.0, -1.05], 1.3, "xy", 8, 0.3, 0, 180),
+    ...translate(item, [0, 0.8, 0]),
+  ];
+}
+// C. Cinder Foundry — genderang tempa
+function forgeDrum(lit = false) {
+  const p = [
+    ...[90, 210, 330].map((a) => beam("Kaki besi", C.P02, [0, 0.9, 0], [0.75 * Math.cos(rad(a)), 0, 0.75 * Math.sin(rad(a))], 0.08)),
+    cyl("Badan tong", C.P12, { axis: "z", base: [0, 1.35, -0.45], len: 0.9, r0: 0.62, seg: 10 }),
+    cyl("Kulit depan", C.P05, { axis: "z", base: [0, 1.35, 0.45], len: 0.02, r0: 0.56, seg: 10 }),
+    ...[-0.3, 0.3].map((z) => wrap(cyl("Simpai besi", C.P00, { axis: "z", base: [0, 1.35, z - 0.04], len: 0.08, r0: 0.645, seg: 10 }))),
+    beam("Tiang gantungan", C.P00, [0.75, 0, -0.3], [0.75, 2.6, -0.3], 0.1),
+    beam("Lengan gantungan", C.P00, [0.75, 2.6, -0.3], [0.2, 2.6, -0.3], 0.08),
+    beam("Rantai", C.P02, [0.25, 2.6, -0.3], [0.25, 2.25, -0.3], 0.03),
+    cyl("Simbal landasan", C.P08, { base: [0.25, 2.18, -0.3], len: 0.06, r0: 0.38, r1: 0.12, seg: 10 }),
+  ];
+  if (lit) {
+    for (const a of [0, 72, 144, 216, 288]) p.push(glowBeam("Celah bara (_Glow)", G.G00, [0.63 * Math.cos(rad(a)), 1.35 + 0.63 * Math.sin(rad(a)), -0.3], [0.63 * Math.cos(rad(a)), 1.35 + 0.63 * Math.sin(rad(a)), 0.3], 0.03));
+    p.push(...ringGlow("Tepi kulit (_Glow2)", G.G03, [0, 1.35, 0.475], 0.56, 10, 0.022));
+    p.push(...ringBeams("Tepi simbal", G.G02, [0.25, 2.2, -0.3], 0.38, "xz", 10, 0.02).map(glow).map((q) => ({ ...q, part: "Tepi simbal (_Glow3)" })));
+  }
+  return p;
+}
+function furnaceDisplay(item) {
+  return [
+    box("Alas besi", C.P00, [-1.6, 0, -1.6], [1.6, 0.6, 1.6]),
+    box("Pelat tungku", C.P12, [-1.45, 0.6, -1.45], [1.45, 0.7, 1.45]),
+    ...[[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]].flatMap(([x, z]) => [box("Tiang", C.P01, [x - 0.12, 0.6, z - 0.12], [x + 0.12, 4.0, z + 0.12]), cyl("Cerobong", C.P02, { base: [x, 4.0, z], len: 0.7, r0: 0.16, r1: 0.12, seg: 6 })]),
+    box("Balok atas", C.P01, [-1.5, 3.9, -1.5], [1.5, 4.05, 1.5]),
+    ...translate(item, [0, 0.7, 0]),
+  ];
+}
+// anggota: siluet cepat dari R15 + bentuk khas
+const cape = (col, top = 3.95, bot = 0.6, w = 1.15) => prism("Jubah belakang", col, [[-w, bot], [w, bot], [w * 0.92, top], [-w * 0.92, top]], -0.72, -0.56);
+const MYTH_OPTIONS = [
+  { key: "A", id: "ninth-meridian", name: "Ninth Meridian", genre: "cosmic space-rock / prog", era: "pertengahan 70-an",
+    lore: "Kuartet yang konon merekam album terakhirnya di observatorium yang lalu hilang dari peta; mereka hanya kembali ke kota yang sudah 'memulai dari awal' (prestige).",
+    palette: ["P14", "P02", "P15", "P11"], glows: "G02 + G01 + G00 + G03 (4 mesh)",
+    logo(cx, cy, R) { let s = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${C.P14}"/><line x1="${cx}" y1="${cy - R * 0.9}" x2="${cx}" y2="${cy + R * 0.9}" stroke="${C.P15}" stroke-width="${f1(R * 0.06)}"/>`; for (let i = 0; i < 9; i++) { const a = rad(i * 40 - 90); s += `<circle cx="${f1(cx + R * 0.68 * Math.cos(a))}" cy="${f1(cy + R * 0.68 * Math.sin(a))}" r="${f1(R * (i === 0 ? 0.13 : 0.07))}" fill="${i === 0 ? C.P11 : C.P15}"/>`; } return s; },
+    members: () => [
+      [...r15({ shirt: C.P14, pants: C.P02, shoes: C.P15 }), cape(C.P14), cyl("Kerah tinggi", C.P15, { base: [0, 3.9, 0], len: 0.5, r0: 0.7, r1: 0.85, seg: 10 })],
+      [...r15({ shirt: C.P15, pants: C.P14, shoes: C.P02 }), ...ringBeams("Halo", C.P03, [0, 5.25, 0], 0.55, "xz", 10, 0.06), cyl("Rambut", C.P02, { base: [0, 4.6, 0], len: 0.45, r0: 0.64, r1: 0.4, seg: 10 })],
+      [...r15({ shirt: C.P02, pants: C.P02, shoes: C.P14 }), box("Bahu orbit", C.P15, [-2.3, 3.85, -0.3], [2.3, 4.0, 0.3]), cyl("Rambut tinggi", C.P11, { base: [0, 4.6, 0], len: 0.9, r0: 0.55, r1: 0.25, seg: 8 })],
+      [...r15({ shirt: C.P11, pants: C.P14, shoes: C.P15 }), cape(C.P02, 3.95, 1.6, 1.05), box("Antena", C.P15, [-0.04, 5.0, -0.04], [0.04, 5.6, 0.04]), ball("Ujung antena", C.P15, { center: [0, 5.65, 0], r: 0.1, seg: 6, rings: 3 })],
+    ],
+    instName: "Gitar halo (badan cincin terbuka, bulan orbit)", inst: haloGuitar, display: planetariumDisplay, displayName: "Planetarium: alas bundar + 2 cincin orbit miring + planet kecil",
+  },
+  { key: "B", id: "tidebell", name: "Tidebell", genre: "ambient / world-fusion", era: "tanpa era (dongeng pesisir)",
+    lore: "Trio pemusik pesisir yang mengikuti air pasang dari kota ke kota; lira loncengnya hanya berbunyi saat studio benar-benar hening.",
+    palette: ["P11", "P05", "P15", "P03"], glows: "G00 + G02 + G01 + G03 (4 mesh)",
+    logo(cx, cy, R) { let s = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${C.P11}"/><path d="M ${f1(cx - R * 0.35)} ${f1(cy + R * 0.15)} Q ${f1(cx - R * 0.35)} ${f1(cy - R * 0.55)} ${f1(cx)} ${f1(cy - R * 0.55)} Q ${f1(cx + R * 0.35)} ${f1(cy - R * 0.55)} ${f1(cx + R * 0.35)} ${f1(cy + R * 0.15)} Z" fill="${C.P15}"/>`; for (const k of [0.32, 0.5]) s += `<path d="M ${f1(cx - R * 0.7)} ${f1(cy + R * k)} q ${f1(R * 0.35)} ${f1(-R * 0.15)} ${f1(R * 0.7)} 0 t ${f1(R * 0.7)} 0" fill="none" stroke="${C.P05}" stroke-width="${f1(R * 0.07)}"/>`; return s; },
+    members: () => [
+      [...r15({ shirt: C.P11, pants: C.P11, shoes: C.P05 }), cyl("Jubah panjang", C.P11, { base: [0, 0.2, 0], len: 2.3, r0: 1.35, r1: 1.0, seg: 10 }), cyl("Topi lebar", C.P05, { base: [0, 4.85, 0], len: 0.2, r0: 1.1, r1: 0.6, seg: 10 })],
+      [...r15({ shirt: C.P05, pants: C.P03, shoes: C.P05 }), box("Selendang", C.P15, [-1.6, 2.7, -0.6], [1.6, 3.95, 0.6]), cyl("Rambut", C.P15, { base: [0, 4.6, 0], len: 0.4, r0: 0.64, r1: 0.5, seg: 10 }), beam("Kepang", C.P15, [0, 4.7, -0.6], [0, 2.6, -0.8], 0.22)],
+      [...r15({ shirt: C.P03, pants: C.P11, shoes: C.P03 }), prism("Tudung kerang", C.P15, [[-1.0, 3.9], [1.0, 3.9], [0.8, 5.0], [0, 5.5], [-0.8, 5.0]], -0.75, -0.3)],
+    ],
+    instName: "Lira lonceng (lengan lira + 6 senar + 4 lonceng gantung)", inst: bellLyre, display: tideDisplay, displayName: "Kolam pasang: kolam batu berair + lengkung batu di belakang",
+  },
+  { key: "C", id: "cinder-foundry", name: "Cinder Foundry", genre: "industrial / post-punk", era: "awal 80-an",
+    lore: "Lima pekerja pengecoran yang memukul ritme dari tungku tua; ketukan mereka konon bisa menyalakan bara di kota mana pun.",
+    palette: ["P00", "P12", "P08", "P02"], glows: "G00 + G03 + G02 (3 mesh)",
+    logo(cx, cy, R) { let s = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${C.P00}"/><path d="M ${f1(cx - R * 0.6)} ${f1(cy + R * 0.2)} L ${f1(cx + R * 0.6)} ${f1(cy + R * 0.2)} L ${f1(cx + R * 0.35)} ${f1(cy + R * 0.5)} L ${f1(cx - R * 0.35)} ${f1(cy + R * 0.5)} Z" fill="${C.P02}"/>`; for (const [dx, h] of [[-0.3, 0.55], [0, 0.8], [0.3, 0.55]]) s += `<path d="M ${f1(cx + (dx - 0.12) * R)} ${f1(cy + R * 0.15)} L ${f1(cx + dx * R)} ${f1(cy + R * (0.15 - h))} L ${f1(cx + (dx + 0.12) * R)} ${f1(cy + R * 0.15)} Z" fill="${dx === 0 ? C.P08 : C.P12}"/>`; return s; },
+    members: () => [
+      [...r15({ shirt: C.P02, pants: C.P00, shoes: C.P00 }), box("Celemek kulit", C.P12, [-0.9, 0.9, 0.5], [0.9, 3.8, 0.58]), box("Kacamata las (di topi)", C.P08, [-0.62, 4.75, -0.1], [0.62, 4.95, 0.66])],
+      [...r15({ shirt: C.P12, pants: C.P02, shoes: C.P00 }), box("Sarung tangan besar", C.P00, [-2.15, 1.75, -0.55], [-0.95, 2.6, 0.55]), box("Sarung tangan besar", C.P00, [0.95, 1.75, -0.55], [2.15, 2.6, 0.55])],
+      [...r15({ shirt: C.P00, pants: C.P12, shoes: C.P02 }), cyl("Topi tinggi kerja", C.P02, { base: [0, 4.7, 0], len: 0.9, r0: 0.6, r1: 0.55, seg: 8 }), box("Rantai bahu", C.P08, [-1.0, 3.2, 0.5], [1.0, 3.32, 0.56])],
+      [...r15({ shirt: C.P08, pants: C.P00, shoes: C.P12 }), box("Bantalan bahu besi", C.P02, [-2.2, 3.7, -0.6], [-0.9, 4.2, 0.6]), cyl("Rambut", C.P00, { base: [0, 4.6, 0], len: 0.6, r0: 0.62, r1: 0.2, seg: 6 })],
+      [...r15({ shirt: C.P02, pants: C.P02, shoes: C.P00 }), cape(C.P12, 3.95, 1.0, 1.1), cyl("Kupluk", C.P00, { base: [0, 4.55, 0], len: 0.55, r0: 0.66, r1: 0.4, seg: 10 })],
+    ],
+    instName: "Genderang tempa (tong besar + tripod besi + simbal landasan)", inst: forgeDrum, display: furnaceDisplay, displayName: "Tungku: alas besi + 4 tiang bercerobong + balok atas",
+  },
+];
+function mythicOptionsSheet() {
+  const N = "Mythical — 3 opsi konsep ringan (Gate 3: pilih satu)";
+  titlePart(N, "GDD 16.0, ART.md §2.4, D16 · 1 band Mythical, muncul setelah prestige pertama di kota mana pun · bentuk alat sepenuhnya unik · glow multi-mesh beranimasi · pajangan khusus · grade anggur #A3195B");
+  const W = [412, 500, 300, 240, 372], g = 12, xs = W.reduce((a, w, i) => (a.push(i ? a[i - 1] + W[i - 1] + g : 24), a), []), ch = 440;
+  MYTH_OPTIONS.forEach((o, r) => {
+    const y = 96 + r * (ch + g);
+    let s = `<rect width="${W[0]}" height="${ch}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="15" font-weight="700" fill="${INK}" ${FONT}>OPSI ${o.key} · ${esc(o.name.toUpperCase())}</text>`;
+    s += gradeChip(GRADES[3], W[0] - 138, 8, 124, 26).replace(/font-size="15"/, 'font-size="12"');
+    s += o.logo(70, 100, 46);
+    const lines = [`Genre: ${o.genre}`, `Era/inspirasi: ${o.era}`, `Anggota: ${o.members().length}`, `Glow: ${o.glows}`];
+    lines.forEach((l, i) => (s += `<text x="132" y="${70 + i * 20}" font-size="12" fill="${INK}" ${FONT}>${esc(l)}</text>`));
+    const words = o.lore.split(" "); const wrapped = [""]; for (const w of words) { if ((wrapped[wrapped.length - 1] + " " + w).length > 60) wrapped.push(w); else wrapped[wrapped.length - 1] += (wrapped[wrapped.length - 1] ? " " : "") + w; }
+    s += `<text x="14" y="176" font-size="12" font-weight="700" fill="${INK}" ${FONT}>Lore</text>`;
+    wrapped.forEach((l, i) => (s += `<text x="14" y="${196 + i * 17}" font-size="11.5" fill="${INK}" ${FONT}>${esc(l)}</text>`));
+    s += `<text x="14" y="${300}" font-size="12" font-weight="700" fill="${INK}" ${FONT}>Palet band</text>`;
+    o.palette.forEach((id, i) => { const p = PALETTE.find((q) => q.id === id); s += `<rect x="${14 + i * 96}" y="310" width="86" height="40" rx="6" fill="${p.hex}" stroke="${INK}" stroke-width="0.6"/><text x="${14 + i * 96}" y="366" font-size="10.5" fill="${MUTED}" ${FONT}>${p.id} ${p.name}</text>`; });
+    s += `<text x="14" y="${ch - 34}" font-size="11" fill="${MUTED}" ${FONT}>Alat: ${esc(o.instName)}</text><text x="14" y="${ch - 16}" font-size="11" fill="${MUTED}" ${FONT}>Pajangan: ${esc(o.displayName)}</text>`;
+    part(N, `${o.key} · identitas`, xs[0], y, W[0], ch, s);
+    const mem = o.members();
+    let ms = `<rect width="${W[1]}" height="${ch}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>SILUET ANGGOTA (depan)</text>`;
+    const cam = camera("front"), Ssil = Math.min(44, (W[1] - 40) / (mem.length * 5.0)); let cur = 22;
+    for (const m of mem) { const b = bounds(m, cam); ms += drawModel(m, cam, { S: Ssil, ox: cur - b.x0 * Ssil, oy: ch - 40 - b.y1 * Ssil }, { silhouette: true }); cur += (b.x1 - b.x0) * Ssil + 14; }
+    part(N, `${o.key} · anggota`, xs[1], y, W[1], ch, ms);
+    part(N, `${o.key} · alat nyala`, xs[2], y, W[2], ch, fitCell(o.inst(true), "q34", 0, 0, W[2], ch, { title: "ALAT · efek nyala", dark: true }));
+    let ss = `<rect width="${W[3]}" height="${ch}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>SILUET ALAT</text><text x="14" y="40" font-size="11" fill="${MUTED}" ${FONT}>efek mati · depan</text>`;
+    const ip = o.inst(false), b = bounds(ip, cam), Si = Math.min((W[3] - 40) / (b.x1 - b.x0), (ch - 90) / (b.y1 - b.y0));
+    ss += drawModel(ip, cam, { S: Si, ox: W[3] / 2 - ((b.x0 + b.x1) / 2) * Si, oy: ch - 30 - b.y1 * Si }, { silhouette: true });
+    part(N, `${o.key} · siluet alat`, xs[3], y, W[3], ch, ss);
+    part(N, `${o.key} · pajangan`, xs[4], y, W[4], ch, fitCell(o.display(o.inst(false)), "q34", 0, 0, W[4], ch, { title: "IDE PAJANGAN KHUSUS · 3/4" }));
+  });
+  return N;
+}
+
 function paletteParts(svg) {
   const inner = svg.slice(svg.indexOf(">") + 1, svg.lastIndexOf("</svg>"));
   part("Palet usulan — T_Palette_512", "Lembar palet", 0, 0, 1920, 760, inner);
@@ -3243,6 +3421,7 @@ for (const B of BANDS) writeBand(B);
 // band istimewa per grade (GDD 16.0, D16) — Gate 1 & 2
 write("special/grade-system/grade_system.svg", composeSheet(gradeSystemSheet(), 1920, 1600));
 write("special/grade-system/rare_costume_kit.svg", composeSheet(costumeKitSheet(), 1920, 1470));
+write("special/mythic/mythic_options.svg", composeSheet(mythicOptionsSheet(), 1920, 1460));
 for (const gr of GRADES) {
   const near = PORT_REF.map(([k, v]) => deltaE(gr.hex, v)).reduce((a, b) => Math.min(a, b));
   console.log(`  [grade] ${gr.name} ${gr.hex} minΔE=${near.toFixed(1)} kontras=${contrast(gr.hex, gr.ink).toFixed(2)}`);
