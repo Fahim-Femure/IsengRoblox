@@ -323,3 +323,26 @@ Disetujui pemilik. Sumber data: `ROSTER` dan `M3_PICK` di `art/concept/_tools/ge
    - Rare 8: Voltmarrow, Tin Basilisk, Saltwire, Saffron Quay, Cobalt Tea Room, Basement Aurora, Gumdrop Signal, Willow Bench.
    - Alasan: semua alatnya memakai arketipe dasar yang sudah ada (gitar, akustik, mic dinamis, amp, mixer 4ch). Akibatnya, tidak ada Epic Elektronik di M3.
 3. **Sisanya** (Epic 6, Rare 17) masuk M5 dan untuk sekarang hanya ada di roster. Band dengan alat bass, keyboard, synth, drum, controller, atau mic kondenser/broadcast menunggu arketipe dasarnya di M2 (ART.md §7.3).
+
+---
+
+## 2026-12-09 — D20. Lembar gelombang M3 band istimewa disetujui (D16 Tahap E)
+
+Disetujui pemilik setelah review di Figma (halaman "Band istimewa — gelombang M3 (Epic 4 + Rare 8)"). Sumber: `art/concept/special/epic/` dan `special/rare/`. Data band ada di `SPECIALS` pada `_tools/gen.mjs`.
+
+1. **Epic 4:**
+
+   | Band | Mesh alat | Detail unik | Glow |
+   |---|---|---|---|
+   | Ember Turbine | `SM_Guitar_Epic_EmberTurbine` | 3 sirip pembuang panas | G00 |
+   | Moonlit Tram | `SM_Guitar_Epic_MoonlitTram` | pantograf di atas headstock | G01 |
+   | Sugar Satellite | `SM_Mic_Epic_SugarSatellite` | cincin satelit miring + antena | G03 |
+   | Juniper Ferry | `SM_Guitar_Epic_JuniperFerry` | pickguard daun menjulur | G00 |
+
+   - Anggota memakai kit kostum (D17) ditambah satu bagian khusus per anggota.
+2. **Rare 8:** Voltmarrow, Tin Basilisk, Saltwire, Saffron Quay, Cobalt Tea Room, Basement Aurora, Gumdrop Signal, Willow Bench.
+   - Mesh alat `SM_<Kategori>_Rare_<BandId>`: arketipe dasar + warna band + 1 aksen, tanpa glow.
+   - Anggota sepenuhnya dari kit kostum bersama.
+3. **Siluet:** alat Epic dengan efek mati terbedakan dari alat T5 biasa. Alat Rare boleh bersiluet sama dengan arketipe dasarnya.
+4. **Pajangan:** `SM_Display_Pedestal` (D14) dengan `_Accent` berwarna utama band dan strip `_Grade` (D17). Alat lebar (amp) dipajang diputar 45°; ukuran vitrin untuk alat lebar dicek ulang saat pemodelan.
+5. **Port** sama dengan arketipe dasarnya, jadi tidak perlu config port baru.
