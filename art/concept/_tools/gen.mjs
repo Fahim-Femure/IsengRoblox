@@ -2096,7 +2096,7 @@ function silhouetteM1() {
 // ================================================================ band legendaris (GDD 16, D13) — tile Rock: Copper Howl
 // Figur R15: 15 bagian (kepala, torso atas/bawah, lengan atas/bawah, tangan, kaki atas/bawah, sepatu).
 // Kulit = abu netral, kepala tanpa wajah (tidak meniru orang nyata).
-function r15({ shirt, sleeve = shirt, pants, shoes, skin = AVATAR_GREY, flare = 0 }) {
+function r15({ shirt, sleeve = shirt, forearm = sleeve, pants, shoes, skin = AVATAR_GREY, flare = 0 }) {
   const p = [];
   for (const s of [-1, 1]) {
     const x0 = s < 0 ? -0.98 : 0.02, x1 = s < 0 ? -0.02 : 0.98;
@@ -2105,7 +2105,7 @@ function r15({ shirt, sleeve = shirt, pants, shoes, skin = AVATAR_GREY, flare = 
     p.push(box("Kaki atas", pants, [x0, 1.0, -0.5], [x1, 2.0, 0.5]));
     const a0 = s < 0 ? -2 : 1.04, a1 = s < 0 ? -1.04 : 2;
     p.push(box("Lengan atas", sleeve, [a0, 3.05, -0.48], [a1, 4.0, 0.48]));
-    p.push(box("Lengan bawah", sleeve, [a0, 2.2, -0.46], [a1, 3.0, 0.46]));
+    p.push(box("Lengan bawah", forearm, [a0, 2.2, -0.46], [a1, 3.0, 0.46]));
     p.push(box("Tangan", skin, [a0 + 0.06, 1.9, -0.4], [a1 - 0.06, 2.15, 0.4]));
   }
   p.push(box("Torso bawah", pants, [-1, 2.0, -0.5], [1, 2.35, 0.5]));
@@ -2215,8 +2215,8 @@ function howlLegendary() {
 const HOWL_MESH = "SM_Guitar_Legend_CopperHowl";
 
 // Pajangan luar studio (satu desain untuk semua band). Aksen = mesh `_Accent`, diwarnai sel palet warna utama band.
-function displayPedestal(accent = C.P08) {
-  return [
+function displayPedestal(accent = C.P08, { neck = true } = {}) {
+  const p = [
     cyl("Alas oktagon", C.P00, { base: [0, 0, 0], len: 1.0, r0: 1.4, seg: 8 }),
     wrap(cyl("Cincin aksen (_Accent)", accent, { base: [0, 0.72, 0], len: 0.14, r0: 1.43, seg: 8 })),
     cyl("Pelat atas", C.P01, { base: [0, 1.0, 0], len: 0.1, r0: 1.3, seg: 8 }),
@@ -2227,8 +2227,10 @@ function displayPedestal(accent = C.P08) {
     cyl("Tutup vitrin", C.P00, { base: [0, 4.6, 0], len: 0.16, r0: 1.3, seg: 8 }),
     glow(cyl("Lampu sorot (_Glow)", G.G00, { base: [0, 4.57, 0], len: 0.03, r0: 0.5, seg: 8 })),
   ];
+  return neck ? p : p.filter((q) => q.part !== "Penyangga leher");
 }
 const pedestalWith = (guitar, accent) => [...displayPedestal(accent), ...translate(guitar, [0, 1.3, -0.1])];
+const pedestalWithFlat = (item, accent) => [...displayPedestal(accent, { neck: false }), ...translate(item, [0, 1.3, 0])];
 
 function howlLogoSvg(cx, cy, R, dark = false) {
   const bg = dark ? "#1B1A24" : "none";
@@ -2383,7 +2385,7 @@ function pedestalSheet() {
     .forEach((l, i) => (s += `<text x="14" y="${250 + i * 18}" font-size="12" fill="${INK}" ${FONT}>${esc(l)}</text>`));
   part(N, "Pelat seri", col(0), r2, cw, ch, s);
   part(N, "Skala", col(1), r2, cw, ch, fitCell([...avatar(), ...translate(ped, [3.6, 0, 0])], "front", 0, 0, cw, ch, { title: "SKALA vs AVATAR (depan)", gridStep: 1, dimsOn: true }));
-  part(N, "Aksen", col(2), r2, cw, ch, fitCell([...translate(displayPedestal(C.P08), [-1.6, 0, 0]), ...translate(displayPedestal(C.P11), [1.6, 0, 0])], "front", 0, 0, cw, ch, { title: "AKSEN PER BAND · contoh P08 (Copper Howl) vs P11", sub: "warna band lain ditetapkan saat band disetujui" }));
+  part(N, "Aksen", col(2), r2, cw, ch, fitCell([C.P08, C.P14, C.P11, C.P09].flatMap((a, i) => translate(displayPedestal(a), [(i - 1.5) * 3.1, 0, 0])), "front", 0, 0, cw, ch, { title: "AKSEN PER BAND (_Accent)", sub: "P08 Copper Howl · P14 Lantern Quarter · P11 Neon Abacus · P09 Starling Avenue" }));
   textCell(N, "Catatan", col(3), r2, cw, ch, "CATATAN", [
     "Alas oktagon Ø 2,8 stud, tinggi 1,1; vitrin s.d. 4,76.",
     "Cincin aksen (_Accent) = warna utama band.",
@@ -2432,6 +2434,544 @@ function howlSilhouette() {
       ["Pajangan + gitar", pedestalWith(howlGuitar(), C.P08)],
     ]);
 }
+
+// ================================================================ band legendaris: kerangka generik (Jazz, Elektronik, Pop)
+const ringGlowY = (name, g, [cx, cy, cz], r, seg = 10, t = 0.02) =>
+  Array.from({ length: seg }, (_, i) => {
+    const a0 = (i / seg) * Math.PI * 2, a1 = ((i + 1) / seg) * Math.PI * 2;
+    return glowBeam(name, g, [cx + r * Math.cos(a0), cy, cz + r * Math.sin(a0)], [cx + r * Math.cos(a1), cy, cz + r * Math.sin(a1)], t);
+  });
+const star4 = (cx, cy, r, ri = r * 0.35) => Array.from({ length: 8 }, (_, i) => {
+  const a = rad(90 + i * 45), rr = i % 2 ? ri : r;
+  return [cx + rr * Math.cos(a), cy + rr * Math.sin(a)];
+});
+const swatchCell = (B, cw, ch) => {
+  let s = `<rect width="${cw}" height="${ch}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="22" font-size="13" font-weight="700" fill="${INK}" ${FONT}>PALET BAND (dari T_Palette_512)</text>`;
+  B.palette.forEach(([id, use], i) => {
+    const p = PALETTE.find((q) => q.id === id);
+    s += `<rect x="14" y="${44 + i * 62}" width="80" height="50" rx="6" fill="${p.hex}" stroke="${INK}" stroke-width="0.6"/>`;
+    s += `<text x="106" y="${64 + i * 62}" font-size="13" font-weight="700" fill="${INK}" ${FONT}>${p.id} ${p.name} ${p.hex}</text><text x="106" y="${82 + i * 62}" font-size="11" fill="${MUTED}" ${FONT}>${esc(use)}</text>`;
+  });
+  s += `<text x="14" y="310" font-size="12" font-weight="700" fill="${INK}" ${FONT}>Warna efek Legendary (palet glow)</text>`;
+  B.glows.forEach(([id, use], i) => {
+    const gg = GLOW.find((q) => q.id === id);
+    s += `<rect x="14" y="${322 + i * 30}" width="40" height="22" rx="4" fill="${gg.hex}" stroke="${INK}" stroke-width="0.6"/><text x="64" y="${338 + i * 30}" font-size="11" fill="${INK}" ${FONT}>${gg.id} ${gg.name} ${gg.hex} — ${esc(use)}</text>`;
+  });
+  s += `<text x="14" y="${ch - 14}" font-size="10.5" fill="${MUTED}" ${FONT}>Bukan warna port (kuning, hijau, biru tua, merah, arang; ART.md §4).</text>`;
+  return s;
+};
+function bandIdentity(B) {
+  const N = `${B.name} — kartu identitas (band legendaris · ${B.theme})`;
+  titlePart(N, `Band fiktif orisinal (GDD 16.1, D13, D14) · tema ${B.city} (GDD 6)`);
+  const cw = 462, ch = 440, g = 12, col = (i) => 24 + i * (cw + g), r1 = 96, r2 = r1 + ch + g;
+  let s = `<rect width="${cw}" height="${ch}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="22" font-size="13" font-weight="700" fill="${INK}" ${FONT}>LOGO</text>`;
+  s += B.logo(170, 220, 105) + B.logo(380, 140, 34, true) + B.logo(380, 300, 34);
+  B.logoNote.forEach((l, i) => (s += `<text x="14" y="${ch - 30 + i * 16}" font-size="11" fill="${MUTED}" ${FONT}>${esc(l)}</text>`));
+  part(N, "Logo", col(0), r1, cw, ch, s);
+  textCell(N, "Identitas", col(1), r1, cw, ch, "IDENTITAS", B.identity);
+  part(N, "Palet", col(2), r1, cw, ch, swatchCell(B, cw, ch));
+  textCell(N, "Cek nama", col(3), r1, cw, ch, "CEK NAMA (pencarian web 2026-12-09)", B.nameCheck);
+  const lineup = B.members.flatMap((m, i) => translate(m.build(), [(i - (B.members.length - 1) / 2) * 5.2, 0, 0]));
+  part(N, "Formasi", col(0), r2, cw * 2 + g, ch, fitCell(lineup, "front", 0, 0, cw * 2 + g, ch, { title: `FORMASI · depan (${B.members.map((m) => m.name).join(", ")})` }));
+  part(N, "Alat legendaris", col(2), r2, cw, ch, fitCell(B.legend(), "q34", 0, 0, cw, ch, { title: "ALAT LEGENDARIS · efek nyala", dark: true }));
+  part(N, "Pajangan", col(3), r2, cw, ch, fitCell(B.display(), "q34", 0, 0, cw, ch, { title: "PAJANGAN LUAR STUDIO · 3/4" }));
+  return N;
+}
+function bandMembers(B) {
+  const N = `${B.name} — anggota (kostum depan & belakang, proporsi R15)`;
+  titlePart(N, "Figur R15 (15 bagian) setinggi ±5 stud · kulit abu netral, kepala tanpa wajah · satu ciri visual kuat per anggota · grid 1 stud");
+  const cw = 462, ch = 440, g = 12, col = (i) => 24 + i * (cw + g);
+  B.members.forEach((m, i) => {
+    const prims = m.build();
+    part(N, `${m.name} · depan`, col(i), 96, cw, ch, fitCell(prims, "front", 0, 0, cw, ch, { title: `${m.name.toUpperCase()} · ${m.role} · depan`, sub: `ciri: ${m.trait}`, gridStep: 1, dimsOn: true }));
+    part(N, `${m.name} · belakang`, col(i), 96 + ch + g, cw, ch, fitCell(prims, "back", 0, 0, cw, ch, { title: `${m.name.toUpperCase()} · belakang`, gridStep: 1, dimsOn: true }));
+  });
+  return N;
+}
+function bandLegendarySheet(B) {
+  const N = `${B.mesh} — tier Legendary`;
+  titlePart(N, "Legendary = di atas T5 (D14): bentuk khas band + satu efek tanda tangan. Denyut, cahaya, dan partikel diatur kode/config. Port di posisi sama.");
+  const cw = 364, ch = 420, g = 12, x = (i) => 24 + i * (cw + g);
+  const cells = [
+    [B.compareT5[0], B.compareT5[1], B.compareT5[2], "q34", true],
+    ["LEGENDARY · efek nyala", B.effectShort, B.legend(), "q34", true],
+    ["LEGENDARY · efek nyala · depan", "", B.legend(), "front", true],
+    ["LEGENDARY · efek mati", "uji siluet: bentuk tetap khas tanpa efek", B.inst(), "q34", false],
+  ];
+  cells.forEach(([t, sub, prims, v, dark], i) => part(N, t, x(i), 96, cw, ch, fitCell(prims, v, 0, 0, cw, ch, { title: t, sub, dark })));
+  textCell(N, "Efek tanda tangan", x(4), 96, cw, ch, `EFEK TANDA TANGAN: "${B.effectName}"`, B.effectLines);
+  return N;
+}
+function bandSilhouette(B) {
+  return silhouetteGeneric(`Uji siluet — ${B.name} (anggota + alat legendaris vs T5 biasa)`,
+    "Hitam polos. Alat legendaris dengan efek mati harus terbedakan dari alat T5 biasa (ART.md §6, D14). Baris 1–2: ukuran HP (1 stud = 14 px). Baris 3: diperbesar (1 stud = 40 px).", [
+      ...B.members.map((m) => [m.name, m.build()]),
+      ["Legendaris (efek mati)", B.inst()],
+      ...B.silCompare,
+      ["Pajangan + alat", B.display()],
+    ]);
+}
+function writeBand(B) {
+  const dir = `legendary/${B.id}`;
+  write(`${dir}/${B.id}_identity.svg`, composeSheet(bandIdentity(B), 1920, 1000));
+  write(`${dir}/${B.id}_members.svg`, composeSheet(bandMembers(B), 1920, 1000));
+  write(`${dir}/${B.mesh}_sheet.svg`, B.instSheet());
+  write(`${dir}/${B.mesh}_legendary.svg`, composeSheet(bandLegendarySheet(B), 1920, 540));
+  write(`${dir}/${B.id}_silhouette.svg`, composeSheet(bandSilhouette(B), 1920, 780));
+}
+
+// ---------------------------------------------------------------- JAZZ: Lantern Quarter
+function lanternMic() {
+  const p = [
+    cyl("Konektor", C.P03, { base: [0, 0, 0], len: 0.12, r0: 0.075, seg: 8 }),
+    cyl("Batang", C.P01, { base: [0, 0.12, 0], len: 0.2, r0: 0.06, seg: 8 }),
+    box("Palang yoke", C.P03, [-0.26, 0.3, -0.04], [0.26, 0.34, 0.04]),
+    box("Lengan yoke", C.P03, [-0.26, 0.34, -0.04], [-0.21, 0.64, 0.04]),
+    box("Lengan yoke", C.P03, [0.21, 0.34, -0.04], [0.26, 0.64, 0.04]),
+    cyl("Kenop yoke", C.P04, { axis: "x", base: [-0.32, 0.54, 0], len: 0.06, r0: 0.05, seg: 8 }),
+    cyl("Kenop yoke", C.P04, { axis: "x", base: [0.26, 0.54, 0], len: 0.06, r0: 0.05, seg: 8 }),
+    cyl("Tutup bawah", C.P14, { base: [0, 0.34, 0], len: 0.06, r0: 0.175, seg: 8 }),
+    cyl("Kisi (grille)", C.P03, { base: [0, 0.4, 0], len: 0.28, r0: 0.15, seg: 8 }),
+    cyl("Tutup atas", C.P14, { base: [0, 0.68, 0], len: 0.09, r0: 0.18, r1: 0.08, seg: 8 }),
+    ball("Finial", C.P04, { center: [0, 0.8, 0], r: 0.045, seg: 6, rings: 3 }),
+  ];
+  for (let i = 0; i < 8; i++) {
+    const a = ((i + 0.5) / 8) * Math.PI * 2, r = 0.165;
+    p.push(wrap(beam("Jeruji lentera", C.P04, [r * Math.cos(a), 0.4, r * Math.sin(a)], [r * Math.cos(a), 0.68, r * Math.sin(a)], 0.022)));
+  }
+  return p;
+}
+const lanternLegend = () => [
+  ...lanternMic(),
+  glow(cyl("Cahaya lentera (_Glow)", G.G00, { base: [0, 0.44, 0], len: 0.2, r0: 0.1, seg: 8 })),
+  ...ringGlowY("Cincin asap (_Glow2)", G.G02, [0, 0.37, 0], 0.2),
+  ...ringGlowY("Cincin asap (_Glow2)", G.G02, [0, 0.7, 0], 0.2),
+];
+function lanternLogo(cx, cy, R, dark = false) {
+  let s = dark ? `<rect x="${cx - R * 1.4}" y="${cy - R * 1.4}" width="${R * 2.8}" height="${R * 2.8}" rx="12" fill="#1B1A24"/>` : "";
+  s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${C.P14}"/>`;
+  const w = R * 0.5, h = R * 0.7;
+  s += `<path d="M ${f1(cx - w * 0.75)} ${f1(cy - h * 0.45)} L ${f1(cx)} ${f1(cy - h * 0.95)} L ${f1(cx + w * 0.75)} ${f1(cy - h * 0.45)} Z" fill="${C.P04}"/>`;
+  s += `<rect x="${f1(cx - w / 2)}" y="${f1(cy - h * 0.42)}" width="${f1(w)}" height="${f1(h * 0.95)}" rx="${f1(R * 0.06)}" fill="${C.P04}"/>`;
+  for (const k of [-0.25, 0, 0.25]) s += `<rect x="${f1(cx + k * w - R * 0.03)}" y="${f1(cy - h * 0.34)}" width="${f1(R * 0.06)}" height="${f1(h * 0.8)}" fill="${C.P14}"/>`;
+  s += `<rect x="${f1(cx - w * 0.7)}" y="${f1(cy + h * 0.53)}" width="${f1(w * 1.4)}" height="${f1(R * 0.1)}" fill="${C.P03}"/>`;
+  s += `<circle cx="${cx}" cy="${f1(cy - h * 1.05)}" r="${f1(R * 0.08)}" fill="none" stroke="${C.P04}" stroke-width="${f1(R * 0.04)}"/>`;
+  return s;
+}
+const LANTERN = {
+  id: "lantern-quarter", name: "Lantern Quarter", theme: "Jazz", city: "Kota Jazz", accent: C.P14,
+  mesh: "SM_Mic_Legend_LanternQuarter",
+  palette: [["P14", "warna utama (aksen pedestal)"], ["P11", "warna kedua"], ["P04", "terang hangat"], ["P03", "logam"]],
+  glows: [["G00", "cahaya lentera di dalam kisi"], ["G02", "cincin asap"]],
+  logo: lanternLogo, logoNote: ["Cakram indigo + lentera krem bergaris (kisi mic).", "Tanpa huruf; terbaca di ukuran ikon (kanan)."],
+  identity: [
+    "Nama: LANTERN QUARTER",
+    "Genre: cool jazz / jazz lounge",
+    "Era inspirasi: akhir 50-an – 60-an (nuansa saja).",
+    "",
+    "Lore: Kuartet yang dulu bermain tiap malam di sebuah",
+    "  klub bawah tanah fiktif bernama The Quarter. Klub itu",
+    "  diterangi satu lentera di atas panggung. Konon mic",
+    "  lentera mereka hanya mau dipakai di studio yang",
+    "  sunyinya terdengar.",
+    "",
+    "Anggota: Marlo (vokal), Ives (piano),",
+    "  Saul (bass), Tova (drum).",
+    "Alat legendaris: mic lentera vintage, merek fiktif",
+    "  Solstice Pro (ART.md §2.3), tanpa logo/teks.",
+  ],
+  nameCheck: [
+    "\"Lantern Quarter\" band: tidak ada band atau merek",
+    "  dengan nama itu. Terdekat: Lantern (band rock",
+    "  Philadelphia), Lanterns on the Lake: nama berbeda.",
+    "Cadangan (juga bersih): Indigo Parlor. Terdekat:",
+    "  Indigo Swing, Indigo Thursday: nama berbeda.",
+    "Nama anggota = nama panggung fiktif, satu kata.",
+    "Rincian: art/concept/legendary/NAME_CHECK.md.",
+    "",
+    "Aturan: tidak meniru band nyata (nama, logo, kostum",
+    "  ikonik, riasan, formasi, pose). Tanpa wajah.",
+  ],
+  members: [
+    { name: "Marlo", role: "vokal", trait: "gaun panjang teal + stola krem",
+      build() {
+        const p = r15({ shirt: C.P11, forearm: AVATAR_GREY, pants: C.P11, shoes: C.P00 });
+        p.push(cyl("Gaun panjang", C.P11, { base: [0, 0.22, 0], len: 2.2, r0: 1.3, r1: 0.98, seg: 10 }));
+        p.push(wrap(box("Stola", C.P04, [-1.08, 3.55, -0.56], [1.08, 4.02, 0.56])));
+        for (const s of [-1, 1]) p.push(box("Ujung stola", C.P04, s < 0 ? [-2.08, 2.6, -0.3] : [2, 2.6, -0.3], s < 0 ? [-2, 3.6, 0.3] : [2.08, 3.6, 0.3]));
+        p.push(cyl("Rambut", C.P00, { base: [0, 4.6, 0], len: 0.42, r0: 0.63, r1: 0.5, seg: 10 }));
+        p.push(ball("Sanggul", C.P00, { center: [0, 4.75, -0.62], r: 0.32, seg: 8, rings: 4 }));
+        return p;
+      } },
+    { name: "Ives", role: "piano", trait: "jas indigo + dasi kupu-kupu krem besar",
+      build() {
+        const p = r15({ shirt: C.P14, pants: C.P14, shoes: C.P00 });
+        p.push(box("Kemeja", C.P15, [-0.24, 2.9, 0.5], [0.24, 3.98, 0.51]));
+        p.push(prism("Dasi kupu-kupu", C.P04, [[-0.06, 3.76], [-0.62, 3.58], [-0.62, 4.06], [-0.06, 3.88]], 0.5, 0.6), prism("Dasi kupu-kupu", C.P04, [[0.06, 3.76], [0.62, 3.58], [0.62, 4.06], [0.06, 3.88]], 0.5, 0.6));
+        p.push(box("Simpul dasi", C.P04, [-0.08, 3.72, 0.5], [0.08, 3.92, 0.63]));
+        p.push(box("Saputangan saku", C.P04, [-0.82, 3.35, 0.5], [-0.55, 3.5, 0.52]));
+        for (const y of [2.6, 2.85]) p.push(box("Kancing jas", C.P03, [-0.34, y, 0.5], [-0.24, y + 0.1, 0.53]), box("Kancing jas", C.P03, [0.24, y, 0.5], [0.34, y + 0.1, 0.53]));
+        p.push(box("Belahan jas", C.P00, [-0.05, 2.4, -0.53], [0.05, 3.2, -0.5]));
+        p.push(cyl("Rambut", C.P00, { base: [0, 4.65, 0], len: 0.36, r0: 0.63, r1: 0.48, seg: 10 }));
+        return p;
+      } },
+    { name: "Saul", role: "bass", trait: "kerah tinggi arang + baret walnut",
+      build() {
+        const p = r15({ shirt: C.P00, pants: C.P07, shoes: C.P07 });
+        p.push(cyl("Kerah tinggi", C.P00, { base: [0, 3.95, 0], len: 0.3, r0: 0.5, seg: 10 }));
+        p.push(cyl("Baret", C.P07, { base: [0.12, 4.88, 0.04], len: 0.16, r0: 0.74, r1: 0.6, seg: 10 }));
+        p.push(cyl("Pentil baret", C.P07, { base: [0.12, 5.04, 0.04], len: 0.08, r0: 0.05, seg: 6 }));
+        p.push(wrap(box("Sabuk", C.P01, [-1.02, 2.0, -0.52], [1.02, 2.15, 0.52])));
+        return p;
+      } },
+    { name: "Tova", role: "drum", trait: "kemeja kotak krem-teal + suspender",
+      build() {
+        const p = r15({ shirt: C.P04, forearm: AVATAR_GREY, pants: C.P01, shoes: C.P00 });
+        for (const y of [2.75, 3.25, 3.75]) p.push(wrap(box("Kotak (horizontal)", C.P11, [-1.01, y, -0.51], [1.01, y + 0.1, 0.51])));
+        for (const z of [0.51, -0.52]) for (const x of [-0.72, -0.22, 0.28]) p.push(box("Kotak (vertikal)", C.P11, [x, 2.4, z], [x + 0.1, 4.0, z + 0.01]));
+        for (const z of [[0.5, 0.54], [-0.54, -0.5]]) for (const x of [-0.62, 0.47]) p.push(box("Suspender", C.P00, [x, 2.35, z[0]], [x + 0.15, 4.0, z[1]]));
+        p.push(cyl("Rambut", C.P07, { base: [0, 4.6, 0], len: 0.45, r0: 0.63, r1: 0.5, seg: 10 }));
+        return p;
+      } },
+  ],
+  inst: lanternMic, legend: lanternLegend,
+  // mic kecil: dipajang di atas tiang pendek (1,2 stud) agar sejajar mata di dalam vitrin
+  display: () => [...displayPedestal(C.P14, { neck: false }), cyl("Tiang pajangan mic", C.P01, { base: [0, 1.3, 0], len: 1.2, r0: 0.06, seg: 8 }), ...translate(lanternMic(), [0, 2.5, 0])],
+  instSheet: () => sheet({
+    name: "SM_Mic_Legend_LanternQuarter — lembar orthografik",
+    subtitle: "Mic kondenser vintage berbentuk lentera · kelas kecil · target 400–800 segitiga · pivot tengah bawah · 1 stud = 400 px, grid 0,1 stud",
+    prims: lanternMic(), ports: MIC_PORTS, S: 400, gridStep: 0.1, scaleS: 48,
+    scaleItems: [{ label: "avatar", prims: avatar() }, { label: "mic", prims: lanternMic() }],
+    notes: [
+      "Mic legendaris Marlo: kepala berbentuk lentera",
+      "  (kisi + 8 jeruji + tutup bersudut) di atas yoke.",
+      "Beda dari mic dinamis biasa: tegak bersudut, bukan bola.",
+      "Merek: Solstice Pro (fiktif, ART.md §2.3). Tanpa teks.",
+      "Tinggi 0,84 stud · lebar 0,64 (yoke + kenop).",
+      "PORT_out XLR di dasar, sama dengan SM_Mic_Dynamic.",
+      "Dipasang di klip stand biasa (SM_MicStand).",
+      "Hanya kosmetik: kualitas = mic T5 (GDD 16.2).",
+    ],
+    swatches: [{ id: "P14", part: "tutup atas & bawah" }, { id: "P03", part: "kisi, yoke, konektor" }, { id: "P04", part: "jeruji, kenop, finial" }, { id: "P01", part: "batang" }],
+  }),
+  compareT5: ["T5 PRO (mic biasa)", "pembanding: sci-fi neon violet/aqua", micTier(5)],
+  effectName: "Asap lentera", effectShort: "cahaya lentera G00 + cincin asap G02",
+  effectLines: [
+    "Mesh glow (Neon), satu warna per mesh:",
+    "  SM_Mic_Legend_LanternQuarter_Glow = G00",
+    "    (inti cahaya di dalam kisi)",
+    "  SM_Mic_Legend_LanternQuarter_Glow2 = G02",
+    "    (cincin atas & bawah kisi)",
+    "Kode: inti berkedip pelan seperti api lilin",
+    "  (redup-terang ±2 dtk, acak kecil).",
+    "Partikel: asap tipis G02 berpilin naik dari",
+    "  tutup atas (sedikit, mati di mode hemat).",
+    "Beda dari T5: bentuk lentera + cahaya hangat",
+    "  di dalam, bukan cincin aqua di kepala bola.",
+    "Tidak ada warna port (ART.md §4).",
+  ],
+  silCompare: [["Mic T5", micTier(5).filter((q) => !q.glow)], ["Mic T2", micDynamic()]],
+};
+
+// ---------------------------------------------------------------- ELEKTRONIK: Neon Abacus
+const ABACUS = { W: 0.8, front: 0.4, back: -0.4 };
+const ABACUS_PANEL = { front: 0.08, back: -0.35, yF: 0.14, yB: 0.3 };
+function abacusSynth() {
+  const { W, front, back } = ABACUS;
+  const S2 = slopeOf(ABACUS_PANEL);
+  // profil cembung → semua muka dipakai untuk urutan gambar (prisma non-cembung hanya memakai tutup ujung)
+  const convexX = (...a) => { const q = prismX(...a); delete q.sepFaces; return q; };
+  const fin = [[back - 0.02, 0], [front + 0.02, 0], [front + 0.02, 0.16], [back + 0.06, 0.52], [back - 0.02, 0.52]];
+  const p = [
+    convexX("Badan", C.P00, [[back, 0.03], [0.08, 0.03], [0.08, 0.14], [back + 0.05, 0.3], [back, 0.3]], -W, W),
+    box("Rak tuts", C.P00, [-W, 0.03, 0.08], [W, 0.1, front]),
+    convexX("Sirip ujung", C.P03, fin, -W - 0.05, -W),
+    convexX("Sirip ujung", C.P03, fin, W, W + 0.05),
+    slab("Panel kontrol", C.P11, S2.on(-W + 0.02, S2.L / 2, 0.004), S2.on(W - 0.02, S2.L / 2, 0.004), S2.L - 0.04, 0.008, S2.n),
+    box("Pelat port belakang", C.P01, [-0.6, 0.06, back - 0.012], [0.6, 0.26, back]),
+    ...[-0.65, 0.65].flatMap((x) => [-0.3, 0.3].map((z) => box("Kaki", C.P01, [x - 0.05, 0, z - 0.04], [x + 0.05, 0.03, z + 0.04]))),
+  ];
+  // tuts 2 oktaf di rak depan
+  const n = 15, kx0 = -0.72, kw = 1.44 / n;
+  for (let i = 0; i < n; i++) p.push(box("Tuts putih", C.P15, [kx0 + i * kw + 0.004, 0.1, 0.11], [kx0 + (i + 1) * kw - 0.004, 0.125, front - 0.01]));
+  for (let i = 0; i < n - 1; i++) if (![2, 6, 9, 13].includes(i)) p.push(box("Tuts hitam", C.P00, [kx0 + (i + 1) * kw - 0.022, 0.125, 0.2], [kx0 + (i + 1) * kw + 0.022, 0.15, front - 0.01]));
+  // abakus: 4 rel dengan manik
+  const beads = [[-0.6, -0.48, -0.2], [-0.52, -0.3, -0.1, 0.05], [-0.62, -0.4, -0.05], [-0.56, -0.36, -0.22, 0.0]];
+  [0.1, 0.18, 0.26, 0.34].forEach((s, r) => {
+    p.push(beam("Rel abakus", C.P03, S2.on(-0.7, s, 0.02), S2.on(0.15, s, 0.02), 0.012));
+    for (const x of beads[r]) p.push(ball("Manik abakus", C.P09, { center: S2.on(x, s, 0.02), r: 0.032, seg: 6, rings: 3 }));
+  });
+  for (const x of [0.32, 0.48, 0.64]) for (const s of [0.14, 0.3]) {
+    p.push(beam("Kenop", C.P15, S2.on(x, s, 0.008), S2.on(x, s, 0.05), 0.06));
+    p.push(beam("Penunjuk kenop", C.P09, S2.on(x, s, 0.05), S2.on(x, s, 0.056), 0.016));
+  }
+  return p;
+}
+const ABACUS_PORTS = [
+  { id: "out", connector: "TRS_QUARTER", signal: "LINE", p: [-0.3, 0.16, ABACUS.back - 0.012], n: [0, 0, -1], showEdge: false },
+  { id: "power", connector: "POWER", signal: "POWER", p: [0.3, 0.16, ABACUS.back - 0.012], n: [0, 0, -1], showEdge: false },
+];
+function abacusLegend() {
+  const S2 = slopeOf(ABACUS_PANEL);
+  const wave = [];
+  for (let i = 0; i < 14; i++) {
+    const x0 = -0.7 + i * 0.1, x1 = x0 + 0.1;
+    wave.push(glowBeam("Gelombang sinus (_Glow)", G.G01, S2.on(x0, 0.04 + 0.025 * Math.sin(x0 * 9), 0.014), S2.on(x1, 0.04 + 0.025 * Math.sin(x1 * 9), 0.014), 0.016));
+  }
+  return [...asGlow(abacusSynth(), "Manik abakus", G.G03).map((q) => (q.part === "Manik abakus (_Glow)" ? { ...q, part: "Manik abakus (_Glow2)" } : q)), ...wave];
+}
+function abacusLogo(cx, cy, R, dark = false) {
+  let s = dark ? `<rect x="${cx - R * 1.4}" y="${cy - R * 1.4}" width="${R * 2.8}" height="${R * 2.8}" rx="12" fill="#1B1A24"/>` : "";
+  s += `<rect x="${f1(cx - R)}" y="${f1(cy - R)}" width="${f1(2 * R)}" height="${f1(2 * R)}" rx="${f1(R * 0.28)}" fill="${C.P00}"/>`;
+  const rows = [[-0.55, -0.2, 0.15], [-0.4, 0.3], [-0.6, -0.3, 0.0, 0.5]];
+  rows.forEach((bs, i) => {
+    const y = cy + (i - 1) * R * 0.55;
+    s += `<rect x="${f1(cx - R * 0.78)}" y="${f1(y - R * 0.03)}" width="${f1(R * 1.56)}" height="${f1(R * 0.06)}" fill="${C.P15}"/>`;
+    for (const b of bs) s += `<circle cx="${f1(cx + b * R)}" cy="${f1(y)}" r="${f1(R * 0.13)}" fill="${i === 1 ? C.P09 : C.P11}"/>`;
+  });
+  return s;
+}
+const NEON_ABACUS = {
+  id: "neon-abacus", name: "Neon Abacus", theme: "Elektronik", city: "Kota Elektronik", accent: C.P11,
+  mesh: "SM_Synth_Legend_NeonAbacus",
+  palette: [["P11", "warna utama (aksen pedestal)"], ["P00", "dasar gelap"], ["P15", "terang"], ["P09", "aksen manik"]],
+  glows: [["G01", "gelombang sinus di panel"], ["G03", "manik abakus menyala"]],
+  logo: abacusLogo, logoNote: ["Kotak arang + 3 rel abakus dengan manik teal/merah.", "Tanpa huruf; terbaca di ukuran ikon (kanan)."],
+  identity: [
+    "Nama: NEON ABACUS",
+    "Genre: synth-pop / electro",
+    "Era inspirasi: awal 80-an (nuansa saja).",
+    "",
+    "Lore: Trio yang bertemu di sebuah toko kalkulator",
+    "  bekas dan merakit synth pertama mereka dari",
+    "  abakus rusak. Mereka menghitung ketukan dengan",
+    "  manik, bukan metronom. Lagu mereka tidak pernah",
+    "  diputar dua kali dengan urutan yang sama.",
+    "",
+    "Anggota: Kip (synth), Lume (synth & vokal),",
+    "  Pell (drum machine).",
+    "Alat legendaris: synth abakus, merek fiktif",
+    "  Ohmwerk (ART.md §2.3), tanpa logo/teks.",
+  ],
+  nameCheck: [
+    "\"Neon Abacus\" band: tidak ada band atau merek",
+    "  dengan nama itu. Terdekat: Neon (band Australia,",
+    "  Inggris), Abacus (prog rock Jerman), The Brave",
+    "  Little Abacus: nama berbeda.",
+    "Dibuang: \"Polyglass\" (dipakai merek atap komersial).",
+    "Nama anggota = nama panggung fiktif, satu kata.",
+    "Rincian: art/concept/legendary/NAME_CHECK.md.",
+    "",
+    "Aturan: tidak meniru band nyata (nama, logo, kostum",
+    "  ikonik, riasan, formasi, pose). Tanpa wajah, tanpa",
+    "  helm penuh ala duo elektronik terkenal.",
+  ],
+  members: [
+    { name: "Kip", role: "synth", trait: "jaket putih bahu kotak lebar + poni miring",
+      build() {
+        const p = r15({ shirt: C.P15, pants: C.P00, shoes: C.P15 });
+        p.push(box("Bantalan bahu", C.P15, [-2.18, 3.72, -0.55], [-0.9, 4.18, 0.55]), box("Bantalan bahu", C.P15, [0.9, 3.72, -0.55], [2.18, 4.18, 0.55]));
+        p.push(box("Kerah", C.P00, [-0.35, 3.75, 0.5], [0.35, 4.0, 0.53]));
+        p.push(box("Rambut", C.P00, [-0.64, 4.62, -0.64], [0.64, 5.12, 0.64]));
+        p.push(box("Poni miring", C.P00, [-0.7, 4.25, 0.2], [0.1, 5.0, 0.68]));
+        return p;
+      } },
+    { name: "Lume", role: "synth & vokal", trait: "jumpsuit teal + pita visor hitam",
+      build() {
+        const p = r15({ shirt: C.P11, pants: C.P11, shoes: C.P00 });
+        p.push(wrap(box("Sabuk", C.P00, [-1.02, 2.1, -0.52], [1.02, 2.3, 0.52])));
+        p.push(box("Ritsleting", C.P03, [-0.04, 2.4, 0.5], [0.04, 4.0, 0.52]));
+        p.push(wrap(box("Pita visor", C.P00, [-0.64, 4.42, -0.1], [0.64, 4.64, 0.66])));
+        p.push(cyl("Rambut", C.P15, { base: [0, 4.65, 0], len: 0.4, r0: 0.63, r1: 0.45, seg: 10 }));
+        return p;
+      } },
+    { name: "Pell", role: "drum machine", trait: "headphone besar di leher + sepatu merah",
+      build() {
+        const p = r15({ shirt: C.P01, pants: C.P00, shoes: C.P09 });
+        for (const s of [-1, 1]) p.push(cyl("Cangkir headphone", C.P09, { axis: "x", base: [s < 0 ? -0.78 : 0.62, 3.9, 0.22], len: 0.16, r0: 0.24, seg: 10 }));
+        p.push(box("Bando headphone", C.P00, [-0.66, 3.82, 0.48], [0.66, 3.92, 0.56]));
+        p.push(box("Rompi", C.P00, [-1.02, 2.4, -0.52], [-0.2, 3.7, 0.52]), box("Rompi", C.P00, [0.2, 2.4, -0.52], [1.02, 3.7, 0.52]));
+        p.push(cyl("Rambut", C.P09, { base: [0, 4.62, 0], len: 0.42, r0: 0.63, r1: 0.4, seg: 10 }));
+        return p;
+      } },
+  ],
+  inst: abacusSynth, legend: abacusLegend,
+  display: () => pedestalWithFlat(abacusSynth(), C.P11),
+  instSheet: () => sheet({
+    name: "SM_Synth_Legend_NeonAbacus — lembar orthografik",
+    subtitle: "Synth meja (perangkat synth, GDD 5.3) · kelas besar · target 800–2.000 segitiga · pivot tengah bawah · 1 stud = 140 px, grid 0,1 stud",
+    prims: abacusSynth(), ports: ABACUS_PORTS, S: 140, gridStep: 0.1, scaleS: 48,
+    scaleItems: [{ label: "avatar", prims: avatar() }, { label: "synth", prims: abacusSynth() }],
+    notes: [
+      "Synth legendaris Neon Abacus: 2 oktaf tuts di rak depan,",
+      "  4 rel 'abakus' bermanik di panel miring, 6 kenop.",
+      "Sirip logam tinggi di kedua ujung: siluet beda dari mixer.",
+      "Merek: Ohmwerk (fiktif, ART.md §2.3). Tanpa teks.",
+      "Badan 1,70 × 0,52 × 0,84 stud (termasuk sirip).",
+      "Port belakang: out TRS (LINE), power. Port synth biasa",
+      "  belum ada di config (M2): posisi ini usulan.",
+      "Hanya kosmetik: kualitas = synth T5 (GDD 16.2).",
+    ],
+    swatches: [{ id: "P00", part: "badan, tuts hitam" }, { id: "P11", part: "panel kontrol" }, { id: "P03", part: "sirip, rel" }, { id: "P09", part: "manik, penunjuk kenop" }, { id: "P15", part: "tuts putih, kenop" }, { id: "P01", part: "pelat port, kaki" }],
+  }),
+  compareT5: ["T5 PRO (mixer 4ch biasa)", "pembanding terdekat: belum ada synth T5", mixerTier(5)],
+  effectName: "Sinus", effectShort: "gelombang sinus G01 + manik G03",
+  effectLines: [
+    "Mesh glow (Neon), satu warna per mesh:",
+    "  SM_Synth_Legend_NeonAbacus_Glow = G01",
+    "    (garis gelombang sinus di tepi panel)",
+    "  SM_Synth_Legend_NeonAbacus_Glow2 = G03",
+    "    (manik abakus)",
+    "Kode: gelombang bergeser ke kanan mengikuti",
+    "  tempo lagu; manik menyala satu per satu",
+    "  seperti hitungan (1-2-3-4).",
+    "Partikel: kotak piksel kecil G01 naik dari",
+    "  sirip (sedikit, mati di mode hemat).",
+    "Beda dari T5: sirip logam + manik, bukan pipi",
+    "  neon violet. Tidak ada warna port.",
+  ],
+  silCompare: [["Mixer 4ch T5", mixerTier(5).filter((q) => !q.glow)], ["Mixer 2ch T5", mixer2Tier(5).filter((q) => !q.glow)], ["Power strip T5", powerTier(5).filter((q) => !q.glow)]],
+};
+
+// ---------------------------------------------------------------- POP: Starling Avenue
+const starlingBody = [[-0.1, 0], [0.2, 0], [0.36, 0.06], [0.48, 0.18], [0.53, 0.36], [0.5, 0.55], [0.42, 0.68], [0.41, 0.8],
+  [0.56, 1.08], [0.64, 1.36], [0.46, 1.22], [0.3, 1.1], [0.24, 0.96], [0.12, 0.92], [-0.12, 0.92], [-0.22, 0.98],
+  [-0.36, 1.22], [-0.54, 1.5], [-0.58, 1.24], [-0.49, 1.02], [-0.44, 0.82], [-0.46, 0.66], [-0.53, 0.5], [-0.52, 0.28], [-0.44, 0.12], [-0.28, 0.03]];
+const starlingGuard = [[-0.4, 0.3], [0.05, 0.16], [0.42, 0.3], [0.32, 0.5], [0.0, 0.4], [-0.32, 0.56]];
+function starlingGuitar() {
+  // headstock "bulu" dengan 3 takik di sisi kanan: orisinal
+  const head = [[-0.07, 2.33], [0.07, 2.33], [0.12, 2.46], [0.06, 2.52], [0.14, 2.62], [0.08, 2.68], [0.15, 2.8], [-0.04, 2.94], [-0.11, 2.7], [-0.1, 2.45]];
+  return [
+    prism("Badan mutiara", C.P15, starlingBody, -0.07, 0.07),
+    prism("Pickguard sapuan", C.P09, starlingGuard, 0.07, 0.08),
+    ...[0.74, 0.58].map((y) => box("Pickup single", C.P03, [-0.11, y - 0.03, 0.07], [0.11, y + 0.03, 0.095])),
+    box("Bridge", C.P03, [-0.14, 0.22, 0.08], [0.14, 0.29, 0.1]),
+    ...[[0.28, 0.46], [0.36, 0.36]].map(([x, y]) => cyl("Kenop", C.P03, { axis: "z", base: [x, y, 0.08], len: 0.03, r0: 0.035, seg: 8 })),
+    ...guitarNeck(head, [0, 1, 2, 3, 4, 5].map((i) => [-0.055, 2.42 + i * 0.075])),
+  ];
+}
+function starlingLegend() {
+  const trim = starlingGuard.map((a, i) => { const b = starlingGuard[(i + 1) % starlingGuard.length]; return glowBeam("Garis sapuan (_Glow)", G.G03, [a[0], a[1], 0.088], [b[0], b[1], 0.088], 0.018); });
+  const stars = [[0.5, 1.2, 0.07], [-0.44, 1.3, 0.08], [-0.28, 0.72, 0.05]].map(([x, y, r]) => glow(prism("Bintang kilau (_Glow2)", G.G02, star4(x, y, r), 0.07, 0.082)));
+  return [...starlingGuitar(), ...trim, ...stars];
+}
+function starlingLogo(cx, cy, R, dark = false) {
+  let s = dark ? `<rect x="${cx - R * 1.4}" y="${cy - R * 1.4}" width="${R * 2.8}" height="${R * 2.8}" rx="12" fill="#1B1A24"/>` : "";
+  s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${C.P09}"/>`;
+  const pts = star4(0, 0, R * 0.62, R * 0.18).map(([x, y]) => `${f1(cx + x)},${f1(cy - y)}`).join(" ");
+  s += `<polygon points="${pts}" fill="${C.P15}"/>`;
+  s += `<path d="M ${f1(cx - R * 0.75)} ${f1(cy + R * 0.45)} Q ${f1(cx)} ${f1(cy + R * 0.85)} ${f1(cx + R * 0.75)} ${f1(cy + R * 0.3)}" fill="none" stroke="${C.P14}" stroke-width="${f1(R * 0.1)}" stroke-linecap="round"/>`;
+  return s;
+}
+const STARLING = {
+  id: "starling-avenue", name: "Starling Avenue", theme: "Pop", city: "Kota Pop", accent: C.P09,
+  mesh: "SM_Guitar_Legend_StarlingAvenue",
+  palette: [["P09", "warna utama (aksen pedestal)"], ["P15", "mutiara / terang"], ["P14", "warna kedua"], ["P03", "metalik"]],
+  glows: [["G03", "garis sapuan pickguard"], ["G02", "bintang kilau"]],
+  logo: starlingLogo, logoNote: ["Cakram merah + bintang kilau 4 sudut + sapuan indigo.", "Tanpa huruf; terbaca di ukuran ikon (kanan)."],
+  identity: [
+    "Nama: STARLING AVENUE",
+    "Genre: pop / dance-pop",
+    "Era inspirasi: akhir 90-an – 2000-an (nuansa saja).",
+    "",
+    "Lore: Empat teman satu jalan fiktif, Starling Avenue,",
+    "  yang dulu latihan koreografi di atap gedung. Konser",
+    "  pertama mereka diadakan di jalan itu sendiri.",
+    "  Sejak itu, setiap tur dimulai dari studio kecil",
+    "  di jalan yang sama.",
+    "",
+    "Anggota: Juno (vokal utama), Remy (vokal),",
+    "  Tali (vokal & keys), Nico (gitar).",
+    "Alat legendaris: gitar tanda tangan Nico (S-style),",
+    "  merek fiktif Bluefret (ART.md §2.3), tanpa logo/teks.",
+  ],
+  nameCheck: [
+    "\"Starling Avenue\" band: tidak ada band atau merek",
+    "  dengan nama itu. Terdekat: Starling (LA), Starling",
+    "  Electric, Starling Arrow, The Starling Band, Banded",
+    "  Starling: nama berbeda.",
+    "Cadangan (juga bersih): Sugar Satellite. Terdekat:",
+    "  Sun Satellite, Sugar (band AS): nama berbeda.",
+    "Nama anggota = nama panggung fiktif, satu kata.",
+    "Rincian: art/concept/legendary/NAME_CHECK.md.",
+    "",
+    "Aturan: tidak meniru grup pop nyata (nama, logo,",
+    "  kostum ikonik, formasi, pose). Tanpa wajah.",
+  ],
+  members: [
+    { name: "Juno", role: "vokal utama", trait: "jaket perak menggembung",
+      build() {
+        const p = r15({ shirt: C.P03, pants: C.P14, shoes: C.P15 });
+        p.push(box("Jaket gembung", C.P03, [-1.14, 2.3, -0.64], [1.14, 4.06, 0.64]));
+        p.push(box("Lengan gembung", C.P03, [-2.14, 2.9, -0.62], [-0.98, 4.1, 0.62]), box("Lengan gembung", C.P03, [0.98, 2.9, -0.62], [2.14, 4.1, 0.62]));
+        for (const y of [2.85, 3.45]) p.push(wrap(box("Jahitan gembung", C.P02, [-1.15, y, -0.65], [1.15, y + 0.05, 0.65])));
+        p.push(box("Rambut panjang", C.P08, [-0.66, 3.6, -0.72], [0.66, 4.95, -0.2]));
+        p.push(cyl("Rambut atas", C.P08, { base: [0, 4.7, 0], len: 0.35, r0: 0.66, r1: 0.5, seg: 10 }));
+        return p;
+      } },
+    { name: "Remy", role: "vokal", trait: "hoodie merah dengan tudung",
+      build() {
+        const p = r15({ shirt: C.P09, pants: C.P14, shoes: C.P15 });
+        p.push(box("Tudung", C.P09, [-0.62, 3.6, -0.9], [0.62, 4.45, -0.45]));
+        p.push(box("Kantong depan", C.P07, [-0.6, 2.5, 0.5], [0.6, 2.95, 0.54]));
+        for (const x of [-0.2, 0.15]) p.push(box("Tali hoodie", C.P15, [x, 3.3, 0.5], [x + 0.05, 3.95, 0.53]));
+        p.push(cyl("Rambut", C.P00, { base: [0, 4.65, 0], len: 0.38, r0: 0.63, r1: 0.5, seg: 10 }));
+        return p;
+      } },
+    { name: "Tali", role: "vokal & keys", trait: "dua sanggul tinggi + rok indigo",
+      build() {
+        const p = r15({ shirt: C.P15, forearm: AVATAR_GREY, pants: C.P14, shoes: C.P09 });
+        p.push(cyl("Rok", C.P14, { base: [0, 1.6, 0], len: 0.8, r0: 1.22, r1: 1.02, seg: 10 }));
+        p.push(cyl("Rambut", C.P07, { base: [0, 4.6, 0], len: 0.42, r0: 0.63, r1: 0.5, seg: 10 }));
+        for (const x of [-0.5, 0.5]) p.push(ball("Sanggul", C.P07, { center: [x, 5.05, 0], r: 0.3, seg: 8, rings: 4 }));
+        return p;
+      } },
+    { name: "Nico", role: "gitar (pemegang alat legendaris)", trait: "topi bucket indigo + rompi panjang",
+      build() {
+        const p = r15({ shirt: C.P14, pants: C.P04, shoes: C.P00, flare: 0.1 });
+        p.push(box("Rompi panjang", C.P15, [-1.06, 1.4, -0.56], [-0.18, 4.0, 0.56]), box("Rompi panjang", C.P15, [0.18, 1.4, -0.56], [1.06, 4.0, 0.56]));
+        p.push(box("Rompi panjang (belakang)", C.P15, [-1.06, 1.4, -0.58], [1.06, 4.0, -0.5]));
+        p.push(cyl("Topi bucket", C.P14, { base: [0, 4.72, 0], len: 0.34, r0: 0.88, r1: 0.6, seg: 10 }));
+        return p;
+      } },
+  ],
+  inst: starlingGuitar, legend: starlingLegend,
+  display: () => pedestalWith(starlingGuitar(), C.P09),
+  instSheet: () => sheet({
+    name: "SM_Guitar_Legend_StarlingAvenue — lembar orthografik",
+    subtitle: "S-style (ART.md §2.2) · gitar tanda tangan Nico · kelas sedang · target 600–1.200 segitiga · pivot tengah bawah · 1 stud = 112 px, grid 0,25 stud",
+    prims: starlingGuitar(), ports: GUITAR_PORTS, S: 112, gridStep: 0.25, scaleS: 48,
+    scaleItems: [{ label: "avatar", prims: avatar() }, { label: "gitar", prims: starlingGuitar() }],
+    notes: [
+      "Dasar S-style double-cut, tanduk dipanjangkan dan",
+      "  disapu ke atas seperti sayap burung: siluet khas.",
+      "Headstock 'bulu' dengan 3 takik (desain sendiri).",
+      "Badan mutiara + pickguard sapuan merah.",
+      "Merek: Bluefret (fiktif, ART.md §2.3). Tanpa teks.",
+      "Tinggi 2,94 stud · lebar 1,22 · tebal 0,14 (+ leher).",
+      "PORT_out sama dengan gitar biasa (satu config port).",
+      "Hanya kosmetik: kualitas = gitar S T5 (GDD 16.2).",
+    ],
+    swatches: [{ id: "P15", part: "badan mutiara, nut" }, { id: "P09", part: "pickguard" }, { id: "P03", part: "pickup, bridge, kenop, tuner" }, { id: "P06", part: "leher, headstock" }, { id: "P07", part: "fretboard" }],
+  }),
+  compareT5: ["T5 PRO (S-style biasa)", "pembanding: sci-fi neon violet/aqua", guitarTier("SStyle", 5)],
+  effectName: "Kilau", effectShort: "garis sapuan G03 + bintang kilau G02",
+  effectLines: [
+    "Mesh glow (Neon), satu warna per mesh:",
+    "  SM_Guitar_Legend_StarlingAvenue_Glow = G03",
+    "    (garis tepi pickguard sapuan)",
+    "  SM_Guitar_Legend_StarlingAvenue_Glow2 = G02",
+    "    (3 bintang kilau di sayap & badan)",
+    "Kode: bintang berkelip bergantian; garis",
+    "  sapuan menyala dari bawah ke atas (±1 dtk).",
+    "Partikel: kilau kecil G03 berhamburan saat",
+    "  dimainkan (sedikit, mati di mode hemat).",
+    "Beda dari T5: badan mutiara + sayap, bukan",
+    "  badan gelap bersirip. Tidak ada warna port.",
+  ],
+  silCompare: [["S T5", guitarTier("SStyle", 5).filter((q) => !q.glow)], ["T T5", guitarTier("TStyle", 5).filter((q) => !q.glow)], ["S T2", guitarS()], ["Copper Howl", howlGuitar()]],
+};
+const BANDS = [LANTERN, NEON_ABACUS, STARLING];
 
 function paletteParts(svg) {
   const inner = svg.slice(svg.indexOf(">") + 1, svg.lastIndexOf("</svg>"));
@@ -2484,6 +3024,7 @@ write(`${LEG_DIR}/${HOWL_MESH}_sheet.svg`, howlGuitarSheet());
 write(`${LEG_DIR}/${HOWL_MESH}_legendary.svg`, composeSheet(howlLegendarySheet(), 1920, 540));
 write("legendary/SM_Display_Pedestal_sheet.svg", composeSheet(pedestalSheet(), 1920, 1000));
 write(`${LEG_DIR}/copper-howl_silhouette.svg`, composeSheet(howlSilhouette(), 1920, 780));
+for (const B of BANDS) writeBand(B);
 
 // Bagian Figma (bukan untuk git): art/concept/_tools/build/figma_parts.json
 const build = path.join(HERE, "build");
