@@ -30,7 +30,7 @@ Keputusan setelah M0: lanjut, sederhanakan sistem, atau ubah arah.
 
 Lingkup:
 - Plot pribadi, 1 studio (Garage Booth → Practice Room).
-- `ClientService`: 3 archetype (Solo Acoustic, Podcast Duo, Punk Trio), antrean, kebutuhan, kepuasan (GDD 4.2).
+- `ClientService`: 3 archetype (Solo Acoustic, Podcast Duo, Garage Duo; D11), antrean, kebutuhan, kepuasan (GDD 4.2).
 - `EconomyService`: cash, payout, biaya item dengan growth (GDD 7).
 - Toko item, pembelian, penempatan alat di slot.
 - Tutorial 5 menit pertama.
@@ -52,7 +52,7 @@ Kriteria penerimaan:
 Lingkup:
 - Studio 2–5 dan tahap studio (GDD 5.2).
 - Spesialisasi (Rock, Akustik/Jazz, Elektronik, Podcast) dan biaya ganti.
-- Semua 8 archetype klien.
+- Semua archetype klien (GDD 4.1), termasuk Punk Trio (dipindah dari M1, D11).
 - Mixer 8/16ch, interface, monitor, power strip, patch panel.
 - Otomatisasi: teknisi/auto-patch (sebagai upgrade dalam game, belum dijual).
 - Mode bantuan penyambungan.

@@ -120,12 +120,13 @@ pathScore = 100
 |---|---|---|---|---|---|
 | Solo Acoustic | 1 mic vokal, 1 gitar akustik | 2 | rendah | rendah | rendah |
 | Podcast Duo | 2 mic | 2 | sangat rendah | rendah | rendah |
+| Garage Duo (D11) | 1 gitar listrik (lewat amp), 1 mic vokal | 2 | sedang | sedang | rendah |
 | Punk Trio | drum, 2 gitar, bass, 1 mic | 7 | tinggi | tinggi | sedang |
 | Cover Band | drum, gitar, bass, keyboard, 2 mic | 8 | sedang | sedang | sedang |
 | Synth Duo | 2 synth, 1 controller | 4 | rendah | sedang | sedang |
 | Jazz Quartet | piano/keys, bass, drum, 1 mic | 6 | rendah | rendah | tinggi |
 | Metal Four-piece | drum, 2 gitar, bass, 1 mic | 7 | tinggi | sangat tinggi | tinggi |
-| Pop Group (VIP) | 4 mic, keys, backing | 10 | sangat rendah | sedang | sangat tinggi |
+| Pop Group (VIP) | 4 mic, keys, pemutar backing track (D11) | 10 | sangat rendah | sedang | sangat tinggi |
 
 Archetype baru tinggal menambah data (JSON/Luau table) tanpa mengubah kode.
 

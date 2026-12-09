@@ -1,6 +1,6 @@
 # ART — Standar aset 3D (Blender → Roblox)
 
-Status: v0.2, 2026-12-09. Keputusan pendukung: `DECISIONS.md` D7, D8, D9, D10. Daftar aset M1–M3 (§7.2–7.6) masih usulan.
+Status: v0.2, 2026-12-09. Keputusan pendukung: `DECISIONS.md` D7, D8, D9, D10. Daftar aset M1–M3: D11.
 
 **Kapan:** model final dibuat **setelah gerbang M0 lulus**. Prototipe M0 memakai blok berwarna. Sebelum itu, yang dikerjakan hanya standar dan satu style tile.
 
@@ -49,6 +49,7 @@ Aturan:
 - **Kabel menyala** saat sinyal mengalir, terangnya mengikuti `pathScore`. Efek ini diatur kode, tidak perlu dimodelkan.
 - **Batas performa:** jumlah sumber cahaya dan emitter partikel per ruangan dibatasi lewat config. Ada mode kualitas rendah yang mematikan partikel dan cahaya, dan hanya menyisakan Neon.
 - Efek di T5 harus tetap lulus uji siluet (§6) dengan efek dimatikan.
+- **Tier minimum (D11):** alat baru dibuat mulai dari tier tahap studio tempat ia pertama muncul (GDD 5.2) sampai T5. Contoh: mixer 8ch (Band Room) = T3–T5, patch panel (Pro Studio) = T5 saja. Alat M0–M1 di §7.1 tetap punya T1–T5 (D10).
 
 ### 2.2 Bentuk gitar (D8)
 
@@ -147,7 +148,7 @@ Amp, speaker, dan power strip paling mudah tertukar. Uji ketiganya berdampingan.
 
 Sumber: GDD 3.3, 4.1, 5.2, 5.3, 6, 8, 10 dan ROADMAP M1–M4. Nama mesh di sini adalah usulan; nama final ditetapkan saat lembar konsepnya dibuat. Klien memakai avatar Roblox standar, jadi tidak dimodelkan. Kabel juga tidak dimodelkan (§4).
 
-Setiap alat butuh lembar orthografik (geometri T2) dan lembar tier T1–T5 (§2.1), kecuali disebut lain di §7.6.
+Setiap alat butuh lembar orthografik (geometri dasar) dan lembar tier mulai dari tier minimumnya sampai T5 (§2.1, D11). Tier minimum tertulis di kolom **Tier**.
 
 ### 7.1 Komponen awal (M0–M1) — konsep 2D disetujui (D10)
 
@@ -161,26 +162,29 @@ Setiap alat butuh lembar orthografik (geometri T2) dan lembar tier T1–T5 (§2.
 
 ### 7.2 Tambahan M1 (vertical slice) — belum ada konsep
 
-| Aset | Alasan (sumber) |
-|---|---|
-| `SM_Mixer_2ch` (mixer sangat kecil) | alat Garage Booth (GDD 5.2) |
-| `SM_Guitar_Acoustic` | alat wajib Solo Acoustic (GDD 4.1) |
-| `SM_Rack_Slot` (rak/slot alat, mixer, power, dekorasi) | struktur studio (GDD 5.1) |
-| Ruangan Practice Room: modul dinding/lantai/pintu versi T2 | studio tahap 2 (ROADMAP M1) |
-| Dekorasi dasar: poster, karpet, lampu | `environmentFit` dan slot dekorasi (GDD 4.2, 5.1) |
-| Penanda klien (titik antre, area duduk/bermain) | antrean klien (GDD 4.3) |
+| Aset | Tier | Alasan (sumber) |
+|---|---|---|
+| `SM_Mixer_2ch` (mixer sangat kecil) | T1 | alat Garage Booth (GDD 5.2) |
+| `SM_Speaker_Small` (konektor `SPEAKER`) | T1 | tujuan `main_out` mixer sebelum ada monitor (D11) |
+| `SM_Guitar_Acoustic` | T1 | alat wajib Solo Acoustic (GDD 4.1) |
+| `SM_Rack_Slot` (rak/slot alat, mixer, power, dekorasi) | T1 | struktur studio (GDD 5.1) |
+| Ruangan Practice Room: modul dinding/lantai/pintu | T2 | studio tahap 2 (ROADMAP M1) |
+| Dekorasi dasar: poster, karpet, lampu | T1 | `environmentFit` dan slot dekorasi (GDD 4.2, 5.1) |
+| Penanda klien (titik antre, area duduk/bermain) | — | antrean klien (GDD 4.3) |
+
+Archetype M1: Solo Acoustic, Podcast Duo, Garage Duo (D11). Ketiganya cukup dengan alat §7.1 + §7.2 dan mixer 4ch.
 
 ### 7.3 M2 (alpha) — belum ada konsep
 
 **Alat per tahap studio (GDD 5.2):**
 
-| Studio | Aset |
+| Studio (tier minimum) | Aset |
 |---|---|
-| Band Room | `SM_DrumKit`, `SM_Bass`, `SM_Mixer_8ch`, `SM_PowerStrip_6` (kapasitas lebih besar) |
-| Recording Studio | `SM_AudioInterface`, `SM_Monitor` (speaker monitor, konektor `SPEAKER`), panel akustik lanjutan (bass trap, diffuser) |
-| Pro Studio | `SM_Mixer_16ch`, `SM_PatchPanel`, perabot ruang kontrol (meja konsol, kaca pemisah) |
+| Band Room (T3) | `SM_DrumKit`, `SM_Bass`, `SM_Mixer_8ch`, `SM_PowerStrip_6` (kapasitas lebih besar) |
+| Recording Studio (T4) | `SM_AudioInterface`, `SM_Monitor` (speaker monitor, konektor `SPEAKER`), panel akustik lanjutan (bass trap, diffuser) |
+| Pro Studio (T5) | `SM_Mixer_16ch`, `SM_PatchPanel`, perabot ruang kontrol (meja konsol, kaca pemisah) |
 
-**Alat penengah sinyal (GDD 3.3):** `SM_DIBox`, `SM_Pedal`, `SM_Preamp`, `SM_Headphones` (TRS).
+**Alat penengah sinyal (GDD 3.3):** `SM_DIBox`, `SM_Pedal`, `SM_Preamp`, `SM_Headphones` (TRS). Tier minimum ditentukan saat alat itu dimasukkan ke tahap studio.
 
 **Alat khas spesialisasi dan archetype (GDD 4.1, 5.3):**
 
@@ -189,12 +193,15 @@ Setiap alat butuh lembar orthografik (geometri T2) dan lembar tier T1–T5 (§2.
 | `SM_Mic_Condenser` | Akustik/Jazz |
 | `SM_Mic_Broadcast` (+ lengan mic meja) | Podcast/Voice |
 | `SM_Keyboard` | Cover Band, Pop Group |
+| `SM_BackingPlayer` (pemutar backing track, keluaran `LINE`) | Pop Group (D11) |
 | `SM_Piano` | Jazz Quartet |
 | `SM_Synth`, `SM_Controller` | Synth Duo, Elektronik |
 
 **Ruangan:** Band Room, Recording Studio, Pro Studio + ruang kontrol (modul dinding/lantai/pintu per tier).
 
-**Tambahan uji siluet (§6):** speaker monitor vs amp vs power strip; drum kit; keyboard vs synth vs controller; piano.
+Tier minimum alat spesialisasi mengikuti tahap studio tempat spesialisasi itu dibuka; ditetapkan saat lembarnya dibuat.
+
+**Tambahan uji siluet (§6):** speaker kecil, speaker monitor, amp, dan power strip berdampingan; drum kit; keyboard vs synth vs controller; piano; pemutar backing track.
 
 ### 7.4 M3 (prestige dan monetisasi) — belum ada konsep
 
@@ -214,12 +221,12 @@ Bukan model 3D, tetapi perlu dirancang dengan palet yang sama:
 - Ikon game pass dan developer product (GDD 8).
 - Halaman game: ikon dan thumbnail (ROADMAP M4).
 
-### 7.6 Pertanyaan terbuka (perlu keputusan pemilik)
+### 7.6 Keputusan atas pertanyaan terbuka (D11)
 
-1. **Punk Trio di M1:** ROADMAP M1 memakai Punk Trio (drum, 2 gitar, bass, 1 mic, 7 channel), tetapi drum, bass, dan mixer 8ch baru muncul di Band Room (M2). Ganti archetype M1, atau majukan drum/bass/mixer 8ch ke M1?
-2. **Tier untuk alat tahap atas:** apakah alat yang baru muncul di studio tahap 3–5 (misalnya patch panel) tetap butuh T1–T5, atau hanya tier mulai tahapnya?
-3. **"backing" pada Pop Group (GDD 4.1):** alat apa yang dimaksud (pemutar backing track, mic backing vokal, atau lainnya)?
-4. **Output akhir jalur sinyal di M0–M1:** sebelum ada interface/monitor (M2), apakah `main_out` mixer perlu tujuan yang dimodelkan (misalnya speaker kecil atau perekam)?
+1. **Punk Trio** pindah ke M2. Archetype ketiga M1 adalah **Garage Duo** (gitar listrik + 1 mic vokal, 2 channel), memakai alat yang sudah ada.
+2. **Tier alat tahap atas:** mulai dari tier tahapnya sampai T5 (§2.1).
+3. **"backing" pada Pop Group** = pemutar backing track (`SM_BackingPlayer`, satu sumber `LINE`).
+4. **Output M0–M1:** `main_out` mixer menuju `SM_Speaker_Small` (konektor `SPEAKER`).
 
 ## 8. Alur kerja
 

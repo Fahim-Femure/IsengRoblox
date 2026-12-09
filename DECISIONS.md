@@ -139,6 +139,18 @@ Disetujui pemilik setelah review seluruh lembar di Figma (`art/concept/`, genera
 
 ---
 
+## 2026-12-09 — D11. Daftar aset M1–M3, tier minimum, dan penyesuaian archetype
+
+Disetujui pemilik. Detail di `ART.md` §2.1 dan §7.
+
+1. **Daftar aset per milestone** di `ART.md` §7.2–7.5 menjadi acuan lembar konsep berikutnya (M1, M2, M3, aset 2D/UI). Nama mesh masih usulan sampai lembarnya dibuat.
+2. **Archetype M1:** Punk Trio pindah ke M2 karena butuh drum, bass, dan 7 channel. Penggantinya **Garage Duo** (gitar listrik lewat amp + 1 mic vokal, 2 channel), yang cukup dengan alat M0–M1 dan mixer 4ch. Angka toleransi/volume/bayaran di GDD 4.1 adalah nilai awal untuk disetel.
+3. **Tier minimum:** alat baru dibuat mulai dari tier tahap studio tempat ia pertama muncul sampai T5 (contoh: mixer 8ch T3–T5, patch panel T5). Alat M0–M1 tetap T1–T5 (D10).
+4. **"backing" pada Pop Group** = pemutar backing track (`SM_BackingPlayer`, satu sumber `LINE`).
+5. **Output M0–M1:** `main_out` mixer menuju speaker kecil `SM_Speaker_Small` (konektor `SPEAKER`), supaya jalur sinyal terlihat lengkap sampai suara keluar.
+
+---
+
 ## 2026-12-09 — D13. Band legendaris, alat koleksi, dan trading
 
 Nomor D9–D12 sudah dipakai sesi desain 2D di cabang `art-2d-concepts`. Rincian desain: GDD bagian 16.
