@@ -61,3 +61,13 @@ Perintah ini menulis semua SVG di folder ini.
   (cabang `m0-signal-prototype`). Bentuk/warna port dibuat kode, bukan bagian model.
 - Figur pembanding: proporsi blok ±5 stud. Tinggi avatar sebenarnya belum diverifikasi; cek di Studio.
 - `T_Palette_512.svg` adalah tata letak tekstur. PNG dibuat saat tahap Blender.
+
+## Band legendaris (GDD 16, D13) — konsep M3, tanpa Blender
+
+Halaman Figma: **Band legendaris (M3)**. Cek nama: `legendary/NAME_CHECK.md`.
+
+| Lembar | File | Status |
+|---|---|---|
+| Copper Howl (Rock): kartu identitas, anggota, gitar legendaris, tier Legendary, uji siluet | `legendary/copper-howl/` | tile persetujuan, menunggu pemilik |
+| Pajangan luar studio (semua band) | `legendary/SM_Display_Pedestal_sheet.svg` | menunggu pemilik |
+| Band Jazz, Elektronik, Pop | — | dikerjakan setelah tile Rock disetujui |

@@ -2093,6 +2093,346 @@ function silhouetteM1() {
   return N;
 }
 
+// ================================================================ band legendaris (GDD 16, D13) — tile Rock: Copper Howl
+// Figur R15: 15 bagian (kepala, torso atas/bawah, lengan atas/bawah, tangan, kaki atas/bawah, sepatu).
+// Kulit = abu netral, kepala tanpa wajah (tidak meniru orang nyata).
+function r15({ shirt, sleeve = shirt, pants, shoes, skin = AVATAR_GREY, flare = 0 }) {
+  const p = [];
+  for (const s of [-1, 1]) {
+    const x0 = s < 0 ? -0.98 : 0.02, x1 = s < 0 ? -0.02 : 0.98;
+    p.push(box("Sepatu", shoes, [x0 - 0.02 - (s < 0 ? flare : 0), 0, -0.52], [x1 + 0.02 + (s > 0 ? flare : 0), 0.25, 0.56]));
+    p.push(box("Kaki bawah", pants, [x0 - (s < 0 ? flare : 0), 0.25, -0.5 - flare / 2], [x1 + (s > 0 ? flare : 0), 0.95, 0.5 + flare / 2]));
+    p.push(box("Kaki atas", pants, [x0, 1.0, -0.5], [x1, 2.0, 0.5]));
+    const a0 = s < 0 ? -2 : 1.04, a1 = s < 0 ? -1.04 : 2;
+    p.push(box("Lengan atas", sleeve, [a0, 3.05, -0.48], [a1, 4.0, 0.48]));
+    p.push(box("Lengan bawah", sleeve, [a0, 2.2, -0.46], [a1, 3.0, 0.46]));
+    p.push(box("Tangan", skin, [a0 + 0.06, 1.9, -0.4], [a1 - 0.06, 2.15, 0.4]));
+  }
+  p.push(box("Torso bawah", pants, [-1, 2.0, -0.5], [1, 2.35, 0.5]));
+  p.push(box("Torso atas", shirt, [-1, 2.4, -0.5], [1, 4.0, 0.5]));
+  p.push(cyl("Kepala (tanpa wajah)", skin, { base: [0, 4.05, 0], len: 0.95, r0: 0.6, seg: 10 }));
+  return p;
+}
+// Logo Copper Howl dalam 3D: cakram arang + bulan sabit amber (dua cakram bertumpuk), menghadap +z atau −z.
+function howlBadge(cx, cy, z, r, dir = 1) {
+  const d = dir;
+  return [
+    cyl("Logo (cakram)", C.P00, { axis: "z", base: [cx, cy, d > 0 ? z : z - 0.02], len: 0.02, r0: r, seg: 12 }),
+    cyl("Logo (sabit)", C.P08, { axis: "z", base: [cx - 0.12 * r, cy, d > 0 ? z + 0.02 : z - 0.03], len: 0.01, r0: r * 0.72, seg: 12 }),
+    cyl("Logo (sabit, potong)", C.P00, { axis: "z", base: [cx + 0.1 * r, cy + 0.06 * r, d > 0 ? z + 0.03 : z - 0.04], len: 0.01, r0: r * 0.6, seg: 12 }),
+  ];
+}
+const HOWL_MEMBERS = [
+  { id: "rook", name: "Rook", role: "vokal", trait: "jaket rumbai amber + celana cutbray",
+    build() {
+      const p = r15({ shirt: C.P08, pants: C.P07, shoes: C.P00, flare: 0.1 });
+      p.push(box("Kaus dalam", C.P15, [-0.3, 2.45, 0.5], [0.3, 3.95, 0.52]));
+      for (const x of [-0.85, -0.6, -0.35, 0.35, 0.6, 0.85]) {
+        p.push(box("Rumbai keliman", C.P07, [x - 0.05, 2.05, 0.5], [x + 0.05, 2.4, 0.53]));
+        p.push(box("Rumbai keliman", C.P07, [x - 0.05, 2.05, -0.53], [x + 0.05, 2.4, -0.5]));
+      }
+      for (const s of [-1, 1]) for (const y of [2.35, 2.75, 3.15, 3.55]) p.push(box("Rumbai lengan", C.P07, s < 0 ? [-2.12, y, -0.06] : [2, y, -0.06], s < 0 ? [-2, y + 0.3, 0.06] : [2.12, y + 0.3, 0.06]));
+      p.push(box("Rambut panjang", C.P07, [-0.62, 3.55, -0.7], [0.62, 4.9, -0.25]));
+      p.push(cyl("Rambut atas", C.P07, { base: [0, 4.75, 0], len: 0.3, r0: 0.64, r1: 0.5, seg: 10 }));
+      p.push(...howlBadge(0, 3.2, -0.52, 0.42, -1));
+      return p;
+    } },
+  { id: "vela", name: "Vela", role: "gitar (pemegang alat legendaris)", trait: "mantel panjang arang + syal amber menjuntai",
+    build() {
+      const p = r15({ shirt: C.P00, pants: C.P07, shoes: C.P00 });
+      p.push(box("Mantel kiri", C.P00, [-1.06, 0.9, -0.56], [-0.08, 2.4, 0.56]));
+      p.push(box("Mantel kanan", C.P00, [0.08, 0.9, -0.56], [1.06, 2.4, 0.56]));
+      p.push(box("Sepatu bot", C.P00, [-1.0, 0, -0.54], [-0.0, 0.6, 0.58]), box("Sepatu bot", C.P00, [0.0, 0, -0.54], [1.0, 0.6, 0.58]));
+      for (const y of [2.7, 3.1, 3.5]) p.push(box("Kancing", C.P08, [-0.16, y, 0.5], [-0.04, y + 0.1, 0.54]));
+      p.push(wrap(cyl("Syal (lilitan)", C.P08, { base: [0, 3.9, 0], len: 0.25, r0: 0.66, seg: 10 })));
+      p.push(box("Syal (juntaian)", C.P08, [0.35, 1.3, 0.5], [0.68, 3.95, 0.6]));
+      p.push(box("Syal (juntaian belakang)", C.P08, [-0.55, 2.6, -0.6], [-0.25, 3.95, -0.5]));
+      p.push(cyl("Rambut pendek", C.P00, { base: [0, 4.6, 0], len: 0.42, r0: 0.64, r1: 0.45, seg: 10 }));
+      return p;
+    } },
+  { id: "dune", name: "Dune", role: "bass", trait: "rompi walnut + sabuk lebar bergesper logo",
+    build() {
+      const p = r15({ shirt: C.P07, sleeve: AVATAR_GREY, pants: C.P01, shoes: C.P07 });
+      p.push(box("Dada (terbuka)", AVATAR_GREY, [-0.25, 2.45, 0.5], [0.25, 3.95, 0.51]));
+      p.push(wrap(box("Sabuk lebar", C.P00, [-1.03, 2.05, -0.53], [1.03, 2.38, 0.53])));
+      p.push(...howlBadge(0, 2.21, 0.53, 0.24, 1));
+      for (const [y, w] of [[3.0, 0.5], [3.3, 0.36], [3.6, 0.22]]) p.push(box("Jahitan busur", C.P08, [-w, y, -0.53], [w, y + 0.08, -0.5]));
+      p.push(cyl("Ikat rambut atas", C.P07, { base: [0, 4.85, -0.1], len: 0.4, r0: 0.28, r1: 0.12, seg: 8 }));
+      return p;
+    } },
+  { id: "brann", name: "Brann", role: "drum", trait: "ikat kepala amber lebar dengan ekor + kaus garis",
+    build() {
+      const p = r15({ shirt: C.P15, sleeve: AVATAR_GREY, pants: C.P01, shoes: C.P00 });
+      for (const y of [2.6, 3.0, 3.4, 3.8]) p.push(wrap(box("Garis kaus", C.P00, [-1.01, y, -0.51], [1.01, y + 0.12, 0.51])));
+      for (const s of [-1, 1]) p.push(wrap(box("Gelang tangan", C.P15, s < 0 ? [-2.03, 2.2, -0.49] : [1.01, 2.2, -0.49], s < 0 ? [-1.01, 2.42, 0.49] : [2.03, 2.42, 0.49])));
+      p.push(cyl("Rambut", C.P07, { base: [0, 4.6, 0], len: 0.45, r0: 0.63, r1: 0.5, seg: 10 }));
+      p.push(wrap(cyl("Ikat kepala", C.P08, { base: [0, 4.4, 0], len: 0.26, r0: 0.66, seg: 10 })));
+      p.push(beam("Ekor ikat kepala", C.P08, [-0.15, 4.5, -0.66], [-0.4, 3.4, -0.85], 0.16), beam("Ekor ikat kepala", C.P08, [0.15, 4.5, -0.66], [0.3, 3.6, -0.82], 0.16));
+      return p;
+    } },
+];
+
+// Gitar legendaris Copper Howl: LP-style (ART.md §2.2) dengan "taring" di sisi bass dan headstock bertelinga.
+const howlBody = [[-0.1, 0], [0.2, 0], [0.42, 0.08], [0.55, 0.28], [0.55, 0.5], [0.47, 0.64], [0.45, 0.72], [0.66, 1.02],
+  [0.36, 1.0], [0.26, 0.92], [0.12, 0.88], [0.12, 1.0], [-0.12, 1.04], [-0.3, 1.12], [-0.47, 1.05],
+  [-0.52, 0.86], [-0.47, 0.68], [-0.55, 0.5], [-0.86, 0.36], [-0.54, 0.22], [-0.42, 0.08]];
+const crescent = (cx, cy, r, ri, off, n = 10) => {
+  const pts = [];
+  for (let i = 0; i <= n; i++) { const a = rad(-100 + (200 * i) / n); pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+  for (let i = n; i >= 0; i--) { const a = rad(-90 + (180 * i) / n); pts.push([cx + off + ri * Math.cos(a), cy + ri * Math.sin(a)]); }
+  return pts;
+};
+function howlGuitar() {
+  const top = howlBody.map(([x, y]) => [x * 0.9, 0.55 + (y - 0.55) * 0.9]);
+  // headstock "telinga" dua ujung asimetris: orisinal
+  const head = [[-0.08, 2.3], [0.08, 2.3], [0.15, 2.46], [0.1, 2.62], [0.24, 2.9], [0.02, 2.74], [-0.18, 2.98], [-0.15, 2.5]];
+  const tuners = [2.42, 2.53, 2.64].flatMap((y) => [[-0.09, y], [0.09, y]]);
+  return [
+    prism("Badan", C.P07, howlBody, -0.085, 0.085),
+    prism("Top amber", C.P08, top, 0.085, 0.11),
+    prism("Pickguard sabit", C.P15, crescent(0.28, 0.6, 0.2, 0.15, 0.08), 0.11, 0.116),
+    ...[0.77, 0.5].map((y) => box("Pickup humbucker", C.P00, [-0.14, y - 0.05, 0.11], [0.14, y + 0.05, 0.135])),
+    box("Bridge", C.P03, [-0.15, 0.32, 0.11], [0.15, 0.36, 0.135]),
+    box("Tailpiece", C.P03, [-0.15, 0.21, 0.11], [0.15, 0.25, 0.135]),
+    ...[[0.3, 0.24], [0.4, 0.33], [0.42, 0.18]].map(([x, y]) => cyl("Kenop", C.P15, { axis: "z", base: [x, y, 0.11], len: 0.035, r0: 0.035, seg: 8 })),
+    cyl("Inlay logo", C.P00, { axis: "z", base: [-0.32, 0.36, 0.11], len: 0.006, r0: 0.08, seg: 10 }),
+    cyl("Inlay logo (sabit)", C.P15, { axis: "z", base: [-0.33, 0.36, 0.116], len: 0.004, r0: 0.055, seg: 10 }),
+    ...guitarNeck(head, tuners, 0.11),
+  ];
+}
+const arcGlow = (name, g, [cx, cy, z], r, a0, a1, seg = 5, t = 0.02) =>
+  Array.from({ length: seg }, (_, i) => {
+    const p = rad(a0 + ((a1 - a0) * i) / seg), q = rad(a0 + ((a1 - a0) * (i + 1)) / seg);
+    return glowBeam(name, g, [cx + r * Math.cos(p), cy + r * Math.sin(p), z], [cx + r * Math.cos(q), cy + r * Math.sin(q), z], t);
+  });
+function howlLegendary() {
+  return [
+    ...howlGuitar(),
+    ...outlineTrim(howlBody, 0.122, G.G00, "Trim lolong (_Glow)"),
+    ...[0.12, 0.2, 0.28].flatMap((r) => arcGlow("Gelombang lolong (_Glow2)", G.G03, [-0.2, 0.42, 0.118], r, 140, 220, 4, 0.018)),
+  ];
+}
+const HOWL_MESH = "SM_Guitar_Legend_CopperHowl";
+
+// Pajangan luar studio (satu desain untuk semua band). Aksen = mesh `_Accent`, diwarnai sel palet warna utama band.
+function displayPedestal(accent = C.P08) {
+  return [
+    cyl("Alas oktagon", C.P00, { base: [0, 0, 0], len: 1.0, r0: 1.4, seg: 8 }),
+    wrap(cyl("Cincin aksen (_Accent)", accent, { base: [0, 0.72, 0], len: 0.14, r0: 1.43, seg: 8 })),
+    cyl("Pelat atas", C.P01, { base: [0, 1.0, 0], len: 0.1, r0: 1.3, seg: 8 }),
+    box("Pelat nomor seri", C.P03, [-0.42, 0.3, 1.29], [0.42, 0.6, 1.315]),
+    box("Dudukan", C.P01, [-0.3, 1.1, -0.22], [0.3, 1.3, 0.22]),
+    box("Penyangga leher", C.P01, [-0.05, 1.1, -0.42], [0.05, 3.5, -0.32]),
+    ...[[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]].map(([x, z]) => box("Tiang vitrin", C.P03, [x - 0.04, 1.1, z - 0.04], [x + 0.04, 4.6, z + 0.04])),
+    cyl("Tutup vitrin", C.P00, { base: [0, 4.6, 0], len: 0.16, r0: 1.3, seg: 8 }),
+    glow(cyl("Lampu sorot (_Glow)", G.G00, { base: [0, 4.57, 0], len: 0.03, r0: 0.5, seg: 8 })),
+  ];
+}
+const pedestalWith = (guitar, accent) => [...displayPedestal(accent), ...translate(guitar, [0, 1.3, -0.1])];
+
+function howlLogoSvg(cx, cy, R, dark = false) {
+  const bg = dark ? "#1B1A24" : "none";
+  let s = bg !== "none" ? `<rect x="${cx - R * 1.4}" y="${cy - R * 1.4}" width="${R * 2.8}" height="${R * 2.8}" rx="12" fill="${bg}"/>` : "";
+  s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${C.P00}"/>`;
+  s += `<circle cx="${cx - 0.12 * R}" cy="${cy}" r="${0.72 * R}" fill="${C.P08}"/>`;
+  s += `<circle cx="${cx + 0.1 * R}" cy="${cy - 0.06 * R}" r="${0.6 * R}" fill="${C.P00}"/>`;
+  for (const k of [0.95, 1.18, 1.41]) {
+    const r = k * R, a = rad(38);
+    s += `<path d="M ${f1(cx + r * Math.cos(a))} ${f1(cy - r * Math.sin(a))} A ${f1(r)} ${f1(r)} 0 0 1 ${f1(cx + r * Math.cos(a))} ${f1(cy + r * Math.sin(a))}" fill="none" stroke="${dark ? C.P15 : C.P07}" stroke-width="${f1(R * 0.09)}" stroke-linecap="round"/>`;
+  }
+  return s;
+}
+
+const LEG_DIR = "legendary/copper-howl";
+function howlIdentity() {
+  const N = "Copper Howl — kartu identitas (band legendaris · Rock)";
+  titlePart(N, "Band fiktif orisinal (GDD 16.1, D13) · tema Kota Rock (GDD 6) · tile persetujuan pertama dari 4 band");
+  const cw = 462, ch = 440, g = 12, col = (i) => 24 + i * (cw + g), r1 = 96, r2 = r1 + ch + g;
+  let s = `<rect width="${cw}" height="${ch}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="22" font-size="13" font-weight="700" fill="${INK}" ${FONT}>LOGO</text>`;
+  s += howlLogoSvg(170, 220, 105);
+  s += howlLogoSvg(380, 140, 34, true) + howlLogoSvg(380, 300, 34);
+  s += `<text x="14" y="${ch - 30}" font-size="11" fill="${MUTED}" ${FONT}>Cakram arang + bulan sabit amber + 3 busur "lolongan".</text>`;
+  s += `<text x="14" y="${ch - 14}" font-size="11" fill="${MUTED}" ${FONT}>Tanpa huruf; tetap terbaca di ukuran ikon (kanan).</text>`;
+  part(N, "Logo", col(0), r1, cw, ch, s);
+  textCell(N, "Identitas", col(1), r1, cw, ch, "IDENTITAS", [
+    "Nama: COPPER HOWL",
+    "Genre: hard rock / arena rock",
+    "Era inspirasi: akhir 70-an (nuansa saja, tanpa meniru",
+    "  band, kostum, atau pose yang dikenal).",
+    "",
+    "Lore: Empat sekawan dari kota pabrik tembaga fiktif",
+    "  Brasston yang berlatih di gudang kawat bekas. Konser",
+    "  terakhir mereka mati listrik, dan penonton terus",
+    "  bernyanyi sampai pagi; sejak itu mereka muncul",
+    "  hanya sesekali, di studio yang dianggap 'layak'.",
+    "",
+    "Anggota: Rook (vokal), Vela (gitar),",
+    "  Dune (bass), Brann (drum).",
+    "Alat legendaris: gitar tanda tangan Vela (LP-style),",
+    "  merek fiktif Aurora Strings (ART.md §2.3), tanpa logo.",
+  ]);
+  s = `<rect width="${cw}" height="${ch}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="22" font-size="13" font-weight="700" fill="${INK}" ${FONT}>PALET BAND (dari T_Palette_512)</text>`;
+  [["P08", "warna utama (aksen pedestal)"], ["P07", "warna kedua"], ["P00", "dasar gelap"], ["P15", "terang"]].forEach(([id, use], i) => {
+    const p = PALETTE.find((q) => q.id === id);
+    s += `<rect x="14" y="${44 + i * 62}" width="80" height="50" rx="6" fill="${p.hex}" stroke="${INK}" stroke-width="0.6"/>`;
+    s += `<text x="106" y="${64 + i * 62}" font-size="13" font-weight="700" fill="${INK}" ${FONT}>${p.id} ${p.name} ${p.hex}</text><text x="106" y="${82 + i * 62}" font-size="11" fill="${MUTED}" ${FONT}>${esc(use)}</text>`;
+  });
+  s += `<text x="14" y="310" font-size="12" font-weight="700" fill="${INK}" ${FONT}>Warna efek Legendary (palet glow)</text>`;
+  [["G00", "trim lolong + percik bara"], ["G03", "gelombang lolong"]].forEach(([id, use], i) => {
+    const gg = GLOW.find((q) => q.id === id);
+    s += `<rect x="14" y="${322 + i * 30}" width="40" height="22" rx="4" fill="${gg.hex}" stroke="${INK}" stroke-width="0.6"/><text x="64" y="${338 + i * 30}" font-size="11" fill="${INK}" ${FONT}>${gg.id} ${gg.name} ${gg.hex} — ${esc(use)}</text>`;
+  });
+  s += `<text x="14" y="${ch - 14}" font-size="10.5" fill="${MUTED}" ${FONT}>Bukan warna port (kuning, hijau, biru tua, merah, arang; ART.md §4).</text>`;
+  part(N, "Palet", col(2), r1, cw, ch, s);
+  textCell(N, "Cek nama", col(3), r1, cw, ch, "CEK NAMA (pencarian web 2026-12-09)", [
+    "\"Copper Howl\" band: tidak ada band/merek musik",
+    "  dengan nama itu. Hasil terdekat: Howl (Norwegia,",
+    "  AS), Great Howl, The Native Howl, The Copper",
+    "  Children: nama berbeda.",
+    "Cadangan (juga bersih): Rust Comet, Ember Turbine,",
+    "  Voltmarrow.",
+    "Nama anggota = nama panggung fiktif, satu kata.",
+    "Rincian: art/concept/legendary/NAME_CHECK.md.",
+    "",
+    "Aturan: tidak meniru band nyata (nama, logo,",
+    "  kostum ikonik, riasan, formasi, pose). Tanpa wajah.",
+    "Logo tanpa petir/huruf ala band terkenal.",
+  ]);
+  const lineup = HOWL_MEMBERS.flatMap((m, i) => translate(m.build(), [(i - 1.5) * 5.2, 0, 0]));
+  part(N, "Formasi", col(0), r2, cw * 2 + g, ch, fitCell(lineup, "front", 0, 0, cw * 2 + g, ch, { title: "FORMASI · depan (Rook, Vela, Dune, Brann)" }));
+  part(N, "Alat legendaris", col(2), r2, cw, ch, fitCell(howlLegendary(), "q34", 0, 0, cw, ch, { title: "ALAT LEGENDARIS · efek nyala", dark: true }));
+  part(N, "Pajangan", col(3), r2, cw, ch, fitCell(pedestalWith(howlGuitar(), C.P08), "q34", 0, 0, cw, ch, { title: "PAJANGAN LUAR STUDIO · 3/4" }));
+  return N;
+}
+function howlMembers() {
+  const N = "Copper Howl — anggota (kostum depan & belakang, proporsi R15)";
+  titlePart(N, "Figur R15 (15 bagian) setinggi ±5 stud · kulit abu netral, kepala tanpa wajah · satu ciri visual kuat per anggota · grid 1 stud");
+  const cw = 462, ch = 440, g = 12, col = (i) => 24 + i * (cw + g);
+  HOWL_MEMBERS.forEach((m, i) => {
+    const prims = m.build();
+    part(N, `${m.name} · depan`, col(i), 96, cw, ch, fitCell(prims, "front", 0, 0, cw, ch, { title: `${m.name.toUpperCase()} · ${m.role} · depan`, sub: `ciri: ${m.trait}`, gridStep: 1, dimsOn: true }));
+    part(N, `${m.name} · belakang`, col(i), 96 + ch + g, cw, ch, fitCell(prims, "back", 0, 0, cw, ch, { title: `${m.name.toUpperCase()} · belakang`, gridStep: 1, dimsOn: true }));
+  });
+  return N;
+}
+function howlGuitarSheet() {
+  return sheet({
+    name: `${HOWL_MESH} — lembar orthografik`,
+    subtitle: "LP-style (ART.md §2.2) · gitar tanda tangan Vela · kelas sedang · target 600–1.200 segitiga · pivot tengah bawah · 1 stud = 112 px, grid 0,25 stud",
+    prims: howlGuitar(), ports: GUITAR_PORTS, S: 112, gridStep: 0.25, scaleS: 48,
+    scaleItems: [{ label: "avatar", prims: avatar() }, { label: "gitar", prims: howlGuitar() }],
+    notes: [
+      "Dasar LP-style + 'taring' runcing di sisi bass bawah dan",
+      "  tanduk tajam di sisi treble: siluet beda dari gitar biasa.",
+      "Headstock 'telinga' dua ujung asimetris (desain sendiri).",
+      "Top amber + pickguard bulan sabit + inlay logo band.",
+      "Merek: Aurora Strings (fiktif, ART.md §2.3). Tanpa teks.",
+      "Tinggi 2,98 stud · lebar 1,52 · tebal 0,2 (+ leher).",
+      "PORT_out sama dengan gitar biasa (satu config port).",
+      "Hanya kosmetik: kualitas = gitar LP T5 (GDD 16.2).",
+    ],
+    swatches: [{ id: "P07", part: "badan, fretboard" }, { id: "P08", part: "top" }, { id: "P15", part: "pickguard sabit, kenop, nut" }, { id: "P06", part: "leher, headstock" }, { id: "P00", part: "humbucker, inlay" }, { id: "P03", part: "bridge, tailpiece, tuner" }],
+  });
+}
+function howlLegendarySheet() {
+  const N = `${HOWL_MESH} — tier Legendary`;
+  titlePart(N, "Legendary = di atas T5: bentuk khas band + satu efek tanda tangan. Denyut, cahaya, dan partikel diatur kode/config. Port di posisi sama.");
+  const cw = 364, ch = 420, g = 12, x = (i) => 24 + i * (cw + g);
+  const cells = [
+    ["T5 PRO (LP-style biasa)", "pembanding: sci-fi neon violet/aqua", guitarTier("LPStyle", 5), "q34", true],
+    ["LEGENDARY · efek nyala", "trim lolong G00 + gelombang lolong G03", howlLegendary(), "q34", true],
+    ["LEGENDARY · efek nyala · depan", "", howlLegendary(), "front", true],
+    ["LEGENDARY · efek mati", "uji siluet: bentuk tetap khas tanpa efek", howlGuitar(), "q34", false],
+  ];
+  cells.forEach(([t, sub, prims, v, dark], i) => part(N, t, x(i), 96, cw, ch, fitCell(prims, v, 0, 0, cw, ch, { title: t, sub, dark })));
+  textCell(N, "Efek tanda tangan", x(4), 96, cw, ch, "EFEK TANDA TANGAN: \"LOLONG\"", [
+    "Mesh glow (Neon), satu warna per mesh:",
+    `  ${HOWL_MESH}_Glow = G00`,
+    "    (trim tepi badan)",
+    `  ${HOWL_MESH}_Glow2 = G03`,
+    "    (3 busur di dekat taring)",
+    "Kode: busur menyala bergantian dari dalam",
+    "  ke luar (±1,2 dtk), lalu jeda.",
+    "Partikel: percik bara G00 naik pelan dari",
+    "  headstock (sedikit, mati di mode hemat).",
+    "Beda dari T5: warna hangat (G00/G03), bukan",
+    "  violet/aqua; bentuk badan & headstock khas.",
+    "Tidak ada warna port (ART.md §4).",
+    "Mode kualitas rendah: partikel & denyut mati,",
+    "  Neon tetap (ART.md §2.1).",
+  ]);
+  return N;
+}
+function pedestalSheet() {
+  const N = "SM_Display_Pedestal — pajangan alat legendaris (luar studio)";
+  titlePart(N, "Satu desain untuk semua band · aksen = mesh _Accent berwarna utama band · kelas sedang 200–600 segitiga · pivot tengah bawah · area pajangan plot (GDD 16.2)");
+  const cw = 462, ch = 440, g = 12, col = (i) => 24 + i * (cw + g), r1 = 96, r2 = r1 + ch + g;
+  const ped = pedestalWith(howlGuitar(), C.P08);
+  part(N, "Depan", col(0), r1, cw, ch, fitCell(ped, "front", 0, 0, cw, ch, { title: "DEPAN (+Z) · dengan gitar Copper Howl", gridStep: 0.5, dimsOn: true }));
+  part(N, "Samping", col(1), r1, cw, ch, fitCell(ped, "right", 0, 0, cw, ch, { title: "SAMPING KANAN (+X)", gridStep: 0.5, dimsOn: true }));
+  part(N, "Atas", col(2), r1, cw, ch, fitCell(displayPedestal(), "top", 0, 0, cw, ch, { title: "ATAS (+Y) · tanpa gitar", gridStep: 0.5, dimsOn: true }));
+  part(N, "3/4", col(3), r1, cw, ch, fitCell(ped, "q34", 0, 0, cw, ch, { title: "TAMPILAN 3/4" }));
+  // pelat nomor seri
+  let s = `<rect width="${cw}" height="${ch}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="22" font-size="13" font-weight="700" fill="${INK}" ${FONT}>PELAT NOMOR SERI (SurfaceGui oleh kode)</text>`;
+  s += `<rect x="40" y="70" width="382" height="140" rx="8" fill="${C.P03}" stroke="${C.P02}" stroke-width="3"/>`;
+  s += howlLogoSvg(100, 140, 36);
+  s += `<text x="156" y="118" font-size="20" font-weight="700" fill="${C.P00}" ${FONT}>COPPER HOWL</text>`;
+  s += `<text x="156" y="146" font-size="14" fill="${C.P01}" ${FONT}>Gitar tanda tangan Vela</text>`;
+  s += `<text x="156" y="186" font-size="30" font-weight="700" fill="${C.P00}" ${FONT}>#012 / 500</text>`;
+  ["Pelat 0,84 × 0,3 stud, logam P03.", "Teks & logo digambar kode (SurfaceGui), bukan mesh:", "  nama band, nama alat, nomor seri / pasokan.", "Nomor seri dari server (GDD 16.2), unik per alat."]
+    .forEach((l, i) => (s += `<text x="14" y="${250 + i * 18}" font-size="12" fill="${INK}" ${FONT}>${esc(l)}</text>`));
+  part(N, "Pelat seri", col(0), r2, cw, ch, s);
+  part(N, "Skala", col(1), r2, cw, ch, fitCell([...avatar(), ...translate(ped, [3.6, 0, 0])], "front", 0, 0, cw, ch, { title: "SKALA vs AVATAR (depan)", gridStep: 1, dimsOn: true }));
+  part(N, "Aksen", col(2), r2, cw, ch, fitCell([...translate(displayPedestal(C.P08), [-1.6, 0, 0]), ...translate(displayPedestal(C.P11), [1.6, 0, 0])], "front", 0, 0, cw, ch, { title: "AKSEN PER BAND · contoh P08 (Copper Howl) vs P11", sub: "warna band lain ditetapkan saat band disetujui" }));
+  textCell(N, "Catatan", col(3), r2, cw, ch, "CATATAN", [
+    "Alas oktagon Ø 2,8 stud, tinggi 1,1; vitrin s.d. 4,76.",
+    "Cincin aksen (_Accent) = warna utama band.",
+    "Tiang vitrin P03; kaca = part transparan oleh kode",
+    "  (tidak digambar agar alat terlihat).",
+    "Lampu sorot di tutup: _Glow G00 + SpotLight (kode).",
+    "Dudukan + penyangga leher: muat gitar & alat lain",
+    "  setinggi ≤ 3,3 stud; alat lebar memakai dudukan",
+    "  datar (diatur per band).",
+    "Pelat seri menghadap depan (+Z) = sisi jalan plot.",
+    "Warna dasar: P00 alas/tutup, P01 pelat & dudukan.",
+  ]);
+  return N;
+}
+function silhouetteGeneric(N, subtitle, items) {
+  titlePart(N, subtitle);
+  const rows = [["Ukuran HP · depan", 14, "front", 1, 150], ["Ukuran HP · 3/4", 14, "q34", 1, 150], ["Diperbesar · depan", 40, "front", 1, 330]];
+  let y = 96;
+  for (const [title, S, view, idx, h] of rows) {
+    const cam = camera(view);
+    let r = `<rect width="1920" height="${h}" fill="#FFFFFF"/><text x="24" y="24" font-size="14" font-weight="700" fill="${INK}" ${FONT}>${esc(title)}</text>`;
+    const base = h - 30;
+    let cursor = 40;
+    for (const it of items) {
+      const prims = it[idx];
+      const b = bounds(prims, cam);
+      r += drawModel(prims, cam, { S, ox: cursor - b.x0 * S, oy: base - b.y1 * S }, { silhouette: true });
+      const wpx = (b.x1 - b.x0) * S;
+      r += `<text x="${f1(cursor + wpx / 2)}" y="${base + 18}" text-anchor="middle" font-size="11" fill="${MUTED}" ${FONT}>${esc(it[0])}</text>`;
+      cursor += Math.max(wpx, 100) + 40;
+    }
+    part(N, title, 0, y, 1920, h, r);
+    y += h + 10;
+  }
+  return N;
+}
+function howlSilhouette() {
+  return silhouetteGeneric("Uji siluet — Copper Howl (anggota + alat legendaris vs T5 biasa)",
+    "Hitam polos. Alat legendaris dengan efek mati harus terbedakan dari gitar T5 biasa (ART.md §6). Baris 1–2: ukuran HP (1 stud = 14 px). Baris 3: diperbesar (1 stud = 40 px).", [
+      ...HOWL_MEMBERS.map((m) => [m.name, m.build()]),
+      ["Legendaris (efek mati)", howlGuitar()],
+      ["LP T5", guitarTier("LPStyle", 5).filter((q) => !q.glow)],
+      ["S T5", guitarTier("SStyle", 5).filter((q) => !q.glow)],
+      ["T T5", guitarTier("TStyle", 5).filter((q) => !q.glow)],
+      ["LP T2", guitarLP()],
+      ["Pajangan + gitar", pedestalWith(howlGuitar(), C.P08)],
+    ]);
+}
+
 function paletteParts(svg) {
   const inner = svg.slice(svg.indexOf(">") + 1, svg.lastIndexOf("</svg>"));
   part("Palet usulan — T_Palette_512", "Lembar palet", 0, 0, 1920, 760, inner);
@@ -2137,6 +2477,13 @@ write("SM_Rack_Slot/SM_Rack_Slot_sheet.svg", rackSheet());
 write("Room_PracticeRoom/Room_PracticeRoom_sheet.svg", composeSheet(practiceRoomSheet(), 1920, 1590));
 write("Decor_Basic/Decor_Basic_sheet.svg", composeSheet(decorSheet(), 1920, 1000));
 write("silhouette/silhouette_m1.svg", composeSheet(silhouetteM1(), 1920, 920));
+// band legendaris (GDD 16, D13) — tile Rock
+write(`${LEG_DIR}/copper-howl_identity.svg`, composeSheet(howlIdentity(), 1920, 1000));
+write(`${LEG_DIR}/copper-howl_members.svg`, composeSheet(howlMembers(), 1920, 1000));
+write(`${LEG_DIR}/${HOWL_MESH}_sheet.svg`, howlGuitarSheet());
+write(`${LEG_DIR}/${HOWL_MESH}_legendary.svg`, composeSheet(howlLegendarySheet(), 1920, 540));
+write("legendary/SM_Display_Pedestal_sheet.svg", composeSheet(pedestalSheet(), 1920, 1000));
+write(`${LEG_DIR}/copper-howl_silhouette.svg`, composeSheet(howlSilhouette(), 1920, 780));
 
 // Bagian Figma (bukan untuk git): art/concept/_tools/build/figma_parts.json
 const build = path.join(HERE, "build");
