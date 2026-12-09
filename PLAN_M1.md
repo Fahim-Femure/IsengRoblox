@@ -107,6 +107,19 @@ Setiap service mengikuti pola M0: modul + `init`/`start`, remote dari satu dafta
 - Sesi utama menguji alur lengkap di Studio (seperti M0), termasuk keluar-masuk untuk cek save, dan mensimulasikan gagal simpan dengan `store.Mock`.
 - Playtest 15 menit tanpa bantuan ke 3–5 orang, dengan lembar uji baru (`PLAYTEST_M1.md`).
 
+## Status gelombang A (2026-12-09)
+- Selesai di cabang `m1-vertical-slice` (dari `m0-signal-prototype` + `main`): langkah 2–3, logika murni tanpa UI.
+- **Config:** `archetypes`, `economy`, `studios`, `shop`, `decor`, `tutorial`, `plot`. Device baru di katalog sinyal: `guitar_acoustic` dan `mixer_2ch` (input Mic + Hi-Z).
+- **Modul:** `economy/Economy`, `clients/Satisfaction`, `clients/Queue`, `clients/Session`, `studio/Inventory`, `save/Schema`, `tutorial/Tutorial`.
+- **Tes:** 102 lulus. Uji mutasi (sengaja merusak penjaga NaN dan aturan "selesai sekali") membuat 5 tes gagal, jadi tes benar-benar menangkap kesalahan.
+  - `Config.spec` mencocokkan semua config satu sama lain (referensi, harga studio, slot starter kit, lahan per tahap D25).
+  - `M1Flow.spec` membuktikan klien tutorial (Solo Acoustic) bisa dilayani dengan starter kit + gitar akustik, sesinya tidak jatuh ke tier "poor", dan bayarannya ≥ basePay.
+- **Penyesuaian terhadap rencana:**
+  - Langkah tutorial "wire_up" selesai saat semua alat klien sampai ke speaker (`ready`), bukan saat jumlah kabel tertentu. Dengan begitu tutorial tetap benar apa pun hasil K2 (daya otomatis atau manual).
+  - Vendoring ProfileStore (langkah 1) pindah ke gelombang B, karena butuh unduhan dan izin pemilik.
+  - `PLAN.md` M0 belum diarsipkan, menunggu gerbang M0.
+- Lint, format, dan `rojo build` bersih.
+
 ## 4. Urutan dan laporan
 | Gelombang | Langkah | Hasil yang dilaporkan ke pemilik |
 |---|---|---|

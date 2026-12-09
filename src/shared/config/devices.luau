@@ -111,6 +111,52 @@ local devices: { Types.DeviceDef } = {
 		},
 	},
 	{
+		-- M1 (ART §7.2): acoustic guitar with a pickup; needs an instrument (Hi-Z) input.
+		id = "guitar_acoustic",
+		displayName = "Acoustic Guitar",
+		kind = "source",
+		qualityFactor = 0.8,
+		channelsProvided = 1,
+		powerDraw = 0,
+		ports = {
+			{
+				id = "out",
+				direction = "out",
+				connector = "TS_QUARTER",
+				signalClass = "INSTRUMENT",
+				label = "Out",
+			},
+		},
+	},
+	{
+		-- M1 Garage Booth mixer (GDD 5.2): one mic input and one instrument (Hi-Z) input.
+		id = "mixer_2ch",
+		displayName = "2-Channel Mixer",
+		kind = "mixer",
+		qualityFactor = 0.9,
+		channelsProvided = 0,
+		powerDraw = 10,
+		passThrough = { in1 = "main_out", in2 = "main_out" },
+		ports = {
+			{ id = "in1", direction = "in", connector = "XLR", signalClass = "MIC", label = "Mic 1" },
+			{
+				id = "in2",
+				direction = "in",
+				connector = "TS_QUARTER",
+				signalClass = "INSTRUMENT",
+				label = "Hi-Z 2",
+			},
+			{
+				id = "main_out",
+				direction = "out",
+				connector = "TRS_QUARTER",
+				signalClass = "LINE",
+				label = "Main Out",
+			},
+			{ id = "power", direction = "in", connector = "POWER", signalClass = "POWER", label = "Power" },
+		},
+	},
+	{
 		-- D11.5: small active speaker, where the signal becomes sound (path end).
 		id = "speaker_small",
 		displayName = "Small Active Speaker",

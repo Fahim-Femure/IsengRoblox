@@ -138,5 +138,53 @@ export type Snapshot = {
 	result: { ok: boolean, errors: { ErrorCode }, warnings: { WarningCode } }?,
 }
 
+-- M1 ---------------------------------------------------------------------------
+
+export type Archetype = {
+	id: string,
+	displayName: string,
+	items: { RequirementItem }, -- required devices, with weight (vocals count more)
+	targetSignal: number, -- studio signal score (0..100) that counts as a perfect fit
+	environmentTarget: number, -- comfort points that count as a perfect fit
+	basePay: number,
+	sessionSeconds: number,
+	minReputation: number,
+}
+
+export type SlotKind = "source" | "rack" | "output" | "power" | "decor"
+
+export type SlotDef = { id: string, kind: SlotKind, position: { number } } -- x, z inside the studio
+
+export type StudioDef = {
+	id: string,
+	displayName: string,
+	stage: number, -- plot stage that builds this studio (D24)
+	price: number,
+	minReputation: number,
+	size: { number }, -- x, z
+	slots: { SlotDef },
+}
+
+export type DecorDef = { id: string, displayName: string, comfort: number }
+
+export type ShopKind = "device" | "cable" | "decor" | "studio"
+
+export type ShopItem = {
+	id: string, -- shop entry id
+	kind: ShopKind,
+	refId: string, -- device / cable / decor / studio id
+	baseCost: number,
+	growth: number, -- devices and decor: price grows per owned copy (GDD 7.2); cables and studios: 1
+	minReputation: number,
+}
+
+export type TutorialCondition = {
+	kind: "ack" | "owns" | "placed" | "accepted" | "ready" | "sessions",
+	defId: string?,
+	min: number?,
+}
+
+export type TutorialStep = { id: string, text: string, condition: TutorialCondition }
+
 -- Type-only module; Roblox ModuleScripts must still return a value.
 return {}
