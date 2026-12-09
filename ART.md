@@ -76,6 +76,21 @@ Merek orisinal dan bertingkat. **Bukan plesetan merek nyata.** Nama di bawah ini
 - Sebelum dipakai, cari nama itu di internet untuk memastikan bukan merek alat musik yang sudah ada.
 - Logo merek dibuat sederhana dan orisinal, dan boleh dipakai untuk kosmetik dan koleksi.
 
+### 2.4 Grade alat band istimewa (D16)
+
+Grade alat band (GDD 16.0) **terpisah** dari tier studio T1–T5. Tier menunjukkan tahap studio; grade menunjukkan kelangkaan.
+
+| Grade | Bentuk | Glow | Kostum anggota band |
+|---|---|---|---|
+| Rare | arketipe dasar (§2.2), finishing warna band + 1 aksen | tidak ada | kit kostum bersama: ganti warna, aksesori, rambut |
+| Epic | arketipe + 1 detail bentuk unik | 1 mesh `_Glow` | semi-unik: 1 bagian kostum khusus per anggota |
+| Legendary | bentuk khas band (D14) | 1–2 mesh glow + denyut/partikel | unik |
+| Mythical | sepenuhnya unik | multi-mesh beranimasi + partikel + pajangan khusus | unik |
+
+- Semua grade wajib lulus uji siluet dengan efek mati. Alat Epic ke atas harus terbedakan dari alat T5 biasa.
+- Penamaan mesh: `SM_<Kategori>_<Grade>_<BandId>`, contoh `SM_Guitar_Rare_<BandId>`, `SM_Guitar_Epic_<BandId>`, `SM_Guitar_Mythic_<BandId>`. Alat Legendary tetap memakai `_Legend_` (D14).
+- Warna grade (UI dan aksen pajangan) harus berbeda dari warna port (§4). Nilai hex ditetapkan sesi desain 2D lalu dicatat di DECISIONS.
+
 ## 3. Anggaran segitiga
 
 | Kelas | Contoh | Target |

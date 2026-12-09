@@ -74,7 +74,7 @@ Lingkup:
 - Minimal 2 kota bertema.
 - Game pass (2x Cash, Auto-Patch Technician, Extra Client Slot, VIP Skin) dan dev products (GDD 8).
 - Kosmetik awal.
-- Band legendaris (NPC langka), toko alat legendaris dengan Cash + tawaran paket Cash, nomor seri, pajangan di luar studio, katalog koleksi (GDD 16.1, 16.2, 16.4).
+- Band istimewa (NPC langka) gelombang pertama: Mythical 1, Legendary 4, Epic 4, Rare 8 (GDD 16.0). Toko alat dengan Cash + tawaran paket Cash, nomor seri global, pajangan di luar studio, katalog koleksi (GDD 16.1, 16.2, 16.4).
 - Validasi pembelian di server, pemulihan pembelian, penanganan kegagalan.
 - Peninjauan kepatuhan kebijakan Roblox untuk monetisasi.
 
@@ -108,6 +108,7 @@ Kriteria penerimaan:
 - Rilis publik, pantau metrik harian.
 - Pembaruan berkala: alat baru, klien baru, kota baru, event musiman.
 - Opsional: melamar Roblox Jumpstart, fitur kunjungi studio pemain lain, leaderboard (termasuk "Koleksi dengan valuasi tertinggi", GDD 16.4).
+- Gelombang band istimewa berikutnya: Epic 6 dan Rare 17 (GDD 16.0), dirilis bertahap sebagai konten live-ops.
 - Trading dan jual beli antar pemain dengan Cash (GDD 16.3). Syarat sebelum rilis:
   - kelayakan dicek lewat `PolicyService` `IsPaidItemTradingAllowed`;
   - transfer atomik dengan session lock;

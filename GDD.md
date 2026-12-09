@@ -397,9 +397,31 @@ Perdagangan antar pemain **tidak** ada di versi awal. Fitur ini dijadwalkan di M
 
 ---
 
-## 16. Band legendaris, koleksi, dan trading (D13)
+## 16. Band istimewa, koleksi, dan trading (D13, D16)
 
 Lingkup: 16.1 dan 16.2 di M3; 16.3 di M5; 16.4 di M3 (leaderboard bisa menyusul di M5).
+
+Di bagian ini, "band legendaris" dan "alat legendaris" di 16.1–16.4 berlaku untuk **semua grade band istimewa** di 16.0, kecuali disebut lain.
+
+### 16.0 Grade band istimewa (D16)
+
+40 band fiktif orisinal dalam empat grade. Setiap band punya **satu alat khas** dengan grade yang sama.
+
+| Grade | Jumlah band | Kapan bisa muncul | Alat khas (visual) | Pasokan per alat (awal) | Produksi aset |
+|---|---|---|---|---|---|
+| Rare | 25 | studio tahap 2+ | arketipe dasar + finishing warna band + 1 aksen, **tanpa glow** | 5.000 | murah: kit kostum bersama, ganti warna dan aksesori |
+| Epic | 10 | studio tahap 3+, peluang lebih besar untuk spesialisasi yang cocok | 1 detail bentuk unik + 1 mesh glow | 1.500 | sedang: kostum semi-unik |
+| Legendary | 4 (1 per kota, D14–D15) | di kota band itu | tier Legendary (D14): bentuk khas + efek tanda tangan | 500 | penuh |
+| Mythical | 1 | hanya setelah prestige pertama, di kota mana pun | bentuk sepenuhnya unik, efek beranimasi multi-mesh, pajangan khusus | 50 | penuh + pajangan unik |
+
+Aturan:
+- Peluang setiap grade diambil dari config dan dihitung di server. Aturan 16.1 (tidak bisa dipengaruhi Robux) berlaku untuk semua grade.
+- Peluang ini gratis, jadi Roblox tidak mewajibkan pengungkapannya. Tetap tampilkan peluang per grade di panel info supaya transparan.
+- Urutan peluang: Rare > Epic > Legendary > Mythical. Angkanya ditentukan dari playtest.
+- **Harga alat dan nilai katalog naik per grade**, dari config. Pasokan dan pengali kelangkaan menentukan valuasi (16.4).
+- Nomor seri berlaku per alat dan global lintas server. Penghitungnya harus atomik (misalnya DataStore `UpdateAsync` atau MemoryStore). Pendekatannya diverifikasi di M3.
+- Grade ditampilkan dengan **warna label + nama grade dalam teks**, tidak hanya warna. Warna grade dipakai di UI dan aksen pajangan, tidak di dekat port, dan dibuat berbeda dari warna port (ART.md §4).
+- Rilis bertahap: M3 dibuka dengan Mythical 1 + Legendary 4 + Epic 4 + Rare 8. Sisanya (Epic 6, Rare 17) dirilis sebagai konten live-ops di M5.
 
 ### 16.1 Band legendaris (NPC langka)
 - Klien istimewa dengan peluang kecil muncul di antrean. Semuanya **band fiktif orisinal**: nama, wajah, kostum, dan logo milik kita sendiri. Gaya boleh terinspirasi genre atau era (rock 70-an, grunge, synth-pop), tetapi tidak meniru band nyata yang bisa dikenali.

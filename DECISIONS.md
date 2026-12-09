@@ -123,3 +123,20 @@ Usulan pemilik, disesuaikan setelah diskusi:
    - Alasan: menjaga pilar 5 (bukan pay-to-win), dan valuasi dari harga trade bisa dimanipulasi lewat trade palsu antar akun.
 
 Sumber kebijakan (dicek 2026-12-09): about.roblox.com/community-standards ("Paid Item Trading", "Fraud", "Intellectual Property Violations"), create.roblox.com/docs/production/monetization/paid-random-items, dan referensi PolicyService. Roblox Terms of Use tidak bisa dibuka (HTTP 403), jadi belum diverifikasi. Cek ulang sebelum M3/M5.
+
+---
+
+## 2026-12-09 — D16. Grade band istimewa: Rare, Epic, Legendary, Mythical
+
+Nomor D14–D15 sudah dipakai sesi desain 2D di cabang `art-2d-concepts` (band legendaris disetujui). Rincian: GDD 16.0, ART.md §2.4.
+
+1. **Empat grade, 40 band fiktif orisinal:** Rare 25, Epic 10, Legendary 4 (D14–D15), Mythical 1. Setiap band punya satu alat khas dengan grade yang sama. (Usulan pemilik.)
+2. **Biaya produksi turun di grade rendah:**
+   - Rare: arketipe dasar + finishing, tanpa glow, kit kostum bersama.
+   - Epic: satu detail unik + satu glow.
+   - Alasan: 40 band terlalu berat untuk satu orang bila semuanya dibuat penuh. Generator data-driven sesi 2D (D15) dan kit kostum bersama membuat Rare murah.
+3. **Kemunculan bergantung progres:** Rare dari studio tahap 2, Epic dari tahap 3 (lebih sering untuk spesialisasi yang cocok), Legendary per kota, Mythical setelah prestige pertama. Peluang tidak bisa dipengaruhi Robux (D13), dan ditampilkan di panel info demi transparansi.
+4. **Pasokan awal per alat:** Rare 5.000, Epic 1.500, Legendary 500, Mythical 50. Nomor seri global dengan penghitung atomik lintas server; pendekatannya diverifikasi di M3. Semua angka ada di config dan disetel dari playtest.
+5. **Rilis bertahap:** M3 membuka Mythical 1 + Legendary 4 + Epic 4 + Rare 8. Sisanya dirilis di M5 sebagai konten live-ops.
+   - Alasan: beban aset M3 tetap realistis, dan rilis berkala memberi alasan pemain kembali.
+6. Grade ditampilkan dengan warna + teks nama grade (aksesibilitas). Warnanya berbeda dari warna port.
