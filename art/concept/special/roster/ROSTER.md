@@ -1,0 +1,42 @@
+# Roster band istimewa — Rare 25 + Epic 10 (D16 Gate 4)
+
+Dibuat otomatis dari `ROSTER` di `_tools/gen.mjs` (jangan edit tangan). Cek nama: `legendary/NAME_CHECK.md`.
+★ = usulan gelombang M3 (Epic 4 + Rare 8). ¹ = arketipe dasar alat baru dirancang di M2 (ART.md §7.3).
+
+| ★ | id | Nama | Grade | Tema | Genre / era | Palet | Alat | Detail grade | Lore | Cek nama |
+|---|---|---|---|---|---|---|---|---|---|---|
+| ★ | `ember-turbine` | Ember Turbine | Epic | Rock | stoner / hard rock · 70-an | P12, P00, P08 | Gitar LP-style | sirip pembuang panas di sisi bass · _Glow G00 | Band bengkel yang menyetel amplinya sepanas mesin jet. | bersih (Turbine, Ember: nama lain) |
+|  | `cinder-foundry` | Cinder Foundry | Epic | Rock | industrial / post-punk · awal 80-an | P00, P12, P02 | Drum kit (snare) ¹ | simpai rantai di snare · _Glow G00 | Pekerja pengecoran yang memukul ritme dari tungku tua. | bersih (Foundry, Cinder: nama lain) |
+|  | `indigo-parlor` | Indigo Parlor | Epic | Jazz | swing · 40-an | P14, P04, P03 | Mic kondenser ¹ | kisi kipas art-deco · _Glow G02 | Orkes kecil penghuni ruang dansa hotel yang sudah lama tutup. | bersih (Indigo Swing: nama lain) |
+| ★ | `moonlit-tram` | Moonlit Tram | Epic | Jazz | bossa nova · 60-an | P11, P05, P15 | Gitar akustik | headstock pantograf trem · _Glow G01 | Duo yang hanya bermain di gerbong trem terakhir malam hari. | bersih (Tram, The Moonlit Wild: nama lain) |
+|  | `ninth-meridian` | Ninth Meridian | Epic | Elektronik | space-synth · pertengahan 70-an | P14, P02, P15 | Synth ¹ | sirip orbit di ujung · _Glow G02 | Kuartet yang konon merekam di observatorium yang hilang. | bersih (opsi Mythical A) |
+|  | `pixel-harbor` | Pixel Harbor | Epic | Elektronik | chiptune · 2000-an | P11, P00, P10 | Controller ¹ | layar piksel timbul · _Glow G01 | Dua penjaga mercusuar yang membuat lagu dari konsol bekas. | bersih (Pixel Noise, Mixel Pixel: nama lain) |
+| ★ | `sugar-satellite` | Sugar Satellite | Epic | Pop | bubblegum / girl-group · 60-an | P09, P15, P10 | Mic dinamis | cincin antena satelit · _Glow G03 | Trio penyanyi yang suaranya pertama kali diputar lewat radio amatir. | bersih (Sun Satellite: nama lain) |
+|  | `neon-lullaby` | Neon Lullaby | Epic | Pop | city pop · 80-an | P11, P09, P15 | Keyboard ¹ | panel bulan sabit · _Glow G03 | Band atap gedung yang lagunya selalu selesai saat lampu kota padam. | bersih (Neon Dreams, Neon Trees: nama lain) |
+| ★ | `juniper-ferry` | Juniper Ferry | Epic | Akustik | folk duo · 60-an | P06, P05, P11 | Gitar akustik | pickguard daun juniper · _Glow G00 | Duo yang bermain di kapal feri antarpulau setiap Minggu. | bersih (Juniper, The Junipers: nama lain) |
+|  | `static-porch` | Static Porch | Epic | Podcast | talk radio malam · 80-an | P01, P08, P04 | Mic broadcast ¹ | lengan teleskop · _Glow G00 | Siaran obrolan tengah malam dari teras rumah penyiarnya. | bersih (Static Stage, Porch Talk: nama lain) |
+| ★ | `voltmarrow` | Voltmarrow | Rare | Rock | grunge · 90-an | P01, P07, P13 | Gitar S-style | lakban garis di badan | Band garasi yang semua amplinya pinjaman. | bersih (Marrow: nama lain) |
+|  | `rust-comet` | Rust Comet | Rare | Rock | garage punk · 70-an | P12, P00, P15 | Gitar T-style | stiker komet (bentuk, tanpa teks) | Trio cepat yang lagunya tak pernah lebih dari dua menit. | bersih (Rust, Comet: nama lain) |
+| ★ | `saltwire` | Saltwire | Rare | Rock | surf rock · 60-an | P11, P15, P05 | Gitar S-style | garis ombak di pickguard | Band pantai yang berlatih di gudang papan selancar. | bersih (SaltWater, Set Waves: nama lain) |
+|  | `gravel-sparrow` | Gravel Sparrow | Rare | Rock | rockabilly · 50-an | P09, P15, P00 | Gitar T-style | binding dua warna | Kuartet jalanan yang tampil di pom bensin pinggir kota. | bersih (Gravel, Sparrows: nama lain) |
+| ★ | `tin-basilisk` | Tin Basilisk | Rare | Rock | heavy metal · 80-an | P00, P03, P12 | Gitar LP-style | garis taring perak di top | Band metal yang panggungnya dibuat dari kaleng daur ulang. | bersih (Tin Hat: nama lain) |
+|  | `paper-engines` | Paper Engines | Rare | Rock | emo · 2000-an | P14, P15, P09 | Bass ¹ | pickguard origami | Band sekolah yang menulis lirik di pesawat kertas. | bersih (Paper Route, Paper Lions: nama lain) |
+| ★ | `saffron-quay` | Saffron Quay | Rare | Jazz | blues · 50-an | P08, P07, P00 | Amp | grill kain bermotif garis | Pemain blues dermaga yang amplinya selalu basah garam. | bersih (Saffron, Dusk Saffron: nama lain) |
+| ★ | `cobalt-tea-room` | Cobalt Tea Room | Rare | Jazz | gypsy jazz · 30-an | P14, P05, P04 | Gitar akustik | rosette biru kobalt | Trio senar yang bermain di kedai teh sempit. | bersih (Cobalt, Tea Rooom: nama lain) |
+|  | `midnight-ledger` | Midnight Ledger | Rare | Jazz | soul jazz · 60-an | P07, P08, P04 | Keyboard ¹ | pipi kayu bergaris | Pemain organ kantor akuntan yang baru bermain setelah jam tutup. | bersih (Midnight Channel: nama lain) |
+|  | `plum-street-quintet` | Plum Street Quintet | Rare | Jazz | big band · 40-an | P14, P08, P15 | Mic kondenser ¹ | cincin ungu di kepala mic | Lima pemain dari satu gang yang bergantian memakai satu mic. | bersih |
+|  | `velour-avenue` | Velour Avenue | Rare | Jazz | lounge · 60-an | P09, P07, P04 | Bass ¹ | pelat jari beludru | Band lounge hotel dengan karpet merah yang tak pernah diganti. | bersih (Velour 100, Velour Fog: nama lain) |
+|  | `chrome-peach` | Chrome Peach | Rare | Elektronik | italo-disco · 80-an | P09, P03, P15 | Synth ¹ | garis persik di panel | Duo disko yang lampunya lebih terkenal daripada lagunya. | bersih (Chrome, Peach: nama lain) |
+| ★ | `basement-aurora` | Basement Aurora | Rare | Elektronik | house · 90-an | P11, P00, P10 | Mixer 4ch | pipi kayu diganti teal | DJ bawah tanah yang pestanya selalu selesai saat subuh. | bersih (Aurora, Basement: nama lain) |
+|  | `glass-arcade` | Glass Arcade | Rare | Elektronik | synthwave · 2010-an | P14, P09, P11 | Synth ¹ | strip grid di sirip | Produser yang merekam ulang suara mesin arkade tua. | bersih (Glass Spells: nama lain) |
+|  | `kilowatt-garden` | Kilowatt Garden | Rare | Elektronik | drum & bass · 90-an | P11, P10, P00 | Controller ¹ | pad berwarna daun | Kolektif yang tampil di kebun kota dengan genset sewaan. | bersih (Kid Kilowatt: nama lain) |
+|  | `pastel-motorway` | Pastel Motorway | Rare | Elektronik | vaporwave · 2010-an | P15, P11, P09 | Keyboard ¹ | tuts pastel | Musisi kamar yang hanya membuat lagu untuk jalan tol malam. | bersih (The Pastels: nama lain) |
+| ★ | `gumdrop-signal` | Gumdrop Signal | Rare | Pop | bubblegum · 60-an | P09, P15, P11 | Mic dinamis | cincin permen di gagang | Grup vokal yang lagunya diputar di toko permen. | bersih (Gumdrop Conspiracy: nama lain) |
+|  | `velvet-postcard` | Velvet Postcard | Rare | Pop | disco · 70-an | P14, P10, P15 | Bass ¹ | garis emas di badan | Band disko yang mengirim kartu pos ke setiap kota yang dikunjungi. | bersih (Postcard, Velvet: nama lain) |
+|  | `saturday-origami` | Saturday Origami | Rare | Pop | teen pop · 2000-an | P15, P09, P14 | Gitar S-style | pickguard lipat origami | Grup remaja yang hanya latihan di hari Sabtu. | bersih (Origami Angel: nama lain) |
+|  | `marigold-arcade` | Marigold Arcade | Rare | Pop | city pop · 80-an | P08, P11, P15 | Synth ¹ | kenop marigold | Band pusat perbelanjaan yang lagunya diputar di eskalator. | bersih (Marigold, South Arcade: nama lain) |
+|  | `lilac-freeway` | Lilac Freeway | Rare | Pop | indie pop · 2010-an | P14, P15, P05 | Keyboard ¹ | tuts lilac | Band jalan raya yang menulis lagu di bus antarkota. | bersih (Lilac Daze, Lilac Kings: nama lain) |
+| ★ | `willow-bench` | Willow Bench | Rare | Akustik | singer-songwriter · 70-an | P06, P11, P15 | Gitar akustik | rosette daun dedalu | Penyanyi taman yang selalu duduk di bangku yang sama. | bersih (Under The Willow: nama lain) |
+|  | `thistle-and-rail` | Thistle & Rail | Rare | Akustik | bluegrass | P07, P05, P14 | Gitar akustik | pickguard bunga thistle | Kelompok senar yang bermain di stasiun kereta kecil. | bersih (Thistle & Lace, The Rails: nama lain) |
+|  | `two-mugs-morning` | Two Mugs Morning | Rare | Podcast | podcast pagi · masa kini | P08, P15, P07 | Mic broadcast ¹ | spons mic dua warna | Dua sahabat yang siaran sambil sarapan. | bersih |
+|  | `night-owl-bureau` | Night Owl Bureau | Rare | Podcast | drama radio misteri · 40-an | P14, P00, P10 | Mic kondenser ¹ | cincin mata burung hantu (bentuk) | Biro detektif radio yang kasusnya selalu selesai jam 3 pagi. | bersih (Nite Owls, The Nightowls: nama lain) |

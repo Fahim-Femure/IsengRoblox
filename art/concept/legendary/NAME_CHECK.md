@@ -54,3 +54,21 @@ Anggota: Juno, Remy, Tali, Nico (nama panggung fiktif).
 | **Tidebell** (opsi B) | Tidak ada. Hasil terdekat: Tide Bends, Tide Lines, Tidepools. | bersih |
 | Ashgrove Engine | Tidak ada band dengan nama ini, tetapi ada Ashgrove Band (folk rock) dan Engine (band boogie rock Inggris). | **dibuang** |
 | **Cinder Foundry** (opsi C) | Tidak ada. Hasil terdekat: Foundry (rock, Las Vegas), Cinder (rock, Florida), On The Cinder, Days of Cinder. | bersih |
+
+## Roster Rare + Epic (Gate 4, D16) — 2026-12-09
+
+Hasil tiap nama yang dipakai ada di kolom "Cek nama" pada `special/roster/ROSTER.md`. Nama cadangan dari pengecekan sebelumnya ikut dipakai: Ember Turbine, Rust Comet, Voltmarrow, Indigo Parlor, Sugar Satellite, Ninth Meridian, dan Cinder Foundry.
+
+Nama yang **dibuang** karena terlalu dekat dengan band atau proyek nyata:
+
+| Nama | Alasan |
+|---|---|
+| Hollow Pylon | memuat "Pylon", band post-punk terkenal dari Athens, AS |
+| Tin Cathedral | genre metal + "Cathedral", band doom metal Inggris yang terkenal |
+| Lowtide Quintet | "Lowtide", band indie Melbourne |
+| Mirror Motel | kebalikan dari "Motel Mirrors", duo Memphis |
+| Lemonade Radio | memuat nama band "Lemonade" (alternative dance, San Francisco) |
+| Honey Circuit | ada halaman Bandcamp dengan nama persis ini (Boston) |
+| Sunday Kite Club | terlalu mirip "The Sunday Skyclub" (pop/indie, Exeter) |
+
+Penggantinya (Saltwire, Tin Basilisk, Plum Street Quintet, Pastel Motorway, Gumdrop Signal, Lilac Freeway) sudah dicek dan bersih.

@@ -84,3 +84,4 @@ Halaman Figma: **Band istimewa — grade (M3/M5)**.
 | Kit kostum bersama anggota Rare (Gate 2) | `special/grade-system/rare_costume_kit.svg` | disetujui (D17) |
 | Mythical: 3 opsi konsep ringan (Gate 3) | `special/mythic/mythic_options.svg` | dipilih: Tidebell (efek dibuat lebih mewah) |
 | Mythical Tidebell: identitas, anggota, lira (ortho + port), storyboard efek, pajangan khusus, uji siluet | `special/mythic/tidebell/` | disetujui (D18) |
+| Roster 35 band Rare + Epic (Gate 4) | `special/roster/` (`ROSTER.md`, `roster_35.svg`) | menunggu persetujuan nama + pilihan gelombang M3 |

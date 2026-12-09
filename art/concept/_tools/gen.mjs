@@ -3605,6 +3605,77 @@ function tidebellDisplaySheet() {
   return N;
 }
 
+// ================================================================ roster band Rare + Epic (D16 Gate 4) — data
+// kolom: id, nama, grade, tema, genre/era, palet [P..], alat + arketipe, detail (Epic: detail unik + glow; Rare: aksen), lore, cek nama, sudah ada arketipe dasar?
+export const ROSTER = [
+  ["ember-turbine", "Ember Turbine", "epic", "Rock", "stoner / hard rock · 70-an", ["P12", "P00", "P08"], "Gitar LP-style", "sirip pembuang panas di sisi bass · _Glow G00", "Band bengkel yang menyetel amplinya sepanas mesin jet.", "bersih (Turbine, Ember: nama lain)", true],
+  ["cinder-foundry", "Cinder Foundry", "epic", "Rock", "industrial / post-punk · awal 80-an", ["P00", "P12", "P02"], "Drum kit (snare)", "simpai rantai di snare · _Glow G00", "Pekerja pengecoran yang memukul ritme dari tungku tua.", "bersih (Foundry, Cinder: nama lain)", false],
+  ["indigo-parlor", "Indigo Parlor", "epic", "Jazz", "swing · 40-an", ["P14", "P04", "P03"], "Mic kondenser", "kisi kipas art-deco · _Glow G02", "Orkes kecil penghuni ruang dansa hotel yang sudah lama tutup.", "bersih (Indigo Swing: nama lain)", false],
+  ["moonlit-tram", "Moonlit Tram", "epic", "Jazz", "bossa nova · 60-an", ["P11", "P05", "P15"], "Gitar akustik", "headstock pantograf trem · _Glow G01", "Duo yang hanya bermain di gerbong trem terakhir malam hari.", "bersih (Tram, The Moonlit Wild: nama lain)", true],
+  ["ninth-meridian", "Ninth Meridian", "epic", "Elektronik", "space-synth · pertengahan 70-an", ["P14", "P02", "P15"], "Synth", "sirip orbit di ujung · _Glow G02", "Kuartet yang konon merekam di observatorium yang hilang.", "bersih (opsi Mythical A)", false],
+  ["pixel-harbor", "Pixel Harbor", "epic", "Elektronik", "chiptune · 2000-an", ["P11", "P00", "P10"], "Controller", "layar piksel timbul · _Glow G01", "Dua penjaga mercusuar yang membuat lagu dari konsol bekas.", "bersih (Pixel Noise, Mixel Pixel: nama lain)", false],
+  ["sugar-satellite", "Sugar Satellite", "epic", "Pop", "bubblegum / girl-group · 60-an", ["P09", "P15", "P10"], "Mic dinamis", "cincin antena satelit · _Glow G03", "Trio penyanyi yang suaranya pertama kali diputar lewat radio amatir.", "bersih (Sun Satellite: nama lain)", true],
+  ["neon-lullaby", "Neon Lullaby", "epic", "Pop", "city pop · 80-an", ["P11", "P09", "P15"], "Keyboard", "panel bulan sabit · _Glow G03", "Band atap gedung yang lagunya selalu selesai saat lampu kota padam.", "bersih (Neon Dreams, Neon Trees: nama lain)", false],
+  ["juniper-ferry", "Juniper Ferry", "epic", "Akustik", "folk duo · 60-an", ["P06", "P05", "P11"], "Gitar akustik", "pickguard daun juniper · _Glow G00", "Duo yang bermain di kapal feri antarpulau setiap Minggu.", "bersih (Juniper, The Junipers: nama lain)", true],
+  ["static-porch", "Static Porch", "epic", "Podcast", "talk radio malam · 80-an", ["P01", "P08", "P04"], "Mic broadcast", "lengan teleskop · _Glow G00", "Siaran obrolan tengah malam dari teras rumah penyiarnya.", "bersih (Static Stage, Porch Talk: nama lain)", false],
+  ["voltmarrow", "Voltmarrow", "rare", "Rock", "grunge · 90-an", ["P01", "P07", "P13"], "Gitar S-style", "lakban garis di badan", "Band garasi yang semua amplinya pinjaman.", "bersih (Marrow: nama lain)", true],
+  ["rust-comet", "Rust Comet", "rare", "Rock", "garage punk · 70-an", ["P12", "P00", "P15"], "Gitar T-style", "stiker komet (bentuk, tanpa teks)", "Trio cepat yang lagunya tak pernah lebih dari dua menit.", "bersih (Rust, Comet: nama lain)", true],
+  ["saltwire", "Saltwire", "rare", "Rock", "surf rock · 60-an", ["P11", "P15", "P05"], "Gitar S-style", "garis ombak di pickguard", "Band pantai yang berlatih di gudang papan selancar.", "bersih (SaltWater, Set Waves: nama lain)", true],
+  ["gravel-sparrow", "Gravel Sparrow", "rare", "Rock", "rockabilly · 50-an", ["P09", "P15", "P00"], "Gitar T-style", "binding dua warna", "Kuartet jalanan yang tampil di pom bensin pinggir kota.", "bersih (Gravel, Sparrows: nama lain)", true],
+  ["tin-basilisk", "Tin Basilisk", "rare", "Rock", "heavy metal · 80-an", ["P00", "P03", "P12"], "Gitar LP-style", "garis taring perak di top", "Band metal yang panggungnya dibuat dari kaleng daur ulang.", "bersih (Tin Hat: nama lain)", true],
+  ["paper-engines", "Paper Engines", "rare", "Rock", "emo · 2000-an", ["P14", "P15", "P09"], "Bass", "pickguard origami", "Band sekolah yang menulis lirik di pesawat kertas.", "bersih (Paper Route, Paper Lions: nama lain)", false],
+  ["saffron-quay", "Saffron Quay", "rare", "Jazz", "blues · 50-an", ["P08", "P07", "P00"], "Amp", "grill kain bermotif garis", "Pemain blues dermaga yang amplinya selalu basah garam.", "bersih (Saffron, Dusk Saffron: nama lain)", true],
+  ["cobalt-tea-room", "Cobalt Tea Room", "rare", "Jazz", "gypsy jazz · 30-an", ["P14", "P05", "P04"], "Gitar akustik", "rosette biru kobalt", "Trio senar yang bermain di kedai teh sempit.", "bersih (Cobalt, Tea Rooom: nama lain)", true],
+  ["midnight-ledger", "Midnight Ledger", "rare", "Jazz", "soul jazz · 60-an", ["P07", "P08", "P04"], "Keyboard", "pipi kayu bergaris", "Pemain organ kantor akuntan yang baru bermain setelah jam tutup.", "bersih (Midnight Channel: nama lain)", false],
+  ["plum-street-quintet", "Plum Street Quintet", "rare", "Jazz", "big band · 40-an", ["P14", "P08", "P15"], "Mic kondenser", "cincin ungu di kepala mic", "Lima pemain dari satu gang yang bergantian memakai satu mic.", "bersih", false],
+  ["velour-avenue", "Velour Avenue", "rare", "Jazz", "lounge · 60-an", ["P09", "P07", "P04"], "Bass", "pelat jari beludru", "Band lounge hotel dengan karpet merah yang tak pernah diganti.", "bersih (Velour 100, Velour Fog: nama lain)", false],
+  ["chrome-peach", "Chrome Peach", "rare", "Elektronik", "italo-disco · 80-an", ["P09", "P03", "P15"], "Synth", "garis persik di panel", "Duo disko yang lampunya lebih terkenal daripada lagunya.", "bersih (Chrome, Peach: nama lain)", false],
+  ["basement-aurora", "Basement Aurora", "rare", "Elektronik", "house · 90-an", ["P11", "P00", "P10"], "Mixer 4ch", "pipi kayu diganti teal", "DJ bawah tanah yang pestanya selalu selesai saat subuh.", "bersih (Aurora, Basement: nama lain)", true],
+  ["glass-arcade", "Glass Arcade", "rare", "Elektronik", "synthwave · 2010-an", ["P14", "P09", "P11"], "Synth", "strip grid di sirip", "Produser yang merekam ulang suara mesin arkade tua.", "bersih (Glass Spells: nama lain)", false],
+  ["kilowatt-garden", "Kilowatt Garden", "rare", "Elektronik", "drum & bass · 90-an", ["P11", "P10", "P00"], "Controller", "pad berwarna daun", "Kolektif yang tampil di kebun kota dengan genset sewaan.", "bersih (Kid Kilowatt: nama lain)", false],
+  ["pastel-motorway", "Pastel Motorway", "rare", "Elektronik", "vaporwave · 2010-an", ["P15", "P11", "P09"], "Keyboard", "tuts pastel", "Musisi kamar yang hanya membuat lagu untuk jalan tol malam.", "bersih (The Pastels: nama lain)", false],
+  ["gumdrop-signal", "Gumdrop Signal", "rare", "Pop", "bubblegum · 60-an", ["P09", "P15", "P11"], "Mic dinamis", "cincin permen di gagang", "Grup vokal yang lagunya diputar di toko permen.", "bersih (Gumdrop Conspiracy: nama lain)", true],
+  ["velvet-postcard", "Velvet Postcard", "rare", "Pop", "disco · 70-an", ["P14", "P10", "P15"], "Bass", "garis emas di badan", "Band disko yang mengirim kartu pos ke setiap kota yang dikunjungi.", "bersih (Postcard, Velvet: nama lain)", false],
+  ["saturday-origami", "Saturday Origami", "rare", "Pop", "teen pop · 2000-an", ["P15", "P09", "P14"], "Gitar S-style", "pickguard lipat origami", "Grup remaja yang hanya latihan di hari Sabtu.", "bersih (Origami Angel: nama lain)", true],
+  ["marigold-arcade", "Marigold Arcade", "rare", "Pop", "city pop · 80-an", ["P08", "P11", "P15"], "Synth", "kenop marigold", "Band pusat perbelanjaan yang lagunya diputar di eskalator.", "bersih (Marigold, South Arcade: nama lain)", false],
+  ["lilac-freeway", "Lilac Freeway", "rare", "Pop", "indie pop · 2010-an", ["P14", "P15", "P05"], "Keyboard", "tuts lilac", "Band jalan raya yang menulis lagu di bus antarkota.", "bersih (Lilac Daze, Lilac Kings: nama lain)", false],
+  ["willow-bench", "Willow Bench", "rare", "Akustik", "singer-songwriter · 70-an", ["P06", "P11", "P15"], "Gitar akustik", "rosette daun dedalu", "Penyanyi taman yang selalu duduk di bangku yang sama.", "bersih (Under The Willow: nama lain)", true],
+  ["thistle-and-rail", "Thistle & Rail", "rare", "Akustik", "bluegrass", ["P07", "P05", "P14"], "Gitar akustik", "pickguard bunga thistle", "Kelompok senar yang bermain di stasiun kereta kecil.", "bersih (Thistle & Lace, The Rails: nama lain)", true],
+  ["two-mugs-morning", "Two Mugs Morning", "rare", "Podcast", "podcast pagi · masa kini", ["P08", "P15", "P07"], "Mic broadcast", "spons mic dua warna", "Dua sahabat yang siaran sambil sarapan.", "bersih", false],
+  ["night-owl-bureau", "Night Owl Bureau", "rare", "Podcast", "drama radio misteri · 40-an", ["P14", "P00", "P10"], "Mic kondenser", "cincin mata burung hantu (bentuk)", "Biro detektif radio yang kasusnya selalu selesai jam 3 pagi.", "bersih (Nite Owls, The Nightowls: nama lain)", false],
+];
+// usulan gelombang M3 (pemilik memilih): Epic 4 + Rare 8, diutamakan alat yang arketipe dasarnya sudah ada (M0–M1)
+export const M3_PICK = ["ember-turbine", "moonlit-tram", "sugar-satellite", "juniper-ferry", "voltmarrow", "tin-basilisk", "saltwire", "saffron-quay", "cobalt-tea-room", "basement-aurora", "gumdrop-signal", "willow-bench"];
+function rosterSheet() {
+  const N = "Roster 35 band istimewa — Rare 25 + Epic 10 (Gate 4: setujui nama)";
+  titlePart(N, "GDD 16.0, D16 · tema: 4 kota (GDD 6) + akustik & podcast · semua nama dicek di internet 2026-12-09 (legendary/NAME_CHECK.md) · ★ = usulan gelombang M3 (Epic 4 + Rare 8)");
+  const cols = [["", 26], ["Grade", 92], ["Nama", 190], ["Tema", 92], ["Genre / era", 230], ["Palet", 80], ["Alat (arketipe)", 140], ["Detail grade", 270], ["Lore (1 baris)", 450], ["Cek nama", 270]];
+  const rowH = 30, y0 = 96;
+  let s = `<rect width="1920" height="${rowH * (ROSTER.length + 1) + 30}" fill="#FFFFFF"/>`;
+  let x = 24;
+  const xs = cols.map(([, w]) => { const v = x; x += w; return v; });
+  cols.forEach(([t], i) => (s += `<text x="${xs[i] + 6}" y="20" font-size="12" font-weight="700" fill="${INK}" ${FONT}>${esc(t)}</text>`));
+  ROSTER.forEach(([id, name, grade, theme, genre, pal, inst, detail, lore, check, hasBase], r) => {
+    const y = 30 + r * rowH;
+    if (r % 2) s += `<rect x="20" y="${y}" width="1880" height="${rowH}" fill="#F8F5F0"/>`;
+    const gr = GRADES.find((g) => g.id === grade);
+    if (M3_PICK.includes(id)) s += `<text x="${xs[0] + 6}" y="${y + 20}" font-size="15" fill="${C.P08}" ${FONT}>★</text>`;
+    s += gradeChip(gr, xs[1] + 4, y + 5, 80, 20).replace(/font-size="15"/, 'font-size="10.5"').replace(/y="(\d+(\.\d+)?)" text-anchor/, (m, v) => `y="${y + 19}" text-anchor`);
+    s += `<text x="${xs[2] + 6}" y="${y + 20}" font-size="12.5" font-weight="700" fill="${INK}" ${FONT}>${esc(name)}</text>`;
+    s += `<text x="${xs[3] + 6}" y="${y + 20}" font-size="11.5" fill="${INK}" ${FONT}>${esc(theme)}</text>`;
+    s += `<text x="${xs[4] + 6}" y="${y + 20}" font-size="11.5" fill="${INK}" ${FONT}>${esc(genre)}</text>`;
+    pal.forEach((pid, k) => (s += `<rect x="${xs[5] + 6 + k * 22}" y="${y + 7}" width="18" height="16" rx="3" fill="${C[pid]}" stroke="${INK}" stroke-width="0.5"/>`));
+    s += `<text x="${xs[6] + 6}" y="${y + 20}" font-size="11.5" fill="${INK}" ${FONT}>${esc(inst)}${hasBase ? "" : " ¹"}</text>`;
+    s += `<text x="${xs[7] + 6}" y="${y + 20}" font-size="11" fill="${MUTED}" ${FONT}>${esc(detail)}</text>`;
+    s += `<text x="${xs[8] + 6}" y="${y + 20}" font-size="11" fill="${INK}" ${FONT}>${esc(lore)}</text>`;
+    s += `<text x="${xs[9] + 6}" y="${y + 20}" font-size="10.5" fill="${MUTED}" ${FONT}>${esc(check)}</text>`;
+  });
+  const yb = 30 + ROSTER.length * rowH + 16;
+  s += `<text x="24" y="${yb}" font-size="11" fill="${MUTED}" ${FONT}>¹ arketipe dasar alat ini (bass, keyboard, synth, drum, controller, mic kondenser/broadcast) baru dirancang di M2 (ART.md §7.3); lembar Rare/Epic-nya menunggu itu. ★ dipilih dari alat yang dasarnya sudah ada.</text>`;
+  part(N, "Tabel roster", 0, y0, 1920, rowH * (ROSTER.length + 1) + 30, s);
+  return N;
+}
+
 function paletteParts(svg) {
   const inner = svg.slice(svg.indexOf(">") + 1, svg.lastIndexOf("</svg>"));
   part("Palet usulan — T_Palette_512", "Lembar palet", 0, 0, 1920, 760, inner);
@@ -3661,6 +3732,20 @@ for (const B of BANDS) writeBand(B);
 write("special/grade-system/grade_system.svg", composeSheet(gradeSystemSheet(), 1920, 1600));
 write("special/grade-system/rare_costume_kit.svg", composeSheet(costumeKitSheet(), 1920, 1470));
 write("special/mythic/mythic_options.svg", composeSheet(mythicOptionsSheet(), 1920, 1460));
+write("special/roster/roster_35.svg", composeSheet(rosterSheet(), 1920, 96 + 30 * (ROSTER.length + 1) + 60));
+write("special/roster/ROSTER.md", [
+  "# Roster band istimewa — Rare 25 + Epic 10 (D16 Gate 4)",
+  "",
+  "Dibuat otomatis dari `ROSTER` di `_tools/gen.mjs` (jangan edit tangan). Cek nama: `legendary/NAME_CHECK.md`.",
+  "★ = usulan gelombang M3 (Epic 4 + Rare 8). ¹ = arketipe dasar alat baru dirancang di M2 (ART.md §7.3).",
+  "",
+  "| ★ | id | Nama | Grade | Tema | Genre / era | Palet | Alat | Detail grade | Lore | Cek nama |",
+  "|---|---|---|---|---|---|---|---|---|---|---|",
+  ...ROSTER.map(([id, name, grade, theme, genre, pal, inst, detail, lore, check, hasBase]) =>
+    `| ${M3_PICK.includes(id) ? "★" : ""} | \`${id}\` | ${name} | ${GRADES.find((g) => g.id === grade).name} | ${theme} | ${genre} | ${pal.join(", ")} | ${inst}${hasBase ? "" : " ¹"} | ${detail} | ${lore} | ${check} |`),
+  "",
+].join("\n"));
+console.log(`  [roster] ${ROSTER.length} band: epic ${ROSTER.filter((r) => r[2] === "epic").length}, rare ${ROSTER.filter((r) => r[2] === "rare").length}; M3 pick ${M3_PICK.length}`);
 {
   const dir = "special/mythic/tidebell";
   write(`${dir}/tidebell_identity.svg`, composeSheet(bandIdentity(TIDEBELL), 1920, 1000));
