@@ -257,3 +257,28 @@ Nomor D14–D15 sudah dipakai sesi desain 2D di cabang `art-2d-concepts` (band l
 5. **Rilis bertahap:** M3 membuka Mythical 1 + Legendary 4 + Epic 4 + Rare 8. Sisanya dirilis di M5 sebagai konten live-ops.
    - Alasan: beban aset M3 tetap realistis, dan rilis berkala memberi alasan pemain kembali.
 6. Grade ditampilkan dengan warna + teks nama grade (aksesibilitas). Warnanya berbeda dari warna port.
+
+---
+
+## 2026-12-09 — D17. Warna grade dan kit kostum Rare disetujui (D16 Gate 1–2)
+
+Disetujui pemilik setelah review di Figma (halaman "Band istimewa — grade (M3/M5)"). Sumber: `art/concept/special/grade-system/`, generator `_tools/gen.mjs` (`GRADES`, `KIT_*`). Melengkapi D16, GDD 16.0, dan ART.md §2.4.
+
+1. **Warna grade** untuk label UI dan aksen pajangan:
+
+   | Grade | Hex | Teks label | Kontras |
+   |---|---|---|---|
+   | Rare | `#3A9AD9` (biru langit) | `#1E1D22` | 5,4:1 |
+   | Epic | `#B8D84A` (limau) | `#1E1D22` | 10,3:1 |
+   | Legendary | `#E07A1F` (jingga) | `#1E1D22` | 5,6:1 |
+   | Mythical | `#A3195B` (anggur) | `#FAF6EF` | 6,8:1 |
+
+   - Jarak warna CIE76 ΔE ≥ 30 terhadap semua warna port (ART.md §4), cincin port `#FAF6EF`, dan glow G00–G03. Jarak antar-grade ≥ 67. Ungu ditolak karena ΔE 26 terhadap G02.
+   - Label = pil warna + nama grade (teks), kontras ≥ 4,5:1.
+   - Warna grade dipakai di UI, panel band, pelat seri, dan aksen pajangan. Tidak dipakai di badan alat atau di dekat port.
+2. **Pajangan:** Rare, Epic, dan Legendary memakai `SM_Display_Pedestal` (D14). Cincin `_Accent` tetap berwarna band. Grade ditandai strip tipis `_Grade` di atas pelat seri, diwarnai kode. Mythical memakai pajangan khusus.
+3. **Kit kostum bersama untuk anggota Rare** (R15):
+   - 4 pakaian dasar: `kaus`, `kemeja`, `cutbray`, `gaun`;
+   - 18 bagian tukar: rambut ×6, topi ×4, luaran ×4, aksesori ×4;
+   - 3 slot warna dari palet band: a = utama, b = kedua, c = aksen; warna rambut terpisah;
+   - anggaran: figur + 3–4 bagian ≤ 1.500 segitiga.

@@ -80,5 +80,5 @@ Halaman Figma: **Band istimewa — grade (M3/M5)**.
 
 | Lembar | File | Status |
 |---|---|---|
-| Sistem grade: warna, label, alat di 4 grade (Gate 1) | `special/grade-system/grade_system.svg` | menunggu pemilik |
-| Kit kostum bersama anggota Rare (Gate 2) | `special/grade-system/rare_costume_kit.svg` | menunggu pemilik |
+| Sistem grade: warna, label, alat di 4 grade (Gate 1) | `special/grade-system/grade_system.svg` | disetujui (D17) |
+| Kit kostum bersama anggota Rare (Gate 2) | `special/grade-system/rare_costume_kit.svg` | disetujui (D17) |
