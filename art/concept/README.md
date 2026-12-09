@@ -93,4 +93,6 @@ Halaman Figma: **Peta (denah 2D)**.
 
 | Lembar | File | Status |
 |---|---|---|
-| Denah satu plot (G1) | `map/plot_plan.svg` | menunggu pemilik |
+| Denah satu plot (G1) | `map/plot_plan.svg` | disetujui pemilik (G1) |
+| Denah server: 6 plot + area bersama (G2) | `map/server_plan.svg` | menunggu pemilik |
+| Diagram alur: pemain, klien NPC, band istimewa (G2) | `map/flows.svg` | menunggu pemilik |

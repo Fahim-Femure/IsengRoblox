@@ -3987,17 +3987,19 @@ const plen = (pts) => pts.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - pts
 function plotPlanSvg(ox, oy, S, { compact = false } = {}) {
   const X = (x) => f1(ox + x * S), Y = (z) => f1(oy + z * S);
   let s = "";
+  if (!compact) {
   // grid 4 stud
   for (let x = 0; x <= PLOT.W; x += 4) s += `<line x1="${X(x)}" y1="${Y(-6)}" x2="${X(x)}" y2="${Y(PLOT.D)}" stroke="#E8E2D8" stroke-width="${x % 16 ? 0.5 : 1}"/>`;
   for (let z = -4; z <= PLOT.D; z += 4) s += `<line x1="${X(0)}" y1="${Y(z)}" x2="${X(PLOT.W)}" y2="${Y(z)}" stroke="#E8E2D8" stroke-width="${z % 16 ? 0.5 : 1}"/>`;
   // jalan (di luar plot)
   s += `<rect x="${X(0)}" y="${Y(-22)}" width="${f1(PLOT.W * S)}" height="${f1(16 * S)}" fill="${C.P02}"/><text x="${X(PLOT.W / 2)}" y="${Y(-12)}" text-anchor="middle" font-size="${compact ? 9 : 13}" font-weight="700" fill="${C.P15}" ${FONT}>JALAN BERSAMA (server)</text>`;
+  }
   // batas plot
   s += `<rect x="${X(0)}" y="${Y(0)}" width="${f1(PLOT.W * S)}" height="${f1(PLOT.D * S)}" fill="none" stroke="${INK}" stroke-width="2" stroke-dasharray="8 5"/>`;
   for (const [k, z] of Object.entries(PZ)) {
     const locked = z.stage >= 3;
     s += `<rect x="${X(z.x)}" y="${Y(z.z)}" width="${f1(z.w * S)}" height="${f1(z.d * S)}" fill="${locked ? "#F6F2EC" : z.fill}" stroke="${locked ? MUTED : INK}" stroke-width="${locked ? 1.5 : 1.2}" ${locked ? 'stroke-dasharray="6 4"' : ""}/>`;
-    if (!compact || z.w * S > 60) {
+    if (!compact) {
       const ly = z.ly !== undefined ? oy + z.ly * S : oy + (z.z + z.d / 2) * S - (locked ? 8 : 0);
       s += `<text x="${f1(ox + (z.x + z.w / 2) * S)}" y="${f1(ly)}" text-anchor="middle" font-size="${compact ? 8 : 11}" font-weight="700" fill="${INK}" ${FONT}>${esc(z.name)}</text>`;
       if (!compact && z.d * S > 30) s += `<text x="${f1(ox + (z.x + z.w / 2) * S)}" y="${f1(ly + 14)}" text-anchor="middle" font-size="10" fill="${MUTED}" ${FONT}>${z.w} × ${z.d}</text>`;
@@ -4019,7 +4021,7 @@ function plotPlanSvg(ox, oy, S, { compact = false } = {}) {
     if (!compact) s += `<text x="${f1((+X(x0) + +X(x1)) / 2 + (vertical ? 4 : 0))}" y="${f1((+Y(z0) + +Y(z1)) / 2 - (vertical ? 0 : 4))}" font-size="9" fill="${C.P11}" ${FONT}>⇆ ${vertical ? Math.abs(z1 - z0) : Math.abs(x1 - x0)}</text>`;
   }
   // jalur jalan kaki
-  for (const r of Object.values(ROUTES)) s += `<polyline points="${r.pts.map(([x, z]) => `${X(x)},${Y(z)}`).join(" ")}" fill="none" stroke="${r.col}" stroke-width="${compact ? 2 : 3}" stroke-dasharray="7 5" stroke-linecap="round"/>` + `<circle cx="${X(r.pts.at(-1)[0])}" cy="${Y(r.pts.at(-1)[1])}" r="${compact ? 3 : 5}" fill="${r.col}"/>`;
+  if (!compact) for (const r of Object.values(ROUTES)) s += `<polyline points="${r.pts.map(([x, z]) => `${X(x)},${Y(z)}`).join(" ")}" fill="none" stroke="${r.col}" stroke-width="${compact ? 2 : 3}" stroke-dasharray="7 5" stroke-linecap="round"/>` + `<circle cx="${X(r.pts.at(-1)[0])}" cy="${Y(r.pts.at(-1)[1])}" r="${compact ? 3 : 5}" fill="${r.col}"/>`;
   // arah kamera default: dari depan-kanan atas menghadap ke belakang-kiri
   if (!compact) {
     const cx0 = X(124), cz0 = Y(-4), cx1 = X(108), cz1 = Y(14);
@@ -4071,6 +4073,107 @@ function plotPlanSheet() {
   });
   tb += `<text x="14" y="${70 + rows.length * 24 + 6}" font-size="11" fill="${MUTED}" ${FONT}>Plot ${PLOT.W} × ${PLOT.D}. Pintu 8, koridor 8. Perubahan dari MAP.md: plot ±120×100 → 112×116 (S5 di ujung koridor).</text>`;
   part(N, "Tabel ukuran", x2, 96 + 500 + 10, w2, 498, tb);
+  return N;
+}
+
+// ================================================================ peta: denah server + alur (MAP.md §1, §3, §6.2, §6.4) — Gate G2
+// Koordinat server (stud): x sepanjang jalan, z melintang. Plot utara menghadap selatan (depan di z = 116), plot selatan menghadap utara (depan di z = 140).
+const SRV = { W: 512, D: 256, streetZ0: 116, streetZ1: 140, plotX0: 64, gap: 8 };
+const plotX = (i) => SRV.plotX0 + i * (PLOT.W + SRV.gap);
+const SHARED = [
+  { id: "plaza", name: "Plaza spawn server", x: 0, z: 76, w: 60, d: 104, fill: "#E6E0D4", ms: "M1", note: "titik masuk server + papan petunjuk ke plot", ly: 98 },
+  { id: "board", name: "Papan leaderboard", x: 8, z: 80, w: 44, d: 6, fill: C.P14, ms: "M5", note: "pendapatan mingguan + koleksi valuasi tertinggi (GDD 16.4)" },
+  { id: "haltW", name: "Halte klien (barat)", x: 40, z: 142, w: 16, d: 6, fill: C.P08, ms: "M1", note: "klien NPC muncul & pulang" },
+  { id: "stage", name: "Panggung kedatangan band", x: 424, z: 56, w: 56, d: 40, fill: "#EAD9E2", ms: "M3", note: "efek per grade (D17); lahan disediakan sekarang" },
+  { id: "van", name: "Parkir van band", x: 424, z: 100, w: 56, d: 14, fill: C.P13, ms: "M3", note: "van berhenti, band turun ke panggung" },
+  { id: "trade", name: "Pos trading", x: 424, z: 152, w: 64, d: 48, fill: "#DCE6EF", ms: "M5", note: "tempat bertemu trading (GDD 16.3); lahan disediakan sekarang" },
+  { id: "haltE", name: "Halte klien (timur)", x: 488, z: 142, w: 16, d: 6, fill: C.P08, ms: "M1", note: "klien NPC muncul & pulang" },
+];
+function serverPlanSheet() {
+  const N = "Peta — denah server: 6 plot + area bersama (G2)";
+  titlePart(N, "MAP.md §1, §3, §6.2, D21 · 6 plot pribadi berdampingan di jalan bersama · server 512 × 256 stud · grid 16 stud · plot = denah G1 (disederhanakan)");
+  const S = 2.85, ox = 40, oy = 84;
+  const X = (x) => f1(ox + x * S), Y = (z) => f1(oy + z * S);
+  const W1 = Math.round(80 + SRV.W * S), H1 = Math.round(oy + SRV.D * S + 40);
+  let s = `<rect width="${W1}" height="${H1}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>DENAH SERVER (top-down) · 1 stud = ${S} px · utara di atas</text>`;
+  for (let x = 0; x <= SRV.W; x += 16) s += `<line x1="${X(x)}" y1="${Y(0)}" x2="${X(x)}" y2="${Y(SRV.D)}" stroke="#EEE9E1" stroke-width="0.6"/>`;
+  for (let z = 0; z <= SRV.D; z += 16) s += `<line x1="${X(0)}" y1="${Y(z)}" x2="${X(SRV.W)}" y2="${Y(z)}" stroke="#EEE9E1" stroke-width="0.6"/>`;
+  // jalan: trotoar 4 + badan jalan 16 + trotoar 4
+  s += `<rect x="${X(0)}" y="${Y(SRV.streetZ0)}" width="${f1(SRV.W * S)}" height="${f1(24 * S)}" fill="${C.P13}"/><rect x="${X(0)}" y="${Y(SRV.streetZ0 + 4)}" width="${f1(SRV.W * S)}" height="${f1(16 * S)}" fill="${C.P02}"/>`;
+  for (let x = 4; x < SRV.W; x += 16) s += `<rect x="${X(x)}" y="${Y(127.6)}" width="${f1(8 * S)}" height="${f1(0.8 * S)}" fill="${C.P15}"/>`;
+  s += `<text x="${X(250)}" y="${Y(131)}" text-anchor="middle" font-size="11" font-weight="700" fill="${C.P15}" ${FONT}>JALAN UTAMA (24 stud: trotoar 4 + jalan 16 + trotoar 4)</text>`;
+  // plot: utara (dibalik vertikal), selatan (sesuai denah G1)
+  for (let i = 0; i < 6; i++) {
+    const north = i < 3, px = plotX(i % 3);
+    const inner = plotPlanSvg(0, 0, S, { compact: true });
+    const tx = ox + px * S, ty = north ? oy + SRV.streetZ0 * S : oy + SRV.streetZ1 * S;
+    s += `<g transform="translate(${f1(tx)} ${f1(ty)})${north ? " scale(1 -1)" : ""}">${inner}</g>`;
+    const ly = north ? oy + 50 * S : oy + 200 * S;
+    s += `<rect x="${f1(tx + PLOT.W * S / 2 - 34)}" y="${f1(ly - 16)}" width="68" height="24" rx="12" fill="${INK}"/><text x="${f1(tx + PLOT.W * S / 2)}" y="${f1(ly + 1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF" ${FONT}>PLOT ${i + 1}</text>`;
+  }
+  // area bersama
+  for (const a of SHARED) {
+    s += `<rect x="${X(a.x)}" y="${Y(a.z)}" width="${f1(a.w * S)}" height="${f1(a.d * S)}" fill="${a.fill}" stroke="${INK}" stroke-width="1"/>`;
+    const dark = [C.P14].includes(a.fill);
+    if (a.w * S > 50) s += `<text x="${f1(ox + (a.x + a.w / 2) * S)}" y="${f1(oy + (a.ly ?? a.z + a.d / 2) * S + 4)}" text-anchor="middle" font-size="10" font-weight="700" fill="${dark ? C.P15 : INK}" ${FONT}>${esc(a.name)}</text>`;
+  }
+  s += `<circle cx="${X(30)}" cy="${Y(128)}" r="${f1(14 * S)}" fill="${C.P04}" stroke="${INK}"/><text x="${X(30)}" y="${Y(129)}" text-anchor="middle" font-size="10" font-weight="700" fill="${INK}" ${FONT}>SPAWN</text>`;
+  // jalur: klien NPC (dari halte ke pintu plot), band istimewa (van → panggung → plot), pemain (plaza → plot)
+  const ent = (i) => { const north = i < 3, px = plotX(i % 3) + 56; return [px, north ? SRV.streetZ0 - 2 : SRV.streetZ1 + 2]; };
+  const routes = [
+    ["Klien NPC (halte barat → plot 3)", C.P09, [[48, 142], [48, 137], [plotX(2) + 56, 137], ent(2)]],
+    ["Klien NPC (halte timur → plot 4)", C.P09, [[496, 142], [496, 139], [plotX(0) + 56, 139], ent(3)]],
+    ["Band istimewa: van → panggung → plot 2", GRADES[3].hex, [[452, 107], [452, 96], [452, 118], [plotX(1) + 56, 118], ent(1)]],
+    ["Pemain: plaza spawn → plot 6 (sekali saat masuk)", "#2563EB", [[44, 128], [plotX(2) + 56, 128], ent(5)]],
+  ];
+  for (const [, col, pts] of routes) s += `<polyline points="${pts.map(([x, z]) => `${X(x)},${Y(z)}`).join(" ")}" fill="none" stroke="${col}" stroke-width="2.5" stroke-dasharray="7 5" stroke-linecap="round"/><circle cx="${X(pts.at(-1)[0])}" cy="${Y(pts.at(-1)[1])}" r="4" fill="${col}"/>`;
+  part(N, "Denah server", 24, 96, W1, H1, s);
+  // legenda + tabel area bersama + cek
+  const x2 = 24 + W1 + 12, w2 = 1920 - x2 - 24;
+  let lg = `<rect width="${w2}" height="${H1}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>JALUR & AREA BERSAMA</text>`;
+  routes.forEach(([n, col, pts], i) => {
+    const L = plen(pts);
+    lg += `<line x1="14" y1="${48 + i * 34}" x2="44" y2="${48 + i * 34}" stroke="${col}" stroke-width="3" stroke-dasharray="7 5"/><text x="52" y="${46 + i * 34}" font-size="11" fill="${INK}" ${FONT}>${esc(n)}</text><text x="52" y="${60 + i * 34}" font-size="10" fill="${MUTED}" ${FONT}>±${L.toFixed(0)} stud ≈ ${(L / WALK).toFixed(0)} dtk @ ${WALK}</text>`;
+  });
+  let y = 48 + routes.length * 34 + 10;
+  lg += `<text x="14" y="${y}" font-size="12" font-weight="700" fill="${INK}" ${FONT}>Area bersama (stud) · milestone</text>`;
+  y += 18;
+  for (const a of SHARED) { lg += `<rect x="14" y="${y - 10}" width="14" height="12" fill="${a.fill}" stroke="${INK}" stroke-width="0.6"/><text x="34" y="${y}" font-size="11" font-weight="700" fill="${INK}" ${FONT}>${esc(a.name)} · ${a.w} × ${a.d} · ${a.ms}</text><text x="34" y="${y + 13}" font-size="10" fill="${MUTED}" ${FONT}>${esc(a.note)}</text>`; y += 30; }
+  y += 4;
+  ["Catatan:",
+    "• Pemain langsung spawn di plotnya (G1); plaza hanya",
+    "  saat masuk server & tujuan UI 'ke plaza'.",
+    "• Plaza/pos trading jauh dari plot ujung (±20 dtk):",
+    "  sediakan tombol teleport UI (cek di greybox).",
+    "• Band istimewa: van berhenti di panggung (momen +",
+    "  pengumuman server), lalu menyetir ke plot tujuan;",
+    "  band tidak berjalan 300+ stud.",
+    "• Streaming: plot tetangga jauh tampil sederhana.",
+    "• Server 512 × 256: 6 plot 112 × 116, celah 8.",
+  ].forEach((l, i) => (lg += `<text x="14" y="${y + i * 17}" font-size="11" font-weight="${i ? 400 : 700}" fill="${INK}" ${FONT}>${esc(l)}</text>`));
+  part(N, "Legenda", x2, 96, w2, H1, lg);
+  return { N, H: 96 + H1 + 24 };
+}
+function flowsSheet() {
+  const N = "Peta — diagram alur (G2)";
+  titlePart(N, "MAP.md §6.4 · urutan langkah pemain, klien NPC, dan band istimewa · kotak = tempat, panah = perpindahan, teks kecil = yang terjadi");
+  const flows = [
+    ["PEMAIN", "#2563EB", [["Masuk server", "plaza spawn, plot kosong pertama dipinjamkan (D21)"], ["Spawn di plot", "titik spawn depan plot (G1)"], ["Lewat fasad & pajangan", "melihat alat istimewa milik sendiri"], ["Lobi", "papan kebutuhan klien, antrean"], ["Koridor → studio", "≤ 8 dtk ke S5 (G1)"], ["Studio", "pasang alat, sambung kabel"]]],
+    ["KLIEN NPC", C.P09, [["Halte", "muncul di halte barat/timur"], ["Jalan bersama", "trotoar ke plot tujuan"], ["Pintu masuk", "lebar 8, bisa berpapasan"], ["Lobi (antre)", "papan kebutuhan; pemain terima/tolak"], ["Studio", "sesi rekaman; skor sinyal"], ["Pulang", "kembali ke halte; bayaran + reputasi"]]],
+    ["BAND ISTIMEWA", GRADES[3].hex, [["Van tiba", "jalan utama dari timur"], ["Panggung kedatangan", "efek per grade (D17) + pengumuman server"], ["Van ke plot", "menyetir ke depan plot tujuan"], ["Lobi", "toko alat band terbuka (GDD 16.2)"], ["Studio", "sesi biasa, bayaran lebih tinggi"], ["Pergi", "kembali ke van; toko alat tutup"]]],
+  ];
+  const bw = 250, bh = 96, gx = 26, x0 = 190, rowH = 170;
+  flows.forEach(([title, col, steps], r) => {
+    const y0 = 96 + r * (rowH + 12);
+    let s = `<rect width="1872" height="${rowH}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><rect x="14" y="${rowH / 2 - 20}" width="150" height="40" rx="20" fill="${col}"/><text x="89" y="${rowH / 2 + 5}" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF" ${FONT}>${title}</text>`;
+    steps.forEach(([t, d], i) => {
+      const bx = x0 + i * (bw + gx), by = (rowH - bh) / 2;
+      s += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="8" fill="#FBF9F5" stroke="${col}" stroke-width="2"/><text x="${bx + 12}" y="${by + 28}" font-size="13" font-weight="700" fill="${INK}" ${FONT}>${i + 1}. ${esc(t)}</text>`;
+      wrapText(d, 34).forEach((l, k) => (s += `<text x="${bx + 12}" y="${by + 50 + k * 16}" font-size="11" fill="${MUTED}" ${FONT}>${esc(l.trim())}</text>`));
+      if (i < steps.length - 1) s += `<line x1="${bx + bw + 4}" y1="${rowH / 2}" x2="${bx + bw + gx - 6}" y2="${rowH / 2}" stroke="${col}" stroke-width="3"/><path d="M ${bx + bw + gx - 8} ${rowH / 2 - 6} L ${bx + bw + gx - 1} ${rowH / 2} L ${bx + bw + gx - 8} ${rowH / 2 + 6} Z" fill="${col}"/>`;
+    });
+    part(N, `Alur ${title}`, 24, y0, 1872, rowH, s);
+  });
   return N;
 }
 
@@ -4132,6 +4235,8 @@ write("special/grade-system/rare_costume_kit.svg", composeSheet(costumeKitSheet(
 write("special/mythic/mythic_options.svg", composeSheet(mythicOptionsSheet(), 1920, 1460));
 for (const B of SPECIALS) writeSpecial(B);
 write("map/plot_plan.svg", composeSheet(plotPlanSheet(), 1920, 1130));
+{ const sp = serverPlanSheet(); write("map/server_plan.svg", composeSheet(sp.N, 1920, sp.H)); }
+write("map/flows.svg", composeSheet(flowsSheet(), 1920, 96 + 3 * 182 + 12));
 write("special/roster/roster_35.svg", composeSheet(rosterSheet(), 1920, 96 + 30 * (ROSTER.length + 1) + 60));
 write("special/roster/ROSTER.md", [
   "# Roster band istimewa — Rare 25 + Epic 10 (D16 Gate 4)",
