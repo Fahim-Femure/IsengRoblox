@@ -1,7 +1,7 @@
 # Roster 40 NPC Common — klien reguler studio (R15)
 
 Dibuat otomatis dari `COMMON_NPCS` di `_tools/gen.mjs` (jangan edit tangan).
-Grade: **Common** (`#968E84`, abu batu hangat, kontras 5.18:1).
+Klien biasa **tanpa label grade** (D28). Warna kartu UI: `#968E84` (abu batu hangat, kontras teks 5.18:1).
 Figur R15, warna kulit netral (6 nada, `COMMON_SKIN_TONES`) dan wajah sederhana orisinal (3 ekspresi, `COMMON_FACES`) — D28, warna palet `T_Palette_512` saja, tanpa glow, tanpa alat koleksi.
 
 | # | ID | Nama | Arketipe | MS | Peran | Palet (a/b/c) | Kulit | Wajah | Rambut | Dasar + Luaran | Topi | Aksesori | Ciri Visual |

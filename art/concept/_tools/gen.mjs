@@ -4966,10 +4966,10 @@ function paletteParts(svg) {
 }
 
 // ================================================================ NPC Common (40 karakter, chance muncul tinggi)
-// Grade Common: label abu batu hangat #968E84 (WCAG AA >= 4.5:1, CIE76 deltaE >= 30 ke semua port & glow).
+// Klien biasa: TANPA label grade (D28). #968E84 hanya warna kartu UI (WCAG AA >= 4.5:1, CIE76 deltaE >= 30 ke port & glow).
 // Figur R15, warna kulit netral alami + wajah sederhana orisinal (D28), warna palet T_Palette_512 saja, tanpa glow & tanpa alat koleksi.
-export const COMMON_GRADE = {
-  id: "common", name: "Common", label: "COMMON",
+export const CLIENT_CARD = {
+  id: "client_card", name: "Klien biasa (tanpa grade)",
   hex: "#968E84", ink: "#1E1D22", word: "abu batu hangat",
 };
 
@@ -5228,29 +5228,28 @@ const buildCommonNpc = (npc) => {
 };
 
 function commonGradeKitSheet() {
-  const N = "Grade Common & Kit Harian — 40 NPC (R15)";
-  titlePart(N, "NPC klien reguler berpeluang muncul tinggi · warna grade #968E84 · kit kostum R15 bersama + 11 bagian harian · palet T_Palette_512 saja, tanpa glow · kulit netral (6 nada) + wajah sederhana (D28)");
+  const N = "Klien Biasa & Kit Harian — 40 NPC (R15)";
+  titlePart(N, "NPC klien biasa (tanpa label grade, D28) · warna kartu UI #968E84 · kit kostum R15 bersama + 11 bagian harian · palet T_Palette_512 saja, tanpa glow · kulit netral (6 nada) + wajah sederhana");
   const g = 12;
-  // Baris 1: kartu grade Common, spektrum 5 grade, distribusi arketipe
-  const nearPort = PORT_REF.map(([k, v]) => [k, deltaE(COMMON_GRADE.hex, v)]).sort((a, b) => a[1] - b[1]);
-  const nearGrade = GRADES.map((gr) => [gr.name, deltaE(COMMON_GRADE.hex, gr.hex)]).sort((a, b) => a[1] - b[1]);
+  // Baris 1: warna kartu klien biasa (bukan grade), grade band istimewa sebagai pembanding, distribusi arketipe
+  const nearPort = PORT_REF.map(([k, v]) => [k, deltaE(CLIENT_CARD.hex, v)]).sort((a, b) => a[1] - b[1]);
+  const nearGrade = GRADES.map((gr) => [gr.name, deltaE(CLIENT_CARD.hex, gr.hex)]).sort((a, b) => a[1] - b[1]);
   let c1 = `<rect width="460" height="300" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/>`;
-  c1 += gradeChip(COMMON_GRADE, 14, 14, 170, 38);
-  c1 += `<rect x="356" y="14" width="90" height="56" rx="6" fill="${COMMON_GRADE.hex}" stroke="${INK}" stroke-width="0.6"/>`;
+  c1 += `<text x="14" y="34" font-size="15" font-weight="700" fill="${INK}" ${FONT}>Kartu klien biasa</text>`;
+  c1 += `<rect x="356" y="14" width="90" height="56" rx="6" fill="${CLIENT_CARD.hex}" stroke="${INK}" stroke-width="0.6"/>`;
   [
-    [`${COMMON_GRADE.hex} · ${COMMON_GRADE.word}`, 700],
-    [`Teks label: ${COMMON_GRADE.ink} · kontras ${contrast(COMMON_GRADE.hex, COMMON_GRADE.ink).toFixed(2)}:1 (AA >= 4,5)`, 400],
+    [`${CLIENT_CARD.hex} · ${CLIENT_CARD.word}`, 700],
+    [`Teks di atasnya: ${CLIENT_CARD.ink} · kontras ${contrast(CLIENT_CARD.hex, CLIENT_CARD.ink).toFixed(2)}:1 (AA >= 4,5)`, 400],
     [`ΔE terdekat (port/glow): ${nearPort[0][0]} ${nearPort[0][1].toFixed(1)}, ${nearPort[1][0]} ${nearPort[1][1].toFixed(1)} (min ≥ 30)`, 400],
-    [`ΔE ke grade lain: ${nearGrade[0][0]} ${nearGrade[0][1].toFixed(1)}, ${nearGrade[1][0]} ${nearGrade[1][1].toFixed(1)}`, 400],
-    ["Peran: klien NPC harian (chance muncul tinggi, 40 karakter)", 400],
-    ["Alat koleksi / pajangan: TIDAK ADA (klien bayar sewa biasa)", 400],
+    [`ΔE ke grade: ${nearGrade[0][0]} ${nearGrade[0][1].toFixed(1)}, ${nearGrade[1][0]} ${nearGrade[1][1].toFixed(1)}`, 400],
+    ["Bukan grade: klien biasa tidak memakai label grade (D28)", 700],
+    ["Peran: klien harian · alat koleksi / pajangan: TIDAK ADA", 400],
     ["Kostum: R15 kit bersama (0 glow, ≤ 1.500 tris, 1 MAT_Palette)", 400],
   ].forEach(([t, w], k) => (c1 += `<text x="14" y="${92 + k * 27}" font-size="11.5" font-weight="${w}" fill="${INK}" ${FONT}>${esc(t)}</text>`));
-  part(N, "Kartu grade Common", 24, 96, 460, 300, c1);
+  part(N, "Kartu klien biasa", 24, 96, 460, 300, c1);
 
-  let c2 = `<rect width="740" height="300" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>SPEKTRUM 5 GRADE (Common → Mythical)</text>`;
+  let c2 = `<rect width="740" height="300" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>GRADE HANYA UNTUK BAND ISTIMEWA (D16–D17) · klien biasa tanpa grade</text>`;
   const allGrades = [
-    [COMMON_GRADE, "40 NPC", "Peluang sangat tinggi", "Klien harian · R15 kit · 0 glow"],
     [GRADES[0], "25 band", "Pasokan 5.000", "Alat arketipe + 1 aksen · 0 glow"],
     [GRADES[1], "10 band", "Pasokan 1.500", "1 detail unik · 1 _Glow · semi-unik"],
     [GRADES[2], "4 band", "Pasokan 500", "Bentuk khas · 1–2 _Glow · anggota unik"],
@@ -5319,7 +5318,7 @@ function commonGradeKitSheet() {
     const sub = samples.slice(half * 4, half * 4 + 4);
     let r4 = `<rect width="930" height="264" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/>`;
     if (half === 0) r4 += `<text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>CONTOH RAKITAN 3/4 (8 SAMPEL LINTAS ARKETIPE)</text>`;
-    else r4 += `<text x="14" y="24" font-size="11" fill="${MUTED}" ${FONT}>Skala & gaya R15 seragam · warna dari T_Palette_512 · 0 glow</text>`;
+    else r4 += `<text x="14" y="24" font-size="11" fill="${MUTED}" ${FONT}>Skala dan gaya R15 seragam · warna dari T_Palette_512 · 0 glow</text>`;
     sub.forEach((npc, i) => {
       const prims = buildCommonNpc(npc), b = bounds(prims, cam34);
       const cx = 116 + i * 232;
@@ -5336,7 +5335,6 @@ function commonNpcCard(npc, cw = 364, ch = 466) {
   const numStr = `#${String(npc.num).padStart(2, "0")}`;
   let s = `<rect width="${cw}" height="${ch}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/>`;
   s += `<text x="14" y="24" font-size="15" font-weight="700" fill="${INK}" ${FONT}>${numStr} ${esc(npc.name)}</text>`;
-  s += gradeChip(COMMON_GRADE, cw - 88, 8, 74, 20).replace(/font-size="15"/, 'font-size="10.5"').replace(/y="23"/, 'y="22"');
   s += `<text x="14" y="42" font-size="11" fill="${MUTED}" ${FONT}>${esc(npc.arch)} (${npc.ms}) · ${esc(npc.role)}</text>`;
   s += `<line x1="14" y1="50" x2="${cw - 14}" y2="50" stroke="#EFEAE2"/>`;
 
@@ -5368,7 +5366,7 @@ function commonNpcCard(npc, cw = 364, ch = 466) {
 
 function commonNpcBatchSheet(rangeLabel, subTitle, npcs) {
   const N = `NPC Common ${rangeLabel} — ${subTitle}`;
-  titlePart(N, `Grade Common (#968E84) · R15 kit bersama + 11 bagian harian · tampilan depan (kiri) & belakang (kanan) · palet T_Palette_512 saja, tanpa glow`);
+  titlePart(N, `Klien biasa (tanpa grade, D28) · R15 kit bersama + 11 bagian harian · tampilan depan (kiri) & belakang (kanan) · palet T_Palette_512 saja, tanpa glow`);
   const cw = 364, ch = 466, g = 12;
   npcs.forEach((npc, i) => {
     const col = i % 5, row = Math.floor(i / 5);
@@ -5544,7 +5542,7 @@ console.log(`  [roster] ${ROSTER.length} band: epic ${ROSTER.filter((r) => r[2] 
 }
 // NPC Common (40 karakter, chance muncul tinggi)
 {
-  write("common/common_grade_kit.svg", composeSheet(commonGradeKitSheet(), 1920, 1560));
+  write("common/common_kit.svg", composeSheet(commonGradeKitSheet(), 1920, 1560));
   write("common/common_npcs_01_10.svg", composeSheet(commonNpcBatchSheet("#01–#10", "Solo Acoustic & Podcast Duo", COMMON_NPCS.slice(0, 10)), 1920, 1060));
   write("common/common_npcs_11_20.svg", composeSheet(commonNpcBatchSheet("#11–#20", "Garage Duo & Punk Trio", COMMON_NPCS.slice(10, 20)), 1920, 1060));
   write("common/common_npcs_21_30.svg", composeSheet(commonNpcBatchSheet("#21–#30", "Cover Band & Synth Duo", COMMON_NPCS.slice(20, 30)), 1920, 1060));
@@ -5556,7 +5554,7 @@ console.log(`  [roster] ${ROSTER.length} band: epic ${ROSTER.filter((r) => r[2] 
     "# Roster 40 NPC Common — klien reguler studio (R15)",
     "",
     "Dibuat otomatis dari `COMMON_NPCS` di `_tools/gen.mjs` (jangan edit tangan).",
-    `Grade: **Common** (\`${COMMON_GRADE.hex}\`, ${COMMON_GRADE.word}, kontras ${contrast(COMMON_GRADE.hex, COMMON_GRADE.ink).toFixed(2)}:1).`,
+    `Klien biasa **tanpa label grade** (D28). Warna kartu UI: \`${CLIENT_CARD.hex}\` (${CLIENT_CARD.word}, kontras teks ${contrast(CLIENT_CARD.hex, CLIENT_CARD.ink).toFixed(2)}:1).`,
     "Figur R15, warna kulit netral (6 nada, `COMMON_SKIN_TONES`) dan wajah sederhana orisinal (3 ekspresi, `COMMON_FACES`) — D28, warna palet `T_Palette_512` saja, tanpa glow, tanpa alat koleksi.",
     "",
     "| # | ID | Nama | Arketipe | MS | Peran | Palet (a/b/c) | Kulit | Wajah | Rambut | Dasar + Luaran | Topi | Aksesori | Ciri Visual |",
@@ -5565,9 +5563,9 @@ console.log(`  [roster] ${ROSTER.length} band: epic ${ROSTER.filter((r) => r[2] 
       `| ${String(n.num).padStart(2, "0")} | \`${n.id}\` | ${n.name} | ${n.arch} | ${n.ms} | ${n.role} | ${n.pal.join(", ")} | ${npcSkin(n).id} (${npcSkin(n).hex}) | ${npcFaceOf(n)} | ${n.hair} (${n.hairColor}) | ${[n.base, n.outer].filter(Boolean).join(" + ")} | ${n.hat || "—"} | ${n.acc.join(", ") || "—"} | ${n.trait} |`),
     "",
   ].join("\n"));
-  const nearPort = PORT_REF.map(([, v]) => deltaE(COMMON_GRADE.hex, v)).reduce((a, b) => Math.min(a, b));
-  const nearGr = GRADES.map((gr) => deltaE(COMMON_GRADE.hex, gr.hex)).reduce((a, b) => Math.min(a, b));
-  console.log(`  [grade] Common ${COMMON_GRADE.hex} minΔE=${nearPort.toFixed(1)} minGradeΔE=${nearGr.toFixed(1)} kontras=${contrast(COMMON_GRADE.hex, COMMON_GRADE.ink).toFixed(2)}`);
+  const nearPort = PORT_REF.map(([, v]) => deltaE(CLIENT_CARD.hex, v)).reduce((a, b) => Math.min(a, b));
+  const nearGr = GRADES.map((gr) => deltaE(CLIENT_CARD.hex, gr.hex)).reduce((a, b) => Math.min(a, b));
+  console.log(`  [client-card] ${CLIENT_CARD.hex} minΔE=${nearPort.toFixed(1)} minGradeΔE=${nearGr.toFixed(1)} kontras=${contrast(CLIENT_CARD.hex, CLIENT_CARD.ink).toFixed(2)}`);
   console.log(`  [common] ${COMMON_NPCS.length} NPCs across ${ARCH_ORDER.length} archetypes`);
 }
 for (const gr of GRADES) {

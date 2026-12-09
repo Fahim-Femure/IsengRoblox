@@ -559,4 +559,4 @@ Draf dibuat Antigravity (commit `8cf7ff6`), direview pemilik, lalu direvisi sesi
 3. **Wajah sederhana orisinal** dengan 3 ekspresi (`smile`, `calm`, `open`), dipasang sebagai decal di kepala. Mata memakai titik terang supaya terbaca di semua warna kulit.
 4. **Warna kulit netral alami**, 6 nada (`COMMON_SKIN_TONES` S1–S6), diatur lewat body colors Roblox, bukan lewat palet tekstur.
 5. Anggota band istimewa tetap abu-abu tanpa wajah (D14 dan seterusnya). Aturan ini tidak berubah.
-6. **Belum diputuskan:** label grade "Common" (`#968E84`) pada kartu NPC. Usulan sesi utama: klien biasa tidak memakai label grade (grade hanya untuk band istimewa dan alat koleksi, D16–D17); warnanya cukup dipakai sebagai warna kartu klien biasa di UI.
+6. **Klien biasa tidak memakai label grade** (pemilik: "Ya, hapus label"). Grade hanya untuk band istimewa dan alat koleksi (D16–D17). Warna `#968E84` tetap dipakai, tetapi sebagai warna kartu klien biasa di UI (`CLIENT_CARD` di `gen.mjs`), bukan sebagai grade. Lembar `common_grade_kit.svg` diganti nama menjadi `common_kit.svg`.
