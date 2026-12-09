@@ -3951,6 +3951,129 @@ const SPECIALS = [
     ] },
 ].map(makeSpecial);
 
+// ================================================================ peta: denah satu plot (MAP.md §2, §6.1, D21) — Gate G1
+// Koordinat stud: x = lebar plot (kiri→kanan), z = kedalaman dari tepi jalan (0) ke belakang. Grid 4 stud.
+const WALK = 16; // WalkSpeed bawaan Humanoid (stud/dtk), dicek ulang di greybox
+const PLOT = { W: 112, D: 116 };
+const PZ = {
+  sidewalk: { name: "Trotoar publik", x: 0, z: -6, w: 112, d: 6, fill: C.P13 },
+  display: { name: "Area pajangan (6 pedestal)", x: 4, z: 3, w: 44, d: 16, fill: "#E9E2D6", pub: true, ly: 6 },
+  mythic: { name: "Slot Mythical", x: 64, z: 3, w: 16, d: 16, fill: "#EFE0E7", pub: true, ly: 5.5 },
+  path: { name: "Masuk", x: 52, z: 0, w: 8, d: 24, fill: C.P15, pub: true, ly: 2.5 },
+  spawn: { name: "Spawn", x: 88, z: 6, w: 8, d: 8, fill: "#DCEFEA", ly: 8.5 },
+  sign: { name: "Papan nama + harga studio", x: 84, z: 18, w: 20, d: 3, fill: C.P05 },
+  facade: { name: "Fasad", x: 4, z: 22, w: 104, d: 2, fill: C.P07 },
+  lobby: { name: "Lobi / resepsionis", x: 44, z: 24, w: 24, d: 16, fill: C.P04 },
+  shop: { name: "Toko alat", x: 32, z: 24, w: 12, d: 12, fill: "#F2E2C4" },
+  corridor: { name: "Koridor", x: 52, z: 40, w: 8, d: 46, fill: C.P15, ly: 82 },
+  s1: { name: "S1 Garage Booth", x: 36, z: 42, w: 16, d: 16, fill: "#E7D8C2", stage: 1 },
+  s2: { name: "S2 Practice Room", x: 60, z: 42, w: 20, d: 16, fill: "#E7D8C2", stage: 2 },
+  s3: { name: "S3 Band Room", x: 28, z: 60, w: 24, d: 20, fill: "#E7D8C2", stage: 3 },
+  s4: { name: "S4 Recording Studio", x: 60, z: 60, w: 28, d: 24, fill: "#E7D8C2", stage: 4 },
+  s5: { name: "S5 Pro Studio", x: 40, z: 86, w: 32, d: 28, fill: "#E7D8C2", stage: 5 },
+};
+// pintu: [x0, z0, x1, z1] pada garis dinding (lebar 8 = avatar ±4 + klien NPC ±4)
+const PDOORS = [
+  ["Pintu masuk klien", 52, 22, 60, 24], ["Pintu toko", 44, 26, 44, 34], ["Lobi → koridor", 52, 40, 60, 40],
+  ["S1", 52, 46, 52, 54], ["S2", 60, 46, 60, 54], ["S3", 52, 66, 52, 74], ["S4", 60, 66, 60, 74], ["S5", 52, 86, 60, 86],
+];
+// harga dari GDD 7.3 (nilai awal); S4/S5 dari config
+const STAGE_PRICE = { 3: "6.000 Cash", 4: "harga config", 5: "harga config" };
+const ROUTES = {
+  owner: { name: "Pemilik: spawn → studio terjauh (S5)", col: "#2563EB", pts: [[92, 10], [92, 20], [56, 20], [56, 32], [56, 84], [56, 100]] },
+  client: { name: "Klien NPC: jalan → lobi (antre) → studio → pulang", col: C.P09, pts: [[56, -4], [56, 30], [48, 30], [48, 36], [56, 36], [56, 50], [44, 50]] },
+};
+const plen = (pts) => pts.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]), 0);
+function plotPlanSvg(ox, oy, S, { compact = false } = {}) {
+  const X = (x) => f1(ox + x * S), Y = (z) => f1(oy + z * S);
+  let s = "";
+  // grid 4 stud
+  for (let x = 0; x <= PLOT.W; x += 4) s += `<line x1="${X(x)}" y1="${Y(-6)}" x2="${X(x)}" y2="${Y(PLOT.D)}" stroke="#E8E2D8" stroke-width="${x % 16 ? 0.5 : 1}"/>`;
+  for (let z = -4; z <= PLOT.D; z += 4) s += `<line x1="${X(0)}" y1="${Y(z)}" x2="${X(PLOT.W)}" y2="${Y(z)}" stroke="#E8E2D8" stroke-width="${z % 16 ? 0.5 : 1}"/>`;
+  // jalan (di luar plot)
+  s += `<rect x="${X(0)}" y="${Y(-22)}" width="${f1(PLOT.W * S)}" height="${f1(16 * S)}" fill="${C.P02}"/><text x="${X(PLOT.W / 2)}" y="${Y(-12)}" text-anchor="middle" font-size="${compact ? 9 : 13}" font-weight="700" fill="${C.P15}" ${FONT}>JALAN BERSAMA (server)</text>`;
+  // batas plot
+  s += `<rect x="${X(0)}" y="${Y(0)}" width="${f1(PLOT.W * S)}" height="${f1(PLOT.D * S)}" fill="none" stroke="${INK}" stroke-width="2" stroke-dasharray="8 5"/>`;
+  for (const [k, z] of Object.entries(PZ)) {
+    const locked = z.stage >= 3;
+    s += `<rect x="${X(z.x)}" y="${Y(z.z)}" width="${f1(z.w * S)}" height="${f1(z.d * S)}" fill="${locked ? "#F6F2EC" : z.fill}" stroke="${locked ? MUTED : INK}" stroke-width="${locked ? 1.5 : 1.2}" ${locked ? 'stroke-dasharray="6 4"' : ""}/>`;
+    if (!compact || z.w * S > 60) {
+      const ly = z.ly !== undefined ? oy + z.ly * S : oy + (z.z + z.d / 2) * S - (locked ? 8 : 0);
+      s += `<text x="${f1(ox + (z.x + z.w / 2) * S)}" y="${f1(ly)}" text-anchor="middle" font-size="${compact ? 8 : 11}" font-weight="700" fill="${INK}" ${FONT}>${esc(z.name)}</text>`;
+      if (!compact && z.d * S > 30) s += `<text x="${f1(ox + (z.x + z.w / 2) * S)}" y="${f1(ly + 14)}" text-anchor="middle" font-size="10" fill="${MUTED}" ${FONT}>${z.w} × ${z.d}</text>`;
+    }
+    if (locked && !compact) {
+      // pagar + papan harga
+      s += `<rect x="${f1(ox + (z.x + z.w / 2) * S - 52)}" y="${f1(oy + (z.z + z.d / 2) * S + 14)}" width="104" height="22" rx="4" fill="${C.P08}" stroke="${INK}" stroke-width="0.8"/><text x="${f1(ox + (z.x + z.w / 2) * S)}" y="${f1(oy + (z.z + z.d / 2) * S + 29)}" text-anchor="middle" font-size="10" font-weight="700" fill="${INK}" ${FONT}>DIJUAL · ${STAGE_PRICE[z.stage]}</text>`;
+    }
+  }
+  // pedestal di area pajangan (Ø 2,8) + kolam Mythical (Ø 3,5 + lengkung)
+  for (let i = 0; i < 6; i++) { const cx = 8 + i * 7.2, cz = 11; s += `<circle cx="${X(cx)}" cy="${Y(cz)}" r="${f1(1.4 * S)}" fill="${C.P00}"/><circle cx="${X(cx)}" cy="${Y(cz)}" r="${f1(0.9 * S)}" fill="${C.P08}"/>`; }
+  s += `<circle cx="${X(72)}" cy="${Y(11)}" r="${f1(1.75 * S)}" fill="${C.P11}" stroke="${GRADES[3].hex}" stroke-width="2"/><rect x="${X(70.5)}" y="${Y(13.6)}" width="${f1(3 * S)}" height="${f1(0.6 * S)}" fill="${C.P05}"/>`;
+  // dinding (garis tebal) + pintu (celah)
+  const wall = (x0, z0, x1, z1) => `<line x1="${X(x0)}" y1="${Y(z0)}" x2="${X(x1)}" y2="${Y(z1)}" stroke="${INK}" stroke-width="${compact ? 2 : 3}"/>`;
+  for (const k of ["lobby", "shop", "s1", "s2"]) { const z = PZ[k]; s += wall(z.x, z.z, z.x + z.w, z.z) + wall(z.x + z.w, z.z, z.x + z.w, z.z + z.d) + wall(z.x + z.w, z.z + z.d, z.x, z.z + z.d) + wall(z.x, z.z + z.d, z.x, z.z); }
+  for (const [n, x0, z0, x1, z1] of PDOORS) {
+    const vertical = x0 === x1;
+    s += `<line x1="${X(x0)}" y1="${Y(z0)}" x2="${X(x1)}" y2="${Y(z1)}" stroke="${n.startsWith("S") && ["S3", "S4", "S5"].includes(n) ? "#F6F2EC" : PZ.corridor.fill}" stroke-width="${compact ? 4 : 6}"/>`;
+    if (!compact) s += `<text x="${f1((+X(x0) + +X(x1)) / 2 + (vertical ? 4 : 0))}" y="${f1((+Y(z0) + +Y(z1)) / 2 - (vertical ? 0 : 4))}" font-size="9" fill="${C.P11}" ${FONT}>⇆ ${vertical ? Math.abs(z1 - z0) : Math.abs(x1 - x0)}</text>`;
+  }
+  // jalur jalan kaki
+  for (const r of Object.values(ROUTES)) s += `<polyline points="${r.pts.map(([x, z]) => `${X(x)},${Y(z)}`).join(" ")}" fill="none" stroke="${r.col}" stroke-width="${compact ? 2 : 3}" stroke-dasharray="7 5" stroke-linecap="round"/>` + `<circle cx="${X(r.pts.at(-1)[0])}" cy="${Y(r.pts.at(-1)[1])}" r="${compact ? 3 : 5}" fill="${r.col}"/>`;
+  // arah kamera default: dari depan-kanan atas menghadap ke belakang-kiri
+  if (!compact) {
+    const cx0 = X(124), cz0 = Y(-4), cx1 = X(108), cz1 = Y(14);
+    s += `<defs><marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${INK}"/></marker></defs>`;
+    s += `<line x1="${cx0}" y1="${cz0}" x2="${cx1}" y2="${cz1}" stroke="${INK}" stroke-width="2.5" marker-end="url(#arr)"/><text x="${f1(+cx0 + 6)}" y="${f1(+cz0 + 4)}" font-size="11" font-weight="700" fill="${INK}" ${FONT}>Kamera default</text>`;
+  }
+  return s;
+}
+function plotPlanSheet() {
+  const N = "Peta — denah satu plot (G1)";
+  titlePart(N, "MAP.md §2, §6.1, D21 · top-down, grid 4 stud (garis tebal tiap 16) · plot 112 × 116 stud · S1–S2 sudah dibuka, S3–S5 contoh belum dibeli (lahan berpagar + harga)");
+  const S = 7;
+  const W1 = 24 + (PLOT.W + 24) * S + 40;
+  let s = `<rect width="${W1}" height="1010" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>DENAH PLOT (atas = jalan, bawah = belakang) · 1 stud = ${S} px</text>`;
+  s += plotPlanSvg(40, 40 + 22 * S, S);
+  part(N, "Denah", 24, 96, W1, 1010, s);
+  const x2 = 24 + W1 + 12, w2 = 1920 - x2 - 24;
+  // legenda + cek
+  const ow = plen(ROUTES.owner.pts), cl = plen(ROUTES.client.pts);
+  let lg = `<rect width="${w2}" height="500" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>LEGENDA & CEK (MAP.md §2)</text>`;
+  const items = [
+    [`<line x1="14" y1="50" x2="54" y2="50" stroke="${ROUTES.owner.col}" stroke-width="3" stroke-dasharray="7 5"/>`, `Jalur pemilik spawn → S5: ±${ow.toFixed(0)} stud ≈ ${(ow / WALK).toFixed(1)} dtk @ ${WALK} stud/dtk (target < 10 dtk ✓)`],
+    [`<line x1="14" y1="76" x2="54" y2="76" stroke="${ROUTES.client.col}" stroke-width="3" stroke-dasharray="7 5"/>`, `Jalur klien NPC: jalan → antre di lobi → koridor → S1: ±${cl.toFixed(0)} stud`],
+    [`<line x1="14" y1="102" x2="54" y2="102" stroke="${INK}" stroke-width="3"/>`, "Dinding studio aktif (S3–S5 belum dibangun = pagar)"],
+    [`<line x1="14" y1="128" x2="54" y2="128" stroke="${PZ.corridor.fill}" stroke-width="6"/><line x1="14" y1="128" x2="54" y2="128" stroke="${INK}" stroke-width="0.5"/>`, "Pintu: semua 8 stud (avatar ±4 + klien NPC ±4 berpapasan)"],
+    [`<rect x="14" y="144" width="40" height="18" fill="#F6F2EC" stroke="${MUTED}" stroke-dasharray="6 4"/>`, "Studio belum dibeli: lahan kosong berpagar + papan harga"],
+    [`<circle cx="24" cy="180" r="8" fill="${C.P00}"/><circle cx="24" cy="180" r="5" fill="${C.P08}"/>`, "SM_Display_Pedestal (Ø 2,8) × 6, menghadap jalan (D14)"],
+    [`<circle cx="24" cy="206" r="9" fill="${C.P11}" stroke="${GRADES[3].hex}" stroke-width="2"/>`, "Slot Mythical: Kolam Pasang Ø 3,5 + lengkung (D18)"],
+  ];
+  items.forEach(([icon, t], i) => (lg += icon + `<text x="66" y="${54 + i * 26}" font-size="12" fill="${INK}" ${FONT}>${esc(t)}</text>`));
+  [
+    "Cek lain:",
+    "• Koridor 8 stud: avatar + klien berjalan berdampingan.",
+    "• Kamera HP: arah depan-kanan atas; dinding studio yang menghadap",
+    "  kamera memudar saat kamera masuk; atap studio dilepas (tanpa atap",
+    "  di mode bangun). Satu studio S5 (32 × 28) muat di layar HP (cek greybox).",
+    "• Area publik (trotoar, pajangan, jalan masuk, fasad) bisa dilihat",
+    "  pemain lain; interior hanya milik pemilik (D21).",
+    "• Modul pintu ruangan D10 lebar 2 stud kemungkinan terlalu sempit",
+    "  untuk avatar R15 + klien: usul ganti 8 stud (dicek di greybox).",
+  ].forEach((l, i) => (lg += `<text x="14" y="${260 + i * 20}" font-size="12" fill="${l.startsWith("Cek") ? INK : INK}" font-weight="${i ? 400 : 700}" ${FONT}>${esc(l)}</text>`));
+  part(N, "Legenda", x2, 96, w2, 500, lg);
+  // tabel ukuran
+  let tb = `<rect width="${w2}" height="498" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>UKURAN ZONA (stud) — nilai awal untuk config greybox</text>`;
+  const rows = Object.values(PZ).filter((z) => z.name !== "Trotoar publik");
+  tb += `<text x="14" y="48" font-size="11" font-weight="700" fill="${MUTED}" ${FONT}>Zona</text><text x="${w2 - 220}" y="48" font-size="11" font-weight="700" fill="${MUTED}" ${FONT}>Ukuran</text><text x="${w2 - 120}" y="48" font-size="11" font-weight="700" fill="${MUTED}" ${FONT}>Posisi (x, z)</text>`;
+  rows.forEach((z, i) => {
+    tb += `<text x="14" y="${70 + i * 24}" font-size="12" fill="${INK}" ${FONT}>${esc(z.name)}</text><text x="${w2 - 220}" y="${70 + i * 24}" font-size="12" fill="${INK}" ${FONT}>${z.w} × ${z.d}</text><text x="${w2 - 120}" y="${70 + i * 24}" font-size="12" fill="${MUTED}" ${FONT}>${z.x}, ${z.z}</text>`;
+  });
+  tb += `<text x="14" y="${70 + rows.length * 24 + 6}" font-size="11" fill="${MUTED}" ${FONT}>Plot ${PLOT.W} × ${PLOT.D}. Pintu 8, koridor 8. Perubahan dari MAP.md: plot ±120×100 → 112×116 (S5 di ujung koridor).</text>`;
+  part(N, "Tabel ukuran", x2, 96 + 500 + 10, w2, 498, tb);
+  return N;
+}
+
 function paletteParts(svg) {
   const inner = svg.slice(svg.indexOf(">") + 1, svg.lastIndexOf("</svg>"));
   part("Palet usulan — T_Palette_512", "Lembar palet", 0, 0, 1920, 760, inner);
@@ -4008,6 +4131,7 @@ write("special/grade-system/grade_system.svg", composeSheet(gradeSystemSheet(), 
 write("special/grade-system/rare_costume_kit.svg", composeSheet(costumeKitSheet(), 1920, 1470));
 write("special/mythic/mythic_options.svg", composeSheet(mythicOptionsSheet(), 1920, 1460));
 for (const B of SPECIALS) writeSpecial(B);
+write("map/plot_plan.svg", composeSheet(plotPlanSheet(), 1920, 1130));
 write("special/roster/roster_35.svg", composeSheet(rosterSheet(), 1920, 96 + 30 * (ROSTER.length + 1) + 60));
 write("special/roster/ROSTER.md", [
   "# Roster band istimewa — Rare 25 + Epic 10 (D16 Gate 4)",

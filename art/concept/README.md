@@ -86,3 +86,11 @@ Halaman Figma: **Band istimewa — grade (M3/M5)**.
 | Mythical Tidebell: identitas, anggota, lira (ortho + port), storyboard efek, pajangan khusus, uji siluet | `special/mythic/tidebell/` | disetujui (D18) |
 | Roster 35 band Rare + Epic (Gate 4) | `special/roster/` (`ROSTER.md`, `roster_35.svg`) | disetujui (D19) |
 | Gelombang M3: 4 Epic + 8 Rare (identitas, anggota, alat ortho + port, efek Epic, uji siluet) | `special/epic/`, `special/rare/` | disetujui (D20) |
+
+## Peta (MAP.md, D21)
+
+Halaman Figma: **Peta (denah 2D)**.
+
+| Lembar | File | Status |
+|---|---|---|
+| Denah satu plot (G1) | `map/plot_plan.svg` | menunggu pemilik |
