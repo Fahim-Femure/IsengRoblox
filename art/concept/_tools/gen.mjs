@@ -4965,6 +4965,450 @@ function paletteParts(svg) {
   return svg;
 }
 
+// ================================================================ NPC Common (40 karakter, chance muncul tinggi)
+// Grade Common: label abu batu hangat #968E84 (WCAG AA >= 4.5:1, CIE76 deltaE >= 30 ke semua port & glow).
+// Figur R15, kulit abu netral tanpa wajah, warna palet T_Palette_512 saja, tanpa glow & tanpa alat koleksi.
+export const COMMON_GRADE = {
+  id: "common", name: "Common", label: "COMMON",
+  hex: "#968E84", ink: "#1E1D22", word: "abu batu hangat",
+};
+
+const COMMON_KIT_BASE = {
+  ...KIT_BASE,
+  celana_pendek: {
+    name: "Kaus + celana pendek",
+    build: (s) => [
+      ...r15({ shirt: s.a, forearm: SKIN, pants: SKIN, shoes: s.c }),
+      box("Celana pendek (pinggang)", s.b, [-1.02, 2.0, -0.53], [1.02, 2.36, 0.53]),
+      box("Celana pendek (kiri)", s.b, [-1.01, 1.15, -0.53], [-0.01, 2.02, 0.53]),
+      box("Celana pendek (kanan)", s.b, [0.01, 1.15, -0.53], [1.01, 2.02, 0.53]),
+      box("Kaus kaki (kiri)", C.P15, [-0.99, 0.25, -0.51], [-0.01, 0.50, 0.51]),
+      box("Kaus kaki (kanan)", C.P15, [0.01, 0.25, -0.51], [0.99, 0.50, 0.51]),
+    ],
+  },
+  overall: {
+    name: "Kaus + overall",
+    build: (s) => [
+      ...r15({ shirt: s.a, forearm: SKIN, pants: s.b, shoes: s.c }),
+      box("Overall (dada)", s.b, [-0.68, 2.38, 0.50], [0.68, 3.42, 0.54]),
+      box("Overall (punggung)", s.b, [-0.68, 2.38, -0.54], [0.68, 3.25, -0.50]),
+      box("Tali overall (kiri)", s.b, [-0.62, 3.40, 0.50], [-0.42, 4.02, 0.54]),
+      box("Tali overall (kanan)", s.b, [0.42, 3.40, 0.50], [0.62, 4.02, 0.54]),
+      box("Tali overall belakang (kiri)", s.b, [-0.62, 3.23, -0.54], [-0.42, 4.02, -0.50]),
+      box("Tali overall belakang (kanan)", s.b, [0.42, 3.23, -0.54], [0.62, 4.02, -0.50]),
+      box("Tali overall bahu (kiri)", s.b, [-0.62, 3.98, -0.54], [-0.42, 4.03, 0.54]),
+      box("Tali overall bahu (kanan)", s.b, [0.42, 3.98, -0.54], [0.62, 4.03, 0.54]),
+      box("Kancing overall", s.c, [-0.57, 3.30, 0.54], [-0.47, 3.40, 0.56]),
+      box("Kancing overall", s.c, [0.47, 3.30, 0.54], [0.57, 3.40, 0.56]),
+    ],
+  },
+};
+
+const COMMON_KIT_HAIR = {
+  ...KIT_HAIR,
+  bob: {
+    name: "Bob sebahu",
+    build: (h) => [
+      cyl("Rambut atas", h, { base: [0, 4.65, 0], len: 0.36, r0: 0.65, r1: 0.50, seg: 10 }),
+      box("Rambut bob belakang", h, [-0.64, 3.95, -0.66], [0.64, 4.85, -0.25]),
+      box("Rambut bob kiri", h, [-0.68, 4.02, -0.45], [-0.46, 4.82, 0.22]),
+      box("Rambut bob kanan", h, [0.46, 4.02, -0.45], [0.68, 4.82, 0.22]),
+    ],
+  },
+  belah: {
+    name: "Belah tengah",
+    build: (h) => [
+      cyl("Rambut atas", h, { base: [0, 4.72, 0], len: 0.30, r0: 0.64, r1: 0.48, seg: 10 }),
+      box("Belah tengah kiri", h, [-0.65, 4.55, 0.12], [-0.08, 4.95, 0.63]),
+      box("Belah tengah kanan", h, [0.08, 4.55, 0.12], [0.65, 4.95, 0.63]),
+    ],
+  },
+};
+
+const COMMON_KIT_HAT = {
+  ...KIT_HAT,
+  pet_balik: {
+    name: "Topi pet dibalik",
+    build: (s) => [
+      cyl("Topi pet dibalik", s.c, { base: [0, 4.75, 0], len: 0.32, r0: 0.66, r1: 0.50, seg: 10 }),
+      box("Lidah topi belakang", s.c, [-0.45, 4.75, -1.0], [0.45, 4.81, -0.3]),
+    ],
+  },
+  bandana: {
+    name: "Ikat kepala",
+    build: (s) => [
+      wrap(cyl("Ikat kepala", s.c, { base: [0, 4.62, 0], len: 0.18, r0: 0.65, seg: 10 })),
+      box("Simpul ikat", s.c, [-0.26, 4.25, -0.74], [-0.06, 4.68, -0.64]),
+      box("Simpul ikat", s.c, [0.06, 4.32, -0.74], [0.26, 4.68, -0.64]),
+    ],
+  },
+};
+
+const COMMON_KIT_OUTER = {
+  ...KIT_OUTER,
+  kardigan: {
+    name: "Kardigan rajut",
+    build: (s) => [
+      box("Kardigan kiri", s.b, [-1.05, 2.05, -0.55], [-0.24, 3.96, 0.55]),
+      box("Kardigan kanan", s.b, [0.24, 2.05, -0.55], [1.05, 3.96, 0.55]),
+      box("Kardigan belakang", s.b, [-1.05, 2.05, -0.57], [1.05, 3.96, -0.50]),
+      box("Lengan kardigan", s.b, [-2.05, 2.22, -0.51], [-0.99, 4.02, 0.51]),
+      box("Lengan kardigan", s.b, [0.99, 2.22, -0.51], [2.05, 4.02, 0.51]),
+      box("Saku kardigan", s.c, [-0.85, 2.20, 0.55], [-0.40, 2.62, 0.58]),
+      box("Saku kardigan", s.c, [0.40, 2.20, 0.55], [0.85, 2.62, 0.58]),
+    ],
+  },
+  flanel: {
+    name: "Flanel terbuka",
+    build: (s) => [
+      box("Flanel kiri", s.b, [-1.06, 2.25, -0.55], [-0.26, 4.02, 0.55]),
+      box("Flanel kanan", s.b, [0.26, 2.25, -0.55], [1.06, 4.02, 0.55]),
+      box("Flanel belakang", s.b, [-1.06, 2.25, -0.57], [1.06, 4.02, -0.50]),
+      box("Lengan flanel", s.b, [-2.06, 2.95, -0.51], [-0.99, 4.04, 0.51]),
+      box("Lengan flanel", s.b, [0.99, 2.95, -0.51], [2.06, 4.04, 0.51]),
+      box("Garis flanel (depan)", s.c, [-1.06, 3.12, 0.55], [-0.26, 3.26, 0.57]),
+      box("Garis flanel (depan)", s.c, [0.26, 3.12, 0.55], [1.06, 3.26, 0.57]),
+      box("Garis flanel (belakang)", s.c, [-1.06, 3.12, -0.59], [1.06, 3.26, -0.57]),
+    ],
+  },
+};
+
+const COMMON_KIT_ACC = {
+  ...KIT_ACC,
+  tas_selempang: {
+    name: "Tas selempang",
+    build: (s) => [
+      beam("Tali selempang depan", C.P00, [-0.78, 3.96, 0.57], [0.72, 2.32, 0.58], 0.12),
+      beam("Tali selempang belakang", C.P00, [-0.78, 3.96, -0.57], [0.72, 2.32, -0.57], 0.12),
+      wrap(box("Tali selempang bahu", C.P00, [-0.84, 3.94, -0.58], [-0.70, 4.06, 0.58])),
+      box("Kantong selempang", s.c, [0.42, 1.72, 0.52], [1.00, 2.32, 0.82]),
+    ],
+  },
+  ransel: {
+    name: "Ransel",
+    build: (s) => [
+      box("Badan ransel", s.c, [-0.72, 2.38, -1.06], [0.72, 3.85, -0.56]),
+      box("Saku ransel", s.b, [-0.58, 2.48, -1.16], [0.58, 3.05, -1.06]),
+      box("Pegangan ransel", C.P00, [-0.18, 3.85, -0.84], [0.18, 3.98, -0.74]),
+    ],
+  },
+  dasi: {
+    name: "Dasi tipis",
+    build: (s) => [
+      box("Simpul dasi", s.c, [-0.10, 3.74, 0.51], [0.10, 3.94, 0.57]),
+      box("Dasi tipis", s.c, [-0.08, 2.75, 0.51], [0.08, 3.74, 0.56]),
+    ],
+  },
+};
+
+function commonKitMember({ base, hair, hairColor, hat, outer, acc = [] }, s) {
+  return [
+    ...COMMON_KIT_BASE[base].build(s),
+    ...(outer ? COMMON_KIT_OUTER[outer].build(s) : []),
+    ...(hair ? COMMON_KIT_HAIR[hair].build(hairColor) : []),
+    ...(hat ? COMMON_KIT_HAT[hat].build(s) : []),
+    ...acc.flatMap((a) => COMMON_KIT_ACC[a].build(s)),
+  ];
+}
+
+const ARCH_ORDER = [
+  ["Solo Acoustic", "M1", 5],
+  ["Podcast Duo", "M1", 5],
+  ["Garage Duo", "M1", 5],
+  ["Punk Trio", "M2", 5],
+  ["Cover Band", "M2", 5],
+  ["Synth Duo", "M2", 5],
+  ["Jazz Quartet", "M2", 4],
+  ["Metal Four-piece", "M2", 3],
+  ["Pop Group", "M2", 3],
+];
+
+export const COMMON_NPCS = [
+  // #01–#10: Solo Acoustic (5) & Podcast Duo (5)
+  { num: 1, id: "c01", name: "Dara", arch: "Solo Acoustic", ms: "M1", role: "Penulis lagu", base: "kaus", outer: "kardigan", hair: "bob", hairColor: "P07", hat: null, acc: ["tas_selempang"], pal: ["P15", "P06", "P12"], trait: "kardigan oak + bob + tas selempang bata" },
+  { num: 2, id: "c02", name: "Raka", arch: "Solo Acoustic", ms: "M1", role: "Gitaris folk", base: "kemeja", outer: "rompi", hair: "belah", hairColor: "P00", hat: null, acc: ["sabuk"], pal: ["P04", "P07", "P08"], trait: "kemeja krem + rompi walnut + sabuk amber" },
+  { num: 3, id: "c03", name: "Nila", arch: "Solo Acoustic", ms: "M1", role: "Vokalis akustik", base: "gaun", outer: "kardigan", hair: "panjang", hairColor: "P01", hat: "baret", acc: ["syal"], pal: ["P05", "P11", "P09"], trait: "rok teal + baret & syal tomat" },
+  { num: 4, id: "c04", name: "Bimo", arch: "Solo Acoustic", ms: "M1", role: "Pengamen kafe", base: "kaus", outer: "flanel", hair: "pendek", hairColor: "P07", hat: "kupluk", acc: ["ransel"], pal: ["P04", "P01", "P10"], trait: "flanel grafit + kupluk & ransel mustard" },
+  { num: 5, id: "c05", name: "Tania", arch: "Solo Acoustic", ms: "M1", role: "Gitaris klasik", base: "kemeja", outer: null, hair: "sanggul", hairColor: "P00", hat: null, acc: ["tas_selempang", "gelang"], pal: ["P15", "P14", "P05"], trait: "kemeja kapur + sanggul rapi + tas pasir" },
+  { num: 6, id: "c06", name: "Fajar", arch: "Podcast Duo", ms: "M1", role: "Pembawa acara", base: "kemeja", outer: "rompi", hair: "pendek", hairColor: "P01", hat: null, acc: ["headphone"], pal: ["P15", "P02", "P11"], trait: "rompi sabak + headphone teal di leher" },
+  { num: 7, id: "c07", name: "Sinta", arch: "Podcast Duo", ms: "M1", role: "Produser acara", base: "kaus", outer: "hoodie", hair: "kuncir", hairColor: "P00", hat: null, acc: ["headphone", "ransel"], pal: ["P04", "P14", "P08"], trait: "hoodie indigo + headphone & ransel amber" },
+  { num: 8, id: "c08", name: "Gali", arch: "Podcast Duo", ms: "M1", role: "Narasumber", base: "kaus", outer: "kardigan", hair: "belah", hairColor: "P05", hat: "pet", acc: ["tas_selempang"], pal: ["P05", "P00", "P12"], trait: "kardigan arang + topi pet bata" },
+  { num: 9, id: "c09", name: "Lina", arch: "Podcast Duo", ms: "M1", role: "Penyiar komedi", base: "celana_pendek", outer: "jaket", hair: "bob", hairColor: "P08", hat: "bucket", acc: ["gelang"], pal: ["P10", "P01", "P09"], trait: "celana pendek + topi bucket tomat" },
+  { num: 10, id: "c10", name: "Hadi", arch: "Podcast Duo", ms: "M1", role: "Teknisi audio", base: "overall", outer: null, hair: "pendek", hairColor: "P07", hat: "pet_balik", acc: ["headphone"], pal: ["P03", "P02", "P08"], trait: "overall sabak + pet dibalik amber" },
+
+  // #11–#20: Garage Duo (5) & Punk Trio (5)
+  { num: 11, id: "c11", name: "Oka", arch: "Garage Duo", ms: "M1", role: "Gitaris garasi", base: "kaus", outer: "flanel", hair: "poni", hairColor: "P00", hat: null, acc: ["sabuk"], pal: ["P15", "P12", "P00"], trait: "flanel bata terbuka + poni miring" },
+  { num: 12, id: "c12", name: "Vina", arch: "Garage Duo", ms: "M1", role: "Drummer garasi", base: "celana_pendek", outer: null, hair: "kuncir", hairColor: "P07", hat: "bandana", acc: ["gelang"], pal: ["P09", "P01", "P04"], trait: "kaus tomat + ikat kepala krem + kuncir" },
+  { num: 13, id: "c13", name: "Yuda", arch: "Garage Duo", ms: "M1", role: "Vokalis malam", base: "kaus", outer: "hoodie", hair: "pendek", hairColor: "P01", hat: "kupluk", acc: ["ransel"], pal: ["P02", "P00", "P08"], trait: "hoodie arang + kupluk amber + ransel" },
+  { num: 14, id: "c14", name: "Kira", arch: "Garage Duo", ms: "M1", role: "Bassis pemula", base: "overall", outer: null, hair: "bob", hairColor: "P05", hat: "pet", acc: ["tas_selempang"], pal: ["P11", "P06", "P15"], trait: "overall oak + kaus teal + topi kapur" },
+  { num: 15, id: "c15", name: "Nando", arch: "Garage Duo", ms: "M1", role: "Gitaris ritme", base: "cutbray", outer: "jaket", hair: "belah", hairColor: "P00", hat: null, acc: ["sabuk", "gelang"], pal: ["P05", "P07", "P09"], trait: "cutbray walnut + jaket & aksen tomat" },
+  { num: 16, id: "c16", name: "Reno", arch: "Punk Trio", ms: "M2", role: "Vokalis punk", base: "kaus", outer: "rompi", hair: "poni", hairColor: "P08", hat: "bandana", acc: ["sabuk"], pal: ["P00", "P09", "P15"], trait: "rompi tomat + poni amber + ikat kepala" },
+  { num: 17, id: "c17", name: "Zara", arch: "Punk Trio", ms: "M2", role: "Gitaris punk", base: "kaus", outer: "jaket", hair: "mengembang", hairColor: "P00", hat: null, acc: ["gelang", "sabuk"], pal: ["P12", "P00", "P10"], trait: "jaket arang + rambut mengembang + mustard" },
+  { num: 18, id: "c18", name: "Tito", arch: "Punk Trio", ms: "M2", role: "Drummer cepat", base: "celana_pendek", outer: "rompi", hair: "pendek", hairColor: "P07", hat: "pet_balik", acc: ["gelang"], pal: ["P15", "P00", "P09"], trait: "rompi arang + celana pendek + pet balik" },
+  { num: 19, id: "c19", name: "Sari", arch: "Punk Trio", ms: "M2", role: "Bassis punk", base: "cutbray", outer: "flanel", hair: "kuncir", hairColor: "P01", hat: "kupluk", acc: ["tas_selempang"], pal: ["P00", "P14", "P10"], trait: "flanel indigo + kupluk & tas mustard" },
+  { num: 20, id: "c20", name: "Dion", arch: "Punk Trio", ms: "M2", role: "Penulis lirik", base: "kaus", outer: "hoodie", hair: "poni", hairColor: "P05", hat: "bandana", acc: ["ransel"], pal: ["P09", "P01", "P03"], trait: "hoodie grafit + ikat kepala & ransel perak" },
+
+  // #21–#30: Cover Band (5) & Synth Duo (5)
+  { num: 21, id: "c21", name: "Bayu", arch: "Cover Band", ms: "M2", role: "Vokalis kafe", base: "kemeja", outer: "jaket", hair: "pendek", hairColor: "P00", hat: null, acc: ["dasi"], pal: ["P15", "P11", "P08"], trait: "jaket teal + kemeja kapur + dasi amber" },
+  { num: 22, id: "c22", name: "Rani", arch: "Cover Band", ms: "M2", role: "Keyboardis acara", base: "gaun", outer: null, hair: "panjang", hairColor: "P07", hat: "baret", acc: ["syal"], pal: ["P08", "P14", "P04"], trait: "rok panjang indigo + baret & syal krem" },
+  { num: 23, id: "c23", name: "Eko", arch: "Cover Band", ms: "M2", role: "Gitaris pesta", base: "kemeja", outer: "rompi", hair: "belah", hairColor: "P01", hat: "pet", acc: ["sabuk"], pal: ["P04", "P06", "P09"], trait: "rompi oak + topi pet tomat + belah tengah" },
+  { num: 24, id: "c24", name: "Putri", arch: "Cover Band", ms: "M2", role: "Penyanyi latar", base: "cutbray", outer: "kardigan", hair: "sanggul", hairColor: "P00", hat: null, acc: ["gelang"], pal: ["P09", "P05", "P15"], trait: "kardigan pasir + atasan tomat + sanggul" },
+  { num: 25, id: "c25", name: "Adi", arch: "Cover Band", ms: "M2", role: "Bassis reguler", base: "kaus", outer: "flanel", hair: "pendek", hairColor: "P07", hat: "bucket", acc: ["tas_selempang"], pal: ["P03", "P11", "P00"], trait: "flanel teal + topi bucket & tas arang" },
+  { num: 26, id: "c26", name: "Naya", arch: "Synth Duo", ms: "M2", role: "Pemain synth", base: "kaus", outer: "mantel", hair: "bob", hairColor: "P15", hat: null, acc: ["headphone"], pal: ["P14", "P11", "P08"], trait: "mantel teal + bob kapur + headphone amber" },
+  { num: 27, id: "c27", name: "Rafi", arch: "Synth Duo", ms: "M2", role: "Programmer beat", base: "kaus", outer: "hoodie", hair: "pendek", hairColor: "P00", hat: "bucket", acc: ["headphone", "ransel"], pal: ["P01", "P14", "P11"], trait: "hoodie indigo + bucket & headphone teal" },
+  { num: 28, id: "c28", name: "Cici", arch: "Synth Duo", ms: "M2", role: "Vokalis elektro", base: "gaun", outer: "jaket", hair: "kuncir", hairColor: "P08", hat: null, acc: ["gelang"], pal: ["P11", "P00", "P10"], trait: "jaket arang + gaun teal + gelang mustard" },
+  { num: 29, id: "c29", name: "Ardi", arch: "Synth Duo", ms: "M2", role: "Perancang suara", base: "kemeja", outer: "mantel", hair: "poni", hairColor: "P01", hat: "kupluk", acc: ["tas_selempang"], pal: ["P02", "P00", "P11"], trait: "mantel arang + kupluk & tas teal" },
+  { num: 30, id: "c30", name: "Mila", arch: "Synth Duo", ms: "M2", role: "Pemain pad drum", base: "celana_pendek", outer: "hoodie", hair: "belah", hairColor: "P00", hat: "pet_balik", acc: ["headphone"], pal: ["P14", "P03", "P09"], trait: "hoodie perak + belah tengah + pet balik" },
+
+  // #31–#40: Jazz Quartet (4), Metal Four-piece (3), Pop Group (3)
+  { num: 31, id: "c31", name: "Jaya", arch: "Jazz Quartet", ms: "M2", role: "Pemain saksofon", base: "kemeja", outer: "mantel", hair: "pendek", hairColor: "P01", hat: "baret", acc: ["dasi"], pal: ["P04", "P07", "P08"], trait: "mantel walnut + baret & dasi amber" },
+  { num: 32, id: "c32", name: "Wulan", arch: "Jazz Quartet", ms: "M2", role: "Vokalis lounge", base: "gaun", outer: "kardigan", hair: "sanggul", hairColor: "P00", hat: null, acc: ["syal"], pal: ["P12", "P05", "P04"], trait: "atasan bata + rok & kardigan pasir + syal" },
+  { num: 33, id: "c33", name: "Budi", arch: "Jazz Quartet", ms: "M2", role: "Bassis akustik", base: "kemeja", outer: "rompi", hair: "belah", hairColor: "P05", hat: "baret", acc: ["dasi", "sabuk"], pal: ["P05", "P00", "P06"], trait: "rompi arang + baret & dasi oak" },
+  { num: 34, id: "c34", name: "Riska", arch: "Jazz Quartet", ms: "M2", role: "Pianis jazz", base: "cutbray", outer: "kardigan", hair: "bob", hairColor: "P07", hat: null, acc: ["syal", "tas_selempang"], pal: ["P15", "P14", "P05"], trait: "kardigan indigo + syal & tas pasir" },
+  { num: 35, id: "c35", name: "Gama", arch: "Metal Four-piece", ms: "M2", role: "Gitaris melodi", base: "kaus", outer: "jaket", hair: "panjang", hairColor: "P00", hat: null, acc: ["sabuk", "gelang"], pal: ["P01", "P00", "P03"], trait: "jaket arang + rambut panjang + gesper perak" },
+  { num: 36, id: "c36", name: "Saka", arch: "Metal Four-piece", ms: "M2", role: "Drummer ganda", base: "kaus", outer: "rompi", hair: "panjang", hairColor: "P07", hat: "bandana", acc: ["gelang"], pal: ["P00", "P02", "P12"], trait: "rompi sabak + rambut walnut + bandana bata" },
+  { num: 37, id: "c37", name: "Tegar", arch: "Metal Four-piece", ms: "M2", role: "Vokalis metal", base: "cutbray", outer: "mantel", hair: "mengembang", hairColor: "P00", hat: null, acc: ["sabuk"], pal: ["P00", "P01", "P09"], trait: "mantel grafit + rambut mengembang + gesper" },
+  { num: 38, id: "c38", name: "Lala", arch: "Pop Group", ms: "M2", role: "Vokalis pop", base: "gaun", outer: "jaket", hair: "kuncir", hairColor: "P05", hat: "baret", acc: ["gelang"], pal: ["P10", "P15", "P09"], trait: "jaket kapur + atasan mustard + baret tomat" },
+  { num: 39, id: "c39", name: "Reza", arch: "Pop Group", ms: "M2", role: "Penari & vokal", base: "kaus", outer: "hoodie", hair: "poni", hairColor: "P07", hat: "pet", acc: ["ransel"], pal: ["P15", "P10", "P11"], trait: "hoodie mustard + topi pet & ransel teal" },
+  { num: 40, id: "c40", name: "Fani", arch: "Pop Group", ms: "M2", role: "Gitaris pop", base: "celana_pendek", outer: "kardigan", hair: "panjang", hairColor: "P08", hat: "bucket", acc: ["tas_selempang"], pal: ["P04", "P11", "P10"], trait: "kardigan teal + rambut amber + bucket" },
+];
+
+const npcSlots = (npc) => ({ a: C[npc.pal[0]], b: C[npc.pal[1]], c: C[npc.pal[2]] });
+const buildCommonNpc = (npc) => commonKitMember({
+  base: npc.base,
+  outer: npc.outer,
+  hair: npc.hair,
+  hairColor: C[npc.hairColor],
+  hat: npc.hat,
+  acc: npc.acc,
+}, npcSlots(npc));
+
+function commonGradeKitSheet() {
+  const N = "Grade Common & Kit Harian — 40 NPC (R15)";
+  titlePart(N, "NPC klien reguler berpeluang muncul tinggi · warna grade #968E84 · kit kostum R15 bersama + 11 bagian harian · palet T_Palette_512 saja, tanpa glow, tanpa wajah");
+  const g = 12;
+  // Baris 1: kartu grade Common, spektrum 5 grade, distribusi arketipe
+  const nearPort = PORT_REF.map(([k, v]) => [k, deltaE(COMMON_GRADE.hex, v)]).sort((a, b) => a[1] - b[1]);
+  const nearGrade = GRADES.map((gr) => [gr.name, deltaE(COMMON_GRADE.hex, gr.hex)]).sort((a, b) => a[1] - b[1]);
+  let c1 = `<rect width="460" height="300" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/>`;
+  c1 += gradeChip(COMMON_GRADE, 14, 14, 170, 38);
+  c1 += `<rect x="356" y="14" width="90" height="56" rx="6" fill="${COMMON_GRADE.hex}" stroke="${INK}" stroke-width="0.6"/>`;
+  [
+    [`${COMMON_GRADE.hex} · ${COMMON_GRADE.word}`, 700],
+    [`Teks label: ${COMMON_GRADE.ink} · kontras ${contrast(COMMON_GRADE.hex, COMMON_GRADE.ink).toFixed(2)}:1 (AA >= 4,5)`, 400],
+    [`ΔE terdekat (port/glow): ${nearPort[0][0]} ${nearPort[0][1].toFixed(1)}, ${nearPort[1][0]} ${nearPort[1][1].toFixed(1)} (min ≥ 30)`, 400],
+    [`ΔE ke grade lain: ${nearGrade[0][0]} ${nearGrade[0][1].toFixed(1)}, ${nearGrade[1][0]} ${nearGrade[1][1].toFixed(1)}`, 400],
+    ["Peran: klien NPC harian (chance muncul tinggi, 40 karakter)", 400],
+    ["Alat koleksi / pajangan: TIDAK ADA (klien bayar sewa biasa)", 400],
+    ["Kostum: R15 kit bersama (0 glow, ≤ 1.500 tris, 1 MAT_Palette)", 400],
+  ].forEach(([t, w], k) => (c1 += `<text x="14" y="${92 + k * 27}" font-size="11.5" font-weight="${w}" fill="${INK}" ${FONT}>${esc(t)}</text>`));
+  part(N, "Kartu grade Common", 24, 96, 460, 300, c1);
+
+  let c2 = `<rect width="740" height="300" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>SPEKTRUM 5 GRADE (Common → Mythical)</text>`;
+  const allGrades = [
+    [COMMON_GRADE, "40 NPC", "Peluang sangat tinggi", "Klien harian · R15 kit · 0 glow"],
+    [GRADES[0], "25 band", "Pasokan 5.000", "Alat arketipe + 1 aksen · 0 glow"],
+    [GRADES[1], "10 band", "Pasokan 1.500", "1 detail unik · 1 _Glow · semi-unik"],
+    [GRADES[2], "4 band", "Pasokan 500", "Bentuk khas · 1–2 _Glow · anggota unik"],
+    [GRADES[3], "1 band", "Pasokan 50", "Bentuk unik · ≥3 _Glow · pajangan khusus"],
+  ];
+  allGrades.forEach(([gr, cnt, sup, desc], i) => {
+    const y = 44 + i * 48;
+    c2 += gradeChip(gr, 14, y + 4, 130, 30).replace(/font-size="15"/, 'font-size="11.5"');
+    c2 += `<text x="158" y="${y + 18}" font-size="12" font-weight="700" fill="${INK}" ${FONT}>${esc(cnt)} · ${esc(sup)}</text>`;
+    c2 += `<text x="158" y="${y + 34}" font-size="11" fill="${MUTED}" ${FONT}>${esc(desc)}</text>`;
+  });
+  part(N, "Spektrum grade", 24 + 460 + g, 96, 740, 300, c2);
+
+  let c3 = `<rect width="648" height="300" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>DISTRIBUSI 40 NPC LINTAS 9 ARKETIPE (GDD §4.1)</text>`;
+  ARCH_ORDER.forEach(([a, ms, cnt], i) => {
+    const col = i < 5 ? 0 : 1, row = i < 5 ? i : i - 5;
+    const bx = 14 + col * 316, by = 44 + row * 46;
+    c3 += `<rect x="${bx}" y="${by}" width="302" height="38" rx="6" fill="#F8F5F0" stroke="#DDD6CC"/>`;
+    c3 += `<text x="${bx + 10}" y="${by + 23}" font-size="12" font-weight="700" fill="${INK}" ${FONT}>${esc(a)}</text>`;
+    c3 += `<text x="${bx + 292}" y="${by + 23}" text-anchor="end" font-size="11.5" fill="${MUTED}" ${FONT}>${ms} · ${cnt} NPC</text>`;
+  });
+  c3 += `<text x="14" y="286" font-size="11" fill="${MUTED}" ${FONT}>100% memakai R15 + kit bersama + T_Palette_512 (ganti warna via UV/Color di Roblox).</text>`;
+  part(N, "Distribusi arketipe", 24 + 460 + g + 740 + g, 96, 648, 300, c3);
+
+  // Baris 2 & 3: 11 bagian kit harian baru + 1 kartu ringkasan anggaran
+  const mannequin = r15({ shirt: "#E4E0DA", pants: "#D2CDC6", shoes: "#BDB8B1" });
+  const S = KIT_DEMO_SLOTS;
+  const newParts = [
+    ["Dasar · Celana pendek", "id: celana_pendek", COMMON_KIT_BASE.celana_pendek.build(S), "front"],
+    ["Dasar · Overall", "id: overall", COMMON_KIT_BASE.overall.build(S), "front"],
+    ["Rambut · Bob sebahu", "id: bob", [...mannequin, ...COMMON_KIT_HAIR.bob.build(C.P07)], "q34"],
+    ["Rambut · Belah tengah", "id: belah", [...mannequin, ...COMMON_KIT_HAIR.belah.build(C.P00)], "front"],
+    ["Topi · Pet dibalik", "id: pet_balik", [...mannequin, ...COMMON_KIT_HAIR.pendek.build(C.P00), ...COMMON_KIT_HAT.pet_balik.build(S)], "back"],
+    ["Topi · Ikat kepala", "id: bandana", [...mannequin, ...COMMON_KIT_HAIR.pendek.build(C.P00), ...COMMON_KIT_HAT.bandana.build(S)], "back"],
+    ["Luaran · Kardigan", "id: kardigan", [...mannequin, ...COMMON_KIT_OUTER.kardigan.build(S)], "front"],
+    ["Luaran · Flanel", "id: flanel", [...mannequin, ...COMMON_KIT_OUTER.flanel.build(S)], "q34"],
+    ["Aksesori · Tas selempang", "id: tas_selempang", [...mannequin, ...COMMON_KIT_ACC.tas_selempang.build(S)], "front"],
+    ["Aksesori · Ransel", "id: ransel", [...mannequin, ...COMMON_KIT_ACC.ransel.build(S)], "back"],
+    ["Aksesori · Dasi tipis", "id: dasi", [...COMMON_KIT_BASE.kemeja.build(S), ...COMMON_KIT_ACC.dasi.build(S)], "front"],
+  ];
+  const kw = 304, kh = 420, kg = 10;
+  newParts.forEach(([title, sub, prims, view], i) => {
+    const r = Math.floor(i / 6), col = i % 6;
+    const px = 24 + col * (kw + kg), py = 408 + r * (kh + 12);
+    part(N, title, px, py, kw, kh, fitCell(prims, view, 0, 0, kw, kh, { title: title.toUpperCase(), sub, pad: 24 }));
+  });
+  let bud = `<rect width="${kw}" height="${kh}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>TOTAL KIT TERSEDIA</text>`;
+  [
+    ["Dasar", "6 jenis (4 Rare + 2 baru)", "kaus, kemeja, cutbray, gaun, celana_pendek, overall"],
+    ["Rambut", "8 gaya (6 Rare + 2 baru)", "pendek, panjang, sanggul, kuncir, mengembang, poni, bob, belah"],
+    ["Topi", "6 gaya (4 Rare + 2 baru)", "kupluk, pet, bucket, baret, pet_balik, bandana"],
+    ["Luaran", "6 jenis (4 Rare + 2 baru)", "jaket, rompi, mantel, hoodie, kardigan, flanel"],
+    ["Aksesori", "7 jenis (4 Rare + 3 baru)", "syal, sabuk, gelang, headphone, tas_selempang, ransel, dasi"],
+  ].forEach(([h1, h2, h3], idx) => {
+    const by = 48 + idx * 66;
+    bud += `<text x="14" y="${by}" font-size="12" font-weight="700" fill="${INK}" ${FONT}>${esc(h1)} · ${esc(h2)}</text>`;
+    wrapText(h3, 36).forEach((l, k) => (bud += `<text x="14" y="${by + 16 + k * 14}" font-size="10.5" fill="${MUTED}" ${FONT}>${esc(l.trim())}</text>`));
+  });
+  bud += `<text x="14" y="${kh - 20}" font-size="11" font-weight="700" fill="${INK}" ${FONT}>Target mesh: ≤ 1.500 tris/NPC · 0 glow</text>`;
+  part(N, "Ringkasan kit", 24 + 5 * (kw + kg), 408 + kh + 12, kw, kh, bud);
+
+  // Baris 4: 8 sampel NPC Common lintas arketipe (3/4 sejajar, dibagi 2 part agar SVG ringan)
+  const samples = [0, 5, 11, 16, 20, 25, 30, 38].map((idx) => COMMON_NPCS[idx]);
+  const cam34 = camera("q34"), S34 = 34;
+  [0, 1].forEach((half) => {
+    const sub = samples.slice(half * 4, half * 4 + 4);
+    let r4 = `<rect width="930" height="264" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/>`;
+    if (half === 0) r4 += `<text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>CONTOH RAKITAN 3/4 (8 SAMPEL LINTAS ARKETIPE)</text>`;
+    else r4 += `<text x="14" y="24" font-size="11" fill="${MUTED}" ${FONT}>Skala & gaya R15 seragam · warna dari T_Palette_512 · 0 glow</text>`;
+    sub.forEach((npc, i) => {
+      const prims = buildCommonNpc(npc), b = bounds(prims, cam34);
+      const cx = 116 + i * 232;
+      r4 += drawModel(prims, cam34, { S: S34, ox: cx - ((b.x0 + b.x1) / 2) * S34, oy: 222 - b.y1 * S34 });
+      r4 += `<text x="${cx}" y="240" text-anchor="middle" font-size="11.5" font-weight="700" fill="${INK}" ${FONT}>#${String(npc.num).padStart(2, "0")} ${esc(npc.name)}</text>`;
+      r4 += `<text x="${cx}" y="255" text-anchor="middle" font-size="10" fill="${MUTED}" ${FONT}>${esc(npc.arch)}</text>`;
+    });
+    part(N, `Sampel rakitan ${half + 1}`, 24 + half * 942, 1272, 930, 264, r4);
+  });
+  return N;
+}
+
+function commonNpcCard(npc, cw = 364, ch = 466) {
+  const numStr = `#${String(npc.num).padStart(2, "0")}`;
+  let s = `<rect width="${cw}" height="${ch}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/>`;
+  s += `<text x="14" y="24" font-size="15" font-weight="700" fill="${INK}" ${FONT}>${numStr} ${esc(npc.name)}</text>`;
+  s += gradeChip(COMMON_GRADE, cw - 88, 8, 74, 20).replace(/font-size="15"/, 'font-size="10.5"').replace(/y="23"/, 'y="22"');
+  s += `<text x="14" y="42" font-size="11" fill="${MUTED}" ${FONT}>${esc(npc.arch)} (${npc.ms}) · ${esc(npc.role)}</text>`;
+  s += `<line x1="14" y1="50" x2="${cw - 14}" y2="50" stroke="#EFEAE2"/>`;
+
+  const prims = buildCommonNpc(npc);
+  const camF = camera("front"), bF = bounds(prims, camF);
+  const Sf = Math.min(48, 175 / (bF.x1 - bF.x0), 285 / (bF.y1 - bF.y0));
+  const groundY = 352;
+  s += drawModel(prims, camF, { S: Sf, ox: 112 - ((bF.x0 + bF.x1) / 2) * Sf, oy: groundY - bF.y1 * Sf });
+  s += `<text x="112" y="366" text-anchor="middle" font-size="9.5" fill="${MUTED}" ${FONT}>depan</text>`;
+
+  const camB = camera("back"), bB = bounds(prims, camB);
+  const Sb = Math.min(36, 125 / (bB.x1 - bB.x0), 230 / (bB.y1 - bB.y0));
+  s += drawModel(prims, camB, { S: Sb, ox: 282 - ((bB.x0 + bB.x1) / 2) * Sb, oy: groundY - bB.y1 * Sb });
+  s += `<text x="282" y="366" text-anchor="middle" font-size="9.5" fill="${MUTED}" ${FONT}>belakang</text>`;
+
+  s += `<line x1="14" y1="376" x2="${cw - 14}" y2="376" stroke="#EFEAE2"/>`;
+  [...npc.pal, npc.hairColor].forEach((pid, k) => {
+    const sx = 14 + k * 28;
+    s += `<rect x="${sx}" y="384" width="22" height="14" rx="3" fill="${C[pid]}" stroke="${INK}" stroke-width="0.6"/>`;
+  });
+  s += `<text x="132" y="395" font-size="10.5" fill="${INK}" ${FONT}>${npc.pal.join("/")} · R:${npc.hairColor}</text>`;
+  const recipe = [npc.base, npc.outer, npc.hair, npc.hat, ...npc.acc].filter(Boolean).join(" + ");
+  s += `<text x="14" y="418" font-size="10.5" font-weight="700" fill="${INK}" ${FONT}>${esc(recipe.length > 48 ? recipe.slice(0, 47) + "…" : recipe)}</text>`;
+  s += `<text x="14" y="438" font-size="10.5" fill="${MUTED}" ${FONT}>${esc(npc.trait.length > 50 ? npc.trait.slice(0, 49) + "…" : npc.trait)}</text>`;
+  return s;
+}
+
+function commonNpcBatchSheet(rangeLabel, subTitle, npcs) {
+  const N = `NPC Common ${rangeLabel} — ${subTitle}`;
+  titlePart(N, `Grade Common (#968E84) · R15 kit bersama + 11 bagian harian · tampilan depan (kiri) & belakang (kanan) · palet T_Palette_512 saja, tanpa glow`);
+  const cw = 364, ch = 466, g = 12;
+  npcs.forEach((npc, i) => {
+    const col = i % 5, row = Math.floor(i / 5);
+    const x = 24 + col * (cw + g), y = 96 + row * (ch + g);
+    part(N, `#${String(npc.num).padStart(2, "0")} ${npc.name}`, x, y, cw, ch, commonNpcCard(npc, cw, ch));
+  });
+  return N;
+}
+
+function commonRosterSheet() {
+  const N = "Roster 40 NPC Common — tabel lengkap";
+  titlePart(N, "40 NPC klien reguler berpeluang muncul tinggi · 9 arketipe GDD §4.1 · kombinasi R15 kit + palet T_Palette_512 · tanpa wajah, tanpa glow");
+  const rowH = 30, y0 = 96;
+  const cols = [
+    ["#", 36], ["ID", 46], ["Nama", 78], ["Arketipe", 128], ["MS", 36],
+    ["Peran", 136], ["Palet (a/b/c · R)", 150], ["Dasar + Luaran", 210],
+    ["Kepala (Rambut / Topi)", 215], ["Aksesori", 170], ["Ciri visual", 670],
+  ];
+  let x = 24;
+  const xs = cols.map(([, w]) => { const v = x; x += w; return v; });
+  const slices = [[0, 14], [14, 27], [27, 40]];
+  let curY = y0;
+  slices.forEach(([a, b], idx) => {
+    const chunk = COMMON_NPCS.slice(a, b);
+    const hdr = idx === 0 ? 30 : 0;
+    const h = hdr + chunk.length * rowH + (idx === 2 ? 18 : 0);
+    let s = `<rect width="1920" height="${h}" fill="#FFFFFF"/>`;
+    if (idx === 0) cols.forEach(([t], i) => (s += `<text x="${xs[i] + 4}" y="20" font-size="11.5" font-weight="700" fill="${INK}" ${FONT}>${esc(t)}</text>`));
+    chunk.forEach((n, r) => {
+      const y = hdr + r * rowH;
+      if ((a + r) % 2) s += `<rect x="20" y="${y}" width="1880" height="${rowH}" fill="#F8F5F0"/>`;
+      s += `<text x="${xs[0] + 4}" y="${y + 20}" font-size="11" fill="${MUTED}" ${FONT}>${String(n.num).padStart(2, "0")}</text>`;
+      s += `<text x="${xs[1] + 4}" y="${y + 20}" font-size="11" fill="${MUTED}" ${FONT}>${n.id}</text>`;
+      s += `<text x="${xs[2] + 4}" y="${y + 20}" font-size="12" font-weight="700" fill="${INK}" ${FONT}>${esc(n.name)}</text>`;
+      s += `<text x="${xs[3] + 4}" y="${y + 20}" font-size="11" fill="${INK}" ${FONT}>${esc(n.arch)}</text>`;
+      s += `<text x="${xs[4] + 4}" y="${y + 20}" font-size="11" fill="${MUTED}" ${FONT}>${n.ms}</text>`;
+      s += `<text x="${xs[5] + 4}" y="${y + 20}" font-size="11" fill="${INK}" ${FONT}>${esc(n.role)}</text>`;
+      [...n.pal, n.hairColor].forEach((pid, k) => (s += `<rect x="${xs[6] + 4 + k * 20}" y="${y + 7}" width="16" height="16" rx="3" fill="${C[pid]}" stroke="${INK}" stroke-width="0.5"/>`));
+      s += `<text x="${xs[6] + 88}" y="${y + 19}" font-size="10" fill="${MUTED}" ${FONT}>${n.pal.join("/")}</text>`;
+      s += `<text x="${xs[7] + 4}" y="${y + 20}" font-size="11" fill="${INK}" ${FONT}>${esc([n.base, n.outer].filter(Boolean).join(" + "))}</text>`;
+      s += `<text x="${xs[8] + 4}" y="${y + 20}" font-size="11" fill="${INK}" ${FONT}>${esc([`${n.hair}(${n.hairColor})`, n.hat].filter(Boolean).join(" + "))}</text>`;
+      s += `<text x="${xs[9] + 4}" y="${y + 20}" font-size="11" fill="${INK}" ${FONT}>${esc(n.acc.join(", ") || "—")}</text>`;
+      s += `<text x="${xs[10] + 4}" y="${y + 20}" font-size="11" fill="${MUTED}" ${FONT}>${esc(n.trait)}</text>`;
+    });
+    part(N, `Tabel roster ${idx + 1}`, 0, curY, 1920, h, s);
+    curY += h;
+  });
+  return { N, H: curY + 12 };
+}
+
+function commonSilhouetteSheet() {
+  const N = "Uji siluet & skala — NPC Common (lintas arketipe)";
+  titlePart(N, "Hitam polos · baris 1: 12 sampel ukuran HP (1 stud = 14 px) + mic stand & amp studio · baris 2: 9 wakil arketipe diperbesar (1 stud = 36 px) vs Rook (Legendary)");
+  const camF = camera("front"), camQ = camera("q34");
+
+  const mobileItems = [
+    ...[0, 3, 5, 9, 11, 13, 16, 21, 25, 30, 34, 38].map((i) => [`#${String(COMMON_NPCS[i].num).padStart(2, "0")} ${COMMON_NPCS[i].name}`, buildCommonNpc(COMMON_NPCS[i]), camF]),
+    ["Mic + stand", [...standTier(1), ...translate(micTier(1), [0, MIC_ON_STAND_Y, 0])], camF],
+    ["Amp T1", ampTier(1), camQ],
+  ];
+  let r1 = `<rect width="1920" height="250" fill="#FFFFFF"/><text x="24" y="24" font-size="14" font-weight="700" fill="${INK}" ${FONT}>Ukuran HP · 1 stud = 14 px (12 NPC Common + alat studio)</text>`;
+  let cur = 36;
+  for (const [lbl, prims, cam] of mobileItems) {
+    const b = bounds(prims, cam), S = 14;
+    r1 += drawModel(prims, cam, { S, ox: cur - b.x0 * S, oy: 206 - b.y1 * S }, { silhouette: true });
+    const wpx = (b.x1 - b.x0) * S;
+    r1 += `<text x="${f1(cur + wpx / 2)}" y="226" text-anchor="middle" font-size="10.5" fill="${MUTED}" ${FONT}>${esc(lbl)}</text>`;
+    cur += Math.max(wpx, 84) + 38;
+  }
+  part(N, "Siluet ukuran HP", 0, 96, 1920, 250, r1);
+
+  const archReps = [0, 9, 13, 16, 20, 25, 30, 34, 37].map((i) => [`${COMMON_NPCS[i].name} (${COMMON_NPCS[i].arch.split(" ")[0]})`, buildCommonNpc(COMMON_NPCS[i])]);
+  archReps.push(["Rook (Legendary)", HOWL_MEMBERS[0].build()]);
+  let r2 = `<rect width="1920" height="560" fill="#FFFFFF"/><text x="24" y="24" font-size="14" font-weight="700" fill="${INK}" ${FONT}>Diperbesar · depan · 1 stud = 36 px (9 wakil arketipe Common vs 1 Legendary)</text>`;
+  cur = 36;
+  for (const [lbl, prims] of archReps) {
+    const b = bounds(prims, camF), S = 36;
+    r2 += drawModel(prims, camF, { S, ox: cur - b.x0 * S, oy: 510 - b.y1 * S }, { silhouette: true });
+    const wpx = (b.x1 - b.x0) * S;
+    r2 += `<text x="${f1(cur + wpx / 2)}" y="534" text-anchor="middle" font-size="11.5" fill="${MUTED}" ${FONT}>${esc(lbl)}</text>`;
+    cur += Math.max(wpx, 145) + 36;
+  }
+  part(N, "Siluet diperbesar", 0, 358, 1920, 560, r2);
+  return N;
+}
+
 // ---------------------------------------------------------------- tulis
 function write(rel, content) {
   const p = path.join(OUT, rel);
@@ -5051,6 +5495,34 @@ console.log(`  [roster] ${ROSTER.length} band: epic ${ROSTER.filter((r) => r[2] 
   write(`${dir}/${TB_MESH}_storyboard.svg`, composeSheet(tidebellStoryboard(), 1920, 916));
   write(`${dir}/SM_Display_Mythic_Tidebell_sheet.svg`, composeSheet(tidebellDisplaySheet(), 1920, 1000));
   write(`${dir}/tidebell_silhouette.svg`, composeSheet(bandSilhouette(TIDEBELL), 1920, 780));
+}
+// NPC Common (40 karakter, chance muncul tinggi)
+{
+  write("common/common_grade_kit.svg", composeSheet(commonGradeKitSheet(), 1920, 1560));
+  write("common/common_npcs_01_10.svg", composeSheet(commonNpcBatchSheet("#01–#10", "Solo Acoustic & Podcast Duo", COMMON_NPCS.slice(0, 10)), 1920, 1060));
+  write("common/common_npcs_11_20.svg", composeSheet(commonNpcBatchSheet("#11–#20", "Garage Duo & Punk Trio", COMMON_NPCS.slice(10, 20)), 1920, 1060));
+  write("common/common_npcs_21_30.svg", composeSheet(commonNpcBatchSheet("#21–#30", "Cover Band & Synth Duo", COMMON_NPCS.slice(20, 30)), 1920, 1060));
+  write("common/common_npcs_31_40.svg", composeSheet(commonNpcBatchSheet("#31–#40", "Jazz, Metal & Pop", COMMON_NPCS.slice(30, 40)), 1920, 1060));
+  const cr = commonRosterSheet();
+  write("common/common_roster_40.svg", composeSheet(cr.N, 1920, cr.H));
+  write("common/common_silhouette_scale.svg", composeSheet(commonSilhouetteSheet(), 1920, 940));
+  write("common/ROSTER_COMMON.md", [
+    "# Roster 40 NPC Common — klien reguler studio (R15)",
+    "",
+    "Dibuat otomatis dari `COMMON_NPCS` di `_tools/gen.mjs` (jangan edit tangan).",
+    `Grade: **Common** (\`${COMMON_GRADE.hex}\`, ${COMMON_GRADE.word}, kontras ${contrast(COMMON_GRADE.hex, COMMON_GRADE.ink).toFixed(2)}:1).`,
+    "Figur R15, kulit abu netral tanpa wajah, warna palet `T_Palette_512` saja, tanpa glow, tanpa alat koleksi.",
+    "",
+    "| # | ID | Nama | Arketipe | MS | Peran | Palet (a/b/c) | Rambut | Dasar + Luaran | Topi | Aksesori | Ciri Visual |",
+    "|---|---|---|---|---|---|---|---|---|---|---|---|",
+    ...COMMON_NPCS.map((n) =>
+      `| ${String(n.num).padStart(2, "0")} | \`${n.id}\` | ${n.name} | ${n.arch} | ${n.ms} | ${n.role} | ${n.pal.join(", ")} | ${n.hair} (${n.hairColor}) | ${[n.base, n.outer].filter(Boolean).join(" + ")} | ${n.hat || "—"} | ${n.acc.join(", ") || "—"} | ${n.trait} |`),
+    "",
+  ].join("\n"));
+  const nearPort = PORT_REF.map(([, v]) => deltaE(COMMON_GRADE.hex, v)).reduce((a, b) => Math.min(a, b));
+  const nearGr = GRADES.map((gr) => deltaE(COMMON_GRADE.hex, gr.hex)).reduce((a, b) => Math.min(a, b));
+  console.log(`  [grade] Common ${COMMON_GRADE.hex} minΔE=${nearPort.toFixed(1)} minGradeΔE=${nearGr.toFixed(1)} kontras=${contrast(COMMON_GRADE.hex, COMMON_GRADE.ink).toFixed(2)}`);
+  console.log(`  [common] ${COMMON_NPCS.length} NPCs across ${ARCH_ORDER.length} archetypes`);
 }
 for (const gr of GRADES) {
   const near = PORT_REF.map(([k, v]) => deltaE(gr.hex, v)).reduce((a, b) => Math.min(a, b));
