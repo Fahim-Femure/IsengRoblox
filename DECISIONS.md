@@ -310,3 +310,16 @@ Pemilik memilih opsi B dari 3 opsi konsep, dengan permintaan "efek dibuat lebih 
    - kolam batu berair + lengkung batu 5,6 stud;
    - `_Glow` G00 (inlay lengkung), `_Glow2` G01 (riak kolam);
    - pelat seri dengan strip grade anggur `#A3195B`.
+
+---
+
+## 2026-12-09 — D19. Roster 35 band Rare + Epic dan gelombang M3 disetujui (D16 Gate 4)
+
+Disetujui pemilik. Sumber data: `ROSTER` dan `M3_PICK` di `art/concept/_tools/gen.mjs`. Tabel: `art/concept/special/roster/ROSTER.md`. Cek nama: `legendary/NAME_CHECK.md`.
+
+1. **Roster:** Epic 10 + Rare 25, tersebar di 4 tema kota (GDD 6) ditambah akustik dan podcast. Semua nama sudah dicek di internet. Tujuh kandidat dibuang karena terlalu dekat dengan band nyata. Ulangi pengecekan, termasuk merek dagang, sebelum rilis.
+2. **Gelombang M3:**
+   - Epic 4: Ember Turbine, Moonlit Tram, Sugar Satellite, Juniper Ferry.
+   - Rare 8: Voltmarrow, Tin Basilisk, Saltwire, Saffron Quay, Cobalt Tea Room, Basement Aurora, Gumdrop Signal, Willow Bench.
+   - Alasan: semua alatnya memakai arketipe dasar yang sudah ada (gitar, akustik, mic dinamis, amp, mixer 4ch). Akibatnya, tidak ada Epic Elektronik di M3.
+3. **Sisanya** (Epic 6, Rare 17) masuk M5 dan untuk sekarang hanya ada di roster. Band dengan alat bass, keyboard, synth, drum, controller, atau mic kondenser/broadcast menunggu arketipe dasarnya di M2 (ART.md §7.3).
