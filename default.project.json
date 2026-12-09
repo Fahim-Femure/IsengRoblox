@@ -10,6 +10,9 @@
     "ServerScriptService": {
       "Server": {
         "$path": "src/server"
+      },
+      "ProfileStore": {
+        "$path": "vendor/ProfileStore/ProfileStore.luau"
       }
     },
     "StarterPlayer": {
