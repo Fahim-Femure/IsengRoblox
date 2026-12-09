@@ -69,7 +69,7 @@ Halaman Figma: **Band legendaris (M3)**. Cek nama: `legendary/NAME_CHECK.md`.
 | Lembar | File | Status |
 |---|---|---|
 | Copper Howl (Rock): kartu identitas, anggota, gitar legendaris, tier Legendary, uji siluet | `legendary/copper-howl/` | disetujui (D14) |
-| Pajangan luar studio (semua band, aksen 4 warna) | `legendary/SM_Display_Pedestal_sheet.svg` | disetujui (D14); aksen 4 band menunggu |
-| Lantern Quarter (Jazz): mic lentera legendaris | `legendary/lantern-quarter/` | menunggu pemilik |
-| Neon Abacus (Elektronik): synth abakus legendaris | `legendary/neon-abacus/` | menunggu pemilik |
-| Starling Avenue (Pop): gitar sayap legendaris (S-style) | `legendary/starling-avenue/` | menunggu pemilik |
+| Pajangan luar studio (semua band, aksen 4 warna) | `legendary/SM_Display_Pedestal_sheet.svg` | disetujui (D14, aksen 4 band D15) |
+| Lantern Quarter (Jazz): mic lentera legendaris | `legendary/lantern-quarter/` | disetujui (D15) |
+| Neon Abacus (Elektronik): synth abakus legendaris | `legendary/neon-abacus/` | disetujui (D15) |
+| Starling Avenue (Pop): gitar sayap legendaris (S-style) | `legendary/starling-avenue/` | disetujui (D15) |

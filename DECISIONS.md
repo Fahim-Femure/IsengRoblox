@@ -216,6 +216,33 @@ Disetujui pemilik setelah review di Figma (halaman "Band legendaris (M3)"). Sumb
 
 ---
 
+## 2026-12-09 — D15. Set lengkap band legendaris disetujui (Jazz, Elektronik, Pop)
+
+Disetujui pemilik setelah review di Figma (halaman "Band legendaris (M3)"). Sumber: `art/concept/legendary/`. Melengkapi D14; aturan tier Legendary dan pajangan dari D14 berlaku untuk ketiga band.
+
+1. **Lantern Quarter** (Kota Jazz; cool jazz, nuansa 50–60-an).
+   - Anggota: Marlo (vokal), Ives (piano), Saul (bass), Tova (drum).
+   - Alat legendaris: `SM_Mic_Legend_LanternQuarter`, mic lentera vintage (Solstice Pro). `PORT_out` XLR di dasar, sama dengan `SM_Mic_Dynamic`. Di pajangan, mic dipasang di tiang 1,2 stud.
+   - Efek "Asap lentera": `_Glow` G00 (inti cahaya), `_Glow2` G02 (cincin asap).
+   - Aksen pajangan: P14.
+2. **Neon Abacus** (Kota Elektronik; synth-pop, nuansa awal 80-an).
+   - Anggota: Kip (synth), Lume (synth & vokal), Pell (drum machine).
+   - Alat legendaris: `SM_Synth_Legend_NeonAbacus`, synth abakus (Ohmwerk).
+   - Port `out` (TRS LINE) dan `power` di belakang masih usulan, sampai config synth dibuat di M2.
+   - Efek "Sinus": `_Glow` G01 (gelombang), `_Glow2` G03 (manik).
+   - Aksen pajangan: P11.
+3. **Starling Avenue** (Kota Pop; dance-pop, nuansa 2000-an).
+   - Anggota: Juno (vokal utama), Remy (vokal), Tali (vokal & keys), Nico (gitar).
+   - Alat legendaris: `SM_Guitar_Legend_StarlingAvenue`, S-style dengan tanduk bersayap dan headstock "bulu" (Bluefret). `PORT_out` sama dengan gitar biasa.
+   - Efek "Kilau": `_Glow` G03 (garis sapuan), `_Glow2` G02 (bintang).
+   - Aksen pajangan: P09.
+4. **Nama dicek di internet** (`legendary/NAME_CHECK.md`).
+   - Nama "Polyglass" dibuang karena dipakai sebagai merek komersial.
+   - Ulangi pengecekan, termasuk merek dagang, sebelum rilis M3.
+5. **Generator:** band baru cukup ditambah sebagai objek data (`BANDS` di `_tools/gen.mjs`). Lembar identitas, anggota, orthografik, Legendary, dan siluet dibuat otomatis.
+
+---
+
 ## 2026-12-09 — D16. Grade band istimewa: Rare, Epic, Legendary, Mythical
 
 Nomor D14–D15 sudah dipakai sesi desain 2D di cabang `art-2d-concepts` (band legendaris disetujui). Rincian: GDD 16.0, ART.md §2.4.
