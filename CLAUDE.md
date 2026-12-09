@@ -2,7 +2,7 @@
 
 Proyek: game Roblox "Studio Rental Tycoon" (working title). Tycoon solo-friendly dengan simulasi sinyal audio.
 
-Baca berurutan: `HANDOFF.md` → `GDD.md` → `ROADMAP.md`. Aset 3D: `ART.md`.
+Baca berurutan: `HANDOFF.md` → `GDD.md` → `ROADMAP.md`. Aset 3D: `ART.md`. Peta: `MAP.md`.
 
 ## Aturan singkat
 - Balas pemilik dalam bahasa Indonesia; kode dan identifier dalam Inggris.

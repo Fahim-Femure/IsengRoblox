@@ -346,3 +346,17 @@ Disetujui pemilik setelah review di Figma (halaman "Band istimewa — gelombang 
 3. **Siluet:** alat Epic dengan efek mati terbedakan dari alat T5 biasa. Alat Rare boleh bersiluet sama dengan arketipe dasarnya.
 4. **Pajangan:** `SM_Display_Pedestal` (D14) dengan `_Accent` berwarna utama band dan strip `_Grade` (D17). Alat lebar (amp) dipajang diputar 45°; ukuran vitrin untuk alat lebar dicek ulang saat pemodelan.
 5. **Port** sama dengan arketipe dasarnya, jadi tidak perlu config port baru.
+
+---
+
+## 2026-12-09 — D21. Model server dan urutan desain peta
+
+Rincian: `MAP.md`.
+
+1. **Beberapa plot pribadi per server**, berdampingan di jalan bersama. Nilai awal 6 plot = 6 pemain per server (config).
+   - Plot dan isinya tetap milik satu pemain; hanya server yang mengubahnya. Pemain lain hanya bisa melihat area publik (fasad, pajangan).
+   - Alasan: pajangan alat istimewa (D13) dan trading (GDD 16.3) butuh pemain lain di server yang sama. Ini merevisi GDD 5.1, yang sebelumnya menyebut "instance lokal".
+   - Solo tetap utama: tidak ada progres yang butuh tetangga.
+2. **Urutan desain peta:** denah 2D di Figma (ART2D) → greybox di Roblox Studio (M1) → kit modular di Blender.
+   - Alasan: rasa peta (jarak, kamera HP, keterlihatan pajangan) hanya bisa diuji di engine. Revisi denah 2D jauh lebih murah daripada revisi model 3D.
+3. Area bersama untuk panggung kedatangan band istimewa (M3) dan pos trading (M5) disediakan lahannya sejak denah pertama.
