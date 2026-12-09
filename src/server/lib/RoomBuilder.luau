@@ -7,7 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local portStylesModule =
 	require(Shared:WaitForChild("config"):WaitForChild("portStyles") :: ModuleScript) :: any
 
-local PORT_SIZE = 0.7
+local PORT_SIZE = 1
 local RING_THICKNESS = 0.04
 
 local RoomBuilder = {}
@@ -30,7 +30,13 @@ local function makePart(name: string, size: Vector3, cframe: CFrame, color: Colo
 	return part
 end
 
-local function addLabel(adornee: BasePart, text: string, offsetY: number, scale: number, maxDistance: number)
+local function addLabel(
+	adornee: BasePart,
+	text: string,
+	offsetY: number,
+	scale: number,
+	maxDistance: number
+): BillboardGui
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Label"
 	gui.Size = UDim2.fromScale(4 * scale, 1 * scale)
@@ -48,6 +54,7 @@ local function addLabel(adornee: BasePart, text: string, offsetY: number, scale:
 	label.Text = text
 	label.Parent = gui
 	gui.Parent = adornee
+	return gui
 end
 
 -- One port marker: colour + shape per connector, light outline ring (ART.md §4).
@@ -100,7 +107,10 @@ local function makePort(port: any, cframe: CFrame, parent: Instance): BasePart
 	attachment.Parent = part
 
 	local styleLabel = if style then style.label else port.connector
-	addLabel(part, port.label .. " · " .. styleLabel, 0.9, 0.55, 22)
+	-- Hidden until the client selects this port or offers it as a target (keeps the rack readable).
+	local portLabel = addLabel(part, port.label .. " · " .. styleLabel, 1.1, 0.7, 40)
+	portLabel.Name = "PortLabel"
+	portLabel.Enabled = false
 
 	part.Parent = parent
 	return part
@@ -145,6 +155,8 @@ function RoomBuilder.build(
 		local model = Instance.new("Model")
 		model.Name = device.id
 		model:SetAttribute("DeviceId", device.id)
+		-- Stream each device as one unit so its body and ports arrive together.
+		model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 		model.Parent = folder
 
 		local size = Vector3.new(device.size[1], device.size[2], device.size[3])

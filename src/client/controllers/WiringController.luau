@@ -45,20 +45,45 @@ local function portKey(ref: PortRef): string
 	return ref.deviceId .. "/" .. ref.portId
 end
 
--- Port parts of this player's room, by key. Rebuilt when the room appears.
+-- Port parts of this player's room, by key. Kept current as parts stream in and out
+-- (StreamingEnabled), so it never relies on a one-time scan.
 local portParts: { [string]: BasePart } = {}
+local onRoomChanged: (() -> ())? = nil
+
+local function portKeyOf(inst: Instance): string?
+	if not inst:IsA("BasePart") then
+		return nil
+	end
+	local d, p = inst:GetAttribute("DeviceId"), inst:GetAttribute("PortId")
+	if typeof(d) == "string" and typeof(p) == "string" then
+		return d .. "/" .. p
+	end
+	return nil
+end
+
+local function addPort(inst: Instance)
+	local key = portKeyOf(inst)
+	if key then
+		portParts[key] = inst :: BasePart
+		if onRoomChanged then
+			onRoomChanged()
+		end
+	end
+end
 
 local function indexRoom(folder: Folder)
 	roomFolder = folder
 	table.clear(portParts)
 	for _, inst in folder:GetDescendants() do
-		if inst:IsA("BasePart") then
-			local d, p = inst:GetAttribute("DeviceId"), inst:GetAttribute("PortId")
-			if typeof(d) == "string" and typeof(p) == "string" then
-				portParts[d .. "/" .. p] = inst
-			end
-		end
+		addPort(inst)
 	end
+	folder.DescendantAdded:Connect(addPort)
+	folder.DescendantRemoving:Connect(function(inst)
+		local key = portKeyOf(inst)
+		if key and portParts[key] == inst then
+			portParts[key] = nil
+		end
+	end)
 end
 
 local function defOf(deviceId: string): any
@@ -113,6 +138,11 @@ end
 -- Candidate boxes ---------------------------------------------------------------
 
 local function setBox(part: BasePart, name: string, color: Color3?)
+	-- A port's name label shows only while the port is highlighted.
+	local label = part:FindFirstChild("PortLabel")
+	if label and label:IsA("BillboardGui") then
+		label.Enabled = color ~= nil
+	end
 	local box = part:FindFirstChild(name)
 	if color == nil then
 		if box then
@@ -232,7 +262,8 @@ end
 
 local function hintText(hint: any): (string, PortRef?, PortRef?)
 	if hint.kind == "CONNECT" then
-		local cable = catalog.cables[hint.cableId]
+		-- Name the cable the player's current tier will actually use.
+		local cable = catalog.cables[cableFor(hint.from, hint.to) or hint.cableId]
 		return string.format(
 			"Connect %s to %s (%s)",
 			describe(hint.from),
@@ -339,6 +370,43 @@ local function onTap(screenPos: Vector2)
 		:FireServer(current.deviceId, current.portId, ref.deviceId, ref.portId, cableId)
 end
 
+-- Views -------------------------------------------------------------------------
+-- Rack view: a fixed camera in front of the rack (GDD 10.2), character see-through so it never
+-- hides ports. Free view: the default follow camera.
+
+local RACK_OFFSET = Vector3.new(4, 12, -16)
+local RACK_TARGET = Vector3.new(4, 1.5, 1)
+local rackView = true
+
+local function setCharacterGhost(ghost: boolean)
+	local character = player.Character
+	if not character then
+		return
+	end
+	for _, inst in character:GetDescendants() do
+		if inst:IsA("BasePart") then
+			inst.LocalTransparencyModifier = if ghost then 0.75 else 0
+		end
+	end
+end
+
+local function applyView()
+	local camera = Workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local floor = roomFolder and roomFolder:FindFirstChild("Floor")
+	if rackView and floor and floor:IsA("BasePart") then
+		local origin = floor.Position + Vector3.new(0, floor.Size.Y / 2, 0)
+		camera.CameraType = Enum.CameraType.Scriptable
+		camera.CFrame = CFrame.lookAt(origin + RACK_OFFSET, origin + RACK_TARGET)
+	else
+		camera.CameraType = Enum.CameraType.Custom
+	end
+	setCharacterGhost(rackView)
+	HudController.setView(if rackView then "Rack" else "Free")
+end
+
 local function bindInput()
 	local starts: { [InputObject]: { pos: Vector3, t: number } } = {}
 	UserInputService.InputBegan:Connect(function(input, processed)
@@ -386,13 +454,37 @@ function WiringController.start()
 		end
 	end)
 
+	HudController.onViewToggle(function()
+		rackView = not rackView
+		applyView()
+	end)
+
 	local rooms = Workspace:WaitForChild("Rooms")
 	task.spawn(function()
 		local folder = rooms:WaitForChild(tostring(player.UserId)) :: Folder
+		-- Redraw cables once per frame at most when ports stream in.
+		local pending = false
+		onRoomChanged = function()
+			if pending or not lastSnapshot then
+				return
+			end
+			pending = true
+			task.defer(function()
+				pending = false
+				redrawCables()
+			end)
+		end
 		indexRoom(folder)
 		if lastSnapshot then
 			redrawCables()
 		end
+		-- The server moves the character to the room after spawning; wait, then frame the rack.
+		task.wait(0.5)
+		applyView()
+	end)
+	player.CharacterAdded:Connect(function()
+		task.wait(0.5)
+		applyView()
 	end)
 
 	local stateRemote = remotes:WaitForChild("SignalState") :: RemoteEvent

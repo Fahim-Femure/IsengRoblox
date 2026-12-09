@@ -25,6 +25,7 @@ local itemList: Frame
 local message: TextLabel
 local suggestButton: TextButton
 local cableButton: TextButton
+local viewButton: TextButton
 local fillTween: Tween?
 local messageToken = 0
 
@@ -50,12 +51,11 @@ local function textLabel(name: string, parent: Instance, maxSize: number): TextL
 	return label
 end
 
-local function button(name: string, text: string, position: UDim2): TextButton
+local function button(name: string, text: string, parent: Instance, order: number): TextButton
 	local b = Instance.new("TextButton")
 	b.Name = name
-	b.AnchorPoint = Vector2.new(1, 1)
-	b.Position = position
-	b.Size = UDim2.fromScale(0.2, 0.09)
+	b.LayoutOrder = order
+	b.Size = UDim2.fromScale(1, 0.3)
 	b.BackgroundColor3 = PANEL
 	b.TextColor3 = CREAM
 	b.Font = Enum.Font.GothamBold
@@ -74,7 +74,7 @@ local function button(name: string, text: string, position: UDim2): TextButton
 	padding.PaddingLeft = UDim.new(0, 8)
 	padding.PaddingRight = UDim.new(0, 8)
 	padding.Parent = b
-	b.Parent = gui
+	b.Parent = parent
 	return b
 end
 
@@ -156,8 +156,8 @@ function HudController.init()
 	message = Instance.new("TextLabel")
 	message.Name = "Message"
 	message.AnchorPoint = Vector2.new(0.5, 1)
-	message.Position = UDim2.fromScale(0.5, 0.82)
-	message.Size = UDim2.fromScale(0.6, 0.07)
+	message.Position = UDim2.fromScale(0.42, 0.97)
+	message.Size = UDim2.fromScale(0.55, 0.08)
 	message.BackgroundColor3 = PANEL
 	message.BackgroundTransparency = 0.15
 	message.TextColor3 = CREAM
@@ -175,8 +175,27 @@ function HudController.init()
 	messagePad.Parent = message
 	message.Parent = gui
 
-	suggestButton = button("Suggest", "Suggest connection", UDim2.fromScale(0.98, 0.96))
-	cableButton = button("CableTier", "Cable: Basic", UDim2.fromScale(0.98, 0.85))
+	-- Action buttons, stacked bottom-right so they never overlap on short screens.
+	local actions = Instance.new("Frame")
+	actions.Name = "Actions"
+	actions.AnchorPoint = Vector2.new(1, 1)
+	actions.Position = UDim2.fromScale(0.98, 0.97)
+	actions.Size = UDim2.fromScale(0.2, 0.45)
+	actions.BackgroundTransparency = 1
+	local actionsSize = Instance.new("UISizeConstraint")
+	actionsSize.MinSize = Vector2.new(150, 168)
+	actionsSize.MaxSize = Vector2.new(260, 240)
+	actionsSize.Parent = actions
+	local actionsList = Instance.new("UIListLayout")
+	actionsList.Padding = UDim.new(0, 8)
+	actionsList.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	actionsList.SortOrder = Enum.SortOrder.LayoutOrder
+	actionsList.Parent = actions
+	actions.Parent = gui
+
+	viewButton = button("View", "View: Rack", actions, 1)
+	cableButton = button("CableTier", "Cable: Basic", actions, 2)
+	suggestButton = button("Suggest", "Suggest connection", actions, 3)
 
 	gui.Parent = playerGui
 end
@@ -193,6 +212,17 @@ function HudController.onCableToggle(callback: () -> ())
 		pop(cableButton)
 		callback()
 	end)
+end
+
+function HudController.onViewToggle(callback: () -> ())
+	viewButton.Activated:Connect(function()
+		pop(viewButton)
+		callback()
+	end)
+end
+
+function HudController.setView(label: string)
+	viewButton.Text = "View: " .. label
 end
 
 function HudController.setCableTier(label: string)

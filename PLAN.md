@@ -102,6 +102,23 @@ Pemilik mulai dari nol, jadi setiap langkah punya bagian **"Yang Anda lakukan"**
 - **Belum terverifikasi:** semua perilaku di Studio, termasuk string require di Roblox (langkah 2), posisi kamera dan karakter, ukuran label, dan HUD di HP.
 - Ditunda: kabel yang menyala sesuai skor (D8), suara klik, dan model final.
 
+## Status (2026-12-09, uji di Studio)
+Diuji langsung di Roblox Studio (Play solo, viewport desktop) oleh sesi utama:
+- **Langkah 2 selesai:** string require jalan di Roblox; server mencetak `Signal self-check OK`, tanpa error dari kode proyek.
+- **Alur lengkap lulus:** sambungan dari ruangan kosong sampai "All set!".
+  - Skor yang tampil cocok dengan tes: Mic 59, Gitar 46, total 55.
+  - Cabut kabel dengan tap dua kali: skor turun ke 15.
+  - Sambung ulang memakai kabel Premium: Mic naik ke 66, total 59.
+  - Tombol Suggest, peringatan "no power", dan tombol View (Rack/Free) semuanya bekerja.
+- **Bug yang ditemukan dan diperbaiki saat uji:**
+  - Port tidak ter-highlight karena StreamingEnabled: port belum ada saat klien memindai ruangan. Klien kini memperbarui daftar port saat part masuk atau keluar, dan model alat di-stream secara Atomic.
+  - Port terlalu kecil dan label bertumpuk: ukuran port 0.7 → 1; label port hanya muncul saat port dipilih atau ditawarkan sebagai tujuan.
+  - Tombol HUD bertumpuk di layar pendek: tombol kini disusun vertikal di kanan bawah.
+  - Karakter menutupi rak: ditambah **Rack view** (kamera tetap di depan rak, karakter transparan) sebagai tampilan awal, dengan tombol pindah ke Free view.
+  - Hint selalu menyebut kabel Premium: kini menyebut kabel sesuai pilihan Basic/Premium.
+- **Belum diuji:** layar HP (Device Emulator), dan playtest ke 3–5 orang (langkah 10).
+- **Catatan:** viewport Studio yang kecil membuat kartu HUD terasa besar. Di layar penuh dan di HP perlu dicek lagi.
+
 ## Kriteria selesai M0
 - `lune run tests/run` lulus. Semua aturan sambungan dan perhitungan skor punya tes.
 - `selene src tests` bersih, `stylua --check src tests` bersih.
