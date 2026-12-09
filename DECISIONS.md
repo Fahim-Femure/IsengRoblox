@@ -454,3 +454,63 @@ Keputusan pemilik setelah melihat konsep gedung 5 lantai (P1). Rincian: `MAP.md`
 4. Ukuran zona di `MAP.md` §7.4 masih usulan. Ukuran final dicatat sebagai keputusan baru setelah gerbang R2 (denah server baru).
 5. Lembar gedung 5 lantai (`art/concept/map/building/`) disimpan sebagai arsip dan tidak dilanjutkan.
 
+---
+
+## 2026-12-09 — D25. Ukuran plot melebar dan server baru untuk config greybox (MAP.md §7, R1–R2)
+
+Disetujui pemilik setelah review R1 (denah plot, tahap pertumbuhan, kamera & POV) dan R2 (denah server, tampak malam, fasad studio) di Figma, halaman "Plot melebar (D24)". Sumber: `art/concept/map/expand/`, data `XP`, `XPAR`, `XST`, `XZ`, `XSRV`, `XSHARED` di `_tools/gen.mjs`. Semua angka dalam stud, nilai awal untuk config greybox (M1). Ini menggantikan tabel plot di D22 §1; tabel area bersama D22 §5 tetap berlaku.
+
+1. **Plot: 260 × 88, dicadangkan penuh di server sejak awal.** Koordinat: x = lebar plot (0 = kiri dilihat dari jalan), z = kedalaman dari tepi jalan.
+
+   | Lahan | Dibuka di | Posisi x | Lebar |
+   |---|---|---|---|
+   | Lahan awal | tahap 1 (S1) | 96 | 80 |
+   | Lahan 2 (kanan) | tahap 2 (S2) | 176 | 36 |
+   | Lahan 3 (kiri) | tahap 3 (S3) | 56 | 40 |
+   | Lahan 4 (kanan) | tahap 4 (S4) | 212 | 48 |
+   | Lahan 5 (kiri) | tahap 5 (S5) | 0 | 56 |
+
+   Lebar lahan dimiliki per tahap: 80 → 116 → 156 → 204 → 260.
+
+2. **Zona:**
+
+   | Zona | Ukuran (x × z) | Posisi (x, z) |
+   |---|---|---|
+   | S1 Garage Booth | 24 × 24 | 100, 44 |
+   | S2 Practice Room | 28 × 24 | 180, 44 |
+   | S3 Band Room | 32 × 28 | 60, 44 |
+   | S4 Recording Studio (ruang rekam + ruang kontrol) | 40 × 32 | 216, 44 |
+   | S5 Pro Studio (ruang rekam + ruang kontrol) | 48 × 36 | 4, 44 |
+   | Lobi / resepsionis | 28 × 20 | 132, 44 |
+   | Toko alat | 12 × 12 | 160, 44 |
+   | Halaman depan (publik) | 260 × 20 | 0, 0 |
+   | Promenade | 260 × 24 | 0, 20 |
+   | Slot Mythical (pulau Kolam Pasang) | 12 × 12 | 130, 4 |
+   | Jalan masuk (2) | 8 × 20 | 122, 0 dan 142, 0 |
+   | Spawn pemilik | 8 × 8 | 128, 28 |
+   | Pilon gerbang (2, tinggi 16, tanpa palang atas) | 3 × 3 | 118, 16 dan 151, 16 |
+
+   - Pedestal pajangan: 6 buah di z 10, x 102 / 109,2 / 116,4 / 155,6 / 162,8 / 170.
+   - Pintu studio lebar 8, di tengah dinding depan. Dinding studio 9 (modul D10); sisi promenade dinding rendah 3 + kaca sampai 9. Tanpa atap/plafon (aturan POV, `MAP.md` §7.3).
+   - Lampu taman tinggi 7 di setiap tepi depan lahan.
+   - Jalan kaki spawn → studio terjauh (S4/S5): ±124 stud ≈ 7,8 dtk pada WalkSpeed 16. WalkSpeed bawaan dicek di greybox.
+
+3. **Server: 984 × 200**, 6 plot (3 utara menghadap selatan, depan di z 88; 3 selatan menghadap utara, depan di z 112).
+   - Plot pertama mulai di x 72, celah antarplot 16 (plot di x 72, 348, 624).
+   - Jalan utama 24 (z 88–112: trotoar 4 + jalan 16 + trotoar 4).
+   - Area bersama (ukuran tetap dari D22 §5), posisi baru:
+
+   | Area | Ukuran | Posisi (x, z) |
+   |---|---|---|
+   | Plaza spawn server | 64 × 120 | 0, 40 |
+   | Papan leaderboard | 44 × 6 | 10, 44 |
+   | Halte klien barat | 16 × 6 | 46, 114 |
+   | Panggung kedatangan band | 56 × 40 | 916, 24 |
+   | Parkir van band | 56 × 14 | 916, 70 |
+   | Pos trading | 64 × 48 | 904, 128 |
+   | Halte klien timur | 16 × 6 | 952, 114 |
+
+4. **Tombol teleport UI ke plaza dan pos trading wajib** (D22 §6 menyebutnya perlu dicek). Alasannya, jalan kaki dari plot ujung ke plaza ±45 dtk.
+5. **Visual studio per tier** (lembar fasad R2): S1 bata, S2 plester + lis teal, S3 panel logam + krom, S4 panel akustik + LED G01, S5 arang + neon G02. Sesi aktif menyalakan lampu G00 di atas dinding rendah. Tidak memakai warna port; P09/P10 dihindari.
+6. Nilai kamera bawaan Roblox (FOV, jarak zoom) dan perilaku kamera terhadap kaca dicek di greybox sebelum kit modular dibuat.
+

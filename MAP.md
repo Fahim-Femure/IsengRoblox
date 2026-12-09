@@ -1,6 +1,6 @@
 # MAP — Rencana desain peta
 
-Status: v0.2, 2026-12-09. Keputusan: `DECISIONS.md` D21, D22, D24 (D23 dibatalkan). Rujukan: GDD 5 (studio), 6 (kota), 16 (band istimewa, pajangan, trading), ART.md.
+Status: v0.3, 2026-12-09. Keputusan: `DECISIONS.md` D21, D22, D24, D25 (D23 dibatalkan). Rujukan: GDD 5 (studio), 6 (kota), 16 (band istimewa, pajangan, trading), ART.md.
 
 **Urutan kerja** (D21):
 1. Denah 2D top-down berskala stud di Figma (sesi ART2D, sekarang).
@@ -94,7 +94,7 @@ Revisi pemilik atas D23. Gedung 5 lantai dibatalkan karena plotnya terasa sempit
 9. Spawn di tengah: studio terjauh (S4 dan S5) ±124 stud ≈ 7,8 detik jalan kaki pada WalkSpeed 16.
 10. Diuji di greybox (M1) untuk empat sudut pandang: orang ketiga, orang pertama, zoom jauh, dan layar HP.
 
-### 7.4 Ukuran usulan (stud, belum dicatat sebagai keputusan)
+### 7.4 Ukuran (stud, final untuk config greybox: D25)
 | Zona | Ukuran (x × z) | Posisi (x, z) |
 |---|---|---|
 | S1 Garage Booth | 24 × 24 | 100, 44 |
@@ -112,4 +112,4 @@ Revisi pemilik atas D23. Gedung 5 lantai dibatalkan karena plotnya terasa sempit
 
 ### 7.5 Hasil ART2D dan gerbang persetujuan
 - **R1** (disetujui pemilik): denah plot penuh, 5 tahap pertumbuhan + tampak 3/4 tahap 1, 3, 5, diagram kamera & POV. File di `art/concept/map/expand/`, halaman Figma "Plot melebar (D24)".
-- **R2** (menunggu pemilik): denah server baru 984 × 200 (6 plot 260 × 88, celah 16, area bersama tetap dari D22), tampak malam, dan fasad studio per tier. Setelah disetujui, tabel §7.4 + ukuran server dicatat sebagai keputusan baru.
+- **R2** (disetujui pemilik, D25): denah server baru 984 × 200 (6 plot 260 × 88, celah 16, area bersama tetap dari D22), tampak malam, dan fasad studio per tier. Tabel §7.4, ukuran server, dan posisi area bersama dicatat di D25.

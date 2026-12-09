@@ -117,5 +117,5 @@ Halaman Figma: **Plot melebar (D24)**.
 | Denah plot penuh tahap 5 + legenda + tabel ukuran (R1) | `map/expand/plot_expand_plan.svg` | disetujui pemilik (R1) |
 | 5 tahap pertumbuhan + tampak 3/4 tahap 1, 3, 5 (R1) | `map/expand/plot_expand_stages.svg` | disetujui pemilik (R1); R2 menambah lampu taman |
 | Kamera & POV: potongan samping, pembingkaian HP, aturan POV (R1) | `map/expand/plot_expand_pov.svg` | disetujui pemilik (R1) |
-| Denah server baru: 6 plot 260 × 88 + area bersama (R2) | `map/expand/server_plan_expand.svg` | menunggu pemilik |
-| Tampak malam tahap 5 + fasad studio per tier (R2) | `map/expand/plot_expand_night_facades.svg` | menunggu pemilik |
+| Denah server baru: 6 plot 260 × 88 + area bersama (R2) | `map/expand/server_plan_expand.svg` | disetujui (D25) |
+| Tampak malam tahap 5 + fasad studio per tier (R2) | `map/expand/plot_expand_night_facades.svg` | disetujui (D25) |
