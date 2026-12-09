@@ -2452,17 +2452,19 @@ const swatchCell = (B, cw, ch) => {
     s += `<rect x="14" y="${44 + i * 62}" width="80" height="50" rx="6" fill="${p.hex}" stroke="${INK}" stroke-width="0.6"/>`;
     s += `<text x="106" y="${64 + i * 62}" font-size="13" font-weight="700" fill="${INK}" ${FONT}>${p.id} ${p.name} ${p.hex}</text><text x="106" y="${82 + i * 62}" font-size="11" fill="${MUTED}" ${FONT}>${esc(use)}</text>`;
   });
-  s += `<text x="14" y="310" font-size="12" font-weight="700" fill="${INK}" ${FONT}>Warna efek Legendary (palet glow)</text>`;
+  s += `<text x="14" y="310" font-size="12" font-weight="700" fill="${INK}" ${FONT}>Warna efek ${B.gradeName ?? "Legendary"} (palet glow)</text>`;
+  const many = B.glows.length > 2;
   B.glows.forEach(([id, use], i) => {
     const gg = GLOW.find((q) => q.id === id);
-    s += `<rect x="14" y="${322 + i * 30}" width="40" height="22" rx="4" fill="${gg.hex}" stroke="${INK}" stroke-width="0.6"/><text x="64" y="${338 + i * 30}" font-size="11" fill="${INK}" ${FONT}>${gg.id} ${gg.name} ${gg.hex} — ${esc(use)}</text>`;
+    if (many) s += `<rect x="14" y="${322 + i * 15}" width="40" height="12" rx="3" fill="${gg.hex}" stroke="${INK}" stroke-width="0.6"/><text x="64" y="${332 + i * 15}" font-size="10.5" fill="${INK}" ${FONT}>${gg.id} — ${esc(use)}</text>`;
+    else s += `<rect x="14" y="${322 + i * 30}" width="40" height="22" rx="4" fill="${gg.hex}" stroke="${INK}" stroke-width="0.6"/><text x="64" y="${338 + i * 30}" font-size="11" fill="${INK}" ${FONT}>${gg.id} ${gg.name} ${gg.hex} — ${esc(use)}</text>`;
   });
   s += `<text x="14" y="${ch - 14}" font-size="10.5" fill="${MUTED}" ${FONT}>Bukan warna port (kuning, hijau, biru tua, merah, arang; ART.md §4).</text>`;
   return s;
 };
 function bandIdentity(B) {
-  const N = `${B.name} — kartu identitas (band legendaris · ${B.theme})`;
-  titlePart(N, `Band fiktif orisinal (GDD 16.1, D13, D14) · tema ${B.city} (GDD 6)`);
+  const N = `${B.name} — kartu identitas (${B.kind ?? "band legendaris"} · ${B.theme})`;
+  titlePart(N, B.identitySub ?? `Band fiktif orisinal (GDD 16.1, D13, D14) · tema ${B.city} (GDD 6)`);
   const cw = 462, ch = 440, g = 12, col = (i) => 24 + i * (cw + g), r1 = 96, r2 = r1 + ch + g;
   let s = `<rect width="${cw}" height="${ch}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="22" font-size="13" font-weight="700" fill="${INK}" ${FONT}>LOGO</text>`;
   s += B.logo(170, 220, 105) + B.logo(380, 140, 34, true) + B.logo(380, 300, 34);
@@ -2473,7 +2475,7 @@ function bandIdentity(B) {
   textCell(N, "Cek nama", col(3), r1, cw, ch, "CEK NAMA (pencarian web 2026-12-09)", B.nameCheck);
   const lineup = B.members.flatMap((m, i) => translate(m.build(), [(i - (B.members.length - 1) / 2) * 5.2, 0, 0]));
   part(N, "Formasi", col(0), r2, cw * 2 + g, ch, fitCell(lineup, "front", 0, 0, cw * 2 + g, ch, { title: `FORMASI · depan (${B.members.map((m) => m.name).join(", ")})` }));
-  part(N, "Alat legendaris", col(2), r2, cw, ch, fitCell(B.legend(), "q34", 0, 0, cw, ch, { title: "ALAT LEGENDARIS · efek nyala", dark: true }));
+  part(N, "Alat legendaris", col(2), r2, cw, ch, fitCell(B.legend(), "q34", 0, 0, cw, ch, { title: `ALAT ${(B.gradeWord ?? "legendaris").toUpperCase()} · efek nyala`, dark: true }));
   part(N, "Pajangan", col(3), r2, cw, ch, fitCell(B.display(), "q34", 0, 0, cw, ch, { title: "PAJANGAN LUAR STUDIO · 3/4" }));
   return N;
 }
@@ -2503,10 +2505,11 @@ function bandLegendarySheet(B) {
   return N;
 }
 function bandSilhouette(B) {
-  return silhouetteGeneric(`Uji siluet — ${B.name} (anggota + alat legendaris vs T5 biasa)`,
-    "Hitam polos. Alat legendaris dengan efek mati harus terbedakan dari alat T5 biasa (ART.md §6, D14). Baris 1–2: ukuran HP (1 stud = 14 px). Baris 3: diperbesar (1 stud = 40 px).", [
+  const w = B.gradeWord ?? "legendaris";
+  return silhouetteGeneric(`Uji siluet — ${B.name} (anggota + alat ${w} vs T5 biasa)`,
+    `Hitam polos. Alat ${w} dengan efek mati harus terbedakan dari alat T5 biasa (ART.md §6, ${B.gradeName === "Mythical" ? "§2.4, D16" : "D14"}). Baris 1–2: ukuran HP (1 stud = 14 px). Baris 3: diperbesar (1 stud = 40 px).`, [
       ...B.members.map((m) => [m.name, m.build()]),
-      ["Legendaris (efek mati)", B.inst()],
+      [`${w[0].toUpperCase() + w.slice(1)} (efek mati)`, B.inst()],
       ...B.silCompare,
       ["Pajangan + alat", B.display()],
     ]);
@@ -3366,6 +3369,242 @@ function mythicOptionsSheet() {
   return N;
 }
 
+// ================================================================ Mythical terpilih: Tidebell (Gate 3) — set lengkap, efek mewah
+const TB_MESH = "SM_Lyre_Mythic_Tidebell";
+// lapisan efek (satu warna per mesh; warna boleh dipakai ulang di mesh lain)
+const TB_FX = [
+  ["bells", "Lonceng (_Glow)", "G00", "4 lonceng menyala hangat"],
+  ["arms", "Trim lengan (_Glow2)", "G02", "garis violet di kedua lengan lira"],
+  ["strings", "Senar (_Glow3)", "G01", "6 senar aqua"],
+  ["crown", "Mahkota gelombang (_Glow4)", "G03", "busur gelombang di atas palang"],
+  ["ripple", "Riak pasang (_Glow5)", "G01", "3 riak di depan kaki lira"],
+  ["drops", "Tetes orbit (_Glow6)", "G00", "5 tetes cahaya mengorbit"],
+];
+function tidebellLyre(fx = []) {
+  const on = new Set(fx === "all" ? TB_FX.map((f) => f[0]) : fx);
+  const p = [
+    cyl("Kaki lira", C.P05, { base: [0, 0, 0], len: 0.15, r0: 0.46, r1: 0.38, seg: 10 }),
+    wrap(cyl("Cincin kaki", C.P03, { base: [0, 0.1, 0], len: 0.04, r0: 0.465, seg: 10 })),
+    box("Pangkal", C.P05, [-0.34, 0.15, -0.11], [0.34, 0.33, 0.11]),
+    prism("Hiasan kerang", C.P15, [[-0.12, 0.17], [0.12, 0.17], [0.16, 0.26], [0, 0.32], [-0.16, 0.26]], 0.11, 0.13),
+    box("Palang atas", C.P03, [-0.44, 2.05, -0.05], [0.44, 2.14, 0.05]),
+    ...ringBeams("Mahkota gelombang", C.P03, [0, 2.14, 0], 0.42, "xy", 8, 0.05, 15, 165),
+    ball("Mutiara mahkota", C.P15, { center: [0, 2.6, 0], r: 0.07, seg: 8, rings: 4 }),
+  ];
+  for (const s of [-1, 1]) {
+    p.push(beam("Lengan lira", C.P05, [s * 0.28, 0.3, 0], [s * 0.54, 1.2, 0], 0.12), beam("Lengan lira", C.P05, [s * 0.54, 1.2, 0], [s * 0.4, 2.1, 0], 0.12), beam("Ujung lengan", C.P05, [s * 0.4, 2.1, 0], [s * 0.6, 2.38, 0], 0.1));
+    p.push(beam("Filigri perak", C.P03, [s * 0.36, 0.45, 0.065], [s * 0.56, 1.2, 0.065], 0.025), beam("Filigri perak", C.P03, [s * 0.56, 1.2, 0.065], [s * 0.44, 2.0, 0.065], 0.025));
+    p.push(ball("Mutiara ujung", C.P15, { center: [s * 0.63, 2.42, 0], r: 0.07, seg: 8, rings: 4 }));
+  }
+  for (let i = 0; i < 6; i++) { const x = -0.22 + i * 0.088; p.push(beam("Senar", C.P15, [x, 0.33, 0], [x, 2.05, 0], 0.012)); }
+  [-0.3, -0.1, 0.1, 0.3].forEach((x, i) => {
+    p.push(beam("Tali lonceng", C.P03, [x, 2.05, 0.13], [x, 1.76 - i * 0.06, 0.13], 0.012));
+    p.push(cyl("Lonceng", C.P03, { base: [x, 1.6 - i * 0.06, 0.13], len: 0.16, r0: 0.09, r1: 0.04, seg: 8 }));
+  });
+  const fxOf = (k) => TB_FX.find((f) => f[0] === k);
+  const gcol = (k) => G[fxOf(k)[2]];
+  const out = p.map((q) => (on.has("bells") && q.part === "Lonceng" ? glow({ ...q, color: gcol("bells"), part: fxOf("bells")[1] }) : on.has("strings") && q.part === "Senar" ? glow({ ...q, color: gcol("strings"), part: fxOf("strings")[1] }) : q));
+  if (on.has("arms")) for (const s of [-1, 1]) out.push(glowBeam(fxOf("arms")[1], gcol("arms"), [s * 0.6, 1.2, 0.07], [s * 0.46, 2.1, 0.07], 0.022), glowBeam(fxOf("arms")[1], gcol("arms"), [s * 0.34, 0.33, 0.07], [s * 0.6, 1.2, 0.07], 0.022));
+  if (on.has("crown")) out.push(...arcGlow(fxOf("crown")[1], gcol("crown"), [0, 2.14, 0.04], 0.5, 15, 165, 8, 0.022));
+  if (on.has("ripple")) for (const r of [0.55, 0.72, 0.9]) out.push(...ringGlowY(fxOf("ripple")[1], gcol("ripple"), [0, 0.03, 0.15], r, 12, 0.02).filter((q) => q.c[2] > 0.15));
+  if (on.has("drops")) for (let i = 0; i < 5; i++) { const a = rad(i * 72 + 20); out.push(glow(ball(fxOf("drops")[1], gcol("drops"), { center: [0.85 * Math.cos(a), 1.3 + 0.55 * Math.sin(a), 0.35 * Math.sin(a + 1)], r: 0.05, seg: 6, rings: 3 }))); }
+  return out;
+}
+const TB_PORTS = [{ id: "out", connector: "TS_QUARTER", signal: "INSTRUMENT", p: [0, 0.24, -0.11], n: [0, 0, -1] }];
+function tidebellParticles(n = 14, seed = 3) {
+  const out = []; let s = seed;
+  const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  for (let i = 0; i < n; i++) out.push(glow(ball("Partikel (kode, bukan mesh)", i % 2 ? G.G01 : G.G00, { center: [(rnd() - 0.5) * 1.6, 0.6 + rnd() * 2.2, (rnd() - 0.5) * 0.6], r: 0.02 + rnd() * 0.02, seg: 4, rings: 2 })));
+  return out;
+}
+function tideDisplayMythic(item = tidebellLyre(), lit = false) {
+  const p = [
+    cyl("Kolam batu", C.P13, { base: [0, 0, 0], len: 0.45, r0: 1.75, seg: 12 }),
+    wrap(cyl("Bibir kolam", C.P05, { base: [0, 0.34, 0], len: 0.08, r0: 1.78, seg: 12 })),
+    cyl("Air", C.P11, { base: [0, 0.45, 0], len: 0.03, r0: 1.55, seg: 12 }),
+    cyl("Batu tengah", C.P05, { base: [0, 0.45, 0], len: 0.35, r0: 0.62, r1: 0.52, seg: 8 }),
+    box("Tiang lengkung", C.P05, [-1.45, 0.45, -1.25], [-1.15, 4.1, -0.95]),
+    box("Tiang lengkung", C.P05, [1.15, 0.45, -1.25], [1.45, 4.1, -0.95]),
+    ...ringBeams("Lengkung batu", C.P05, [0, 4.1, -1.1], 1.3, "xy", 10, 0.3, 0, 180),
+    ball("Kunci lengkung (mutiara)", C.P15, { center: [0, 5.45, -1.1], r: 0.18, seg: 8, rings: 4 }),
+    box("Pelat nomor seri", C.P03, [-0.45, 0.12, 1.63], [0.45, 0.36, 1.7]),
+    box("Strip grade (_Grade)", GRADES[3].hex, [-0.45, 0.36, 1.63], [0.45, 0.4, 1.71]),
+    ...[45, 135, 225, 315].map((a) => prism("Kerang bibir", C.P15, [[-0.1, 0], [0.1, 0], [0.13, 0.09], [0, 0.15], [-0.13, 0.09]].map(([x, y]) => [x, y]), -0.04, 0.04)).map((q, i) => translate(rotYdeg([q], [45, 135, 225, 315][i]), [1.72 * Math.cos(rad([45, 135, 225, 315][i])), 0.5, 1.72 * Math.sin(rad([45, 135, 225, 315][i]))])[0]),
+    ...translate(item, [0, 0.8, 0]),
+  ];
+  if (lit) {
+    p.push(...arcGlow("Inlay lengkung (_Glow)", G.G00, [0, 4.1, -0.93], 1.12, 0, 180, 10, 0.03));
+    for (const r of [0.8, 1.1, 1.4]) p.push(...ringGlowY("Riak kolam (_Glow2)", G.G01, [0, 0.49, 0], r, 14, 0.025));
+  }
+  return p;
+}
+function rotYdeg(prims, deg) {
+  const c = Math.cos(rad(deg)), s = Math.sin(rad(deg)); const r = (v) => [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c];
+  return prims.map((p) => { const faces = p.faces.map((f) => ({ n: r(f.n), pts: f.pts.map(r) })); return { ...p, c: r(p.c), faces, sepFaces: p.sepFaces ? p.sepFaces.map((sf) => faces[p.faces.indexOf(sf)]) : undefined }; });
+}
+const TIDEBELL = {
+  id: "tidebell", name: "Tidebell", theme: "semua kota", city: "semua kota (setelah prestige)", accent: GRADES[3].hex,
+  kind: "band Mythical", gradeName: "Mythical", gradeWord: "mythical", identitySub: "Band fiktif orisinal (GDD 16.0, D16) · grade Mythical #A3195B · muncul setelah prestige pertama, di kota mana pun · pasokan 50",
+  mesh: TB_MESH,
+  palette: [["P11", "warna utama (air pasang)"], ["P05", "pasir / kayu lira"], ["P15", "mutiara / kerang"], ["P03", "perak (filigri, lonceng)"]],
+  glows: TB_FX.map(([, part, gid, use]) => [gid, `${part.replace(/ \(.*/, "")}: ${use}`]),
+  logo: MYTH_OPTIONS[1].logo, logoNote: ["Cakram teal + lonceng mutiara + dua gelombang pasir.", "Tanpa huruf; terbaca di ukuran ikon (kanan)."],
+  identity: [
+    "Nama: TIDEBELL",
+    "Genre: ambient / world-fusion",
+    "Era inspirasi: tanpa era (dongeng pesisir fiktif).",
+    "",
+    "Lore: Trio pemusik pesisir yang mengikuti air pasang",
+    "  dari kota ke kota. Lira lonceng mereka hanya",
+    "  berbunyi saat studio benar-benar hening. Mereka",
+    "  hanya singgah di kota yang sudah 'memulai dari",
+    "  awal' (prestige pertama).",
+    "",
+    "Anggota: Maren (vokal & lira), Sefa (lonceng",
+    "  tangan), Ondo (dengung bass).",
+    "Alat Mythical: lira lonceng, merek fiktif",
+    "  Solstice Pro (ART.md §2.3), tanpa logo/teks.",
+  ],
+  nameCheck: [
+    "\"Tidebell\" band: tidak ada band atau merek",
+    "  dengan nama itu. Terdekat: Tide Bends, Tide Lines,",
+    "  Tidepools: nama berbeda.",
+    "Opsi lain Gate 3: Ninth Meridian, Cinder Foundry",
+    "  (bersih, tidak dipakai). Dibuang: Orrery Nine",
+    "  (mirip Orpheus Nine), Halcyon Orrery, Ashgrove",
+    "  Engine.",
+    "Nama anggota = nama panggung fiktif, satu kata.",
+    "Rincian: art/concept/legendary/NAME_CHECK.md.",
+    "Aturan: tanpa wajah, tanpa kostum/riasan ikonik",
+    "  band nyata.",
+  ],
+  members: [
+    { name: "Maren", role: "vokal & lira", trait: "jubah teal bergelombang + topi lebar berpita kerang",
+      build() {
+        const p = r15({ shirt: C.P11, pants: C.P11, shoes: C.P05 });
+        p.push(cyl("Jubah panjang", C.P11, { base: [0, 0.2, 0], len: 2.3, r0: 1.35, r1: 1.0, seg: 10 }));
+        for (const y of [0.45, 0.75]) p.push(wrap(cyl("Gelombang keliman", C.P05, { base: [0, y, 0], len: 0.08, r0: 1.36 - (y - 0.2) * 0.15, seg: 10 })));
+        p.push(cyl("Topi lebar", C.P05, { base: [0, 4.85, 0], len: 0.2, r0: 1.15, r1: 0.6, seg: 10 }));
+        p.push(wrap(cyl("Pita topi", C.P15, { base: [0, 4.93, 0], len: 0.1, r0: 0.7, seg: 10 })));
+        p.push(box("Ekor pita", C.P15, [-0.3, 3.9, -0.8], [-0.1, 4.95, -0.72]), box("Ekor pita", C.P15, [0.1, 4.1, -0.8], [0.3, 4.95, -0.72]));
+        return p;
+      } },
+    { name: "Sefa", role: "lonceng tangan", trait: "selendang mutiara + kepang panjang + lonceng di sabuk",
+      build() {
+        const p = r15({ shirt: C.P05, pants: C.P03, shoes: C.P05 });
+        p.push(box("Selendang", C.P15, [-1.6, 2.75, -0.6], [1.6, 3.95, 0.6]));
+        p.push(cyl("Rambut", C.P15, { base: [0, 4.6, 0], len: 0.4, r0: 0.64, r1: 0.5, seg: 10 }));
+        p.push(beam("Kepang", C.P15, [0, 4.7, -0.6], [0, 1.9, -0.8], 0.22));
+        p.push(wrap(box("Sabuk", C.P11, [-1.02, 2.05, -0.53], [1.02, 2.3, 0.53])));
+        for (const x of [-0.6, -0.2, 0.2, 0.6]) p.push(cyl("Lonceng sabuk", C.P03, { base: [x, 1.85, 0.55], len: 0.2, r0: 0.11, r1: 0.05, seg: 8 }));
+        return p;
+      } },
+    { name: "Ondo", role: "dengung bass", trait: "tudung kerang besar beralur",
+      build() {
+        const p = r15({ shirt: C.P03, pants: C.P11, shoes: C.P03 });
+        p.push(prism("Tudung kerang", C.P15, [[-1.05, 3.85], [1.05, 3.85], [0.85, 5.0], [0, 5.6], [-0.85, 5.0]], -0.78, -0.3));
+        for (const x of [-0.5, 0, 0.5]) p.push(beam("Alur kerang", C.P05, [x * 1.6, 3.95, -0.8], [x * 0.3, 5.4, -0.8], 0.06));
+        p.push(box("Tunik", C.P03, [-1.06, 1.4, -0.56], [1.06, 2.4, 0.56]));
+        p.push(wrap(box("Sabuk tunik", C.P11, [-1.08, 2.2, -0.58], [1.08, 2.4, 0.58])));
+        return p;
+      } },
+  ],
+  inst: () => tidebellLyre(), legend: () => [...tidebellLyre("all"), ...tidebellParticles()],
+  display: () => tideDisplayMythic(tidebellLyre(), false),
+  silCompare: [["Gitar akustik T5", acousticTier(5).filter((q) => !q.glow)], ["Mic + stand T5", [...standTier(5), ...translate(micTier(5), [0, MIC_ON_STAND_Y, 0])].filter((q) => !q.glow)], ["Copper Howl", howlGuitar()]],
+};
+function tidebellSheet() {
+  return sheet({
+    name: `${TB_MESH} — lembar orthografik`,
+    subtitle: "Lira lonceng · alat Mythical (bentuk sepenuhnya unik) · target 1.500–2.500 segitiga · pivot tengah bawah · 1 stud = 112 px, grid 0,25 stud",
+    prims: tidebellLyre(), ports: TB_PORTS, S: 112, gridStep: 0.25, scaleS: 48,
+    scaleItems: [{ label: "avatar", prims: avatar() }, { label: "lira", prims: tidebellLyre() }],
+    notes: [
+      "Lira tegak: 2 lengan kayu berfiligri perak, palang perak,",
+      "  mahkota gelombang + mutiara, 6 senar, 4 lonceng gantung.",
+      "Kaki bundar + hiasan kerang. Berdiri sendiri di lantai.",
+      "Tinggi 2,67 stud · lebar 1,40 · tebal 0,92 (kaki).",
+      "PORT_out TS (INSTRUMENT) di belakang pangkal: masuk",
+      "  ke input instrumen mixer atau DI (GDD 3.3).",
+      "Merek: Solstice Pro (fiktif, ART.md §2.3). Tanpa teks.",
+      "Hanya kosmetik: kualitas = instrumen T5 (GDD 16.2).",
+    ],
+    swatches: [{ id: "P05", part: "lengan, kaki, pangkal" }, { id: "P03", part: "palang, mahkota, filigri, lonceng" }, { id: "P15", part: "senar, mutiara, kerang" }],
+  });
+}
+function tidebellStoryboard() {
+  const N = `${TB_MESH} — storyboard efek beranimasi (Mythical)`;
+  titlePart(N, "Efek mewah berlapis: 6 mesh glow (satu warna per mesh) + partikel + cahaya. Satu siklus ±6 dtk saat band dimainkan; idle saat dipajang. Diatur kode/config.");
+  const frames = [
+    ["1 · DIAM (idle, dipajang)", "0,0 dtk", ["bells", "ripple"], false, ["Lonceng berpendar pelan (napas 3 dtk).", "Riak berjalan keluar, lambat."]],
+    ["2 · PETIK", "0,0–1,0 dtk", ["bells", "strings", "ripple"], false, ["Cahaya senar merambat naik", "  dari pangkal ke palang (0,4 dtk)."]],
+    ["3 · LONCENG BERURUTAN", "1,0–2,5 dtk", ["bells", "strings", "arms", "ripple"], false, ["4 lonceng menyala kiri→kanan,", "  tiap bunyi = satu riak baru."]],
+    ["4 · GELOMBANG MAHKOTA", "2,5–4,0 dtk", ["strings", "arms", "crown", "ripple"], false, ["Mahkota menyala dari tepi ke", "  mutiara tengah; lengan berdenyut."]],
+    ["5 · PUNCAK PASANG", "4,0–5,0 dtk", "all", true, ["Semua lapisan + 5 tetes mengorbit.", "Partikel gelembung cahaya naik."]],
+    ["6 · MODE HEMAT", "selalu", ["bells", "strings"], false, ["Kualitas rendah: Neon statis,", "  tanpa partikel/orbit/denyut."]],
+  ];
+  const cw = 300, ch = 400, g = 12, x = (i) => 24 + i * (cw + g);
+  frames.forEach(([t, time, fx, parts, lines], i) => {
+    const prims = [...tidebellLyre(fx), ...(parts ? tidebellParticles() : [])];
+    part(N, t, x(i), 96, cw, ch, fitCell(prims, "q34", 0, 0, cw, ch, { title: t, sub: time, dark: true }));
+    let s = `<rect width="${cw}" height="90" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/>`;
+    lines.forEach((l, k) => (s += `<text x="12" y="${26 + k * 18}" font-size="11.5" fill="${INK}" ${FONT}>${esc(l)}</text>`));
+    const act = fx === "all" ? TB_FX.map((f) => f[0]) : fx;
+    s += `<text x="12" y="76" font-size="10" fill="${MUTED}" ${FONT}>aktif: ${esc(act.join(", "))}</text>`;
+    part(N, `${t} · keterangan`, x(i), 96 + ch + 8, cw, 90, s);
+  });
+  // tabel mesh glow + aturan
+  const y3 = 96 + ch + 8 + 90 + g;
+  let s = `<rect width="${cw * 3 + g * 2}" height="300" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>MESH GLOW (Neon) — satu warna per mesh</text>`;
+  TB_FX.forEach(([k, part, gid, use], i) => {
+    const gg = GLOW.find((q) => q.id === gid);
+    s += `<rect x="14" y="${44 + i * 34}" width="40" height="22" rx="4" fill="${gg.hex}" stroke="${INK}" stroke-width="0.6"/>`;
+    s += `<text x="64" y="${60 + i * 34}" font-size="12" font-weight="700" fill="${INK}" ${FONT}>${TB_MESH}_${part.match(/\((_Glow\d*)\)/)[1].slice(1)} = ${gid}</text><text x="470" y="${60 + i * 34}" font-size="11.5" fill="${MUTED}" ${FONT}>${esc(use)}</text>`;
+  });
+  s += `<text x="14" y="${44 + 6 * 34 + 14}" font-size="11" fill="${MUTED}" ${FONT}>Warna dipakai ulang di mesh berbeda (G00, G01) agar tiap lapisan bisa dianimasikan sendiri.</text>`;
+  part(N, "Mesh glow", x(0), y3, cw * 3 + g * 2, 300, s);
+  textCell(N, "Aturan efek", x(3), y3, cw * 3 + g * 2, 300, "ATURAN & PERFORMA", [
+    "Partikel: gelembung cahaya G00/G01 (ParticleEmitter, ≤ 20/dtk), hanya di frame 5. Kabut tipis di kaki lira.",
+    "Cahaya: 1 PointLight hangat di lonceng (redup ↔ terang), tidak dihitung dalam batas lampu ruangan saat dipajang.",
+    "Suara: tiap lonceng membunyikan nada lonceng pendek (aset audio sendiri, orisinal).",
+    "Batas: semua jumlah partikel & lampu dari config; mode kualitas rendah = frame 6 (Neon statis).",
+    "Warna efek tidak memakai warna port (ART.md §4) maupun warna grade (D17).",
+    "Uji siluet: lira dengan efek mati tetap terbaca (lembar siluet).",
+    "Kemewahan datang dari lapisan & urutan animasi, bukan dari menambah warna di luar palet glow.",
+  ]);
+  return N;
+}
+function tidebellDisplaySheet() {
+  const N = "SM_Display_Mythic_Tidebell — pajangan khusus (Kolam Pasang)";
+  titlePart(N, "Pajangan khusus Mythical (bukan pedestal bersama) · kelas besar 800–2.000 segitiga · pivot tengah bawah · area pajangan plot (GDD 16.2) · strip grade anggur #A3195B");
+  const cw = 462, ch = 440, g = 12, col = (i) => 24 + i * (cw + g), r1 = 96, r2 = r1 + ch + g;
+  const d = tideDisplayMythic(tidebellLyre(), false), dl = tideDisplayMythic(tidebellLyre("all"), true);
+  part(N, "Depan", col(0), r1, cw, ch, fitCell(d, "front", 0, 0, cw, ch, { title: "DEPAN (+Z)", gridStep: 0.5, dimsOn: true }));
+  part(N, "Samping", col(1), r1, cw, ch, fitCell(d, "right", 0, 0, cw, ch, { title: "SAMPING KANAN (+X)", gridStep: 0.5, dimsOn: true }));
+  part(N, "Atas", col(2), r1, cw, ch, fitCell(d, "top", 0, 0, cw, ch, { title: "ATAS (+Y)", gridStep: 0.5, dimsOn: true }));
+  part(N, "3/4", col(3), r1, cw, ch, fitCell(d, "q34", 0, 0, cw, ch, { title: "TAMPILAN 3/4 · efek mati" }));
+  part(N, "3/4 nyala", col(0), r2, cw, ch, fitCell(dl, "q34", 0, 0, cw, ch, { title: "TAMPILAN 3/4 · efek nyala (idle + puncak)", dark: true }));
+  let s = `<rect width="${cw}" height="${ch}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="22" font-size="13" font-weight="700" fill="${INK}" ${FONT}>PELAT NOMOR SERI (SurfaceGui)</text>`;
+  s += `<rect x="40" y="70" width="382" height="140" rx="8" fill="${C.P03}" stroke="${C.P02}" stroke-width="3"/><rect x="40" y="70" width="382" height="14" rx="4" fill="${GRADES[3].hex}"/>`;
+  s += TIDEBELL.logo(100, 146, 36);
+  s += `<text x="156" y="122" font-size="20" font-weight="700" fill="${C.P00}" ${FONT}>TIDEBELL</text><text x="156" y="146" font-size="13" fill="${C.P01}" ${FONT}>Lira lonceng · MYTHICAL</text><text x="156" y="188" font-size="30" font-weight="700" fill="${C.P00}" ${FONT}>#07 / 50</text>`;
+  ["Pelat di bibir kolam depan, strip grade anggur di atas.", "Teks & logo oleh kode; nomor seri dari server."].forEach((l, i) => (s += `<text x="14" y="${250 + i * 18}" font-size="12" fill="${INK}" ${FONT}>${esc(l)}</text>`));
+  part(N, "Pelat seri", col(1), r2, cw, ch, s);
+  part(N, "Skala", col(2), r2, cw, ch, fitCell([...avatar(), ...translate(d, [4.2, 0, 0])], "front", 0, 0, cw, ch, { title: "SKALA vs AVATAR (depan)", gridStep: 1, dimsOn: true }));
+  textCell(N, "Catatan", col(3), r2, cw, ch, "CATATAN", [
+    "Kolam batu Ø 3,5 stud berair (P11) + batu tengah",
+    "  tempat lira berdiri; lengkung batu 5,6 stud di belakang.",
+    "4 kerang di bibir kolam, mutiara di kunci lengkung.",
+    "Mesh glow pajangan (terpisah dari lira):",
+    "  SM_Display_Mythic_Tidebell_Glow = G00 (inlay lengkung)",
+    "  SM_Display_Mythic_Tidebell_Glow2 = G01 (riak kolam)",
+    "Air: part transparan + tekstur riak bergerak (kode).",
+    "Tanpa kaca: lira terbuka, dijaga collision invisible.",
+    "Strip grade (_Grade) = #A3195B, oleh kode.",
+  ]);
+  return N;
+}
+
 function paletteParts(svg) {
   const inner = svg.slice(svg.indexOf(">") + 1, svg.lastIndexOf("</svg>"));
   part("Palet usulan — T_Palette_512", "Lembar palet", 0, 0, 1920, 760, inner);
@@ -3422,6 +3661,15 @@ for (const B of BANDS) writeBand(B);
 write("special/grade-system/grade_system.svg", composeSheet(gradeSystemSheet(), 1920, 1600));
 write("special/grade-system/rare_costume_kit.svg", composeSheet(costumeKitSheet(), 1920, 1470));
 write("special/mythic/mythic_options.svg", composeSheet(mythicOptionsSheet(), 1920, 1460));
+{
+  const dir = "special/mythic/tidebell";
+  write(`${dir}/tidebell_identity.svg`, composeSheet(bandIdentity(TIDEBELL), 1920, 1000));
+  write(`${dir}/tidebell_members.svg`, composeSheet(bandMembers(TIDEBELL), 1920, 1000));
+  write(`${dir}/${TB_MESH}_sheet.svg`, tidebellSheet());
+  write(`${dir}/${TB_MESH}_storyboard.svg`, composeSheet(tidebellStoryboard(), 1920, 916));
+  write(`${dir}/SM_Display_Mythic_Tidebell_sheet.svg`, composeSheet(tidebellDisplaySheet(), 1920, 1000));
+  write(`${dir}/tidebell_silhouette.svg`, composeSheet(bandSilhouette(TIDEBELL), 1920, 780));
+}
 for (const gr of GRADES) {
   const near = PORT_REF.map(([k, v]) => deltaE(gr.hex, v)).reduce((a, b) => Math.min(a, b));
   console.log(`  [grade] ${gr.name} ${gr.hex} minΔE=${near.toFixed(1)} kontras=${contrast(gr.hex, gr.ink).toFixed(2)}`);
