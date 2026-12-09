@@ -102,3 +102,24 @@ Usulan pemilik, disetujui setelah diskusi. Rincian di `ART.md` §2.1–2.3.
    - Alasan: plesetan yang jelas menunjuk ke satu merek nyata tetap berisiko klaim merek dagang dan takedown di Roblox. Game ini komersial (Robux), dan manfaat plesetannya kecil. Ini juga konsisten dengan aturan GDD 11 dan HANDOFF.
    - Merek orisinal bertingkat mengikuti studio, dan bisa dipakai untuk kosmetik dan koleksi.
    - Penilaian ini adalah penilaian risiko, bukan nasihat hukum.
+
+---
+
+## 2026-12-09 — D13. Band legendaris, alat koleksi, dan trading
+
+Nomor D9–D12 sudah dipakai sesi desain 2D di cabang `art-2d-concepts`. Rincian desain: GDD bagian 16.
+
+Usulan pemilik, disesuaikan setelah diskusi:
+1. **Band legendaris = band fiktif orisinal**, bukan band nyata.
+   - Alasan: Roblox menghapus konten setelah laporan IP dan melarang peniruan identitas (Community Standards). Aturan proyek juga melarang nama band nyata.
+2. **Alat legendaris dibeli dengan Cash.** Jika Cash kurang, UI menawarkan paket Cash (developer product). Tidak ada pembelian alat langsung dengan Robux.
+   - Peluang kemunculan band tidak bisa dipengaruhi Robux, termasuk lewat Skip antrean.
+   - Alasan: pembelian yang menaikkan peluang item acak termasuk kebijakan paid random items Roblox (wajib publikasi peluang, dan ada pengguna yang harus diblokir). Paket Cash menghasilkan jumlah pasti, jadi tidak termasuk.
+3. **Trading dan jual beli antar pemain hanya memakai Cash**, dijadwalkan di M5, dengan pengecekan `PolicyService` `IsPaidItemTradingAllowed`.
+   - Cash bisa dibeli dengan Robux, jadi alat legendaris diperlakukan sebagai item berbayar.
+   - Alasan memilih M5: trading adalah sumber utama eksploit duplikasi item, jadi baru dibuka setelah save dan transfer atomik teruji. Ini merevisi GDD 14 (sebelumnya trading di luar cakupan).
+4. **Alat legendaris hanya kosmetik dan prestise.** Pasokan terbatas dengan nomor seri, bisa dipajang di luar studio, dan masuk leaderboard "Koleksi dengan valuasi tertinggi".
+   - Valuasi diambil dari nilai katalog × kelangkaan, bukan dari harga trade.
+   - Alasan: menjaga pilar 5 (bukan pay-to-win), dan valuasi dari harga trade bisa dimanipulasi lewat trade palsu antar akun.
+
+Sumber kebijakan (dicek 2026-12-09): about.roblox.com/community-standards ("Paid Item Trading", "Fraud", "Intellectual Property Violations"), create.roblox.com/docs/production/monetization/paid-random-items, dan referensi PolicyService. Roblox Terms of Use tidak bisa dibuka (HTTP 403), jadi belum diverifikasi. Cek ulang sebelum M3/M5.

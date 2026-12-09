@@ -74,6 +74,7 @@ Lingkup:
 - Minimal 2 kota bertema.
 - Game pass (2x Cash, Auto-Patch Technician, Extra Client Slot, VIP Skin) dan dev products (GDD 8).
 - Kosmetik awal.
+- Band legendaris (NPC langka), toko alat legendaris dengan Cash + tawaran paket Cash, nomor seri, pajangan di luar studio, katalog koleksi (GDD 16.1, 16.2, 16.4).
 - Validasi pembelian di server, pemulihan pembelian, penanganan kegagalan.
 - Peninjauan kepatuhan kebijakan Roblox untuk monetisasi.
 
@@ -81,6 +82,8 @@ Kriteria penerimaan:
 - Pembelian bekerja, tercatat, dan tidak bisa diduplikasi.
 - Prestige tidak merusak data atau ekonomi (tes migrasi dan edge case).
 - Tidak ada paywall yang memblokir tutorial atau progres inti.
+- Peluang band legendaris tidak terpengaruh oleh pembelian Robux apa pun, termasuk Skip antrean (dites).
+- Nomor seri alat legendaris unik dan tidak bisa melebihi pasokan (dites).
 
 ---
 
@@ -104,7 +107,12 @@ Kriteria penerimaan:
 ## Milestone 5 — Rilis dan live-ops (berkelanjutan)
 - Rilis publik, pantau metrik harian.
 - Pembaruan berkala: alat baru, klien baru, kota baru, event musiman.
-- Opsional: melamar Roblox Jumpstart, fitur kunjungi studio pemain lain, leaderboard.
+- Opsional: melamar Roblox Jumpstart, fitur kunjungi studio pemain lain, leaderboard (termasuk "Koleksi dengan valuasi tertinggi", GDD 16.4).
+- Trading dan jual beli antar pemain dengan Cash (GDD 16.3). Syarat sebelum rilis:
+  - kelayakan dicek lewat `PolicyService` `IsPaidItemTradingAllowed`;
+  - transfer atomik dengan session lock;
+  - tes otomatis untuk duplikasi (disconnect di tengah trade, trade ganda bersamaan, serial ganda);
+  - log trade dan rate limit.
 - Evaluasi DevEx: syarat akun, rate, dan pencairan.
 
 ---

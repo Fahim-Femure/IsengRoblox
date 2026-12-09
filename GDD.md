@@ -239,8 +239,8 @@ Pendapatan offline dibatasi (mis. maksimal 2 jam dari kapasitas) agar tidak meru
 | VIP Studio Skin | kosmetik + tag | |
 
 ### 8.2 Developer Products (dapat dibeli berulang)
-- Paket cash (kecil/sedang/besar).
-- Skip antrean klien.
+- Paket cash (kecil/sedang/besar). Juga ditawarkan saat Cash kurang untuk membeli alat legendaris (16.2).
+- Skip antrean klien. Tidak boleh memunculkan atau mengacak ulang band legendaris (16.1).
 - Reset spesialisasi.
 - Booster sementara (mis. 30 menit).
 
@@ -343,6 +343,7 @@ PlayerData {
   unlocks: { ... },
   quests: { ... },
   purchases: { ... },
+  collection: { [serialId]: { itemId, serial, acquiredAt, source } },  -- 16.2, unique serials
   stats: { sessions, revenue, ... }
 }
 ```
@@ -353,6 +354,7 @@ PlayerData {
 - Jangan percaya klien soal harga, saldo, atau hasil sesi.
 - Rate limit pada remote penyambungan.
 - Validasi grafik sambungan di server (siklus, port ganda, konektor).
+- Alat legendaris dan trading: lihat 16.3 (transfer atomik, session lock, serial unik, log).
 
 ### 12.5 Performa
 - Plot per pemain dengan streaming aman; batasi jumlah Instance per studio.
@@ -374,11 +376,14 @@ Catat: tutorial selesai, waktu ke pembelian pertama, titik berhenti, retensi D1/
 | Hak cipta musik | game dimoderasi | band fiktif, musik orisinal/berlisensi |
 | Perubahan kebijakan Roblox | monetisasi terganggu | cek dokumentasi berkala, hindari item acak |
 | Aset berat untuk satu orang | jadwal molor | pakai aset low-poly modular, kit bersama |
+| Duplikasi item atau penipuan lewat trading | ekonomi rusak, pemain pergi | trading baru di M5; transfer atomik, session lock, serial unik, log (16.3) |
+| Band legendaris dianggap meniru band nyata | takedown IP | band fiktif orisinal, cek nama sebelum rilis (16.1) |
 
 ---
 
 ## 14. Di luar cakupan (versi awal)
-Multiplayer wajib, perdagangan antar pemain, item berbayar acak, PvP, rekaman musik buatan pemain (compose), voice chat.
+Multiplayer wajib, item berbayar acak, PvP, rekaman musik buatan pemain (compose), voice chat.
+Perdagangan antar pemain **tidak** ada di versi awal. Fitur ini dijadwalkan di M5 (live-ops) dengan aturan di bagian 16.3 (D13).
 
 ---
 
@@ -388,3 +393,42 @@ Multiplayer wajib, perdagangan antar pemain, item berbayar acak, PvP, rekaman mu
 3. Siapa yang membuat aset 3D, UI, dan audio?
 4. Tingkat realisme sinyal: seberapa dalam (impedansi, gain staging) vs. disederhanakan?
 5. Apakah fitur kunjungi studio pemain lain dimasukkan di rilis awal?
+6. Peluang kemunculan band legendaris, harga alat legendaris, dan batas pasokan per alat (tentukan dari data playtest).
+
+---
+
+## 16. Band legendaris, koleksi, dan trading (D13)
+
+Lingkup: 16.1 dan 16.2 di M3; 16.3 di M5; 16.4 di M3 (leaderboard bisa menyusul di M5).
+
+### 16.1 Band legendaris (NPC langka)
+- Klien istimewa dengan peluang kecil muncul di antrean. Semuanya **band fiktif orisinal**: nama, wajah, kostum, dan logo milik kita sendiri. Gaya boleh terinspirasi genre atau era (rock 70-an, grunge, synth-pop), tetapi tidak meniru band nyata yang bisa dikenali.
+- Peluang kemunculan diambil dari config dan dihitung **di server**.
+- Peluang **tidak bisa dipengaruhi pembelian Robux** dengan cara apa pun: tidak ada luck boost, dan "Skip antrean klien" (8.2) tidak bisa memunculkan atau mengacak ulang band legendaris. Alasan: pembelian yang menaikkan peluang item acak termasuk kebijakan *paid random items* Roblox.
+- Peluang boleh naik lewat progres gratis, misalnya reputasi dan tahap studio. Nilainya ditentukan dari playtest.
+- Band legendaris tetap memesan sesi biasa (sinyal, kepuasan, bayaran), dan bayarannya lebih tinggi.
+
+### 16.2 Toko alat legendaris
+- Saat band legendaris datang, pemilik studio boleh membeli **satu** alat dari band itu selama kunjungan berlangsung.
+- Harga dibayar dengan **Cash** (mata uang game). Tidak ada tombol "beli langsung dengan Robux".
+- Jika Cash tidak cukup, UI boleh menawarkan **paket Cash** (developer product, 8.2). Pemain membeli mata uang, lalu memakainya untuk membeli alat. Pembelian Robux selalu menghasilkan jumlah Cash yang pasti, jadi bukan item acak.
+- Setiap alat legendaris punya **pasokan terbatas dan nomor seri** (misalnya `#012 / 500`), dicatat di server.
+- **Hanya kosmetik dan prestise:** tidak menaikkan bayaran, skor sinyal, atau kecepatan. Ini menjaga pilar 5 (bukan pay-to-win).
+- Alat legendaris bisa **dipajang di luar studio**, di area pajangan plot yang terlihat oleh pemain lain di server.
+
+### 16.3 Trading dan jual beli antar pemain (M5)
+- **Hanya memakai Cash** atau tukar item dengan item. Tidak ada transaksi Robux antar pemain, karena Robux dari developer product masuk ke developer, dan transaksi di luar sistem Roblox dilarang.
+- **Kelayakan:** sebelum membuka trading, server memanggil `PolicyService:GetPolicyInfoForPlayerAsync` dan mengecek `IsPaidItemTradingAllowed`. Cash bisa dibeli dengan Robux, jadi semua alat legendaris diperlakukan sebagai item berbayar. Pemain yang tidak memenuhi syarat tidak bisa men-trade-nya, tetapi tetap bisa menyimpan dan memajangnya.
+- **Anti duplikasi dan anti penipuan** (wajib sebelum rilis fitur):
+  - transfer atomik: kedua sisi tersimpan bersama, atau tidak sama sekali;
+  - kedua profil dikunci (session lock) selama trade;
+  - layar konfirmasi dua langkah, dan trade batal bila isinya diubah;
+  - item diidentifikasi lewat nomor seri unik; satu nomor seri hanya boleh ada di satu profil;
+  - log setiap trade (id, kedua pemain, item, Cash, waktu);
+  - rate limit dan batas nilai per hari.
+- Solo tetap utama: trading opsional dan tidak dibutuhkan untuk progres.
+
+### 16.4 Koleksi dan leaderboard
+- Katalog koleksi menampilkan alat legendaris yang dimiliki pemain.
+- **Valuasi koleksi** = jumlah nilai katalog setiap alat (nilai dasar per alat × pengali kelangkaan dari pasokan). Valuasi **tidak** diambil dari harga trade antar pemain, karena harga trade bisa dimanipulasi dengan trade palsu antar akun.
+- Leaderboard "Koleksi dengan valuasi tertinggi" murni apresiasi untuk pemain loyal dan tidak memengaruhi gameplay.
