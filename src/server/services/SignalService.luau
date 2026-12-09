@@ -22,6 +22,7 @@ local lib = script.Parent.Parent:WaitForChild("lib")
 local Guard = require(lib:WaitForChild("Guard") :: ModuleScript) :: any
 local RateLimit = require(lib:WaitForChild("RateLimit") :: ModuleScript) :: any
 local RoomBuilder = require(lib:WaitForChild("RoomBuilder") :: ModuleScript) :: any
+local PlaytestLog = require(lib:WaitForChild("PlaytestLog") :: ModuleScript) :: any
 
 type PlayerState = {
 	graph: any,
@@ -73,7 +74,9 @@ local function snapshot(state: PlayerState, result: any?): any
 end
 
 local function push(player: Player, state: PlayerState, result: any?)
-	remotes.SignalState:FireClient(player, snapshot(state, result))
+	local snap = snapshot(state, result)
+	PlaytestLog.state(player, snap)
+	remotes.SignalState:FireClient(player, snap)
 end
 
 -- The character must stand near the port it touches. Bounds wiring to the player's own room.
@@ -122,6 +125,7 @@ local function onConnect(
 		{ deviceId = bd, portId = bp },
 		cableId
 	)
+	PlaytestLog.connect(player, result)
 	push(player, state, result)
 end
 
@@ -141,6 +145,7 @@ local function onDisconnect(player: Player, device: unknown, port: unknown)
 		return
 	end
 	Wiring.disconnect(state.graph, { deviceId = d, portId = p })
+	PlaytestLog.unplug(player)
 	push(player, state, nil)
 end
 
@@ -152,6 +157,7 @@ local function onHint(player: Player)
 	if not state then
 		return
 	end
+	PlaytestLog.hint(player)
 	local hint = Hints.next(state.graph, requirement, layout.availableCables)
 	remotes.HintResult:FireClient(player, hint)
 end
@@ -191,6 +197,7 @@ local function onPlayerAdded(player: Player)
 	local origin = Vector3.new(slot * layout.roomSpacing, 1, 60)
 	local room = RoomBuilder.build(player, origin, layout, catalog, roomsFolder)
 	local state: PlayerState = { graph = graph, room = room, slot = slot }
+	PlaytestLog.begin(player)
 	states[player] = state
 
 	player.CharacterAdded:Connect(function(character)
