@@ -544,3 +544,19 @@ Disetujui pemilik ("Setuju semua"). Rincian dan alasan: `PLAN_M1.md` §1. Coding
 5. **K5 — Telemetri memakai `AnalyticsService`** (`LogOnboardingFunnelStepEvent`, `LogEconomyEvent`, `LogCustomEvent`), ditambah log `[Playtest]`.
 6. **K6 — Peta M1 = greybox plot D25 tahap 1–2**, 6 plot per server. Tahap 3–5 berupa lahan cadangan berpagar.
 7. **K7 — Satu sesi 45 detik** (config), dimulai dengan tombol "Start session". Klien boleh ditolak tanpa penalti di M1.
+
+---
+
+## 2026-12-09 — D28. 40 NPC klien biasa: desain dipakai, nama universal, wajah sederhana, kulit netral
+
+Draf dibuat Antigravity (commit `8cf7ff6`), direview pemilik, lalu direvisi sesi utama (`e99a4f4`). Sumber: `art/concept/common/` dan `COMMON_NPCS` di `_tools/gen.mjs`.
+
+1. **Klien biasa memakai 40 desain NPC sendiri**, menggantikan aturan lama "klien memakai avatar Roblox standar" (ART.md §7).
+   - Figur R15 + kit kostum bersama (dasar, luaran, rambut, topi, aksesori), warna dari `T_Palette_512`, tanpa glow, tanpa alat koleksi.
+   - Pembagian: 5 per archetype M1 (Solo Acoustic, Podcast Duo, Garage Duo), sisanya untuk archetype M2.
+   - Konsekuensi produksi: setiap NPC butuh pakaian sendiri di Roblox (template Shirt/Pants atau aksesori mesh). Cara pastinya diputuskan saat implementasi M1.
+2. **Nama universal, bukan nama Indonesia**, karena game ditujukan untuk pasar global (pemilik). 40 nama depan umum; dicek tidak sama dengan nama anggota band istimewa mana pun. Bukan nama panggung musisi terkenal.
+3. **Wajah sederhana orisinal** dengan 3 ekspresi (`smile`, `calm`, `open`), dipasang sebagai decal di kepala. Mata memakai titik terang supaya terbaca di semua warna kulit.
+4. **Warna kulit netral alami**, 6 nada (`COMMON_SKIN_TONES` S1–S6), diatur lewat body colors Roblox, bukan lewat palet tekstur.
+5. Anggota band istimewa tetap abu-abu tanpa wajah (D14 dan seterusnya). Aturan ini tidak berubah.
+6. **Belum diputuskan:** label grade "Common" (`#968E84`) pada kartu NPC. Usulan sesi utama: klien biasa tidak memakai label grade (grade hanya untuk band istimewa dan alat koleksi, D16–D17); warnanya cukup dipakai sebagai warna kartu klien biasa di UI.
