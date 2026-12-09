@@ -26,6 +26,8 @@ local message: TextLabel
 local suggestButton: TextButton
 local cableButton: TextButton
 local viewButton: TextButton
+local shopButton: TextButton
+local wallet: TextLabel
 local fillTween: Tween?
 local messageToken = 0
 
@@ -180,11 +182,11 @@ function HudController.init()
 	actions.Name = "Actions"
 	actions.AnchorPoint = Vector2.new(1, 1)
 	actions.Position = UDim2.fromScale(0.98, 0.97)
-	actions.Size = UDim2.fromScale(0.2, 0.45)
+	actions.Size = UDim2.fromScale(0.2, 0.58)
 	actions.BackgroundTransparency = 1
 	local actionsSize = Instance.new("UISizeConstraint")
-	actionsSize.MinSize = Vector2.new(150, 168)
-	actionsSize.MaxSize = Vector2.new(260, 240)
+	actionsSize.MinSize = Vector2.new(150, 224)
+	actionsSize.MaxSize = Vector2.new(260, 320)
 	actionsSize.Parent = actions
 	local actionsList = Instance.new("UIListLayout")
 	actionsList.Padding = UDim.new(0, 8)
@@ -193,9 +195,34 @@ function HudController.init()
 	actionsList.Parent = actions
 	actions.Parent = gui
 
+	shopButton = button("Shop", "Shop", actions, 0)
 	viewButton = button("View", "View: Rack", actions, 1)
 	cableButton = button("CableTier", "Cable: Basic", actions, 2)
 	suggestButton = button("Suggest", "Suggest connection", actions, 3)
+	for _, b in { shopButton, viewButton, cableButton, suggestButton } do
+		b.Size = UDim2.fromScale(1, 0.22)
+	end
+
+	-- Wallet, top-right (Cash and reputation; GDD 10.1).
+	wallet = Instance.new("TextLabel")
+	wallet.Name = "Wallet"
+	wallet.AnchorPoint = Vector2.new(1, 0)
+	wallet.Position = UDim2.fromScale(0.98, 0.04)
+	wallet.Size = UDim2.fromScale(0.24, 0.07)
+	wallet.BackgroundColor3 = PANEL
+	wallet.BackgroundTransparency = 0.1
+	wallet.TextColor3 = CREAM
+	wallet.Font = Enum.Font.GothamBold
+	wallet.TextScaled = true
+	wallet.Text = "Cash 0 · Rep 0"
+	corner(wallet, 12)
+	local walletSize = Instance.new("UISizeConstraint")
+	walletSize.MinSize = Vector2.new(170, 40)
+	walletSize.Parent = wallet
+	local walletText = Instance.new("UITextSizeConstraint")
+	walletText.MaxTextSize = 22
+	walletText.Parent = wallet
+	wallet.Parent = gui
 
 	gui.Parent = playerGui
 end
@@ -219,6 +246,27 @@ function HudController.onViewToggle(callback: () -> ())
 		pop(viewButton)
 		callback()
 	end)
+end
+
+function HudController.onShop(callback: () -> ())
+	shopButton.Activated:Connect(function()
+		pop(shopButton)
+		callback()
+	end)
+end
+
+function HudController.setWallet(cash: number, reputation: number)
+	wallet.Text = string.format("Cash %d · Rep %d", cash, reputation)
+	pop(wallet)
+end
+
+-- Shared look for panels built by other controllers (shop, placement).
+function HudController.gui(): ScreenGui
+	return gui
+end
+
+function HudController.style(): any
+	return { panel = PANEL, cream = CREAM, good = GOOD, bad = BAD, mid = MID, corner = corner, pop = pop }
 end
 
 function HudController.setView(label: string)

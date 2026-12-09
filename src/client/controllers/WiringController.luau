@@ -1,7 +1,7 @@
 --!strict
--- Tap a port, then tap another port to connect (GDD 3.5, PLAN.md step 9).
--- Renders server state and sends intents. A local mirror graph only predicts which ports fit;
--- the server decides every connection.
+-- Tap a port, then tap another port to connect (GDD 3.5), per studio on the player's plot (M1).
+-- Also routes taps on slot pads and placed items to PlacementController. Renders server state and
+-- sends intents; a local mirror graph per studio only predicts which ports fit.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -14,11 +14,12 @@ local config = Shared:WaitForChild("config")
 local Catalog = require(signal:WaitForChild("Catalog") :: ModuleScript) :: any
 local Graph = require(signal:WaitForChild("Graph") :: ModuleScript) :: any
 local Rules = require(signal:WaitForChild("Rules") :: ModuleScript) :: any
-local layout = require(config:WaitForChild("m0Room") :: ModuleScript) :: any
 local messages = require(config:WaitForChild("messages") :: ModuleScript) :: any
 local portStyles = require(config:WaitForChild("portStyles") :: ModuleScript) :: any
 
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
+local PlacementController = require(script.Parent:WaitForChild("PlacementController") :: ModuleScript) :: any
+local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
 
 local TAP_MAX_MOVE = 12 -- px; more is a camera drag, not a tap
 local TAP_MAX_TIME = 0.35 -- s
@@ -33,117 +34,117 @@ local WiringController = {}
 
 local player = Players.LocalPlayer
 local catalog: any
-local mirror: any
 local remotes: Folder
-local roomFolder: Folder?
+local plotFolder: Folder?
 local cableFolder: Folder
-local selected: PortRef? = nil
 local premium = false
-local lastSnapshot: any = nil
 
-local function portKey(ref: PortRef): string
-	return ref.deviceId .. "/" .. ref.portId
-end
+local mirrors: { [string]: any } = {} -- studioId -> mirror graph
+local snaps: { [string]: any } = {} -- studioId -> last snapshot
+local activeStudio = "garage_booth"
+local selected: PortRef? = nil
+local selectedStudio: string? = nil
 
--- Port parts of this player's room, by key. Kept current as parts stream in and out
--- (StreamingEnabled), so it never relies on a one-time scan.
+-- Port parts by "studio/device/port", kept current as parts stream in and out.
 local portParts: { [string]: BasePart } = {}
-local onRoomChanged: (() -> ())? = nil
+local onPortsChanged: (() -> ())? = nil
+
+local function key(studioId: string, ref: PortRef): string
+	return studioId .. "/" .. ref.deviceId .. "/" .. ref.portId
+end
 
 local function portKeyOf(inst: Instance): string?
 	if not inst:IsA("BasePart") then
 		return nil
 	end
-	local d, p = inst:GetAttribute("DeviceId"), inst:GetAttribute("PortId")
-	if typeof(d) == "string" and typeof(p) == "string" then
-		return d .. "/" .. p
+	local s, d, p = inst:GetAttribute("StudioId"), inst:GetAttribute("DeviceId"), inst:GetAttribute("PortId")
+	if typeof(s) == "string" and typeof(d) == "string" and typeof(p) == "string" then
+		return s .. "/" .. d .. "/" .. p
 	end
 	return nil
 end
 
 local function addPort(inst: Instance)
-	local key = portKeyOf(inst)
-	if key then
-		portParts[key] = inst :: BasePart
-		if onRoomChanged then
-			onRoomChanged()
+	local k = portKeyOf(inst)
+	if k then
+		portParts[k] = inst :: BasePart
+		if onPortsChanged then
+			onPortsChanged()
 		end
 	end
 end
 
-local function indexRoom(folder: Folder)
-	roomFolder = folder
+local function indexPlot(folder: Folder)
+	plotFolder = folder
 	table.clear(portParts)
 	for _, inst in folder:GetDescendants() do
 		addPort(inst)
 	end
 	folder.DescendantAdded:Connect(addPort)
 	folder.DescendantRemoving:Connect(function(inst)
-		local key = portKeyOf(inst)
-		if key and portParts[key] == inst then
-			portParts[key] = nil
+		local k = portKeyOf(inst)
+		if k and portParts[k] == inst then
+			portParts[k] = nil
 		end
 	end)
 end
 
-local function defOf(deviceId: string): any
-	return Graph.getDef(mirror, deviceId)
+local function mirrorOf(studioId: string): any
+	return mirrors[studioId] or Graph.new(catalog)
 end
 
-local function portDef(ref: PortRef): any
-	return Graph.getPort(mirror, ref)
-end
-
-local function describe(ref: PortRef): string
-	local def = defOf(ref.deviceId)
-	local port = portDef(ref)
+local function describe(studioId: string, ref: PortRef): string
+	local mirror = mirrorOf(studioId)
+	local def = Graph.getDef(mirror, ref.deviceId)
+	local port = Graph.getPort(mirror, ref)
 	if def and port then
 		return def.displayName .. " " .. port.label
 	end
-	return ref.deviceId .. " " .. ref.portId
+	return ref.portId
 end
 
--- The cable for a pair of ports: matching connectors, preferring the chosen tier.
-local function cableFor(a: PortRef, b: PortRef): string?
-	local pa, pb = portDef(a), portDef(b)
+-- The owned cable for a pair of ports: matching connectors, preferring the chosen tier.
+local function cableFor(studioId: string, a: PortRef, b: PortRef): string?
+	local mirror = mirrorOf(studioId)
+	local pa, pb = Graph.getPort(mirror, a), Graph.getPort(mirror, b)
 	if not (pa and pb) then
 		return nil
 	end
 	local wantTier = if premium then 2 else 1
 	local fallback: string? = nil
-	for _, id in layout.availableCables do
-		local cable = catalog.cables[id]
-		local fits = (cable.connectorA == pa.connector and cable.connectorB == pb.connector)
-			or (cable.connectorB == pa.connector and cable.connectorA == pb.connector)
-		if fits then
-			if cable.tier == wantTier then
-				return id
+	for id, cable in catalog.cables do
+		if StateController.ownsCable(id) then
+			local fits = (cable.connectorA == pa.connector and cable.connectorB == pb.connector)
+				or (cable.connectorB == pa.connector and cable.connectorA == pb.connector)
+			if fits then
+				if cable.tier == wantTier then
+					return id
+				end
+				fallback = fallback or id
 			end
-			fallback = fallback or id
 		end
 	end
 	return fallback
 end
 
--- Local prediction with the shared rules. Returns (check, cableId).
-local function predict(a: PortRef, b: PortRef): (any?, string?)
-	local cableId = cableFor(a, b)
+local function predict(studioId: string, a: PortRef, b: PortRef): (any?, string?)
+	local cableId = cableFor(studioId, a, b)
 	if not cableId then
 		return nil, nil
 	end
+	local mirror = mirrorOf(studioId)
 	local from, to = Rules.orient(mirror, a, b)
 	return Rules.check(mirror, from, to, cableId), cableId
 end
 
--- Candidate boxes ---------------------------------------------------------------
+-- Highlights ---------------------------------------------------------------------
 
-local function setBox(part: BasePart, name: string, color: Color3?)
-	-- A port's name label shows only while the port is highlighted.
+local function setBox(part: BasePart, color: Color3?)
 	local label = part:FindFirstChild("PortLabel")
 	if label and label:IsA("BillboardGui") then
 		label.Enabled = color ~= nil
 	end
-	local box = part:FindFirstChild(name)
+	local box = part:FindFirstChild("Candidate")
 	if color == nil then
 		if box then
 			box:Destroy()
@@ -151,13 +152,13 @@ local function setBox(part: BasePart, name: string, color: Color3?)
 		return
 	end
 	if not box then
-		local newBox = Instance.new("SelectionBox")
-		newBox.Name = name
-		newBox.Adornee = part
-		newBox.LineThickness = 0.09
-		newBox.SurfaceTransparency = 0.75
-		newBox.Parent = part
-		box = newBox
+		local b = Instance.new("SelectionBox")
+		b.Name = "Candidate"
+		b.Adornee = part
+		b.LineThickness = 0.09
+		b.SurfaceTransparency = 0.75
+		b.Parent = part
+		box = b
 	end
 	local sel = box :: SelectionBox
 	sel.Color3 = color
@@ -165,23 +166,24 @@ local function setBox(part: BasePart, name: string, color: Color3?)
 end
 
 local function clearCandidates()
-	for _, part in portParts do
-		setBox(part, "Candidate", nil)
+	for _, p in portParts do
+		setBox(p, nil)
 	end
 end
 
-local function showCandidates(from: PortRef)
+local function showCandidates(studioId: string, from: PortRef)
 	clearCandidates()
-	local fromPart = portParts[portKey(from)]
-	if fromPart then
-		setBox(fromPart, "Candidate", SELECTED)
-	end
-	for key, part in portParts do
-		if key ~= portKey(from) then
-			local d, p = part:GetAttribute("DeviceId") :: string, part:GetAttribute("PortId") :: string
-			local check = predict(from, { deviceId = d, portId = p })
-			if check and check.ok then
-				setBox(part, "Candidate", if #check.warnings > 0 then FITS_WARN else FITS)
+	local prefix = studioId .. "/"
+	for k, p in portParts do
+		if string.sub(k, 1, #prefix) == prefix then
+			local d, port = p:GetAttribute("DeviceId") :: string, p:GetAttribute("PortId") :: string
+			if d == from.deviceId and port == from.portId then
+				setBox(p, SELECTED)
+			else
+				local check = predict(studioId, from, { deviceId = d, portId = port })
+				if check and check.ok then
+					setBox(p, if #check.warnings > 0 then FITS_WARN else FITS)
+				end
 			end
 		end
 	end
@@ -191,40 +193,39 @@ end
 
 local function redrawCables()
 	cableFolder:ClearAllChildren()
-	for _, conn in mirror.connections do
-		local a, b = portParts[portKey(conn.from)], portParts[portKey(conn.to)]
-		local a0 = a and a:FindFirstChild("CableAttachment")
-		local a1 = b and b:FindFirstChild("CableAttachment")
-		if a0 and a1 then
-			local port = portDef(conn.from)
-			local style = port and portStyles.styles[port.connector]
-			local c = if style then style.color else { 255, 255, 255 }
-			local beam = Instance.new("Beam")
-			beam.Attachment0 = a0 :: Attachment
-			beam.Attachment1 = a1 :: Attachment
-			beam.Color = ColorSequence.new(Color3.fromRGB(c[1], c[2], c[3]))
-			beam.Width0 = 0.22
-			beam.Width1 = 0.22
-			beam.FaceCamera = true
-			beam.Segments = 12
-			beam.LightEmission = if catalog.cables[conn.cableId].tier >= 2 then 0.4 else 0
-			beam.Parent = cableFolder
+	for studioId, mirror in mirrors do
+		for _, conn in mirror.connections do
+			local a, b = portParts[key(studioId, conn.from)], portParts[key(studioId, conn.to)]
+			local a0 = a and a:FindFirstChild("CableAttachment")
+			local a1 = b and b:FindFirstChild("CableAttachment")
+			if a0 and a1 then
+				local port = Graph.getPort(mirror, conn.from)
+				local style = port and portStyles.styles[port.connector]
+				local c = if style then style.color else { 255, 255, 255 }
+				local beam = Instance.new("Beam")
+				beam.Attachment0 = a0 :: Attachment
+				beam.Attachment1 = a1 :: Attachment
+				beam.Color = ColorSequence.new(Color3.fromRGB(c[1], c[2], c[3]))
+				beam.Width0 = 0.22
+				beam.Width1 = 0.22
+				beam.FaceCamera = true
+				beam.Segments = 12
+				local cable = catalog.cables[conn.cableId]
+				beam.LightEmission = if cable and cable.tier >= 2 then 0.4 else 0
+				beam.Parent = cableFolder
+			end
 		end
 	end
 end
 
 -- State ------------------------------------------------------------------------
 
-local function applySnapshot(snap: any)
-	lastSnapshot = snap
-	mirror = Graph.new(catalog)
-	for _, device in snap.devices do
-		Graph.addDevice(mirror, device.id, device.defId)
+local function showHud(studioId: string)
+	local snap = snaps[studioId]
+	if not snap then
+		return
 	end
-	for _, conn in snap.connections do
-		Graph.addConnection(mirror, conn)
-	end
-
+	local mirror = mirrorOf(studioId)
 	local lines = {}
 	for _, item in snap.items do
 		local def = catalog.devices[item.defId]
@@ -237,17 +238,31 @@ local function applySnapshot(snap: any)
 		else
 			local template = messages.breaks[item.breakReason or "DISCONNECTED"] or "not connected yet"
 			local at = item.breakAt
-			local atDef = at and defOf(at.deviceId)
+			local atDef = at and Graph.getDef(mirror, at.deviceId)
 			text = name .. ": " .. string.format(template, if atDef then atDef.displayName else "a device")
 		end
 		table.insert(lines, { text = text, ok = item.complete })
 	end
 	HudController.setState(snap.clientName, snap.signalScore, lines)
+end
 
-	if roomFolder then
-		redrawCables()
+local function applySnapshot(studioId: any, snap: any)
+	if typeof(studioId) ~= "string" or typeof(snap) ~= "table" then
+		return
 	end
-
+	snaps[studioId] = snap
+	local mirror = Graph.new(catalog)
+	for _, device in snap.devices do
+		Graph.addDevice(mirror, device.id, device.defId)
+	end
+	for _, conn in snap.connections do
+		Graph.addConnection(mirror, conn)
+	end
+	mirrors[studioId] = mirror
+	if studioId == activeStudio then
+		showHud(studioId)
+	end
+	redrawCables()
 	local result = snap.result
 	if result then
 		if not result.ok then
@@ -260,122 +275,57 @@ local function applySnapshot(snap: any)
 	end
 end
 
-local function hintText(hint: any): (string, PortRef?, PortRef?)
+local function hintText(studioId: string, hint: any): (string, PortRef?, PortRef?)
 	if hint.kind == "CONNECT" then
-		-- Name the cable the player's current tier will actually use.
-		local cable = catalog.cables[cableFor(hint.from, hint.to) or hint.cableId]
+		local cable = catalog.cables[cableFor(studioId, hint.from, hint.to) or hint.cableId]
 		return string.format(
 			"Connect %s to %s (%s)",
-			describe(hint.from),
-			describe(hint.to),
+			describe(studioId, hint.from),
+			describe(studioId, hint.to),
 			if cable then cable.displayName else hint.cableId
 		),
 			hint.from,
 			hint.to
 	elseif hint.kind == "POWER" then
-		local def = defOf(hint.deviceId)
+		local def = Graph.getDef(mirrorOf(studioId), hint.deviceId)
 		return "Plug " .. (if def then def.displayName else "it") .. " into the power strip",
 			hint.from,
 			hint.to
 	elseif hint.kind == "MISSING_DEVICE" then
 		local def = catalog.devices[hint.defId]
-		return "You need a " .. (if def then def.displayName else hint.defId), nil, nil
+		return "You need a " .. (if def then def.displayName else hint.defId) .. ". Buy it in the Shop.",
+			nil,
+			nil
 	elseif hint.kind == "NO_TARGET" then
-		return "No free input fits " .. describe(hint.from) .. ". Unplug something first.", hint.from, nil
+		return "No free input fits " .. describe(studioId, hint.from) .. ". Unplug something first.",
+			hint.from,
+			nil
 	elseif hint.kind == "NO_POWER_SOCKET" then
 		return "No free power socket.", nil, nil
 	end
 	return "All set! The client can start playing.", nil, nil
 end
 
-local function onHint(hint: any)
-	if typeof(hint) ~= "table" then
+local function onHint(studioId: any, hint: any)
+	if typeof(studioId) ~= "string" or typeof(hint) ~= "table" then
 		return
 	end
-	local text, from, to = hintText(hint)
+	local text, from, to = hintText(studioId, hint)
 	HudController.showMessage(text, if hint.kind == "DONE" then "success" else "info")
-	selected = nil
+	selected, selectedStudio = nil, nil
 	clearCandidates()
 	for _, ref in { from, to } do
-		local part = ref and portParts[portKey(ref)]
-		if part then
-			setBox(part, "Candidate", SELECTED)
+		local p = ref and portParts[key(studioId, ref)]
+		if p then
+			setBox(p, SELECTED)
 		end
 	end
-end
-
--- Input ------------------------------------------------------------------------
-
-local function portAt(screenPos: Vector2): PortRef?
-	local folder = roomFolder
-	local camera = Workspace.CurrentCamera
-	if not folder or not camera then
-		return nil
-	end
-	local ray = camera:ScreenPointToRay(screenPos.X, screenPos.Y)
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { folder }
-	local hit = Workspace:Raycast(ray.Origin, ray.Direction * 200, params)
-	if not hit then
-		return nil
-	end
-	local d, p = hit.Instance:GetAttribute("DeviceId"), hit.Instance:GetAttribute("PortId")
-	if typeof(d) == "string" and typeof(p) == "string" then
-		return { deviceId = d, portId = p }
-	end
-	return nil
-end
-
-local function onTap(screenPos: Vector2)
-	if not mirror then
-		return
-	end
-	local ref = portAt(screenPos)
-	if not ref then
-		selected = nil
-		clearCandidates()
-		return
-	end
-	local current = selected
-	if current == nil then
-		selected = ref
-		showCandidates(ref)
-		if Graph.connectionAt(mirror, ref) then
-			HudController.showMessage("Tap " .. describe(ref) .. " again to unplug it.", "info")
-		end
-		return
-	end
-
-	selected = nil
-	clearCandidates()
-	if portKey(current) == portKey(ref) then
-		if Graph.connectionAt(mirror, ref) then
-			remotes:WaitForChild("RequestDisconnect"):FireServer(ref.deviceId, ref.portId)
-		end
-		return
-	end
-
-	local check, cableId = predict(current, ref)
-	if not cableId then
-		HudController.showMessage(messages.errors.CONNECTOR_MISMATCH, "error")
-		return
-	end
-	if check and not check.ok then
-		HudController.showMessage(messages.errors[check.errors[1]] or "Can't connect that.", "error")
-		return
-	end
-	remotes
-		:WaitForChild("RequestConnect")
-		:FireServer(current.deviceId, current.portId, ref.deviceId, ref.portId, cableId)
 end
 
 -- Views -------------------------------------------------------------------------
--- Rack view: a fixed camera in front of the rack (GDD 10.2), character see-through so it never
--- hides ports. Free view: the default follow camera.
+-- Rack view: a fixed camera outside the active studio's open front (GDD 10.2), character
+-- see-through. Free view: the default follow camera.
 
-local RACK_OFFSET = Vector3.new(4, 12, -16)
-local RACK_TARGET = Vector3.new(4, 1.5, 1)
 local rackView = true
 
 local function setCharacterGhost(ghost: boolean)
@@ -390,21 +340,130 @@ local function setCharacterGhost(ghost: boolean)
 	end
 end
 
+local function studioFloor(studioId: string): BasePart?
+	local studios = plotFolder and plotFolder:FindFirstChild("Studios")
+	local folder = studios and studios:FindFirstChild(studioId)
+	local floor = folder and folder:FindFirstChild("StudioFloor")
+	return if floor and floor:IsA("BasePart") then floor else nil
+end
+
 local function applyView()
 	local camera = Workspace.CurrentCamera
 	if not camera then
 		return
 	end
-	local floor = roomFolder and roomFolder:FindFirstChild("Floor")
-	if rackView and floor and floor:IsA("BasePart") then
-		local origin = floor.Position + Vector3.new(0, floor.Size.Y / 2, 0)
+	local floor = studioFloor(activeStudio)
+	if rackView and floor then
+		local depth = floor.Size.Z
+		local eye = floor.CFrame * Vector3.new(0, 11, -depth / 2 + 1) -- just above the low front wall
+		local target = floor.CFrame * Vector3.new(0, 1.5, depth / 4) -- the rack row
 		camera.CameraType = Enum.CameraType.Scriptable
-		camera.CFrame = CFrame.lookAt(origin + RACK_OFFSET, origin + RACK_TARGET)
+		camera.CFrame = CFrame.lookAt(eye, target)
 	else
 		camera.CameraType = Enum.CameraType.Custom
 	end
-	setCharacterGhost(rackView)
+	setCharacterGhost(rackView and floor ~= nil)
 	HudController.setView(if rackView then "Rack" else "Free")
+end
+
+local function setActive(studioId: string)
+	if studioId ~= activeStudio then
+		activeStudio = studioId
+		showHud(studioId)
+		applyView()
+	end
+end
+
+-- Input ------------------------------------------------------------------------
+
+local function hitAt(screenPos: Vector2): Instance?
+	local folder = plotFolder
+	local camera = Workspace.CurrentCamera
+	if not folder or not camera then
+		return nil
+	end
+	local ray = camera:ScreenPointToRay(screenPos.X, screenPos.Y)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { folder }
+	local hit = Workspace:Raycast(ray.Origin, ray.Direction * 300, params)
+	return if hit then hit.Instance else nil
+end
+
+local function onPortTap(studioId: string, ref: PortRef)
+	setActive(studioId)
+	local mirror = mirrorOf(studioId)
+	local current = selected
+	if current == nil or selectedStudio ~= studioId then
+		selected, selectedStudio = ref, studioId
+		showCandidates(studioId, ref)
+		if Graph.connectionAt(mirror, ref) then
+			HudController.showMessage("Tap " .. describe(studioId, ref) .. " again to unplug it.", "info")
+		end
+		return
+	end
+	selected, selectedStudio = nil, nil
+	clearCandidates()
+	if current.deviceId == ref.deviceId and current.portId == ref.portId then
+		if Graph.connectionAt(mirror, ref) then
+			(remotes:WaitForChild("RequestDisconnect") :: RemoteEvent):FireServer(
+				studioId,
+				ref.deviceId,
+				ref.portId
+			)
+		end
+		return
+	end
+	local check, cableId = predict(studioId, current, ref)
+	if not cableId then
+		HudController.showMessage(messages.errors.CONNECTOR_MISMATCH, "error")
+		return
+	end
+	if check and not check.ok then
+		HudController.showMessage(messages.errors[check.errors[1]] or "Can't connect that.", "error")
+		return
+	end
+	(remotes:WaitForChild("RequestConnect") :: RemoteEvent):FireServer(
+		studioId,
+		current.deviceId,
+		current.portId,
+		ref.deviceId,
+		ref.portId,
+		cableId
+	)
+end
+
+local function onTap(screenPos: Vector2)
+	local inst = hitAt(screenPos)
+	if not inst then
+		selected, selectedStudio = nil, nil
+		clearCandidates()
+		return
+	end
+	local studioId = inst:GetAttribute("StudioId")
+	if typeof(studioId) ~= "string" then
+		selected, selectedStudio = nil, nil
+		clearCandidates()
+		return
+	end
+	local d, p = inst:GetAttribute("DeviceId"), inst:GetAttribute("PortId")
+	if typeof(d) == "string" and typeof(p) == "string" then
+		onPortTap(studioId, { deviceId = d, portId = p })
+		return
+	end
+	selected, selectedStudio = nil, nil
+	clearCandidates()
+	local slotId, slotKind, itemId =
+		inst:GetAttribute("SlotId"), inst:GetAttribute("SlotKind"), inst:GetAttribute("ItemId")
+	if typeof(slotId) ~= "string" then
+		return
+	end
+	setActive(studioId)
+	if typeof(slotKind) == "string" then
+		PlacementController.onSlotTapped(studioId, slotId, slotKind)
+	elseif typeof(itemId) == "string" then
+		PlacementController.onItemTapped(studioId, slotId, itemId)
+	end
 end
 
 local function bindInput()
@@ -433,7 +492,6 @@ end
 
 function WiringController.init()
 	catalog = Catalog.default()
-	mirror = Graph.new(catalog)
 	cableFolder = Instance.new("Folder")
 	cableFolder.Name = "LocalCables"
 	cableFolder.Parent = Workspace
@@ -444,28 +502,26 @@ function WiringController.start()
 
 	local hintRequest = remotes:WaitForChild("RequestHint") :: RemoteEvent
 	HudController.onSuggest(function()
-		hintRequest:FireServer()
+		hintRequest:FireServer(activeStudio)
 	end)
 	HudController.onCableToggle(function()
 		premium = not premium
 		HudController.setCableTier(if premium then "Premium" else "Basic")
-		if selected then
-			showCandidates(selected)
+		if selected and selectedStudio then
+			showCandidates(selectedStudio, selected)
 		end
 	end)
-
 	HudController.onViewToggle(function()
 		rackView = not rackView
 		applyView()
 	end)
 
-	local rooms = Workspace:WaitForChild("Rooms")
+	local plots = Workspace:WaitForChild("Plots")
 	task.spawn(function()
-		local folder = rooms:WaitForChild(tostring(player.UserId)) :: Folder
-		-- Redraw cables once per frame at most when ports stream in.
+		local folder = plots:WaitForChild(tostring(player.UserId)) :: Folder
 		local pending = false
-		onRoomChanged = function()
-			if pending or not lastSnapshot then
+		onPortsChanged = function()
+			if pending then
 				return
 			end
 			pending = true
@@ -474,13 +530,18 @@ function WiringController.start()
 				redrawCables()
 			end)
 		end
-		indexRoom(folder)
-		if lastSnapshot then
-			redrawCables()
-		end
-		-- The server moves the character to the room after spawning; wait, then frame the rack.
+		indexPlot(folder)
+		redrawCables()
 		task.wait(0.5)
 		applyView()
+	end)
+	-- The server rebuilds the plot folder after placing or buying; re-index the new one.
+	plots.ChildAdded:Connect(function(child)
+		if child.Name == tostring(player.UserId) and child:IsA("Folder") then
+			indexPlot(child)
+			redrawCables()
+			task.defer(applyView)
+		end
 	end)
 	player.CharacterAdded:Connect(function()
 		task.wait(0.5)
@@ -488,8 +549,8 @@ function WiringController.start()
 	end)
 
 	local stateRemote = remotes:WaitForChild("SignalState") :: RemoteEvent
-	local hintRemote = remotes:WaitForChild("HintResult") :: RemoteEvent
 	stateRemote.OnClientEvent:Connect(applySnapshot)
+	local hintRemote = remotes:WaitForChild("HintResult") :: RemoteEvent
 	hintRemote.OnClientEvent:Connect(onHint)
 
 	bindInput()

@@ -1,0 +1,110 @@
+--!strict
+-- Owns the player-facing state snapshot (cash, reputation, inventory, cables, studios, shop prices)
+-- and economy telemetry (D27 K5). Cash only changes through Actions on the server.
+local AnalyticsService = game:GetService("AnalyticsService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Actions = require(Shared:WaitForChild("game"):WaitForChild("Actions") :: ModuleScript) :: any
+
+local lib = script.Parent.Parent:WaitForChild("lib")
+local Net = require(lib:WaitForChild("Net") :: ModuleScript) :: any
+local SaveService = require(script.Parent:WaitForChild("SaveService") :: ModuleScript) :: any
+
+local EconomyService = {}
+
+local ctx: any
+
+function EconomyService.context(): any
+	return ctx
+end
+
+local function snapshot(data: any): any
+	local items = {}
+	for itemId, item in data.inventory.items do
+		table.insert(items, { id = itemId, defId = item.defId, slot = item.slot })
+	end
+	table.sort(items, function(a, b)
+		return a.id < b.id
+	end)
+	local cables = {}
+	for cableId, owned in data.cables do
+		if owned then
+			table.insert(cables, cableId)
+		end
+	end
+	table.sort(cables)
+	local studios = {}
+	for studioId, s in data.studios do
+		if s.unlocked then
+			table.insert(studios, studioId)
+		end
+	end
+	table.sort(studios)
+	local shop = {}
+	for shopId, item in ctx.shop do
+		local price, reason = Actions.price(data, ctx, shopId)
+		table.insert(shop, {
+			id = shopId,
+			kind = item.kind,
+			refId = item.refId,
+			price = price,
+			reason = reason,
+			minReputation = item.minReputation,
+		})
+	end
+	table.sort(shop, function(a, b)
+		return a.id < b.id
+	end)
+	return {
+		cash = data.cash,
+		reputation = data.reputation,
+		items = items,
+		cables = cables,
+		studios = studios,
+		shop = shop,
+	}
+end
+
+-- Send the player's current state. Call after every change.
+function EconomyService.push(player: Player)
+	local data = SaveService.get(player)
+	if data then
+		Net.remote("PlayerState"):FireClient(player, snapshot(data))
+	end
+end
+
+-- Records a Cash change for analytics (sink = spent, source = earned).
+function EconomyService.logCash(
+	player: Player,
+	spent: boolean,
+	amount: number,
+	balance: number,
+	kind: string,
+	sku: string
+)
+	local ok, err = pcall(function()
+		AnalyticsService:LogEconomyEvent(
+			player,
+			if spent then Enum.AnalyticsEconomyFlowType.Sink else Enum.AnalyticsEconomyFlowType.Source,
+			"Cash",
+			amount,
+			balance,
+			kind,
+			sku
+		)
+	end)
+	if not ok then
+		warn("[EconomyService] analytics: " .. tostring(err))
+	end
+end
+
+function EconomyService.init()
+	ctx = Actions.context()
+	Net.remote("PlayerState")
+	SaveService.onLoaded(function(player)
+		EconomyService.push(player)
+	end)
+end
+
+return EconomyService

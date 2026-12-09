@@ -120,6 +120,38 @@ Setiap service mengikuti pola M0: modul + `init`/`start`, remote dari satu dafta
   - `PLAN.md` M0 belum diarsipkan, menunggu gerbang M0.
 - Lint, format, dan `rojo build` bersih.
 
+## Status gelombang B (2026-12-09)
+- **Logika murni `shared/game/Actions`:** price/buy (harga naik per salinan, unlock kabel dan studio sekali, urutan tahap studio, kunci reputasi), place/unplace (kabel ikut dilepas), connect/disconnect (disimpan), buildGraph (membuang kabel tersimpan yang tidak valid; daya otomatis bila `economy.autoPower`), dan comfort. Ada 16 tes baru; total 118 tes lulus.
+- **Server:**
+  - `SaveService` memakai ProfileStore dengan session lock, migrasi `Schema`, dan menolak data dari versi yang lebih baru.
+  - `EconomyService` mengirim snapshot pemain dan mencatat `LogEconomyEvent`.
+  - `PlotService` + `lib/PlotBuilder` membangun greybox D25: 6 plot (3 utara, 3 selatan), lahan per tahap, zona, studio tanpa atap dengan dinding depan rendah, slot rak, dan lahan "FOR SALE".
+  - `StudioService` menggantikan `SignalService` M0 dan bekerja per studio.
+  - `ShopService` menangani beli, pasang, dan lepas.
+  - Semua remote dibuat dari satu daftar (`lib/Net`) dan divalidasi dengan `Guard`, rate limit, dan cek jarak.
+- **Klien:**
+  - `StateController` menerima snapshot pemain.
+  - `ShopController` dan `PlacementController` memakai panel bersama `Panel`.
+  - `WiringController` bekerja per studio, dan tap pada slot atau alat diteruskan ke penempatan.
+  - HUD dapat tombol Shop dan dompet (Cash dan Rep).
+- **Penyesuaian rencana:**
+  - Panel Toko dan Penempatan dipindah ke gelombang B, supaya alur beli → pasang → sambung bisa diuji.
+  - K2 disiapkan sebagai `economy.autoPower` (default `false`, manual), menunggu Q5 dari playtest M0.
+  - Konfigurasi `m0Room`, `RoomBuilder`, dan `SignalService` dihapus.
+- **Diuji di Studio (Play solo):**
+  - server boot tanpa error;
+  - plot dan Garage Booth tampil;
+  - beli Acoustic Guitar: Cash 150 → 50, harga berikutnya 125, event analytics terkirim;
+  - pasang di slot ("Placed!");
+  - sambung mic → mixer → speaker + daya ("Connected!", Signal 37 = jalur mic lengkap);
+  - colokan yang tidak cocok ditolak dengan pesan.
+  - Kamera Rack view didekatkan setelah uji pertama, karena port terlalu kecil.
+- **Belum diverifikasi:**
+  - Penyimpanan asli. Studio memakai mock ProfileStore karena place belum di-publish dan akses API belum diaktifkan. Uji keluar-masuk dilakukan setelah publish privat.
+  - Pembelian Practice Room dan pembangunan ulang lahan tahap 2.
+  - Tampilan HP.
+  - Uji spam remote.
+
 ## 4. Urutan dan laporan
 | Gelombang | Langkah | Hasil yang dilaporkan ke pemilik |
 |---|---|---|

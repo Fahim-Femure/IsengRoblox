@@ -22,6 +22,10 @@ local economy = {
 		patienceSeconds = 120, -- an untaken client leaves after this
 	},
 
+	-- D27 K2: power cords plug themselves in when true. Stays false (manual, as in M0) until the
+	-- M0 playtest answers Q5; flip to true if players find plugging power a chore (Q5 >= 4).
+	autoPower = false,
+
 	-- Given at the first join and placed in the Garage Booth (D27 K3).
 	starterKit = {
 		{ defId = "mic_dynamic", studioId = "garage_booth", slotId = "src1" },

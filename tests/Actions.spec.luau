@@ -1,0 +1,226 @@
+local Actions = require("../src/shared/game/Actions")
+local Inventory = require("../src/shared/studio/Inventory")
+local Schema = require("../src/shared/save/Schema")
+local Score = require("../src/shared/signal/Score")
+
+local ctx = Actions.context()
+
+-- Starter data: starter kit placed in the Garage Booth (mic src1, mixer_2ch rack1, speaker out1, strip pwr1).
+local function fresh()
+	return Schema.template()
+end
+
+local function placedId(data, studioId, slotId)
+	return data.inventory.slots[Inventory.slotKey(studioId, slotId)]
+end
+
+local function port(data, slotId, portId)
+	return { deviceId = placedId(data, "garage_booth", slotId), portId = portId }
+end
+
+return function(T)
+	T.describe("Actions.buy", function()
+		T.it("device: pays the growing price and adds an item", function()
+			local data = fresh()
+			data.cash = 1000
+			local r1 = Actions.buy(data, ctx, "buy_mic_dynamic") -- starter kit already owns 1 mic
+			T.eq(r1.cost, 63, "second mic = 50 * 1.25")
+			T.truthy(data.inventory.items[r1.itemId])
+			local r2 = Actions.buy(data, ctx, "buy_mic_dynamic")
+			T.eq(r2.cost, 78)
+			T.eq(data.cash, 1000 - 63 - 78)
+			T.eq(data.stats.purchases, 2)
+		end)
+
+		T.it("not enough cash changes nothing", function()
+			local data = fresh()
+			data.cash = 10
+			local r, err = Actions.buy(data, ctx, "buy_guitar_acoustic")
+			T.eq(r, nil)
+			T.eq(err, "NOT_ENOUGH_CASH")
+			T.eq(data.cash, 10)
+			T.eq(Inventory.count(data.inventory, "guitar_acoustic"), 0)
+		end)
+
+		T.it("unknown item and reputation lock", function()
+			local data = fresh()
+			data.cash = 10000
+			T.eq(select(2, Actions.buy(data, ctx, "buy_spaceship")), "UNKNOWN_ITEM")
+			T.eq(select(2, Actions.buy(data, ctx, "buy_mixer_4ch")), "LOCKED", "needs reputation 8")
+			data.reputation = 8
+			T.truthy(Actions.buy(data, ctx, "buy_mixer_4ch"))
+		end)
+
+		T.it("cable types unlock once (D27 K1)", function()
+			local data = fresh()
+			data.cash, data.reputation = 1000, 5
+			T.truthy(Actions.buy(data, ctx, "unlock_xlr_premium"))
+			T.truthy(data.cables.xlr_premium)
+			T.eq(select(2, Actions.buy(data, ctx, "unlock_xlr_premium")), "ALREADY_OWNED")
+			T.eq(data.cash, 1000 - 80)
+		end)
+
+		T.it("studio unlocks once, with reputation", function()
+			local data = fresh()
+			data.cash = 5000
+			T.eq(select(2, Actions.buy(data, ctx, "unlock_practice_room")), "LOCKED")
+			data.reputation = 10
+			T.truthy(Actions.buy(data, ctx, "unlock_practice_room"))
+			T.truthy(data.studios.practice_room.unlocked)
+			T.eq(data.cash, 5000 - 1200)
+			T.eq(select(2, Actions.buy(data, ctx, "unlock_practice_room")), "ALREADY_OWNED")
+		end)
+	end)
+
+	T.describe("Actions.place / unplace", function()
+		T.it("places a bought guitar in a free source slot", function()
+			local data = fresh()
+			local r = Actions.buy(data, ctx, "buy_guitar_acoustic")
+			T.truthy(Actions.place(data, ctx, r.itemId, "garage_booth", "src2"))
+			T.eq(placedId(data, "garage_booth", "src2"), r.itemId)
+		end)
+
+		T.it("error codes", function()
+			local data = fresh()
+			local r = Actions.buy(data, ctx, "buy_guitar_acoustic")
+			T.eq(select(2, Actions.place(data, ctx, r.itemId, "practice_room", "src1")), "STUDIO_LOCKED")
+			T.eq(select(2, Actions.place(data, ctx, r.itemId, "garage_booth", "nope")), "UNKNOWN_SLOT")
+			T.eq(select(2, Actions.place(data, ctx, r.itemId, "garage_booth", "rack2")), "WRONG_SLOT")
+			T.eq(select(2, Actions.place(data, ctx, "i999", "garage_booth", "src2")), "NOT_OWNED")
+			T.eq(
+				select(2, Actions.place(data, ctx, r.itemId, "garage_booth", "src1")),
+				"SLOT_TAKEN",
+				"starter mic is there"
+			)
+		end)
+
+		T.it("unplace removes the item's cables in that studio", function()
+			local data = fresh()
+			local mic, mixerIn = port(data, "src1", "out"), port(data, "rack1", "in1")
+			T.truthy(Actions.connect(data, ctx, "garage_booth", mic, mixerIn, "xlr_basic").ok)
+			T.eq(#data.studios.garage_booth.connections, 1)
+			T.eq(Actions.unplace(data, ctx, "garage_booth", "src1"), mic.deviceId)
+			T.eq(#data.studios.garage_booth.connections, 0)
+			T.eq(Inventory.count(data.inventory, "mic_dynamic"), 1, "still owned")
+		end)
+	end)
+
+	T.describe("Actions.connect / buildGraph", function()
+		T.it("saves a valid cable and rebuilds it into the graph", function()
+			local data = fresh()
+			local r = Actions.connect(
+				data,
+				ctx,
+				"garage_booth",
+				port(data, "rack1", "in1"),
+				port(data, "src1", "out"),
+				"xlr_basic"
+			)
+			T.truthy(r.ok)
+			local saved = data.studios.garage_booth.connections[1]
+			T.eq(saved.from.deviceId, placedId(data, "garage_booth", "src1"), "stored oriented out -> in")
+			local graph = Actions.buildGraph(data, ctx, "garage_booth")
+			T.eq(#graph.connections, 1)
+		end)
+
+		T.it("rejected connections are not saved", function()
+			local data = fresh()
+			local r = Actions.connect(
+				data,
+				ctx,
+				"garage_booth",
+				port(data, "src1", "out"),
+				port(data, "rack1", "in2"),
+				"xlr_basic"
+			)
+			T.falsy(r.ok, "XLR into the Hi-Z jack")
+			T.eq(#data.studios.garage_booth.connections, 0)
+		end)
+
+		T.it("needs an unlocked cable", function()
+			local data = fresh()
+			local _, err = Actions.connect(
+				data,
+				ctx,
+				"garage_booth",
+				port(data, "src1", "out"),
+				port(data, "rack1", "in1"),
+				"xlr_premium"
+			)
+			T.eq(err, "CABLE_LOCKED")
+		end)
+
+		T.it("buildGraph drops saved cables that are no longer valid", function()
+			local data = fresh()
+			table.insert(data.studios.garage_booth.connections, {
+				from = { deviceId = "i999", portId = "out" },
+				to = port(data, "rack1", "in1"),
+				cableId = "xlr_basic",
+			})
+			Actions.buildGraph(data, ctx, "garage_booth")
+			T.eq(#data.studios.garage_booth.connections, 0)
+		end)
+
+		T.it("disconnect removes the saved cable", function()
+			local data = fresh()
+			local mic = port(data, "src1", "out")
+			Actions.connect(data, ctx, "garage_booth", mic, port(data, "rack1", "in1"), "xlr_basic")
+			T.truthy(Actions.disconnect(data, "garage_booth", mic))
+			T.falsy(Actions.disconnect(data, "garage_booth", mic))
+			T.eq(#data.studios.garage_booth.connections, 0)
+		end)
+
+		T.it("full starter studio reaches the speaker when wired by hand", function()
+			local data = fresh()
+			local function c(a, b, cable)
+				T.truthy(Actions.connect(data, ctx, "garage_booth", a, b, cable).ok)
+			end
+			c(port(data, "src1", "out"), port(data, "rack1", "in1"), "xlr_basic")
+			c(port(data, "rack1", "main_out"), port(data, "out1", "in"), "trs_basic")
+			c(port(data, "pwr1", "s1"), port(data, "rack1", "power"), "power_cord")
+			c(port(data, "pwr1", "s2"), port(data, "out1", "power"), "power_cord")
+			local graph = Actions.buildGraph(data, ctx, "garage_booth")
+			T.truthy(Score.traceDevice(graph, placedId(data, "garage_booth", "src1")).complete)
+		end)
+
+		T.it("autoPower plugs devices in without saving power cords (K2)", function()
+			local data = fresh()
+			local autoCtx = table.clone(ctx)
+			autoCtx.economy = table.clone(ctx.economy)
+			autoCtx.economy.autoPower = true
+			Actions.connect(
+				data,
+				autoCtx,
+				"garage_booth",
+				port(data, "src1", "out"),
+				port(data, "rack1", "in1"),
+				"xlr_basic"
+			)
+			Actions.connect(
+				data,
+				autoCtx,
+				"garage_booth",
+				port(data, "rack1", "main_out"),
+				port(data, "out1", "in"),
+				"trs_basic"
+			)
+			local graph = Actions.buildGraph(data, autoCtx, "garage_booth")
+			T.truthy(Score.traceDevice(graph, placedId(data, "garage_booth", "src1")).complete)
+			T.eq(#data.studios.garage_booth.connections, 2, "only signal cables are saved")
+		end)
+	end)
+
+	T.describe("Actions.comfort", function()
+		T.it("sums decor placed in the studio", function()
+			local data = fresh()
+			data.cash = 500
+			data.reputation = 2
+			local poster = Actions.buy(data, ctx, "buy_poster_band")
+			local rug = Actions.buy(data, ctx, "buy_rug_round")
+			T.truthy(Actions.place(data, ctx, poster.itemId, "garage_booth", "dec1"))
+			T.truthy(Actions.place(data, ctx, rug.itemId, "garage_booth", "dec2"))
+			T.eq(Actions.comfort(data, ctx, "garage_booth"), 3)
+			T.eq(select(2, Actions.place(data, ctx, poster.itemId, "garage_booth", "src2")), "ALREADY_PLACED")
+		end)
+	end)
+end

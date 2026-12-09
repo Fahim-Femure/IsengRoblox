@@ -1,0 +1,92 @@
+--!strict
+-- Shop panel (M1 wave B): lists shop items with the server-computed price or the reason they
+-- can't be bought, and sends RequestBuy. Prices shown here are display only.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Catalog = require(Shared:WaitForChild("signal"):WaitForChild("Catalog") :: ModuleScript) :: any
+local decorList = require(Shared:WaitForChild("config"):WaitForChild("decor") :: ModuleScript) :: any
+local studioList = require(Shared:WaitForChild("config"):WaitForChild("studios") :: ModuleScript) :: any
+
+local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
+local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
+local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
+
+local REASONS: { [string]: string } = {
+	LOCKED = "Needs reputation %d",
+	ALREADY_OWNED = "Owned",
+	NEEDS_PREVIOUS_STUDIO = "Open the previous studio first",
+	UNKNOWN_ITEM = "Unavailable",
+}
+
+local ShopController = {}
+
+local catalog: any
+local names: { [string]: string } = {}
+local isOpen = false
+
+local function nameOf(entry: any): string
+	if entry.kind == "cable" then
+		local c = catalog.cables[entry.refId]
+		return (if c then c.displayName else entry.refId) .. " (unlock)"
+	end
+	return names[entry.refId] or entry.refId
+end
+
+local function render(state: any)
+	local rows = {}
+	for _, entry in state.shop do
+		local affordable = entry.price ~= nil and state.cash >= entry.price
+		local sub: string
+		if entry.price then
+			sub = string.format("%d Cash", entry.price)
+		else
+			sub = string.format(REASONS[entry.reason] or "Unavailable", entry.minReputation)
+		end
+		table.insert(rows, {
+			text = nameOf(entry),
+			sub = sub,
+			button = if entry.price then "Buy" else "—",
+			enabled = affordable,
+			onClick = function()
+				local remote =
+					ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RequestBuy") :: RemoteEvent
+				remote:FireServer(entry.id)
+			end,
+		})
+	end
+	Panel.open("Shop", rows)
+end
+
+function ShopController.init()
+	catalog = Catalog.default()
+	for id, def in catalog.devices do
+		names[id] = def.displayName
+	end
+	for _, d in decorList do
+		names[d.id] = d.displayName
+	end
+	for _, s in studioList do
+		names[s.id] = s.displayName
+	end
+end
+
+function ShopController.start()
+	HudController.onShop(function()
+		local state = StateController.get()
+		if state then
+			isOpen = true
+			render(state)
+		end
+	end)
+	StateController.onChanged(function(state)
+		HudController.setWallet(state.cash, state.reputation)
+		if isOpen and Panel.isOpen() then
+			render(state) -- refresh prices after a purchase
+		else
+			isOpen = false
+		end
+	end)
+end
+
+return ShopController
