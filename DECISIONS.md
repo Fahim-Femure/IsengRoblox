@@ -530,3 +530,17 @@ Disetujui pemilik. Rincian dan alasan per nama: `art/concept/legendary/NAME_CHEC
 5. Catatan: "Kettle & Toast" berbagi kata "Kettle" dengan merek alat fiktif Kettle Audio. Keduanya fiktif; diterima pemilik.
 6. Sebelum rilis M3, cek nama diulang dengan pencarian merek dagang resmi.
 
+
+---
+
+## 2026-12-09 — D27. Keputusan dasar Milestone 1 (K1–K7)
+
+Disetujui pemilik ("Setuju semua"). Rincian dan alasan: `PLAN_M1.md` §1. Coding M1 baru dimulai setelah gerbang M0 lulus.
+
+1. **K1 — Kabel dibeli per jenis**, lalu jumlahnya tidak terbatas.
+2. **K2 — Kabel daya** otomatis atau manual mengikuti hasil playtest M0 (Q5, D3). Default bila Q5 ≥ 4: daya tersambung otomatis saat alat dipasang.
+3. **K3 — Alat dipasang di slot rak yang tetap** per studio (tap slot → pilih dari inventaris).
+4. **K4 — Save memakai ProfileStore** (`lm-loleris/profilestore` 1.0.3), di-vendor dan dibungkus `SaveService`. Lisensinya dicek sebelum di-vendor.
+5. **K5 — Telemetri memakai `AnalyticsService`** (`LogOnboardingFunnelStepEvent`, `LogEconomyEvent`, `LogCustomEvent`), ditambah log `[Playtest]`.
+6. **K6 — Peta M1 = greybox plot D25 tahap 1–2**, 6 plot per server. Tahap 3–5 berupa lahan cadangan berpagar.
+7. **K7 — Satu sesi 45 detik** (config), dimulai dengan tombol "Start session". Klien boleh ditolak tanpa penalti di M1.
