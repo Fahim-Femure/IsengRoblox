@@ -282,3 +282,31 @@ Disetujui pemilik setelah review di Figma (halaman "Band istimewa — grade (M3/
    - 18 bagian tukar: rambut ×6, topi ×4, luaran ×4, aksesori ×4;
    - 3 slot warna dari palet band: a = utama, b = kedua, c = aksen; warna rambut terpisah;
    - anggaran: figur + 3–4 bagian ≤ 1.500 segitiga.
+
+---
+
+## 2026-12-09 — D18. Band Mythical: Tidebell disetujui (D16 Gate 3)
+
+Pemilik memilih opsi B dari 3 opsi konsep, dengan permintaan "efek dibuat lebih mewah", lalu menyetujui set lengkapnya. Sumber: `art/concept/special/mythic/`.
+
+1. **Tidebell** (ambient / world-fusion, tanpa era).
+   - Anggota: Maren (vokal & lira), Sefa (lonceng tangan), Ondo (dengung bass).
+   - Opsi yang tidak dipilih: Ninth Meridian, Cinder Foundry. Namanya bersih dan boleh dipakai ulang di roster.
+2. **Alat `SM_Lyre_Mythic_Tidebell`:** lira lonceng (lengan kayu berfiligri perak, mahkota gelombang, 6 senar, 4 lonceng), merek fiktif Solstice Pro. `PORT_out` TS (INSTRUMENT) di belakang pangkal. Target 1.500–2.500 segitiga.
+3. **Efek beranimasi berlapis** (satu warna per mesh; warna boleh dipakai ulang di mesh lain):
+
+   | Mesh | Warna | Bagian |
+   |---|---|---|
+   | `_Glow` | G00 | lonceng |
+   | `_Glow2` | G02 | trim lengan |
+   | `_Glow3` | G01 | senar |
+   | `_Glow4` | G03 | mahkota |
+   | `_Glow5` | G01 | riak |
+   | `_Glow6` | G00 | tetes orbit |
+
+   - Siklus 6 frame ±6 dtk: diam, petik, lonceng berurutan, gelombang mahkota, puncak pasang (dengan partikel), mode hemat.
+   - Jumlah partikel dan lampu dari config. Mode kualitas rendah = Neon statis.
+4. **Pajangan khusus `SM_Display_Mythic_Tidebell` ("Kolam Pasang")**:
+   - kolam batu berair + lengkung batu 5,6 stud;
+   - `_Glow` G00 (inlay lengkung), `_Glow2` G01 (riak kolam);
+   - pelat seri dengan strip grade anggur `#A3195B`.
