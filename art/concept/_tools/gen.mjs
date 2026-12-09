@@ -2453,6 +2453,7 @@ const swatchCell = (B, cw, ch) => {
     s += `<text x="106" y="${64 + i * 62}" font-size="13" font-weight="700" fill="${INK}" ${FONT}>${p.id} ${p.name} ${p.hex}</text><text x="106" y="${82 + i * 62}" font-size="11" fill="${MUTED}" ${FONT}>${esc(use)}</text>`;
   });
   s += `<text x="14" y="310" font-size="12" font-weight="700" fill="${INK}" ${FONT}>Warna efek ${B.gradeName ?? "Legendary"} (palet glow)</text>`;
+  if (!B.glows.length) s += `<text x="14" y="336" font-size="11.5" fill="${MUTED}" ${FONT}>Tanpa glow: grade ${esc(B.gradeName)} hanya warna band + 1 aksen (ART.md §2.4).</text>`;
   const many = B.glows.length > 2;
   B.glows.forEach(([id, use], i) => {
     const gg = GLOW.find((q) => q.id === id);
@@ -2475,7 +2476,7 @@ function bandIdentity(B) {
   textCell(N, "Cek nama", col(3), r1, cw, ch, "CEK NAMA (pencarian web 2026-12-09)", B.nameCheck);
   const lineup = B.members.flatMap((m, i) => translate(m.build(), [(i - (B.members.length - 1) / 2) * 5.2, 0, 0]));
   part(N, "Formasi", col(0), r2, cw * 2 + g, ch, fitCell(lineup, "front", 0, 0, cw * 2 + g, ch, { title: `FORMASI · depan (${B.members.map((m) => m.name).join(", ")})` }));
-  part(N, "Alat legendaris", col(2), r2, cw, ch, fitCell(B.legend(), "q34", 0, 0, cw, ch, { title: `ALAT ${(B.gradeWord ?? "legendaris").toUpperCase()} · efek nyala`, dark: true }));
+  part(N, "Alat legendaris", col(2), r2, cw, ch, fitCell(B.legend(), "q34", 0, 0, cw, ch, { title: B.glows.length ? `ALAT ${(B.gradeWord ?? "legendaris").toUpperCase()} · efek nyala` : `ALAT ${(B.gradeWord ?? "").toUpperCase()} · 3/4 (tanpa glow)`, dark: B.glows.length > 0 }));
   part(N, "Pajangan", col(3), r2, cw, ch, fitCell(B.display(), "q34", 0, 0, cw, ch, { title: "PAJANGAN LUAR STUDIO · 3/4" }));
   return N;
 }
@@ -2507,9 +2508,11 @@ function bandLegendarySheet(B) {
 function bandSilhouette(B) {
   const w = B.gradeWord ?? "legendaris";
   return silhouetteGeneric(`Uji siluet — ${B.name} (anggota + alat ${w} vs T5 biasa)`,
-    `Hitam polos. Alat ${w} dengan efek mati harus terbedakan dari alat T5 biasa (ART.md §6, ${B.gradeName === "Mythical" ? "§2.4, D16" : "D14"}). Baris 1–2: ukuran HP (1 stud = 14 px). Baris 3: diperbesar (1 stud = 40 px).`, [
+    B.gradeName === "Rare"
+      ? "Hitam polos. Rare boleh bersiluet sama dengan arketipe dasarnya (pembeda = warna band + 1 aksen; ART.md §2.4, D17); dicek tetap terbaca sebagai alatnya. Baris 1–2: ukuran HP (1 stud = 14 px). Baris 3: diperbesar (1 stud = 40 px)."
+      : `Hitam polos. Alat ${w} dengan efek mati harus terbedakan dari alat T5 biasa (ART.md §6, ${B.gradeName === "Mythical" || B.gradeName === "Epic" ? "§2.4, D16" : "D14"}). Baris 1–2: ukuran HP (1 stud = 14 px). Baris 3: diperbesar (1 stud = 40 px).`, [
       ...B.members.map((m) => [m.name, m.build()]),
-      [`${w[0].toUpperCase() + w.slice(1)} (efek mati)`, B.inst()],
+      [B.gradeName === "Rare" ? "Rare" : `${w[0].toUpperCase() + w.slice(1)} (efek mati)`, B.inst()],
       ...B.silCompare,
       ["Pajangan + alat", B.display()],
     ]);
@@ -3676,6 +3679,278 @@ function rosterSheet() {
   return N;
 }
 
+// ================================================================ gelombang M3: band Rare + Epic (D16 Tahap E, D19)
+const ARCH = {
+  S: { cat: "Guitar", label: "Gitar S-style", base: () => guitarS(), ports: GUITAR_PORTS, S: 112, grid: 0.25, t5: () => guitarTier("SStyle", 5), neck: true },
+  T: { cat: "Guitar", label: "Gitar T-style", base: () => guitarT(), ports: GUITAR_PORTS, S: 112, grid: 0.25, t5: () => guitarTier("TStyle", 5), neck: true },
+  LP: { cat: "Guitar", label: "Gitar LP-style", base: () => guitarLP(), ports: GUITAR_PORTS, S: 112, grid: 0.25, t5: () => guitarTier("LPStyle", 5), neck: true },
+  AC: { cat: "Guitar", label: "Gitar akustik", base: () => guitarAcoustic(), ports: GUITAR_PORTS, S: 112, grid: 0.25, t5: () => acousticTier(5), neck: true },
+  MIC: { cat: "Mic", label: "Mic dinamis", base: () => micDynamic(), ports: MIC_PORTS, S: 380, grid: 0.1, t5: () => micTier(5), neck: false },
+  AMP: { cat: "Amp", label: "Amp", base: () => ampBasic(), ports: AMP_PORTS, S: 110, grid: 0.25, t5: () => ampTier(5), neck: false },
+  MIX: { cat: "Mixer", label: "Mixer 4ch", base: () => mixer4(), ports: MIXER_PORTS, S: 130, grid: 0.25, t5: () => mixerTier(5), neck: false },
+};
+const wrapText = (str, n = 52) => {
+  const out = [""];
+  for (const w of str.split(" ")) {
+    const cur = out[out.length - 1];
+    if (cur && (cur + " " + w).length > n) out.push("  " + w);
+    else out[out.length - 1] = cur ? cur + " " + w : w;
+  }
+  return out;
+};
+const tiltAt = (prims, deg, c) => translate(tilt(translate(prims, [-c[0], -c[1], -c[2]]), deg), c);
+const camel = (id) => id.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join("");
+// logo sederhana dari motif (tanpa huruf)
+function motifLogo(motif, pal) {
+  const [a, b, c] = pal.map((id) => C[id]);
+  return (cx, cy, R, dark = false) => {
+    let s = dark ? `<rect x="${cx - R * 1.4}" y="${cy - R * 1.4}" width="${R * 2.8}" height="${R * 2.8}" rx="12" fill="#1B1A24"/>` : "";
+    s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${a}"/>`;
+    const P = (pts, col) => `<polygon points="${pts.map(([x, y]) => `${f1(cx + x * R)},${f1(cy - y * R)}`).join(" ")}" fill="${col}"/>`;
+    const L = (x1, y1, x2, y2, col, w = 0.08) => `<line x1="${f1(cx + x1 * R)}" y1="${f1(cy - y1 * R)}" x2="${f1(cx + x2 * R)}" y2="${f1(cy - y2 * R)}" stroke="${col}" stroke-width="${f1(w * R)}" stroke-linecap="round"/>`;
+    const Ci = (x, y, r, col) => `<circle cx="${f1(cx + x * R)}" cy="${f1(cy - y * R)}" r="${f1(r * R)}" fill="${col}"/>`;
+    switch (motif) {
+      case "fins": for (const y of [0.35, 0, -0.35]) s += P([[-0.55, y - 0.1], [0.45, y - 0.1], [0.6, y + 0.1], [-0.4, y + 0.1]], y ? b : c); break;
+      case "tram": s += L(-0.5, -0.35, 0.5, -0.35, b, 0.1) + P([[0, 0.65], [0.3, 0.15], [0, -0.3], [-0.3, 0.15]], "none").replace('fill="none"', `fill="none" stroke="${b}" stroke-width="${f1(0.08 * R)}"`) + Ci(0, 0.65, 0.09, c); break;
+      case "satellite": s += Ci(0, 0, 0.32, b) + `<ellipse cx="${cx}" cy="${cy}" rx="${f1(0.72 * R)}" ry="${f1(0.22 * R)}" fill="none" stroke="${c}" stroke-width="${f1(0.08 * R)}" transform="rotate(-20 ${cx} ${cy})"/>` + L(0.32, 0.32, 0.6, 0.6, b, 0.06) + Ci(0.62, 0.62, 0.07, c); break;
+      case "leaf": s += P([[0, 0.7], [0.4, 0.2], [0.25, -0.35], [0, -0.55], [-0.25, -0.35], [-0.4, 0.2]], b) + L(0, 0.6, 0, -0.55, c, 0.06); break;
+      case "tape": s += P([[-0.7, -0.3], [-0.6, -0.48], [0.7, 0.3], [0.6, 0.48]], b) + P([[-0.7, 0.3], [-0.6, 0.48], [0.7, -0.3], [0.6, -0.48]], c); break;
+      case "fang": s += P([[-0.45, 0.4], [-0.1, 0.4], [-0.27, -0.45]], b) + P([[0.1, 0.4], [0.45, 0.4], [0.27, -0.45]], b) + L(-0.6, 0.45, 0.6, 0.45, c, 0.08); break;
+      case "wave": for (const k of [0.25, -0.15]) s += `<path d="M ${f1(cx - 0.7 * R)} ${f1(cy - k * R)} q ${f1(0.35 * R)} ${f1(-0.3 * R)} ${f1(0.7 * R)} 0 t ${f1(0.7 * R)} 0" fill="none" stroke="${k > 0 ? b : c}" stroke-width="${f1(0.12 * R)}" stroke-linecap="round"/>`; break;
+      case "sun": s += Ci(0, -0.15, 0.35, b); for (let i = 0; i < 7; i++) { const t = rad(15 + i * 25); s += L(0.45 * Math.cos(t), -0.15 + 0.45 * Math.sin(t), 0.7 * Math.cos(t), -0.15 + 0.7 * Math.sin(t), c, 0.07); } s += `<rect x="${f1(cx - R)}" y="${f1(cy + 0.15 * R)}" width="${f1(2 * R)}" height="${f1(0.06 * R)}" fill="${c}"/>`; break;
+      case "cup": s += P([[-0.45, 0.25], [0.35, 0.25], [0.28, -0.35], [-0.38, -0.35]], b) + `<circle cx="${f1(cx + 0.45 * R)}" cy="${f1(cy - 0.0 * R)}" r="${f1(0.16 * R)}" fill="none" stroke="${b}" stroke-width="${f1(0.07 * R)}"/>` + L(-0.55, -0.45, 0.45, -0.45, c, 0.07) + L(-0.15, 0.4, -0.05, 0.6, c, 0.05) + L(0.05, 0.4, 0.15, 0.6, c, 0.05); break;
+      case "aurora": for (const [r, col] of [[0.7, b], [0.5, c], [0.3, b]]) s += `<path d="M ${f1(cx - r * R)} ${f1(cy + 0.3 * R)} A ${f1(r * R)} ${f1(r * R)} 0 0 1 ${f1(cx + r * R)} ${f1(cy + 0.3 * R)}" fill="none" stroke="${col}" stroke-width="${f1(0.1 * R)}"/>`; break;
+      case "drop": s += P([[0, 0.6], [0.35, 0.05], [0.3, -0.3], [0, -0.45], [-0.3, -0.3], [-0.35, 0.05]], b) + Ci(-0.1, 0.05, 0.08, c) + Ci(0.12, -0.15, 0.06, c); break;
+      case "willow": s += L(-0.6, 0.5, 0.6, 0.5, b, 0.08); for (const x of [-0.45, -0.2, 0.05, 0.3, 0.5]) s += L(x, 0.5, x - 0.05, -0.2 - Math.abs(x) * 0.3, c, 0.05); break;
+    }
+    return s;
+  };
+}
+function makeSpecial(sp) {
+  const A = ARCH[sp.arch];
+  const gr = GRADES.find((g) => g.id === sp.grade);
+  const mesh = `SM_${A.cat}_${gr.name === "Epic" ? "Epic" : "Rare"}_${camel(sp.id)}`;
+  const slots = { a: C[sp.palette[0][0]], b: C[sp.palette[1][0]], c: C[sp.palette[2][0]] };
+  const inst = () => sp.inst(A.base());
+  const legend = () => (sp.glow ? [...inst(), ...sp.glow()] : inst());
+  const flatItem = (p) => (sp.arch === "AMP" ? rotYdeg(p, 45) : p);
+  const pedestal = (item) => [...(A.neck ? pedestalWith(item, slots.a) : pedestalWithFlat(flatItem(item), slots.a)), box("Strip grade (_Grade)", gr.hex, [-0.42, 0.62, 1.29], [0.42, 0.68, 1.318])];
+  return {
+    ...sp, gr, mesh, slots, A,
+    theme: sp.theme, city: sp.cityLabel ?? `Kota ${sp.theme}`, accent: slots.a,
+    kind: `band ${gr.name}`, gradeName: gr.name, gradeWord: gr.name.toLowerCase(),
+    identitySub: `Band fiktif orisinal (GDD 16.0, D16, D19) · grade ${gr.name} ${gr.hex} · tema ${sp.theme} · pasokan ${gr.supply.toLocaleString("id-ID")} · gelombang M3`,
+    palette: sp.palette, glows: sp.glowSpec ? [sp.glowSpec] : [],
+    logo: motifLogo(sp.motif, sp.palette.map((p) => p[0])), logoNote: [`Motif: ${sp.motifName}.`, "Tanpa huruf; terbaca di ukuran ikon (kanan)."],
+    identity: [
+      `Nama: ${sp.name.toUpperCase()}`, `Genre: ${sp.genre}`, `Era inspirasi: ${sp.era} (nuansa saja).`, "",
+      ...sp.lore, "",
+      ...wrapText(`Anggota: ${sp.members.map((m) => `${m.name} (${m.role})`).join(", ")}.`),
+      `Alat ${gr.name}: ${A.label}, merek fiktif ${sp.brand}.`, "  Tanpa logo/teks di alat (ART.md §2.3).",
+    ],
+    nameCheck: [...wrapText(`"${sp.name}" band: ${sp.check}.`), "Nama anggota = nama panggung fiktif, satu kata.", "Rincian: special/roster/ROSTER.md,", "  legendary/NAME_CHECK.md.", "", "Aturan: tidak meniru band nyata (nama, logo,", "  kostum ikonik, riasan, formasi, pose). Tanpa wajah."].flat(),
+    members: sp.members.map((m) => ({ ...m, build: () => [...kitMember(m.kit, slots), ...(m.extra ? m.extra(slots) : [])] })),
+    inst, legend,
+    display: () => pedestal(inst()),
+    compareT5: [`T5 PRO (${A.label} biasa)`, "pembanding: sci-fi neon violet/aqua", A.t5()],
+    silCompare: [[`${A.label} T5`, A.t5().filter((q) => !q.glow)], [`${A.label} T2`, A.base()]],
+  };
+}
+function specialInstSheet(B) {
+  const gr = B.gr;
+  return sheet({
+    name: `${B.mesh} — lembar orthografik`,
+    subtitle: `${B.A.label} · grade ${gr.name} (${gr.hex}) · band ${B.name} · pivot tengah bawah · 1 stud = ${B.A.S} px, grid ${String(B.A.grid).replace(".", ",")} stud`,
+    prims: B.inst(), ports: B.A.ports, S: B.A.S, gridStep: B.A.grid, scaleS: 48,
+    scaleItems: [{ label: "avatar", prims: avatar() }, { label: B.A.cat.toLowerCase(), prims: B.inst() }],
+    notes: [...B.instNotes, `Merek: ${B.brand} (fiktif, ART.md §2.3). Tanpa teks.`, "Port sama dengan arketipe dasarnya (satu config port).", `Hanya kosmetik: kualitas = ${B.A.label} T5 (GDD 16.2).`],
+    swatches: B.instSwatches,
+  });
+}
+function epicFxSheet(B) {
+  const N = `${B.mesh} — grade Epic (efek)`;
+  titlePart(N, "Epic = arketipe + 1 detail bentuk unik + 1 mesh _Glow (ART.md §2.4, D16). Denyut diatur kode/config. Port di posisi sama.");
+  const cw = 364, ch = 420, g = 12, x = (i) => 24 + i * (cw + g);
+  const cells = [
+    [B.compareT5[0], B.compareT5[1], B.compareT5[2], "q34", true],
+    ["EPIC · efek nyala", B.glowShort, B.legend(), "q34", true],
+    ["EPIC · efek nyala · depan", "", B.legend(), "front", true],
+    ["EPIC · efek mati", "uji siluet: detail unik tetap terbaca", B.inst(), "q34", false],
+  ];
+  cells.forEach(([t, sub, prims, v, dark], i) => part(N, t, x(i), 96, cw, ch, fitCell(prims, v, 0, 0, cw, ch, { title: t, sub, dark })));
+  textCell(N, "Efek", x(4), 96, cw, ch, "DETAIL & EFEK EPIC", [...B.fxLines, "", `${B.mesh}_Glow = ${B.glowSpec[0]}`, "Satu mesh, satu warna palet glow.", "Kode: denyut lembut ±2 dtk saat dimainkan.", "Mode hemat: Neon statis.", "Tidak ada warna port (ART.md §4)."]);
+  return N;
+}
+function writeSpecial(B) {
+  const dir = `special/${B.grade}/${B.id}`;
+  write(`${dir}/${B.id}_identity.svg`, composeSheet(bandIdentity(B), 1920, 1000));
+  write(`${dir}/${B.id}_members.svg`, composeSheet(bandMembers(B), 1920, 1000));
+  write(`${dir}/${B.mesh}_sheet.svg`, specialInstSheet(B));
+  if (B.grade === "epic") write(`${dir}/${B.mesh}_epic.svg`, composeSheet(epicFxSheet(B), 1920, 540));
+  write(`${dir}/${B.id}_silhouette.svg`, composeSheet(bandSilhouette(B), 1920, 780));
+}
+// bantuan bentuk
+const gBeamPath = (name, g, pts, z, t = 0.02) => pts.slice(1).map((q, i) => glowBeam(name, g, [pts[i][0], pts[i][1], z], [q[0], q[1], z], t));
+const SPECIALS = [
+  // ---------------- EPIC
+  { id: "ember-turbine", name: "Ember Turbine", grade: "epic", theme: "Rock", arch: "LP", genre: "stoner / hard rock", era: "70-an", brand: "Aurora Strings",
+    palette: [["P12", "warna utama (aksen pedestal)"], ["P00", "dasar gelap"], ["P08", "aksen panas"], ["P03", "logam"]],
+    lore: ["Lore: Band bengkel yang menyetel amplinya", "  sepanas mesin jet; gitarnya diberi sirip", "  pembuang panas agar tidak meleleh."],
+    motif: "fins", motifName: "3 sirip miring", check: "bersih (Turbine, Ember: nama lain)",
+    inst: (b) => [...recolor(b, { [C.P07]: C.P12, [C.P06]: C.P08 }), ...[0.72, 0.84, 0.96].map((y) => prism("Detail unik: sirip panas", C.P00, [[-0.48, y], [-0.68, y + 0.02], [-0.68, y + 0.06], [-0.48, y + 0.05]], -0.06, 0.06))],
+    glow: () => [0.72, 0.84, 0.96].map((y) => glowBeam("Tepi sirip (_Glow)", G.G00, [-0.5, y + 0.04, 0.065], [-0.67, y + 0.045, 0.065], 0.018)),
+    glowSpec: ["G00", "tepi sirip panas"], glowShort: "tepi sirip panas G00",
+    fxLines: ["Detail unik: 3 sirip pembuang panas", "  di sisi bass badan atas (siluet beda).", "Glow: tepi luar ketiga sirip."],
+    instNotes: ["LP-style warna bata + top amber.", "Detail unik: 3 sirip baja di sisi bass atas.", "Lebar 1,22 stud (+sirip) · tinggi 2,84 · tebal 0,22."],
+    instSwatches: [{ id: "P12", part: "badan" }, { id: "P08", part: "top" }, { id: "P00", part: "sirip, humbucker" }, { id: "P03", part: "bridge, tuner" }],
+    members: [
+      { name: "Kade", role: "vokal", trait: "kacamata las di dahi", kit: { base: "kaus", outer: "jaket", hair: "panjang", hairColor: C.P00 }, extra: () => [box("Kacamata las", C.P08, [-0.64, 4.7, -0.1], [0.64, 4.92, 0.68])] },
+      { name: "Rivo", role: "gitar", trait: "coverall montir + kunci di saku", kit: { base: "kemeja", hair: "mengembang", hairColor: C.P07 }, extra: (s) => [box("Coverall", s.b, [-1.04, 0.3, -0.54], [1.04, 4.0, 0.54]), box("Kunci pas", C.P03, [0.5, 2.6, 0.54], [0.62, 3.3, 0.58])] },
+      { name: "Bix", role: "bass", trait: "sarung tangan bengkel besar", kit: { base: "kaus", hair: "pendek", hairColor: C.P05, hat: "kupluk" }, extra: () => [box("Sarung tangan", C.P08, [-2.1, 1.8, -0.5], [-0.98, 2.5, 0.5]), box("Sarung tangan", C.P08, [0.98, 1.8, -0.5], [2.1, 2.5, 0.5])] },
+      { name: "Moss", role: "drum", trait: "rompi rantai bahu", kit: { base: "cutbray", outer: "rompi", hair: "kuncir", hairColor: C.P07 }, extra: () => [box("Rantai bahu", C.P03, [-1.06, 3.85, 0.5], [1.06, 3.95, 0.57])] },
+    ] },
+  { id: "moonlit-tram", name: "Moonlit Tram", grade: "epic", theme: "Jazz", arch: "AC", genre: "bossa nova", era: "60-an", brand: "Solstice Pro",
+    palette: [["P11", "warna utama (aksen pedestal)"], ["P05", "pasir"], ["P15", "terang"], ["P03", "logam pantograf"]],
+    lore: ["Lore: Duo yang hanya bermain di gerbong trem", "  terakhir malam hari; headstock gitarnya", "  meniru pantograf trem."],
+    motif: "tram", motifName: "pantograf belah ketupat + bulan", check: "bersih (Tram, The Moonlit Wild: nama lain)",
+    inst: (b) => [...recolor(b, { [C.P07]: C.P11 }), beam("Detail unik: pantograf", C.P03, [0, 2.68, 0.02], [-0.16, 2.96, 0.02], 0.03), beam("Detail unik: pantograf", C.P03, [0, 2.68, 0.02], [0.16, 2.96, 0.02], 0.03), beam("Detail unik: pantograf", C.P03, [-0.16, 2.96, 0.02], [0, 3.16, 0.02], 0.03), beam("Detail unik: pantograf", C.P03, [0.16, 2.96, 0.02], [0, 3.16, 0.02], 0.03), beam("Detail unik: pantograf", C.P03, [-0.18, 3.16, 0.02], [0.18, 3.16, 0.02], 0.035)],
+    glow: () => [glowBeam("Kabel trem (_Glow)", G.G01, [-0.18, 3.18, 0.04], [0.18, 3.18, 0.04], 0.022)],
+    glowSpec: ["G01", "palang pantograf"], glowShort: "palang pantograf G01",
+    fxLines: ["Detail unik: pantograf belah ketupat", "  di atas headstock (siluet lebih tinggi).", "Glow: palang atas pantograf,", "  berkedip seperti percikan kabel trem."],
+    instNotes: ["Akustik sisi teal + top pasir.", "Detail unik: pantograf logam di atas headstock.", "Tinggi 3,18 stud · lebar 1,28 · tebal 0,34."],
+    instSwatches: [{ id: "P11", part: "sisi, punggung, bridge" }, { id: "P05", part: "top" }, { id: "P03", part: "pantograf, tuner" }, { id: "P15", part: "rosette, saddle" }],
+    members: [
+      { name: "Lua", role: "vokal & gitar", trait: "topi kondektur + syal", kit: { base: "gaun", hair: "sanggul", hairColor: C.P00, acc: ["syal"] }, extra: (s) => [cyl("Topi kondektur", s.a, { base: [0, 4.75, 0], len: 0.3, r0: 0.62, r1: 0.66, seg: 10 }), box("Lidah topi", C.P00, [-0.4, 4.75, 0.35], [0.4, 4.8, 0.85])] },
+      { name: "Teo", role: "perkusi", trait: "rompi kondektur + lencana", kit: { base: "kemeja", outer: "rompi", hair: "pendek", hairColor: C.P07 }, extra: () => [cyl("Lencana", C.P03, { axis: "z", base: [-0.6, 3.5, 0.53], len: 0.03, r0: 0.12, seg: 8 })] },
+    ] },
+  { id: "sugar-satellite", name: "Sugar Satellite", grade: "epic", theme: "Pop", arch: "MIC", genre: "bubblegum / girl-group", era: "60-an", brand: "Kettle Audio",
+    palette: [["P09", "warna utama (aksen pedestal)"], ["P15", "terang"], ["P10", "aksen kuning"], ["P03", "logam"]],
+    lore: ["Lore: Trio penyanyi yang suaranya pertama kali", "  diputar lewat radio amatir; mic mereka", "  dikelilingi cincin antena kecil."],
+    motif: "satellite", motifName: "planet + cincin orbit + antena", check: "bersih (Sun Satellite: nama lain)",
+    inst: (b) => [...recolorParts(b, { "Gagang (meruncing)": C.P09, "Cincin aksen": C.P10 }), ...tiltAt(ringBeams("Detail unik: cincin antena", C.P03, [0, 0.68, 0], 0.26, "xz", 12, 0.025), 20, [0, 0.68, 0]), beam("Detail unik: antena", C.P03, [0.18, 0.82, 0], [0.32, 1.02, 0], 0.02), ball("Detail unik: ujung antena", C.P10, { center: [0.33, 1.04, 0], r: 0.03, seg: 6, rings: 3 })],
+    glow: () => tiltAt(ringGlowY("Cincin satelit (_Glow)", G.G03, [0, 0.68, 0], 0.265, 12, 0.016), 20, [0, 0.68, 0]),
+    glowSpec: ["G03", "cincin antena satelit"], glowShort: "cincin satelit G03",
+    fxLines: ["Detail unik: cincin antena miring", "  mengelilingi kepala mic + antena kecil.", "Glow: cincin, berputar pelan (kode)."],
+    instNotes: ["Mic dinamis gagang merah + cincin kuning.", "Detail unik: cincin satelit miring + antena.", "Tinggi 1,07 stud · lebar 0,6 (cincin)."],
+    instSwatches: [{ id: "P09", part: "gagang" }, { id: "P03", part: "grill, cincin antena" }, { id: "P10", part: "cincin aksen, ujung antena" }],
+    members: [
+      { name: "Dixie", role: "vokal utama", trait: "pita rambut raksasa", kit: { base: "gaun", hair: "mengembang", hairColor: C.P07 }, extra: (s) => [prism("Pita rambut", s.b, [[-0.7, 5.0], [0, 5.2], [0.7, 5.0], [0.7, 5.5], [0, 5.3], [-0.7, 5.5]], -0.08, 0.08)] },
+      { name: "Lolly", role: "vokal", trait: "jubah pendek berkilau", kit: { base: "gaun", hair: "kuncir", hairColor: C.P00 }, extra: (s) => [cape(s.c, 3.95, 2.2, 1.1)] },
+      { name: "Nova", role: "vokal", trait: "anting satelit besar", kit: { base: "cutbray", hair: "panjang", hairColor: C.P05 }, extra: (s) => [-1, 1].map((k) => ball("Anting satelit", s.c, { center: [k * 0.72, 4.2, 0], r: 0.14, seg: 6, rings: 3 })) },
+    ] },
+  { id: "juniper-ferry", name: "Juniper Ferry", grade: "epic", theme: "Akustik", cityLabel: "semua kota (akustik)", arch: "AC", genre: "folk duo", era: "60-an", brand: "Kettle Audio",
+    palette: [["P06", "warna utama (aksen pedestal)"], ["P05", "pasir"], ["P11", "daun"], ["P15", "terang"]],
+    lore: ["Lore: Duo yang bermain di kapal feri", "  antarpulau setiap Minggu; pickguard", "  gitarnya berbentuk daun juniper."],
+    motif: "leaf", motifName: "daun + tulang daun", check: "bersih (Juniper, The Junipers: nama lain)",
+    inst: (b) => [...without(recolor(b, { [C.P07]: C.P06 }), "Pickguard"), prism("Detail unik: pickguard daun", C.P11, [[0.22, 0.52], [0.5, 0.58], [0.84, 0.96], [0.46, 0.88], [0.26, 0.74]], ACOUSTIC.zf, ACOUSTIC.zf + 0.008)],
+    glow: () => gBeamPath("Tulang daun (_Glow)", G.G00, [[0.27, 0.58], [0.5, 0.74], [0.8, 0.94]], ACOUSTIC.zf + 0.012, 0.016),
+    glowSpec: ["G00", "tulang daun"], glowShort: "tulang daun G00",
+    fxLines: ["Detail unik: pickguard daun yang", "  menjulur keluar tepi badan (siluet beda).", "Glow: tulang daun, menyala dari pangkal", "  ke ujung."],
+    instNotes: ["Akustik sisi oak + top pasir.", "Detail unik: pickguard daun hijau menjulur.", "Lebar 1,48 stud (+daun) · tinggi 2,74 · tebal 0,34."],
+    instSwatches: [{ id: "P06", part: "sisi, punggung, leher" }, { id: "P05", part: "top" }, { id: "P11", part: "pickguard daun" }, { id: "P15", part: "rosette, saddle" }],
+    members: [
+      { name: "Wren", role: "vokal & gitar", trait: "jas hujan nelayan", kit: { base: "gaun", hair: "panjang", hairColor: C.P07 }, extra: (s) => [box("Jas hujan", s.c, [-1.08, 1.2, -0.58], [1.08, 4.05, 0.58]), box("Tudung", s.c, [-0.62, 3.7, -0.9], [0.62, 4.5, -0.45])] },
+      { name: "Abe", role: "harmoni", trait: "topi kapten feri", kit: { base: "kemeja", outer: "rompi", hair: "pendek", hairColor: C.P15 }, extra: () => [cyl("Topi kapten", C.P15, { base: [0, 4.75, 0], len: 0.3, r0: 0.64, r1: 0.7, seg: 10 }), box("Lidah topi", C.P00, [-0.4, 4.75, 0.35], [0.4, 4.8, 0.85])] },
+    ] },
+  // ---------------- RARE
+  { id: "voltmarrow", name: "Voltmarrow", grade: "rare", theme: "Rock", arch: "S", genre: "grunge", era: "90-an", brand: "Rustline",
+    palette: [["P01", "warna utama (aksen pedestal)"], ["P07", "kedua"], ["P13", "aksen lakban"], ["P15", "terang"]],
+    lore: ["Lore: Band garasi yang semua amplinya", "  pinjaman; gitarnya ditambal lakban."],
+    motif: "tape", motifName: "dua lakban bersilang", check: "bersih (Marrow: nama lain)",
+    inst: (b) => [...recolor(b, { [C.P11]: C.P01, [C.P04]: C.P07 }), box("Aksen: lakban", C.P13, [-0.48, 0.3, 0.08], [0.5, 0.36, 0.087]), box("Aksen: lakban", C.P13, [-0.46, 0.44, 0.08], [0.48, 0.5, 0.087])],
+    instNotes: ["S-style grafit + pickguard walnut.", "Aksen: 2 strip lakban di badan bawah.", "Tanpa glow (Rare)."],
+    instSwatches: [{ id: "P01", part: "badan" }, { id: "P07", part: "pickguard" }, { id: "P13", part: "lakban" }],
+    members: [
+      { name: "Grit", role: "vokal & gitar", trait: "kit: kaus + jaket + rambut panjang", kit: { base: "kaus", outer: "jaket", hair: "panjang", hairColor: C.P05 } },
+      { name: "Sully", role: "bass", trait: "kit: kemeja + kupluk", kit: { base: "kemeja", hair: "pendek", hairColor: C.P07, hat: "kupluk" } },
+      { name: "Ode", role: "drum", trait: "kit: kaus + rambut mengembang", kit: { base: "kaus", hair: "mengembang", hairColor: C.P00, acc: ["gelang"] } },
+    ] },
+  { id: "tin-basilisk", name: "Tin Basilisk", grade: "rare", theme: "Rock", arch: "LP", genre: "heavy metal", era: "80-an", brand: "Rustline",
+    palette: [["P00", "warna utama (aksen pedestal)"], ["P03", "perak"], ["P12", "aksen"], ["P15", "terang"]],
+    lore: ["Lore: Band metal yang panggungnya dibuat dari", "  kaleng daur ulang."],
+    motif: "fang", motifName: "dua taring + garis perak", check: "bersih (Tin Hat: nama lain)",
+    inst: (b) => [...recolor(b, { [C.P07]: C.P00, [C.P06]: C.P03 }), prism("Aksen: taring", C.P12, [[-0.3, 0.98], [-0.18, 0.98], [-0.24, 0.66]], 0.11, 0.116), prism("Aksen: taring", C.P12, [[0.18, 0.9], [0.3, 0.9], [0.24, 0.6]], 0.11, 0.116)],
+    instNotes: ["LP-style hitam + top perak.", "Aksen: 2 taring merah bata di top.", "Tanpa glow (Rare)."],
+    instSwatches: [{ id: "P00", part: "badan" }, { id: "P03", part: "top" }, { id: "P12", part: "taring" }],
+    members: [
+      { name: "Vex", role: "vokal", trait: "kit: cutbray + rambut panjang + gelang", kit: { base: "cutbray", hair: "panjang", hairColor: C.P00, acc: ["gelang"] } },
+      { name: "Rook", role: "gitar", trait: "kit: kaus + jaket + sabuk", kit: { base: "kaus", outer: "jaket", hair: "mengembang", hairColor: C.P07, acc: ["sabuk"] } },
+      { name: "Ash", role: "bass", trait: "kit: kemeja + rompi", kit: { base: "kemeja", outer: "rompi", hair: "kuncir", hairColor: C.P00 } },
+      { name: "Thane", role: "drum", trait: "kit: kaus + kupluk", kit: { base: "kaus", hair: "pendek", hairColor: C.P05, hat: "kupluk" } },
+    ] },
+  { id: "saltwire", name: "Saltwire", grade: "rare", theme: "Rock", arch: "S", genre: "surf rock", era: "60-an", brand: "Bluefret",
+    palette: [["P11", "warna utama (aksen pedestal)"], ["P15", "terang"], ["P05", "pasir"], ["P01", "gelap"]],
+    lore: ["Lore: Band pantai yang berlatih di gudang", "  papan selancar."],
+    motif: "wave", motifName: "dua ombak", check: "bersih (SaltWater, Set Waves: nama lain)",
+    inst: (b) => [...recolor(b, { [C.P04]: C.P15 }), ...[[-0.32, 0.3], [-0.15, 0.4], [0.02, 0.3], [0.19, 0.4], [0.33, 0.3]].slice(1).map((q, i, arr) => { const pts = [[-0.32, 0.3], ...arr]; return beam("Aksen: garis ombak", C.P05, [pts[i][0], pts[i][1] + 0.3, 0.084], [q[0], q[1] + 0.3, 0.084], 0.03); })],
+    instNotes: ["S-style teal + pickguard putih.", "Aksen: garis ombak pasir di pickguard.", "Tanpa glow (Rare)."],
+    instSwatches: [{ id: "P11", part: "badan" }, { id: "P15", part: "pickguard, pickup" }, { id: "P05", part: "garis ombak" }],
+    members: [
+      { name: "Kai", role: "gitar", trait: "kit: kemeja + pet", kit: { base: "kemeja", hair: "pendek", hairColor: C.P05, hat: "pet" } },
+      { name: "Mina", role: "gitar", trait: "kit: atasan + rok + kuncir", kit: { base: "gaun", hair: "kuncir", hairColor: C.P00 } },
+      { name: "Dell", role: "bass", trait: "kit: kaus + syal", kit: { base: "kaus", hair: "mengembang", hairColor: C.P05, acc: ["syal"] } },
+      { name: "Rip", role: "drum", trait: "kit: kaus + bucket", kit: { base: "kaus", hair: "pendek", hairColor: C.P07, hat: "bucket" } },
+    ] },
+  { id: "saffron-quay", name: "Saffron Quay", grade: "rare", theme: "Jazz", arch: "AMP", genre: "blues", era: "50-an", brand: "Kettle Audio",
+    palette: [["P08", "warna utama (aksen pedestal)"], ["P07", "kayu"], ["P00", "gelap"], ["P04", "krem"]],
+    lore: ["Lore: Pemain blues dermaga yang amplinya", "  selalu basah garam."],
+    motif: "sun", motifName: "matahari terbenam di dermaga", check: "bersih (Saffron, Dusk Saffron: nama lain)",
+    inst: (b) => [...recolorParts(b, { "Badan (tolex)": C.P07, "Kain grill": C.P08 }), ...[-0.5, 0, 0.5].map((x) => box("Aksen: garis grill", C.P00, [x - 0.04, 0.17, 0.516], [x + 0.04, 1.21, 0.522]))],
+    instNotes: ["Amp tolex walnut + grill amber.", "Aksen: 3 garis vertikal gelap di grill.", "Tanpa glow (Rare)."],
+    instSwatches: [{ id: "P07", part: "badan" }, { id: "P08", part: "grill" }, { id: "P00", part: "garis, kenop" }, { id: "P04", part: "faceplate" }],
+    members: [
+      { name: "Odell", role: "vokal & gitar", trait: "kit: kemeja + baret", kit: { base: "kemeja", hair: "pendek", hairColor: C.P00, hat: "baret" } },
+      { name: "Junie", role: "harmonika", trait: "kit: gaun + syal", kit: { base: "gaun", hair: "sanggul", hairColor: C.P07, acc: ["syal"] } },
+      { name: "Pratt", role: "bass", trait: "kit: kemeja + rompi", kit: { base: "kemeja", outer: "rompi", hair: "pendek", hairColor: C.P15 } },
+    ] },
+  { id: "cobalt-tea-room", name: "Cobalt Tea Room", grade: "rare", theme: "Jazz", arch: "AC", genre: "gypsy jazz", era: "30-an", brand: "Bluefret",
+    palette: [["P14", "warna utama (aksen pedestal)"], ["P05", "pasir"], ["P04", "krem"], ["P03", "logam"]],
+    lore: ["Lore: Trio senar yang bermain di kedai teh", "  sempit, tiap lagu satu teko."],
+    motif: "cup", motifName: "cangkir teh mengepul", check: "bersih (Cobalt, Tea Rooom: nama lain)",
+    inst: (b) => recolorParts(recolor(b, { [C.P07]: C.P14, [C.P05]: C.P04 }), { Rosette: C.P14 }),
+    instNotes: ["Akustik sisi kobalt + top krem.", "Aksen: rosette kobalt.", "Tanpa glow (Rare)."],
+    instSwatches: [{ id: "P14", part: "sisi, punggung, rosette" }, { id: "P04", part: "top" }, { id: "P06", part: "leher" }],
+    members: [
+      { name: "Zoltan", role: "gitar", trait: "kit: kemeja + rompi + baret", kit: { base: "kemeja", outer: "rompi", hair: "pendek", hairColor: C.P00, hat: "baret" } },
+      { name: "Mira", role: "biola (vokal)", trait: "kit: gaun + sanggul", kit: { base: "gaun", hair: "sanggul", hairColor: C.P07 } },
+      { name: "Fenn", role: "bass", trait: "kit: kaus + jaket", kit: { base: "kaus", outer: "jaket", hair: "mengembang", hairColor: C.P05 } },
+    ] },
+  { id: "basement-aurora", name: "Basement Aurora", grade: "rare", theme: "Elektronik", arch: "MIX", genre: "house", era: "90-an", brand: "Ohmwerk",
+    palette: [["P11", "warna utama (aksen pedestal)"], ["P00", "gelap"], ["P10", "aksen"], ["P15", "terang"]],
+    lore: ["Lore: DJ bawah tanah yang pestanya selalu", "  selesai saat subuh."],
+    motif: "aurora", motifName: "tiga busur aurora", check: "bersih (Aurora, Basement: nama lain)",
+    inst: (b) => recolorParts(b, { "Pipi kayu": C.P11, "Panel atas": C.P00, "Panel master": C.P10 }),
+    instNotes: ["Mixer 4ch panel gelap + panel master kuning.", "Aksen: pipi kayu diganti teal.", "Tanpa glow (Rare)."],
+    instSwatches: [{ id: "P11", part: "pipi" }, { id: "P00", part: "panel atas" }, { id: "P10", part: "panel master" }],
+    members: [
+      { name: "Juno", role: "DJ", trait: "kit: hoodie + headphone", kit: { base: "kaus", outer: "hoodie", hair: "pendek", hairColor: C.P00, acc: ["headphone"] } },
+      { name: "Sol", role: "DJ", trait: "kit: kaus + pet + gelang", kit: { base: "kaus", hair: "kuncir", hairColor: C.P08, hat: "pet", acc: ["gelang"] } },
+    ] },
+  { id: "gumdrop-signal", name: "Gumdrop Signal", grade: "rare", theme: "Pop", arch: "MIC", genre: "bubblegum", era: "60-an", brand: "Kettle Audio",
+    palette: [["P09", "warna utama (aksen pedestal)"], ["P15", "terang"], ["P11", "kedua"], ["P10", "aksen"]],
+    lore: ["Lore: Grup vokal yang lagunya diputar di", "  toko permen."],
+    motif: "drop", motifName: "permen gumdrop", check: "bersih (Gumdrop Conspiracy: nama lain)",
+    inst: (b) => [...recolorParts(b, { "Gagang (meruncing)": C.P15, "Cincin aksen": C.P09 }), ...[0.15, 0.27, 0.39].map((y, i) => wrap(cyl("Aksen: cincin permen", i % 2 ? C.P11 : C.P09, { base: [0, y, 0], len: 0.04, r0: 0.11 + y * 0.07, seg: 8 })))],
+    instNotes: ["Mic dinamis gagang putih.", "Aksen: 3 cincin permen di gagang.", "Tanpa glow (Rare)."],
+    instSwatches: [{ id: "P15", part: "gagang" }, { id: "P09", part: "cincin" }, { id: "P11", part: "cincin" }, { id: "P03", part: "grill" }],
+    members: [
+      { name: "Cleo", role: "vokal", trait: "kit: gaun + rambut mengembang", kit: { base: "gaun", hair: "mengembang", hairColor: C.P08 } },
+      { name: "Patty", role: "vokal", trait: "kit: gaun + kuncir + syal", kit: { base: "gaun", hair: "kuncir", hairColor: C.P00, acc: ["syal"] } },
+      { name: "Rae", role: "vokal", trait: "kit: cutbray + sanggul", kit: { base: "cutbray", hair: "sanggul", hairColor: C.P07 } },
+    ] },
+  { id: "willow-bench", name: "Willow Bench", grade: "rare", theme: "Akustik", cityLabel: "semua kota (akustik)", arch: "AC", genre: "singer-songwriter", era: "70-an", brand: "Rustline",
+    palette: [["P06", "warna utama (aksen pedestal)"], ["P11", "daun"], ["P15", "terang"], ["P05", "pasir"]],
+    lore: ["Lore: Penyanyi taman yang selalu duduk di", "  bangku yang sama, ditemani satu teman."],
+    motif: "willow", motifName: "dahan dedalu menjuntai", check: "bersih (Under The Willow: nama lain)",
+    inst: (b) => recolorParts(recolor(b, { [C.P07]: C.P06 }), { Rosette: C.P11 }),
+    instNotes: ["Akustik sisi oak + top pasir.", "Aksen: rosette hijau dedalu.", "Tanpa glow (Rare)."],
+    instSwatches: [{ id: "P06", part: "sisi, punggung, leher" }, { id: "P05", part: "top" }, { id: "P11", part: "rosette" }],
+    members: [
+      { name: "Hollis", role: "vokal & gitar", trait: "kit: cutbray + rambut panjang", kit: { base: "cutbray", hair: "panjang", hairColor: C.P05, acc: ["syal"] } },
+      { name: "Bea", role: "harmoni", trait: "kit: gaun + bucket", kit: { base: "gaun", hair: "pendek", hairColor: C.P07, hat: "bucket" } },
+    ] },
+].map(makeSpecial);
+
 function paletteParts(svg) {
   const inner = svg.slice(svg.indexOf(">") + 1, svg.lastIndexOf("</svg>"));
   part("Palet usulan — T_Palette_512", "Lembar palet", 0, 0, 1920, 760, inner);
@@ -3732,6 +4007,7 @@ for (const B of BANDS) writeBand(B);
 write("special/grade-system/grade_system.svg", composeSheet(gradeSystemSheet(), 1920, 1600));
 write("special/grade-system/rare_costume_kit.svg", composeSheet(costumeKitSheet(), 1920, 1470));
 write("special/mythic/mythic_options.svg", composeSheet(mythicOptionsSheet(), 1920, 1460));
+for (const B of SPECIALS) writeSpecial(B);
 write("special/roster/roster_35.svg", composeSheet(rosterSheet(), 1920, 96 + 30 * (ROSTER.length + 1) + 60));
 write("special/roster/ROSTER.md", [
   "# Roster band istimewa — Rare 25 + Epic 10 (D16 Gate 4)",
