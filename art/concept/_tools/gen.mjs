@@ -4482,15 +4482,18 @@ const XROUTES = {
 const xOwnedW = (stage) => XPAR.filter((p) => p.stage <= stage).reduce((a, p) => a + p.w, 0);
 
 // ---------- denah 2D
-function xPlanSvg(ox, oy, S, stage, { compact = false } = {}) {
+let xPatN = 0;
+function xPlanSvg(ox, oy, S, stage, { compact = false, mini = false } = {}) {
+  if (mini) compact = true;
+  const pid = `xh${++xPatN}`;
   const X = (x) => f1(ox + x * S), Y = (z) => f1(oy + z * S), L = (v) => f1(v * S);
   const rect = (x, z, w, d, attrs) => `<rect x="${X(x)}" y="${Y(z)}" width="${L(w)}" height="${L(d)}" ${attrs}/>`;
   const line = (x0, z0, x1, z1, attrs) => `<line x1="${X(x0)}" y1="${Y(z0)}" x2="${X(x1)}" y2="${Y(z1)}" ${attrs}/>`;
   const txt = (x, z, t, size, attrs = "") => `<text x="${X(x)}" y="${Y(z)}" text-anchor="middle" font-size="${size}" ${FONT} ${attrs}>${esc(t)}</text>`;
   const fs = compact ? 0 : 1;
-  let s = `<defs><pattern id="xh${stage}${compact ? "c" : ""}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#D2C3A6" stroke-width="2"/></pattern></defs>`;
+  let s = `<defs><pattern id="${pid}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#D2C3A6" stroke-width="2"/></pattern></defs>`;
   // jalan bersama + trotoar
-  s += rect(0, -22, XP.W, 16, `fill="${C.P02}"`) + rect(0, -6, XP.W, 6, `fill="${C.P13}"`);
+  if (!mini) s += rect(0, -22, XP.W, 16, `fill="${C.P02}"`) + rect(0, -6, XP.W, 6, `fill="${C.P13}"`);
   if (!compact) s += txt(XP.W / 2, -12, "JALAN BERSAMA (server)", 13, `font-weight="700" fill="${C.P15}"`);
   // lahan
   for (const p of XPAR) {
@@ -4498,10 +4501,11 @@ function xPlanSvg(ox, oy, S, stage, { compact = false } = {}) {
     if (own) {
       s += rect(p.x, 0, p.w, XP.yard, `fill="#E9E2D6"`) + rect(p.x, XP.yard, p.w, XP.promZ - XP.yard, `fill="#F7F3EC"`) + rect(p.x, XP.promZ, p.w, XP.D - XP.promZ, `fill="#EDE6DA"`);
     } else {
-      s += rect(p.x, 0, p.w, XP.D, `fill="#EFE4CE"`) + (next ? "" : rect(p.x, 0, p.w, XP.D, `fill="url(#xh${stage}${compact ? "c" : ""})"`));
+      s += rect(p.x, 0, p.w, XP.D, `fill="#EFE4CE"`) + (next ? "" : rect(p.x, 0, p.w, XP.D, `fill="url(#${pid})"`));
       s += rect(p.x, 0, p.w, XP.D, `fill="none" stroke="${next ? C.P08 : MUTED}" stroke-width="${next ? 2 : 1}" stroke-dasharray="6 4"`);
       const cx = p.x + p.w / 2;
-      if (next) {
+      if (next && mini) s += rect(cx - 8, 6, 16, 8, `fill="${C.P08}" stroke="${INK}" stroke-width="0.6"`);
+      else if (next) {
         const bw = compact ? Math.min(p.w * S - 6, 92) : 120, bh = compact ? 30 : 40;
         s += `<rect x="${f1(ox + cx * S - bw / 2)}" y="${Y(10)}" width="${f1(bw)}" height="${bh}" rx="4" fill="${C.P08}" stroke="${INK}" stroke-width="0.8"/>`;
         s += `<text x="${X(cx)}" y="${f1(oy + 10 * S + (compact ? 13 : 17))}" text-anchor="middle" font-size="${compact ? 9 : 11}" font-weight="700" fill="${INK}" ${FONT}>DIJUAL</text><text x="${X(cx)}" y="${f1(oy + 10 * S + (compact ? 25 : 33))}" text-anchor="middle" font-size="${compact ? 8.5 : 10}" fill="${INK}" ${FONT}>${esc(XPRICE[p.stage])}</text>`;
@@ -4596,7 +4600,7 @@ function xProps(st) {
   }
   return p;
 }
-function xPod(st, { night = false } = {}) {
+function xPod(st, { night = false, active = false } = {}) {
   const H = XP.wallH, lo = XP.lowH, t = 0.6, z0 = XP.promZ, z1 = z0 + st.d, x0 = st.x, x1 = st.x + st.w, [d0, d1] = XDOOR(st);
   const p = [
     xBox(`Lantai ${st.name}`, st.floor, x0, 0, z0, x1, 0.3, z1),
@@ -4619,6 +4623,7 @@ function xPod(st, { night = false } = {}) {
   for (let x = x0 + 4; x < x1 - 1; x += 4) if (x < d0 - 0.6 || x > d1 + 0.6) p.push(xBox("Mullion kaca", st.trim, x - 0.15, lo, z0 + 0.15, x + 0.15, H - 0.4, z0 + 0.45));
   // aksen tier (siang: warna; malam: glow)
   if (st.stage === 1) for (let y = 1; y < lo; y += 0.7) p.push(xBox("Garis bata", C.P07, x0 + t, y, z0 - 0.05, d0, y + 0.08, z0));
+  if (night && active) for (const [a, b] of [[x0 + t, d0], [d1, x1 - t]]) p.push(glow(xBox("Lampu sesi aktif (_Glow)", G.G00, a, lo + 0.25, z0 - 0.15, b, lo + 0.5, z0 + 0.1)));
   if (st.stage === 4) p.push((night ? glow : (q) => q)(xBox("Strip LED (_Glow)", night ? G.G01 : C.P03, x0, H + 0.3, z0 - 0.1, x1, H + 0.6, z0 + 0.3)));
   if (st.stage === 5) {
     p.push(glowBeam("Strip neon atas (_Glow2)", G.G02, [X3(x0), H + 0.5, Z3(z0)], [X3(x1), H + 0.5, Z3(z0)], 0.22));
@@ -4668,7 +4673,7 @@ function xFrontYard(stage, { night = false } = {}) {
   p.push(cyl("Cincin spawn", C.P11, { base: [X3(132), 0, Z3(32)], len: 0.12, r0: 4, seg: 12 }), cyl("Spawn", C.P15, { base: [X3(132), 0.12, Z3(32)], len: 0.1, r0: 3.4, seg: 12 }));
   return p;
 }
-function xParcelGround(p, stage) {
+function xParcelGround(p, stage, { night = false } = {}) {
   const own = p.stage <= stage, r = [];
   if (own) {
     r.push(xBox("Halaman depan", C.P13, p.x, -0.4, 0, p.x + p.w, 0, XP.yard), xBox("Promenade", C.P15, p.x, -0.4, XP.yard, p.x + p.w, 0, XP.promZ), xBox("Halaman belakang", C.P13, p.x, -0.4, XP.promZ, p.x + p.w, 0, XP.D));
@@ -4677,6 +4682,11 @@ function xParcelGround(p, stage) {
     const segs = p.stage === 1 ? [[p.x, 122], [130, 142], [150, p.x + p.w]] : [[p.x, p.x + p.w]];
     for (const [a, b] of segs) r.push(xBox("Tepi plot (rendah)", C.P03, a, 0, 0, b, 0.6, 0.6));
     // dekor halaman depan lahan samping: pot tanaman + lampu taman
+    for (const x of [p.x + 2, p.x + p.w - 2]) {
+      r.push(cyl("Tiang lampu taman", C.P01, { base: [X3(x), 0, Z3(2)], len: 7, r0: 0.15, seg: 6 }));
+      const bulb = ball("Lampu taman (_Glow)", night ? G.G00 : C.P15, { center: [X3(x), 7.3, Z3(2)], r: 0.5, seg: 6, rings: 3 });
+      r.push(night ? glow(bulb) : bulb);
+    }
     if (p.stage > 1) for (const x of [p.x + 6, p.x + p.w - 6]) r.push(xBox("Pot tanaman", C.P06, x - 1.5, 0, 6, x + 1.5, 1.4, 9), ball("Tanaman", C.P11, { center: [X3(x), 2.4, Z3(7.5)], r: 1.4, seg: 6, rings: 3 }));
   } else {
     r.push(xBox("Lahan kosong", C.P05, p.x, -0.4, 0, p.x + p.w, 0, XP.D));
@@ -4690,12 +4700,12 @@ function xParcelGround(p, stage) {
   }
   return r;
 }
-function xPlotPrims(stage, { night = false } = {}) {
+function xPlotPrims(stage, { night = false, active = [] } = {}) {
   const p = [];
-  for (const par of XPAR) p.push(...xParcelGround(par, stage));
+  for (const par of XPAR) p.push(...xParcelGround(par, stage, { night }));
   p.push(...xLobby(), ...xFrontYard(stage, { night }));
   for (const st of XST) {
-    if (st.stage <= stage) p.push(...xPod(st, { night }));
+    if (st.stage <= stage) p.push(...xPod(st, { night, active: active.includes(st.stage) }));
     else if (st.stage === stage + 1) p.push(...xHologram(st));
   }
   return p;
@@ -4863,6 +4873,93 @@ function xPovSheet() {
   return { N, H: y2 + hh + 24 };
 }
 
+// ---------- R2: denah server baru, tampak malam, fasad studio per tier, tabel ukuran
+const XSRV = { W: 984, D: 200, streetZ0: 88, streetZ1: 112, plotX0: 72, gap: 16 };
+const xPlotX = (i) => XSRV.plotX0 + i * (XP.W + XSRV.gap);
+const XSRV_STAGE = [5, 3, 1, 4, 2, 5]; // contoh tahap tiap plot (menunjukkan plot berbeda lebar)
+const XSHARED = [
+  { name: "Plaza spawn server", x: 0, z: 40, w: 64, d: 120, fill: "#E6E0D4", ms: "M1", note: "titik masuk server + papan petunjuk + teleport UI" },
+  { name: "Papan leaderboard", x: 10, z: 44, w: 44, d: 6, fill: C.P14, ms: "M5", note: "pendapatan mingguan + koleksi valuasi tertinggi (GDD 16.4)" },
+  { name: "Halte klien (barat)", x: 46, z: 114, w: 16, d: 6, fill: C.P08, ms: "M1", note: "klien NPC muncul & pulang" },
+  { name: "Panggung kedatangan band", x: 916, z: 24, w: 56, d: 40, fill: "#EAD9E2", ms: "M3", note: "efek per grade (D17); lahan disediakan sekarang" },
+  { name: "Parkir van band", x: 916, z: 70, w: 56, d: 14, fill: C.P13, ms: "M3", note: "van berhenti, band turun ke panggung" },
+  { name: "Pos trading", x: 904, z: 128, w: 64, d: 48, fill: "#DCE6EF", ms: "M5", note: "tempat bertemu trading (GDD 16.3)" },
+  { name: "Halte klien (timur)", x: 952, z: 114, w: 16, d: 6, fill: C.P08, ms: "M1", note: "klien NPC muncul & pulang" },
+];
+const xEnt = (i) => [xPlotX(i % 3) + 126, i < 3 ? XSRV.streetZ0 - 2 : XSRV.streetZ1 + 2];
+const XSRV_ROUTES = [
+  ["Klien NPC: halte barat → plot 3", C.P09, [[54, 114], [54, 110], [xPlotX(2) + 126, 110], xEnt(2)]],
+  ["Klien NPC: halte timur → plot 4", C.P09, [[960, 114], [960, 110], [xPlotX(0) + 126, 110], xEnt(3)]],
+  ["Band istimewa: van → panggung → plot 2", GRADES[3].hex, [[944, 77], [944, 66], [944, 92], [xPlotX(1) + 126, 92], xEnt(1)]],
+  ["Pemain: plaza → plot 6 (sekali saat masuk)", "#2563EB", [[32, 95], [xPlotX(2) + 126, 95], xEnt(5)]],
+];
+function xServerSheet() {
+  const N = "Plot melebar — denah server baru: 6 plot 260 × 88 + area bersama (R2)";
+  titlePart(N, "D21, D24 · server 984 × 200 stud · 3 plot utara + 3 selatan menghadap jalan 24 · celah antarplot 16 · tiap plot dicadangkan penuh; contoh tahap berbeda per plot · grid 16 stud");
+  const S = 1.85, ox = 26, oy = 50, W1 = 1872, H1 = Math.round(oy + XSRV.D * S + 34);
+  const X = (x) => f1(ox + x * S), Y = (z) => f1(oy + z * S);
+  let s = `<rect width="${W1}" height="${H1}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>DENAH SERVER (top-down) · 1 stud = ${S} px · utara di atas</text>`;
+  for (let x = 0; x <= XSRV.W; x += 16) s += `<line x1="${X(x)}" y1="${Y(0)}" x2="${X(x)}" y2="${Y(XSRV.D)}" stroke="#EEE9E1" stroke-width="0.6"/>`;
+  for (let z = 0; z <= XSRV.D; z += 16) s += `<line x1="${X(0)}" y1="${Y(z)}" x2="${X(XSRV.W)}" y2="${Y(z)}" stroke="#EEE9E1" stroke-width="0.6"/>`;
+  s += `<rect x="${X(0)}" y="${Y(0)}" width="${f1(XSRV.W * S)}" height="${f1(XSRV.D * S)}" fill="none" stroke="${MUTED}" stroke-width="1"/>`;
+  s += `<rect x="${X(0)}" y="${Y(XSRV.streetZ0)}" width="${f1(XSRV.W * S)}" height="${f1(24 * S)}" fill="${C.P13}"/><rect x="${X(0)}" y="${Y(XSRV.streetZ0 + 4)}" width="${f1(XSRV.W * S)}" height="${f1(16 * S)}" fill="${C.P02}"/>`;
+  for (let x = 4; x < XSRV.W; x += 16) s += `<rect x="${X(x)}" y="${Y(99.6)}" width="${f1(8 * S)}" height="${f1(0.8 * S)}" fill="${C.P15}"/>`;
+  for (const a of XSHARED) s += `<rect x="${X(a.x)}" y="${Y(a.z)}" width="${f1(a.w * S)}" height="${f1(a.d * S)}" fill="${a.fill}" stroke="${INK}" stroke-width="1"/>`;
+  for (let i = 0; i < 6; i++) {
+    const north = i < 3, tx = ox + xPlotX(i % 3) * S, ty = oy + (north ? XSRV.streetZ0 : XSRV.streetZ1) * S;
+    s += `<g transform="translate(${f1(tx)} ${f1(ty)})${north ? " scale(1 -1)" : ""}">${xPlanSvg(0, 0, S, XSRV_STAGE[i], { mini: true })}</g>`;
+    const ly = north ? oy + 14 * S : oy + 186 * S, lx = tx + XP.W * S / 2;
+    s += `<rect x="${f1(lx - 78)}" y="${f1(ly - 13)}" width="156" height="20" rx="10" fill="${INK}"/><text x="${f1(lx)}" y="${f1(ly + 1)}" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF" ${FONT}>PLOT ${i + 1} · tahap ${XSRV_STAGE[i]} (${xOwnedW(XSRV_STAGE[i])} lebar)</text>`;
+  }
+  for (const a of XSHARED) if (a.w * S > 60 && !a.name.startsWith("Plaza")) s += `<text x="${f1(ox + (a.x + a.w / 2) * S)}" y="${f1(oy + (a.z + a.d / 2) * S + 4)}" text-anchor="middle" font-size="10" font-weight="700" fill="${a.fill === C.P14 ? C.P15 : INK}" ${FONT}>${esc(a.name)}</text>`;
+  s += `<text x="${X(32)}" y="${Y(64)}" text-anchor="middle" font-size="10" font-weight="700" fill="${INK}" ${FONT}>Plaza spawn</text>`;
+  s += `<circle cx="${X(32)}" cy="${Y(100)}" r="${f1(11 * S)}" fill="${C.P04}" stroke="${INK}"/><text x="${X(32)}" y="${Y(101.5)}" text-anchor="middle" font-size="9" font-weight="700" fill="${INK}" ${FONT}>SPAWN</text>`;
+  s += `<text x="${X(835)}" y="${Y(103)}" text-anchor="middle" font-size="11" font-weight="700" fill="${C.P15}" ${FONT}>JALAN UTAMA 24 (trotoar 4 + jalan 16 + trotoar 4)</text>`;
+  for (const [, col, pts] of XSRV_ROUTES) s += `<polyline points="${pts.map(([x, z]) => `${X(x)},${Y(z)}`).join(" ")}" fill="none" stroke="${col}" stroke-width="2.5" stroke-dasharray="7 5" stroke-linecap="round"/><circle cx="${X(pts.at(-1)[0])}" cy="${Y(pts.at(-1)[1])}" r="4" fill="${col}"/>`;
+  part(N, "Denah server", 24, 96, W1, H1, s);
+  // baris bawah: jalur, area bersama, ringkasan
+  const y2 = 96 + H1 + 12, h2 = 330, w2 = (1872 - 24) / 3;
+  let r = `<rect width="${w2}" height="${h2}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>JALUR (jalan kaki @ ${WALK} stud/dtk)</text>`;
+  XSRV_ROUTES.forEach(([n, col, pts], i) => { const L = plen(pts); r += `<line x1="14" y1="${52 + i * 38}" x2="44" y2="${52 + i * 38}" stroke="${col}" stroke-width="3" stroke-dasharray="7 5"/><text x="54" y="${50 + i * 38}" font-size="12" fill="${INK}" ${FONT}>${esc(n)}</text><text x="54" y="${65 + i * 38}" font-size="11" fill="${MUTED}" ${FONT}>±${L.toFixed(0)} stud ≈ ${(L / WALK).toFixed(0)} dtk</text>`; });
+  ["Pemain langsung spawn di plotnya; plaza hanya saat masuk server.", "Plaza dan pos trading jauh dari plot ujung (±45 dtk):", "tombol teleport UI wajib (bukan lagi opsional seperti D22).", "Band istimewa naik van; tidak berjalan ratusan stud."]
+    .forEach((l, i) => (r += `<text x="14" y="${222 + i * 18}" font-size="11.5" fill="${i ? MUTED : INK}" ${FONT}>${esc(l)}</text>`));
+  part(N, "Jalur", 24, y2, w2, h2, r);
+  let a = `<rect width="${w2}" height="${h2}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>AREA BERSAMA (ukuran tetap dari D22)</text>`;
+  XSHARED.forEach((q, i) => (a += `<rect x="14" y="${40 + i * 40}" width="14" height="12" fill="${q.fill}" stroke="${INK}" stroke-width="0.6"/><text x="36" y="${50 + i * 40}" font-size="12" font-weight="700" fill="${INK}" ${FONT}>${esc(q.name)} · ${q.w} × ${q.d} · ${q.ms}</text><text x="36" y="${65 + i * 40}" font-size="11" fill="${MUTED}" ${FONT}>${esc(q.note)} · posisi ${q.x}, ${q.z}</text>`));
+  part(N, "Area bersama", 24 + w2 + 12, y2, w2, h2, a);
+  let c = `<rect width="${w2}" height="${h2}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>SERVER (stud)</text>`;
+  [["Server", `${XSRV.W} × ${XSRV.D}`], ["Plot (dicadangkan penuh)", `${XP.W} × ${XP.D} × 6`], ["Celah antarplot", `${XSRV.gap}`], ["Plot pertama mulai di x", `${XSRV.plotX0} (sesudah plaza 64 + 8)`], ["Area timur (panggung, van, trading)", "x 900–984"], ["Jalan utama", "24 (z 88–112)"], ["Plot utara: depan di z", "88, menghadap selatan"], ["Plot selatan: depan di z", "112, menghadap utara"]]
+    .forEach(([k, v], i) => (c += `<text x="14" y="${52 + i * 24}" font-size="12" fill="${INK}" ${FONT}>${esc(k)}</text><text x="${w2 - 14}" y="${52 + i * 24}" text-anchor="end" font-size="12" font-weight="700" fill="${INK}" ${FONT}>${esc(v)}</text>`));
+  ["Dibanding D22 (512 × 256): server lebih lebar, lebih dangkal.", "Plot tetangga jauh tampil sederhana (StreamingEnabled, cek greybox)."].forEach((l, i) => (c += `<text x="14" y="${262 + i * 18}" font-size="11.5" fill="${MUTED}" ${FONT}>${esc(l)}</text>`));
+  part(N, "Ringkasan server", 24 + 2 * (w2 + 12), y2, w2, h2, c);
+  return { N, H: y2 + h2 + 24 };
+}
+const XMAT = {
+  1: { tier: "T1", mat: "bata garasi, lantai beton, lis slate; garis nat bata", sw: [["P12", "dinding bata"], ["P13", "lantai beton"], ["P02", "lis, kusen, mullion"], ["P07", "nat bata"]], glow: "sesi aktif: lampu G00 di atas dinding rendah" },
+  2: { tier: "T2", mat: "plester krem, lantai papan kayu, lis teal (D10)", sw: [["P04", "dinding plester"], ["P06", "lantai kayu"], ["P11", "lis, kusen, mullion"]], glow: "sesi aktif: lampu G00 di atas dinding rendah" },
+  3: { tier: "T3", mat: "panel logam, lantai grafit, aksen krom", sw: [["P02", "panel logam"], ["P01", "lantai"], ["P03", "lis krom, mullion"]], glow: "sesi aktif: lampu G00 di atas dinding rendah" },
+  4: { tier: "T4", mat: "panel akustik gelap, partisi kaca ruang kontrol, strip LED", sw: [["P14", "dinding akustik"], ["P01", "lantai"], ["P03", "lis, mullion"]], glow: "strip LED atas G01 (malam); sesi aktif G00" },
+  5: { tier: "T5", mat: "dinding arang, ruang kontrol + rak alat, neon tepi", sw: [["P00", "dinding"], ["P01", "lantai"], ["P03", "lis, mullion"]], glow: "neon tepi G02; papan gerbang G00; sesi aktif G00" },
+};
+function xNightFacadeSheet() {
+  const N = "Plot melebar — tampak malam + fasad studio per tier (R2)";
+  titlePart(N, "Malam: sesi aktif di S2 & S4 (lampu G00 di atas dinding rendah), LED S4 G01, neon S5 G02, papan gerbang G00, lampu taman G00 · tiap studio: tampak depan siang (dari promenade) + 3/4 malam aktif + bahan · tanpa warna port; P09/P10 dihindari");
+  const rh = 520;
+  part(N, "3/4 malam tahap 5", 24, 96, 1872, rh, fitCell(xPlotPrims(5, { night: true, active: [2, 4] }), "q34hi", 0, 0, 1872, rh, { title: "TAHAP 5 · MALAM · sesi aktif di S2 & S4", dark: true, pad: 24 }));
+  const cw = 364, g = 12, x = (i) => 24 + i * (cw + g), y1 = 96 + rh + g, ch = 300;
+  XST.forEach((st, i) => {
+    const m = XMAT[st.stage];
+    part(N, `${st.name} · depan siang`, x(i), y1, cw, ch, fitCell(xPod(st), "front", 0, 0, cw, ch, { title: `${st.name} · ${m.tier} · depan`, gridStep: 4, dimsOn: true }));
+    part(N, `${st.name} · 3/4 malam`, x(i), y1 + ch + g, cw, ch, fitCell(xPod(st, { night: true, active: true }), "q34", 0, 0, cw, ch, { title: "3/4 · malam · sesi aktif", dark: true }));
+    let s = `<rect width="${cw}" height="230" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="12" y="22" font-size="12" font-weight="700" fill="${INK}" ${FONT}>${esc(st.name)} · ${st.w} × ${st.d} · dinding 9 / rendah 3</text>`;
+    wrapText(`Bahan: ${m.mat}`, 46).forEach((l, k) => (s += `<text x="12" y="${44 + k * 16}" font-size="11" fill="${INK}" ${FONT}>${esc(l.trim())}</text>`));
+    m.sw.forEach(([id, use], k) => { s += `<rect x="12" y="${84 + k * 24}" width="22" height="16" rx="3" fill="${C[id]}" stroke="${INK}" stroke-width="0.6"/><text x="42" y="${96 + k * 24}" font-size="11" fill="${INK}" ${FONT}>${id} ${PALETTE.find((q) => q.id === id).name} — ${esc(use)}</text>`; });
+    wrapText(`Glow: ${m.glow}`, 46).forEach((l, k) => (s += `<text x="12" y="${190 + k * 16}" font-size="11" fill="${MUTED}" ${FONT}>${esc(l.trim())}</text>`));
+    part(N, `${st.name} · bahan`, x(i), y1 + 2 * (ch + g), cw, 230, s);
+  });
+  return { N, H: y1 + 2 * (ch + g) + 230 + 24 };
+}
+
 function paletteParts(svg) {
   const inner = svg.slice(svg.indexOf(">") + 1, svg.lastIndexOf("</svg>"));
   part("Palet usulan — T_Palette_512", "Lembar palet", 0, 0, 1920, 760, inner);
@@ -4929,6 +5026,8 @@ write("map/building/building_floor_facades.svg", composeSheet(floorFacadeSheet()
 write("map/expand/plot_expand_plan.svg", composeSheet(xExpandPlanSheet(), 1920, 96 + 680 + 24));
 { const r = xExpandStagesSheet(); write("map/expand/plot_expand_stages.svg", composeSheet(r.N, 1920, r.H)); }
 { const r = xPovSheet(); write("map/expand/plot_expand_pov.svg", composeSheet(r.N, 1920, r.H)); }
+{ const r = xServerSheet(); write("map/expand/server_plan_expand.svg", composeSheet(r.N, 1920, r.H)); }
+{ const r = xNightFacadeSheet(); write("map/expand/plot_expand_night_facades.svg", composeSheet(r.N, 1920, r.H)); }
 write("map/facades.svg", composeSheet(facadesSheet(), 1920, 96 + 2 * 342 + 420 + 24));
 write("map/city_moodboard.svg", composeSheet(cityMoodboard(), 1920, 96 + 640 + 12 + 120 + 24));
 write("special/roster/roster_35.svg", composeSheet(rosterSheet(), 1920, 96 + 30 * (ROSTER.length + 1) + 60));

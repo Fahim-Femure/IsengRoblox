@@ -111,5 +111,5 @@ Revisi pemilik atas D23. Gedung 5 lantai dibatalkan karena plotnya terasa sempit
 | Plot penuh | 260 × 88 | — |
 
 ### 7.5 Hasil ART2D dan gerbang persetujuan
-- **R1** (sekarang): denah plot penuh, 5 tahap pertumbuhan + tampak 3/4 tahap 1, 3, 5, diagram kamera & POV. File di `art/concept/map/expand/`, halaman Figma "Plot melebar (D24)".
-- **R2**: denah server baru dengan plot 260 × 88, tampak malam (neon), fasad studio per tier, dan tabel ukuran final. Tabel ukuran dicatat sebagai keputusan baru.
+- **R1** (disetujui pemilik): denah plot penuh, 5 tahap pertumbuhan + tampak 3/4 tahap 1, 3, 5, diagram kamera & POV. File di `art/concept/map/expand/`, halaman Figma "Plot melebar (D24)".
+- **R2** (menunggu pemilik): denah server baru 984 × 200 (6 plot 260 × 88, celah 16, area bersama tetap dari D22), tampak malam, dan fasad studio per tier. Setelah disetujui, tabel §7.4 + ukuran server dicatat sebagai keputusan baru.
