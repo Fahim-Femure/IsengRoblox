@@ -3089,7 +3089,7 @@ function gradeSystemSheet() {
   });
   // baris 4: contoh pemakaian
   const r4 = r3 + ch + g, h4 = 300;
-  let s = `<rect width="${cw * 2 + g}" height="${h4}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="22" font-size="13" font-weight="700" fill="${INK}" ${FONT}>CONTOH UI: KARTU ITEM & PELAT SERI</text>`;
+  let s = `<rect width="${cw * 2 + g}" height="${h4}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="22" font-size="13" font-weight="700" fill="${INK}" ${FONT}>CONTOH UI: KARTU ITEM &amp; PELAT SERI</text>`;
   GRADES.forEach((gr, i) => {
     const bx = 14 + i * 186;
     s += `<rect x="${bx}" y="40" width="174" height="150" rx="10" fill="#FBF9F5" stroke="${gr.hex}" stroke-width="3"/>`;
@@ -4047,7 +4047,7 @@ function plotPlanSheet() {
   const x2 = 24 + W1 + 12, w2 = 1920 - x2 - 24;
   // legenda + cek
   const ow = plen(ROUTES.owner.pts), cl = plen(ROUTES.client.pts);
-  let lg = `<rect width="${w2}" height="500" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>LEGENDA & CEK (MAP.md §2)</text>`;
+  let lg = `<rect width="${w2}" height="500" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>LEGENDA &amp; CEK (MAP.md §2)</text>`;
   const items = [
     [`<line x1="14" y1="50" x2="54" y2="50" stroke="${ROUTES.owner.col}" stroke-width="3" stroke-dasharray="7 5"/>`, `Jalur pemilik spawn → S5: ±${ow.toFixed(0)} stud ≈ ${(ow / WALK).toFixed(1)} dtk @ ${WALK} stud/dtk (target < 10 dtk ✓)`],
     [`<line x1="14" y1="76" x2="54" y2="76" stroke="${ROUTES.client.col}" stroke-width="3" stroke-dasharray="7 5"/>`, `Jalur klien NPC: jalan → antre di lobi → koridor → S1: ±${cl.toFixed(0)} stud`],
@@ -4136,7 +4136,7 @@ function serverPlanSheet() {
   part(N, "Denah server", 24, 96, W1, H1, s);
   // legenda + tabel area bersama + cek
   const x2 = 24 + W1 + 12, w2 = 1920 - x2 - 24;
-  let lg = `<rect width="${w2}" height="${H1}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>JALUR & AREA BERSAMA</text>`;
+  let lg = `<rect width="${w2}" height="${H1}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>JALUR &amp; AREA BERSAMA</text>`;
   routes.forEach(([n, col, pts], i) => {
     const L = plen(pts);
     lg += `<line x1="14" y1="${48 + i * 34}" x2="44" y2="${48 + i * 34}" stroke="${col}" stroke-width="3" stroke-dasharray="7 5"/><text x="52" y="${46 + i * 34}" font-size="11" fill="${INK}" ${FONT}>${esc(n)}</text><text x="52" y="${60 + i * 34}" font-size="10" fill="${MUTED}" ${FONT}>±${L.toFixed(0)} stud ≈ ${(L / WALK).toFixed(0)} dtk @ ${WALK}</text>`;
