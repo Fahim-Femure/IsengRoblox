@@ -1676,6 +1676,423 @@ function silhouetteFinal() {
   return N;
 }
 
+// ================================================================ aset M1 tambahan (ART.md §7.2, D11)
+// Permukaan miring generik: titik di permukaan = x, s (jarak dari tepi depan sepanjang kemiringan), h (tinggi).
+function slopeOf(M) {
+  const d = norm([0, M.yB - M.yF, M.back - M.front]);
+  let n = norm(cross([1, 0, 0], d));
+  if (n[1] < 0) n = mul(n, -1);
+  return { d, n, L: Math.hypot(M.yB - M.yF, M.front - M.back), on: (x, s, h = 0) => add(add([x, M.yF, M.front], mul(d, s)), mul(n, h)) };
+}
+
+// ---------------------------------------------------------------- mixer 2 channel (Garage Booth)
+// Kotak kecil miring tanpa fader (beda siluet dari mixer 4ch): 2 channel kenop + master kenop besar + meter.
+const MIXER2 = { W: 0.42, front: 0.36, back: -0.36, yF: 0.1, yB: 0.22 };
+function mixer2() {
+  const { W, front, back, yF, yB } = MIXER2;
+  const S2 = slopeOf(MIXER2);
+  const prof = [[back, 0.03], [front, 0.03], [front, yF], [back + 0.05, yB], [back, yB]];
+  const bump = [[back - 0.01, 0.02], [front + 0.01, 0.02], [front + 0.01, yF + 0.015], [back + 0.04, yB + 0.02], [back - 0.01, yB + 0.02]];
+  const p = [
+    prismX("Badan miring", C.P01, prof, -W, W),
+    prismX("Bumper karet", C.P00, bump, -W - 0.03, -W),
+    prismX("Bumper karet", C.P00, bump, W, W + 0.03),
+    slab("Panel atas", C.P04, S2.on(-W + 0.02, S2.L / 2, 0.004), S2.on(W - 0.02, S2.L / 2, 0.004), S2.L - 0.06, 0.008, S2.n),
+    box("Pelat port belakang", C.P00, [-0.36, 0.05, back - 0.012], [0.36, 0.19, back]),
+    ...[-0.32, 0.32].flatMap((x) => [-0.26, 0.26].map((z) => box("Kaki", C.P00, [x - 0.05, 0, z - 0.04], [x + 0.05, 0.03, z + 0.04]))),
+  ];
+  const knob = (x, s, w = 0.06, h = 0.045) => {
+    p.push(beam("Kenop", C.P00, S2.on(x, s, 0.008), S2.on(x, s, 0.008 + h), w));
+    p.push(beam("Penunjuk kenop", C.P08, S2.on(x, s, 0.008 + h), S2.on(x, s, 0.014 + h), 0.018));
+  };
+  for (const x of [-0.27, -0.08]) for (const s of [0.18, 0.36, 0.54]) knob(x, s);
+  knob(0.2, 0.3, 0.11, 0.05);
+  p.push(slab("Meter", C.P00, S2.on(0.13, 0.58, 0.012), S2.on(0.33, 0.58, 0.012), 0.08, 0.006, S2.n));
+  p.push(slab("Meter (nyala)", C.P10, S2.on(0.15, 0.58, 0.016), S2.on(0.26, 0.58, 0.016), 0.03, 0.004, S2.n));
+  p.push(slab("Meter (puncak)", C.P09, S2.on(0.26, 0.58, 0.016), S2.on(0.31, 0.58, 0.016), 0.03, 0.004, S2.n));
+  return p;
+}
+const MIXER2_PORTS = [
+  ["in1", "XLR", "MIC", -0.26, 0.12], ["in2", "TS_QUARTER", "INSTRUMENT", -0.09, 0.12],
+  ["main_out", "TRS_QUARTER", "LINE", 0.09, 0.12], ["power", "POWER", "POWER", 0.26, 0.1],
+].map(([id, connector, signal, x, y]) => ({ id, connector, signal, p: [x, y, MIXER2.back - 0.012], n: [0, 0, -1], showEdge: false }));
+
+function mixer2Sheet() {
+  return sheet({
+    name: "SM_Mixer_2ch — lembar orthografik",
+    subtitle: "Kelas sedang · target 400–1.200 segitiga · pivot tengah bawah · 1 stud = 28 cm · gambar: 1 stud = 220 px, grid 0,1 stud",
+    prims: mixer2(), ports: MIXER2_PORTS, S: 220, gridStep: 0.1, scaleS: 48,
+    scaleItems: [{ label: "avatar", prims: avatar() }, { label: "mixer 2ch", prims: mixer2() }],
+    notes: [
+      "Mixer sangat kecil untuk Garage Booth (GDD 5.2).",
+      "Tanpa fader: 2 channel × 3 kenop + kenop master besar",
+      "  + meter. Siluet beda dari mixer 4ch (fader + pipi kayu).",
+      "Badan 0,90 × 0,24 × 0,74 stud. Bumper karet kiri-kanan.",
+      "Port di pelat belakang: in1 XLR (mic), in2 TS (instrumen,",
+      "  hi-Z: gitar akustik langsung), main_out TRS, power.",
+      "Perkiraan: ±500 segitiga.",
+      PORT_NOTE,
+    ],
+    swatches: [
+      { id: "P01", part: "badan" }, { id: "P04", part: "panel atas" },
+      { id: "P00", part: "bumper, kenop, pelat port, kaki, meter" }, { id: "P08", part: "penunjuk kenop" },
+      { id: "P10", part: "meter (P09 untuk puncak)" },
+    ],
+  });
+}
+
+// ---------------------------------------------------------------- speaker kecil aktif (tujuan main_out, D11)
+// Trapesium tegak (menyempit ke atas) tanpa pegangan atas: beda siluet dari amp (kotak lebar + pegangan).
+const SPK = { zb: 0.35 };
+const spkOutline = [[-0.45, 0.06], [0.45, 0.06], [0.38, 1.4], [-0.38, 1.4]];
+function speakerSmall() {
+  const z = SPK.zb;
+  return [
+    prism("Badan", C.P01, spkOutline, -z, z),
+    prism("Baffle depan", C.P00, spkOutline.map(([x, y]) => [x * 0.9, 0.73 + (y - 0.73) * 0.92]), z, z + 0.012),
+    ...[-0.34, 0.34].flatMap((x) => [-0.25, 0.25].map((zz) => box("Kaki", C.P00, [x - 0.07, 0, zz - 0.06], [x + 0.07, 0.06, zz + 0.06]))),
+    cyl("Surround woofer", C.P02, { axis: "z", base: [0, 0.52, z + 0.012], len: 0.015, r0: 0.29, seg: 12 }),
+    cyl("Cone woofer", C.P00, { axis: "z", base: [0, 0.52, z + 0.027], len: 0.035, r0: 0.23, r1: 0.08, seg: 12 }),
+    cyl("Dust cap", C.P02, { axis: "z", base: [0, 0.52, z + 0.062], len: 0.012, r0: 0.08, seg: 10 }),
+    cyl("Tweeter", C.P03, { axis: "z", base: [0, 1.06, z + 0.012], len: 0.02, r0: 0.11, seg: 10 }),
+    cyl("Kubah tweeter", C.P00, { axis: "z", base: [0, 1.06, z + 0.032], len: 0.015, r0: 0.05, seg: 8 }),
+    cyl("Lampu power", C.P09, { axis: "z", base: [0.24, 1.26, z + 0.012], len: 0.012, r0: 0.025, seg: 6 }),
+    box("Pelat port belakang", C.P00, [-0.3, 0.3, -z - 0.012], [0.3, 0.9, -z]),
+  ];
+}
+const SPK_PORTS = [
+  { id: "in", connector: "TRS_QUARTER", signal: "LINE", p: [-0.12, 0.72, -SPK.zb - 0.012], n: [0, 0, -1] },
+  { id: "power", connector: "POWER", signal: "POWER", p: [0.12, 0.46, -SPK.zb - 0.012], n: [0, 0, -1] },
+];
+function speakerSheet() {
+  return sheet({
+    name: "SM_Speaker_Small — lembar orthografik",
+    subtitle: "Kelas sedang · target 400–1.200 segitiga · pivot tengah bawah · 1 stud = 28 cm · gambar: 1 stud = 200 px, grid 0,25 stud",
+    prims: speakerSmall(), ports: SPK_PORTS, S: 200, gridStep: 0.25, scaleS: 48,
+    scaleItems: [{ label: "avatar", prims: avatar() }, { label: "speaker", prims: speakerSmall() }, { label: "amp", prims: ampBasic() }],
+    notes: [
+      "Speaker aktif kecil: tujuan main_out mixer di M0–M1 (D11).",
+      "Input TRS LINE + power (sama dengan main_out mixer 4ch).",
+      "Trapesium tegak menyempit ke atas, tanpa pegangan atas:",
+      "  siluet beda dari amp (uji di lembar siluet M1).",
+      "Woofer + tweeter bulat di depan, lampu power merah.",
+      "Badan 0,90 × 1,40 × 0,70 stud.",
+      "Perkiraan: ±600 segitiga.",
+      PORT_NOTE,
+    ],
+    swatches: [
+      { id: "P01", part: "badan" }, { id: "P00", part: "baffle, cone, kubah tweeter, pelat port, kaki" },
+      { id: "P02", part: "surround woofer, dust cap" }, { id: "P03", part: "cincin tweeter" }, { id: "P09", part: "lampu power" },
+    ],
+  });
+}
+
+// ---------------------------------------------------------------- gitar akustik (Solo Acoustic)
+const acousticBody = [[-0.2, 0], [0.2, 0], [0.45, 0.08], [0.6, 0.25], [0.64, 0.45], [0.58, 0.66], [0.47, 0.82], [0.46, 0.92],
+  [0.52, 1.06], [0.5, 1.2], [0.38, 1.3], [0.2, 1.34], [-0.2, 1.34], [-0.38, 1.3], [-0.5, 1.2], [-0.52, 1.06], [-0.46, 0.92],
+  [-0.47, 0.82], [-0.58, 0.66], [-0.64, 0.45], [-0.6, 0.25], [-0.45, 0.08]];
+const ACOUSTIC = { zf: 0.17, hole: [0, 0.78] };
+function guitarAcoustic() {
+  const z = ACOUSTIC.zf, [hx, hy] = ACOUSTIC.hole;
+  // headstock "mahkota bertakik" 3+3: orisinal
+  const head = [[-0.07, 2.32], [0.07, 2.32], [0.12, 2.45], [0.12, 2.66], [0.05, 2.74], [0, 2.7], [-0.05, 2.74], [-0.12, 2.66], [-0.12, 2.45]];
+  const tuners = [2.43, 2.53, 2.63].flatMap((y) => [[-0.09, y], [0.09, y]]);
+  return [
+    prism("Badan (sisi & punggung)", C.P07, acousticBody, -0.17, z - 0.02),
+    prism("Top (soundboard)", C.P05, acousticBody, z - 0.02, z),
+    cyl("Rosette", C.P15, { axis: "z", base: [hx, hy, z], len: 0.004, r0: 0.2, seg: 12 }),
+    cyl("Lubang suara", C.P00, { axis: "z", base: [hx, hy, z + 0.004], len: 0.004, r0: 0.165, seg: 12 }),
+    prism("Pickguard", C.P07, [[0.22, 0.58], [0.38, 0.62], [0.42, 0.8], [0.34, 0.98], [0.24, 0.96], [0.25, 0.78]], z, z + 0.005),
+    box("Bridge", C.P07, [-0.2, 0.32, z], [0.2, 0.38, z + 0.03]),
+    box("Saddle", C.P15, [-0.15, 0.36, z + 0.03], [0.15, 0.37, z + 0.045]),
+    ...guitarNeck(head, tuners, z),
+  ];
+}
+function acousticSheet() {
+  const m = guitarAcoustic();
+  return guitarSheet("Acoustic", "Akustik (badan bulat tebal)", m, [
+    "Gitar akustik untuk Solo Acoustic (GDD 4.1).",
+    "Badan bulat 2 lekuk, tebal 0,34 stud: siluet lebih besar",
+    "  dan bulat dari gitar listrik. Lubang suara + rosette.",
+    "Headstock mahkota bertakik, tuner 3+3 (desain sendiri).",
+    "Tinggi 2,74 stud · lebar 1,28 · tebal 0,34 (+ leher).",
+    "PORT_out di ujung bawah (end-pin), sama seperti gitar listrik.",
+    "Masuk ke mixer lewat input instrumen (in2 mixer 2ch) atau DI.",
+    "Senar tidak dimodelkan. Tanpa logo/teks.",
+  ], [{ id: "P07", part: "sisi, punggung, bridge, pickguard, fretboard" }, { id: "P05", part: "top (soundboard)" }, { id: "P06", part: "leher, headstock" }, { id: "P15", part: "rosette, saddle, nut" }, { id: "P00", part: "lubang suara" }, { id: "P03", part: "tuner" }]);
+}
+
+// ---------------------------------------------------------------- meja rak (slot mixer + slot power)
+// Tinggi meja 2,4 stud (setinggi pinggang avatar). Atas = slot mixer, rak bawah = slot power strip.
+function rackDesk() {
+  const p = [
+    box("Daun meja", C.P06, [-1.5, 2.3, -0.8], [1.5, 2.42, 0.8]),
+    box("Rak bawah", C.P06, [-1.38, 0.5, -0.68], [1.38, 0.58, 0.68]),
+    box("Rel kabel belakang", C.P01, [-1.5, 2.42, -0.8], [1.5, 2.7, -0.72]),
+  ];
+  for (const x of [-1.4, 1.4]) for (const zz of [-0.7, 0.7]) p.push(box("Kaki", C.P01, [x - 0.06, 0, zz - 0.06], [x + 0.06, 2.3, zz + 0.06]));
+  return p;
+}
+function rackSheet() {
+  return sheet({
+    name: "SM_Rack_Slot — lembar orthografik",
+    subtitle: "Kelas sedang · target 400–1.200 segitiga · pivot tengah bawah · 1 stud = 28 cm · gambar: 1 stud = 120 px, grid 0,5 stud",
+    prims: rackDesk(), ports: [], S: 120, gridStep: 0.5, scaleS: 40,
+    scaleItems: [{ label: "avatar", prims: avatar() }, { label: "meja + mixer", prims: [...rackDesk(), ...translate(mixer4(), [0, 2.42, 0]), ...translate(powerStrip4(), [0, 0.58, 0])] }],
+    notes: [
+      "Meja rak = slot alat (GDD 5.1). Nama mesh masih usulan.",
+      "Daun meja 3,0 × 1,6 stud di tinggi 2,42: slot mixer",
+      "  (muat mixer 4ch 1,58 × 1,12). Rak bawah: slot power strip.",
+      "Rel kabel di belakang: kabel dari port belakang mixer.",
+      "Titik slot = empty SLOT_<id> di Blender (seperti PORT_),",
+      "  disorot kode saat mode penempatan. Tidak dimodelkan.",
+      "Slot alat berdiri (amp, stand) = titik di lantai, oleh kode.",
+      "Perkiraan: ±100 segitiga.",
+    ],
+    swatches: [{ id: "P06", part: "daun meja, rak bawah" }, { id: "P01", part: "kaki, rel kabel" }],
+  });
+}
+
+// ---------------------------------------------------------------- tier T1–T5 aset M1
+const ringGlow = (name, g, [cx, cy, cz], r, seg = 12, t = 0.022) =>
+  Array.from({ length: seg }, (_, i) => {
+    const a0 = (i / seg) * Math.PI * 2, a1 = ((i + 1) / seg) * Math.PI * 2;
+    return glowBeam(name, g, [cx + r * Math.cos(a0), cy + r * Math.sin(a0), cz], [cx + r * Math.cos(a1), cy + r * Math.sin(a1), cz], t);
+  });
+function mixer2Tier(t) {
+  const base = mixer2();
+  if (t === 1) return [...without(recolor(base, { [C.P04]: C.P05, [C.P01]: C.P02 }), "Bumper karet", 1), box("Lakban", C.P13, [-0.3, 0.05, 0.36], [-0.05, 0.1, 0.37])];
+  if (t === 2) return base;
+  const t3 = asGlow(recolorParts(base, { "Bumper karet": C.P03 }), "Meter (nyala)", G.G00);
+  if (t === 3) return t3;
+  if (t === 4) return [...t3, glowBeam("Strip LED depan (_Glow2)", G.G01, [-0.4, 0.05, 0.375], [0.4, 0.05, 0.375])];
+  const W = MIXER2.W + 0.03 + 0.012;
+  const sideNeon = [-1, 1].map((s) => glowBeam("Garis neon sisi (_Glow2)", G.G02, [s * W, MIXER2.yF + 0.02, MIXER2.front + 0.01], [s * W, MIXER2.yB + 0.02, MIXER2.back + 0.04], 0.02));
+  return [...asGlow(asGlow(recolor(base, { [C.P01]: C.P00, [C.P04]: C.P14 }), "Penunjuk kenop", G.G01), "Meter (nyala)", G.G03), ...sideNeon,
+    glowBeam("Strip neon depan (_Glow)", G.G01, [-0.4, 0.05, 0.375], [0.4, 0.05, 0.375])];
+}
+function speakerTier(t) {
+  const base = speakerSmall();
+  const zf = SPK.zb + 0.012;
+  if (t === 1) return [...recolor(base, { [C.P01]: C.P02, [C.P03]: C.P05 }), box("Lakban", C.P13, [-0.33, 1.12, SPK.zb], [-0.06, 1.2, SPK.zb + 0.016])];
+  if (t === 2) return base;
+  const t3 = asGlow(recolorParts(base, { Tweeter: C.P03, "Surround woofer": C.P03 }), "Lampu power", G.G00);
+  if (t === 3) return t3;
+  if (t === 4) return [...t3, ...ringGlow("Cincin LED woofer (_Glow2)", G.G01, [0, 0.52, zf + 0.02], 0.31)];
+  const fin = (s) => prismX("Sirip samping", C.P03, [[-0.25, 0.2], [0.25, 0.2], [0.1, 1.2], [-0.1, 1.2]], s > 0 ? 0.4 : -0.47, s > 0 ? 0.47 : -0.4);
+  return [...asGlow(recolor(base, { [C.P01]: C.P00, [C.P02]: C.P14 }), "Lampu power", G.G01), fin(1), fin(-1),
+    ...ringGlow("Cincin neon woofer (_Glow2)", G.G02, [0, 0.52, zf + 0.02], 0.31),
+    ...ringGlow("Cincin neon tweeter (_Glow)", G.G01, [0, 1.06, zf + 0.025], 0.13, 10, 0.018)];
+}
+function acousticTier(t) {
+  const base = guitarAcoustic();
+  const z = ACOUSTIC.zf, [hx, hy] = ACOUSTIC.hole;
+  if (t === 1) return [...without(recolor(base, { [C.P07]: C.P05, [C.P05]: C.P15, [C.P06]: C.P05 }), "Pickguard"), box("Lakban", C.P13, [-0.48, 0.3, z], [-0.28, 0.38, z + 0.008])];
+  if (t === 2) return base;
+  const t3 = [...recolorParts(base, { Saddle: C.P03, Rosette: C.P03 }), glow(cyl("LED indikator (_Glow)", G.G00, { axis: "z", base: [-0.42, 0.62, z], len: 0.012, r0: 0.018, seg: 6 }))];
+  if (t === 3) return t3;
+  if (t === 4) return [...t3, ...ringGlow("Cincin LED rosette (_Glow2)", G.G01, [hx, hy, z + 0.012], 0.2)];
+  return [...recolor(base, { [C.P07]: C.P00, [C.P05]: C.P14, [C.P06]: C.P14, [C.P15]: C.P03 }),
+    ...outlineTrim(acousticBody, z + 0.011, G.G02, "Garis neon badan (_Glow2)"),
+    ...ringGlow("Cincin neon rosette (_Glow)", G.G01, [hx, hy, z + 0.012], 0.2),
+    glowBeam("Inlay neon fretboard (_Glow)", G.G01, [0, 1.0, z + 0.032], [0, 2.28, z + 0.032], 0.025)];
+}
+function rackTier(t) {
+  const base = rackDesk();
+  if (t === 1) return [...without(recolor(base, { [C.P06]: C.P05 }), "Rel kabel belakang"), wrap(box("Lakban", C.P13, [1.33, 1.0, 0.63], [1.47, 1.12, 0.77]))];
+  if (t === 2) return base;
+  const t3 = [...recolorParts(base, { Kaki: C.P03 }), glow(box("LED indikator (_Glow)", G.G00, [1.2, 2.33, 0.8], [1.28, 2.39, 0.815]))];
+  if (t === 3) return t3;
+  if (t === 4) return [...t3, glowBeam("Strip LED bawah meja (_Glow2)", G.G01, [-1.45, 2.28, 0.78], [1.45, 2.28, 0.78])];
+  return [...recolor(base, { [C.P06]: C.P00, [C.P01]: C.P03 }),
+    glowBeam("Garis neon tepi meja (_Glow2)", G.G02, [-1.5, 2.36, 0.815], [1.5, 2.36, 0.815]),
+    glowBeam("Garis neon tepi meja (_Glow2)", G.G02, [1.515, 2.36, -0.8], [1.515, 2.36, 0.8]),
+    glowBeam("Garis neon tepi meja (_Glow2)", G.G02, [-1.515, 2.36, -0.8], [-1.515, 2.36, 0.8]),
+    glowBeam("Strip neon rel (_Glow)", G.G01, [-1.45, 2.66, -0.71], [1.45, 2.66, -0.71])];
+}
+TIER_DEVICES.push(["SM_Mixer_2ch", mixer2Tier], ["SM_Speaker_Small", speakerTier], ["SM_Guitar_Acoustic", acousticTier], ["SM_Rack_Slot", rackTier]);
+
+// ---------------------------------------------------------------- ruangan Practice Room (T2)
+function wallPractice() {
+  return [
+    box("Dinding cat", C.P04, [-2, 0, -0.2], [2, 9, 0.2]),
+    box("Wainscot", C.P11, [-2, 0, 0.2], [2, 3, 0.24]),
+    box("Lis wainscot", C.P15, [-2, 3, 0.2], [2, 3.12, 0.27]),
+    box("Plint", C.P01, [-2, 0, 0.24], [2, 0.3, 0.29]),
+    box("Lis atas", C.P15, [-2, 8.7, 0.2], [2, 9, 0.25]),
+  ];
+}
+function doorPractice() {
+  return [
+    box("Dinding kiri", C.P04, [-2, 0, -0.2], [-1.2, 9, 0.2]),
+    box("Dinding kanan", C.P04, [1.2, 0, -0.2], [2, 9, 0.2]),
+    box("Dinding atas", C.P04, [-1.2, 6.2, -0.2], [1.2, 9, 0.2]),
+    box("Wainscot", C.P11, [-2, 0, 0.2], [-1.2, 3, 0.24]),
+    box("Wainscot", C.P11, [1.2, 0, 0.2], [2, 3, 0.24]),
+    box("Kusen kiri", C.P15, [-1.2, 0, -0.22], [-1.0, 6.2, 0.3]),
+    box("Kusen kanan", C.P15, [1.0, 0, -0.22], [1.2, 6.2, 0.3]),
+    box("Kusen atas", C.P15, [-1.0, 6.0, -0.22], [1.0, 6.2, 0.3]),
+    box("Daun pintu", C.P01, [-1.0, 0, -0.04], [1.0, 6.0, 0.04]),
+    box("Kaca pintu", C.P03, [-0.35, 3.6, 0.04], [0.35, 5.0, 0.05]),
+    cyl("Gagang", C.P03, { axis: "z", base: [0.72, 3, 0.04], len: 0.12, r0: 0.06, seg: 6 }),
+    box("Lis atas", C.P15, [-2, 8.7, 0.2], [2, 9, 0.25]),
+  ];
+}
+function floorPractice() {
+  const p = [box("Lantai kayu", C.P06, [-2, -0.2, -2], [2, 0, 2])];
+  for (const x of [-1, 0, 1]) p.push(box("Sambungan papan", C.P07, [x - 0.02, 0, -2], [x + 0.02, 0.006, 2]));
+  return p;
+}
+function practiceRoom() {
+  const p = [];
+  for (const x of [-6, -2, 2, 6]) for (const z of [-4, 0, 4]) p.push(...translate(floorPractice(), [x, 0, z]));
+  p.push(...translate(wallPractice(), [-6, 0, -6.2]), ...translate(wallPractice(), [-2, 0, -6.2]), ...translate(wallPractice(), [2, 0, -6.2]), ...translate(doorPractice(), [6, 0, -6.2]));
+  for (const z of [-4, 0, 4]) p.push(...translate(rotY90(wallPractice()), [-8.2, 0, z]));
+  for (const z of [-2, 2]) p.push(...translate(rotY90(acousticPanel()), [-7.94, 4.2, z]));
+  p.push(...translate(acousticPanel(), [-4, 4.2, -6.0]));
+  // isi contoh: meja rak + mixer 4ch + power strip, 2 speaker, amp, gitar, mic + stand, avatar
+  p.push(...translate([...rackDesk(), ...translate(mixer4(), [0, 2.42, 0]), ...translate(powerStrip4(), [0, 0.58, 0])], [-2, 0, -4.6]));
+  p.push(...translate(speakerSmall(), [-4.6, 0, -4.8]), ...translate(speakerSmall(), [0.6, 0, -4.8]));
+  p.push(...translate(ampBasic(), [3.2, 0, -4.8]));
+  p.push(...translate(guitarS(), [5.0, 0, -3.6]));
+  p.push(...translate([...micStand(), ...translate(micDynamic(), [0, MIC_ON_STAND_Y, 0])], [-1.5, 0, 0.5]));
+  p.push(...translate(guitarAcoustic(), [-5.5, 0, 0.5]));
+  p.push(...translate(avatar(), [4, 0, 2.5]));
+  return p;
+}
+function practiceRoomSheet() {
+  const N = "Ruangan Practice Room — modul + rakitan (T2)";
+  titlePart(N, "Modul grid 4 stud (sama dengan Garage Booth) · dinding 4 × 9 × 0,4 · pintu 2 × 6 · lantai 4 × 4 · ruang 16 × 12 stud · pivot modul: tengah bawah");
+  const cw = 462, ch = 440, g = 12, col = (i) => 24 + i * (cw + g), r1 = 96, r2 = r1 + ch + g, r3 = r2 + ch + g;
+  const cells = [
+    ["SM_Wall_Practice · depan", 0, r1, wallPractice(), "front", true],
+    ["SM_Door_Practice · depan", 1, r1, doorPractice(), "front", true],
+    ["SM_Floor_Practice · atas", 2, r1, floorPractice(), "top", true],
+    ["SM_Wall_Practice · samping", 3, r1, wallPractice(), "right", true],
+    ["SM_Wall_Practice · 3/4", 0, r2, wallPractice(), "q34", false],
+    ["SM_Door_Practice · 3/4", 1, r2, doorPractice(), "q34", false],
+    ["SM_Floor_Practice · 3/4", 2, r2, floorPractice(), "q34", false],
+  ];
+  for (const [t, c, y, prims, v, dimsOn] of cells) part(N, t, col(c), y, cw, ch, fitCell(prims, v, 0, 0, cw, ch, { title: t, gridStep: v === "q34" ? 0 : 0.5, dimsOn }));
+  textCell(N, "Catatan modul", col(3), r2, cw, ch, "CATATAN MODUL", [
+    "Tier T2 (Practice): bersih, cat polos (ART.md §2.1).",
+    "Dinding: cat krem (P04), wainscot teal (P11) setinggi 3,",
+    "  lis wainscot & lis atas (P15), plint (P01).",
+    "Pintu: daun gelap (P01) + kaca kecil (P03), kusen P15.",
+    "Lantai: papan kayu (P06), sambungan (P07) tiap 1 stud.",
+    "Ukuran modul sama dengan Garage Booth: tukar modul",
+    "  saat studio naik tahap, tata letak tetap.",
+    "Panel akustik memakai SM_AcousticPanel yang sama.",
+    "Perkiraan: modul 12–80 segitiga.",
+  ]);
+  const room = practiceRoom();
+  part(N, "Rakitan 3/4", col(0), r3, cw * 2 + g, 560, fitCell(room, "q34", 0, 0, cw * 2 + g, 560, { title: "Rakitan Practice Room · 3/4 (dinding depan & kanan disembunyikan)" }));
+  part(N, "Denah atas", col(2), r3, cw, 560, fitCell(room, "top", 0, 0, cw, 560, { title: "Denah · atas (16 × 12 stud)", gridStep: 4, dimsOn: true }));
+  textCell(N, "Catatan", col(3), r3, cw, 560, "CATATAN RAKITAN", [
+    "Ruang 16 × 12 stud (4 × 3 modul lantai), lebih besar",
+    "  dari Garage Booth (12 × 12). Ukuran final: usulan.",
+    "Isi contoh (alat M1): meja rak + mixer 4ch + power strip,",
+    "  2 speaker kecil, amp, gitar S, gitar akustik,",
+    "  mic + stand, avatar.",
+    "Dinding depan & kanan dibuat kode (bisa transparan",
+    "  untuk kamera), modulnya sama.",
+    "Panel akustik: 2 di dinding kiri, 1 di dinding belakang.",
+  ]);
+  return N;
+}
+
+// ---------------------------------------------------------------- dekorasi dasar (slot dekorasi, environmentFit)
+function posterDecor() {
+  return [
+    box("Bingkai", C.P15, [-0.75, 0, 0], [0.75, 2.1, 0.04]),
+    box("Kertas", C.P08, [-0.66, 0.09, 0.04], [0.66, 2.01, 0.05]),
+    cyl("Lingkaran", C.P09, { axis: "z", base: [0, 1.3, 0.05], len: 0.008, r0: 0.45, seg: 12 }),
+    box("Garis", C.P00, [-0.5, 0.4, 0.05], [0.5, 0.5, 0.058]),
+    box("Garis", C.P00, [-0.5, 0.62, 0.05], [0.2, 0.7, 0.058]),
+  ];
+}
+function rugDecor() {
+  const p = [box("Karpet", C.P09, [-2, 0, -1.5], [2, 0.03, 1.5])];
+  for (const [a, b] of [[[-2, -1.5], [2, -1.3]], [[-2, 1.3], [2, 1.5]], [[-2, -1.3], [-1.8, 1.3]], [[1.8, -1.3], [2, 1.3]]]) p.push(box("Tepi", C.P10, [a[0], 0.03, a[1]], [b[0], 0.036, b[1]]));
+  for (const x of [-0.9, 0, 0.9]) p.push(box("Motif", C.P07, [x - 0.15, 0.03, -0.9], [x + 0.15, 0.036, 0.9]));
+  return p;
+}
+function lampDecor() {
+  return [
+    cyl("Alas", C.P00, { base: [0, 0, 0], len: 0.08, r0: 0.32, r1: 0.28, seg: 10 }),
+    cyl("Tiang", C.P02, { base: [0, 0.08, 0], len: 3.0, r0: 0.04, seg: 6 }),
+    cyl("Kap lampu", C.P05, { base: [0, 2.9, 0], len: 0.55, r0: 0.45, r1: 0.26, seg: 10 }),
+  ];
+}
+function decorSheet() {
+  const N = "Dekorasi dasar — poster, karpet, lampu lantai";
+  titlePart(N, "Slot dekorasi (GDD 5.1) · menaikkan environmentFit (GDD 4.2) · kelas kecil 12–200 segitiga · pivot tengah bawah (poster: tengah bawah, belakang menempel dinding)");
+  const cw = 462, ch = 440, g = 12, col = (i) => 24 + i * (cw + g), r1 = 96, r2 = r1 + ch + g;
+  const cells = [
+    ["SM_Decor_Poster · depan", 0, r1, posterDecor(), "front", true, 0.25],
+    ["SM_Decor_Poster · 3/4", 1, r1, posterDecor(), "q34", false],
+    ["SM_Decor_Rug · atas", 2, r1, rugDecor(), "top", true, 0.5],
+    ["SM_Decor_Rug · 3/4", 3, r1, rugDecor(), "q34", false],
+    ["SM_Decor_FloorLamp · depan", 0, r2, lampDecor(), "front", true, 0.5],
+    ["SM_Decor_FloorLamp · 3/4", 1, r2, lampDecor(), "q34", false],
+  ];
+  for (const [t, c, y, prims, v, dimsOn, gs] of cells) part(N, t, col(c), y, cw, ch, fitCell(prims, v, 0, 0, cw, ch, { title: t, gridStep: gs ?? 0, dimsOn }));
+  const scale = [...avatar(), ...translate(lampDecor(), [3, 0, 0]), ...translate(posterDecor(), [-4.2, 2.2, 0])];
+  part(N, "Skala vs avatar", col(2), r2, cw, ch, fitCell(scale, "front", 0, 0, cw, ch, { title: "SKALA vs AVATAR (depan)", gridStep: 1, dimsOn: true }));
+  textCell(N, "Catatan", col(3), r2, cw, ch, "CATATAN", [
+    "Poster 1,5 × 2,1 stud: bentuk abstrak saja.",
+    "  Tanpa nama band, logo, atau teks (CLAUDE.md).",
+    "Karpet 4 × 3 stud: merah (P09), tepi mustard (P10),",
+    "  motif garis walnut (P07). Rata lantai, tinggi 0,04.",
+    "Lampu lantai 3,45 stud: alas P00, tiang P02, kap P05.",
+    "  Cahaya = PointLight oleh kode (batas per ruangan).",
+    "Tier dekorasi: belum ditetapkan; lembar ini = T1–T2.",
+    "Kosmetik berbayar (GDD 8.3) memakai slot yang sama.",
+  ]);
+  return N;
+}
+
+// ---------------------------------------------------------------- uji siluet aset M1
+function silhouetteM1() {
+  const N = "Uji siluet — aset M1 tambahan";
+  titlePart(N, "Hitam polos, berdampingan dengan alat yang mudah tertukar (ART.md §6). Baris 1–2: ukuran HP (1 stud = 14 px). Baris 3: T5 efek mati. Baris 4: diperbesar (1 stud = 40 px).");
+  const items = [
+    ["Speaker kecil", speakerSmall(), speakerTier(5)],
+    ["Amp", ampBasic(), ampTier(5)],
+    ["Power strip", powerStrip4(), powerTier(5)],
+    ["Mixer 2ch", mixer2(), mixer2Tier(5)],
+    ["Mixer 4ch", mixer4(), mixerTier(5)],
+    ["Gitar akustik", guitarAcoustic(), acousticTier(5)],
+    ["Gitar S", guitarS(), guitarTier("SStyle", 5)],
+    ["Meja rak", rackDesk(), rackTier(5)],
+  ];
+  const rows = [
+    ["Ukuran HP · depan", 14, "front", 1, 150],
+    ["Ukuran HP · 3/4", 14, "q34", 1, 150],
+    ["T5 efek mati · depan (ukuran HP)", 14, "front", 2, 150],
+    ["Diperbesar · depan", 40, "front", 1, 300],
+  ];
+  let y = 96;
+  for (const [title, S, view, idx, h] of rows) {
+    const cam = camera(view);
+    let r = `<rect width="1920" height="${h}" fill="#FFFFFF"/><text x="24" y="24" font-size="14" font-weight="700" fill="${INK}" ${FONT}>${esc(title)}</text>`;
+    const base = h - 30;
+    let cursor = 40;
+    for (const it of items) {
+      const prims = it[idx];
+      const b = bounds(prims, cam);
+      const ox = cursor - b.x0 * S;
+      r += drawModel(prims, cam, { S, ox, oy: base - b.y1 * S }, { silhouette: true });
+      const wpx = (b.x1 - b.x0) * S;
+      r += `<text x="${f1(cursor + wpx / 2)}" y="${base + 18}" text-anchor="middle" font-size="11" fill="${MUTED}" ${FONT}>${esc(it[0])}</text>`;
+      cursor += Math.max(wpx, 110) + 50;
+    }
+    part(N, title, 0, y, 1920, h, r);
+    y += h + 10;
+  }
+  return N;
+}
+
 function paletteParts(svg) {
   const inner = svg.slice(svg.indexOf(">") + 1, svg.lastIndexOf("</svg>"));
   part("Palet usulan — T_Palette_512", "Lembar palet", 0, 0, 1920, 760, inner);
@@ -1712,6 +2129,14 @@ write("SM_Plug/SM_Plug_sheet.svg", composeSheet(plugsSheet(), 1920, 1070));
 write("Room_GarageBooth/Room_GarageBooth_sheet.svg", composeSheet(roomSheet(), 1920, 1590));
 for (const n of tierSheets()) write(`tiers/${n.split(" ")[0]}_tiers.svg`, composeSheet(n, 1920, 650));
 write("silhouette/silhouette_final.svg", composeSheet(silhouetteFinal(), 1920, 920));
+// aset M1 tambahan (ART.md §7.2, D11)
+write("SM_Mixer_2ch/SM_Mixer_2ch_sheet.svg", mixer2Sheet());
+write("SM_Speaker_Small/SM_Speaker_Small_sheet.svg", speakerSheet());
+write("SM_Guitar_Acoustic/SM_Guitar_Acoustic_sheet.svg", acousticSheet());
+write("SM_Rack_Slot/SM_Rack_Slot_sheet.svg", rackSheet());
+write("Room_PracticeRoom/Room_PracticeRoom_sheet.svg", composeSheet(practiceRoomSheet(), 1920, 1590));
+write("Decor_Basic/Decor_Basic_sheet.svg", composeSheet(decorSheet(), 1920, 1000));
+write("silhouette/silhouette_m1.svg", composeSheet(silhouetteM1(), 1920, 920));
 
 // Bagian Figma (bukan untuk git): art/concept/_tools/build/figma_parts.json
 const build = path.join(HERE, "build");

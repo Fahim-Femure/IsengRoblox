@@ -147,6 +147,10 @@ Disetujui pemilik. Detail di `ART.md` §2.1 dan §7.
 2. **Archetype M1:** Punk Trio pindah ke M2 karena butuh drum, bass, dan 7 channel. Penggantinya **Garage Duo** (gitar listrik lewat amp + 1 mic vokal, 2 channel), yang cukup dengan alat M0–M1 dan mixer 4ch. Angka toleransi/volume/bayaran di GDD 4.1 adalah nilai awal untuk disetel.
 3. **Tier minimum:** alat baru dibuat mulai dari tier tahap studio tempat ia pertama muncul sampai T5 (contoh: mixer 8ch T3–T5, patch panel T5). Alat M0–M1 tetap T1–T5 (D10).
 4. **"backing" pada Pop Group** = pemutar backing track (`SM_BackingPlayer`, satu sumber `LINE`).
+5. **Output M0–M1:** `main_out` mixer menuju speaker kecil aktif `SM_Speaker_Small`, supaya jalur sinyal terlihat lengkap sampai suara keluar. Input speaker = `TRS_QUARTER` · `LINE` + `POWER`, sama dengan `main_out` mixer 4ch (D10). Koreksi 2026-12-09: versi awal D11 menyebut konektor `SPEAKER`; itu salah, karena `SPEAKER_LEVEL` hanya keluar dari penguat daya, dan mixer M0–M1 tidak punya keluaran itu. Konektor `SPEAKER` tetap dipakai untuk monitor pasif di M2 (ART.md §7.3).
+
+---
+
 5. **Output M0–M1:** `main_out` mixer menuju speaker kecil `SM_Speaker_Small` (konektor `SPEAKER`), supaya jalur sinyal terlihat lengkap sampai suara keluar.
 
 ---

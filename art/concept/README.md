@@ -27,7 +27,21 @@ Lembar konsep sebelum pemodelan Blender. Standar: `ART.md`. Tugas: `HANDOFF_ART2
 
 Lembar orthografik = geometri dasar (T2). Tier T1–T4 mengubah warna, detail permukaan, dan trim LED; T5 bergaya sci-fi dan boleh mengubah bentuk selama posisi port tetap dan siluet dengan efek mati tetap terbaca (`ART.md` §2.1, §6, D9, D10).
 
-Semua lembar konsep 2D untuk komponen awal M0–M1 (`ART.md` §7) sudah disetujui dan siap dipakai sebagai acuan pemodelan Blender setelah gerbang M0 lulus.
+Semua lembar konsep 2D untuk komponen awal M0–M1 (`ART.md` §7.1) sudah disetujui dan siap dipakai sebagai acuan pemodelan Blender setelah gerbang M0 lulus.
+
+### Aset M1 tambahan (`ART.md` §7.2, D11) — menunggu review pemilik
+
+| Lembar | File | Status |
+|---|---|---|
+| `SM_Mixer_2ch` (Garage Booth, tanpa fader) | `SM_Mixer_2ch/`, `tiers/SM_Mixer_2ch_tiers.svg` | di Figma, menunggu review |
+| `SM_Speaker_Small` (speaker aktif, TRS LINE + power) | `SM_Speaker_Small/`, `tiers/SM_Speaker_Small_tiers.svg` | di Figma, menunggu review |
+| `SM_Guitar_Acoustic` | `SM_Guitar_Acoustic/`, `tiers/SM_Guitar_Acoustic_tiers.svg` | di Figma, menunggu review |
+| `SM_Rack_Slot` (meja rak: slot mixer + slot power) | `SM_Rack_Slot/`, `tiers/SM_Rack_Slot_tiers.svg` | di Figma, menunggu review |
+| Ruangan Practice Room (T2, 16 × 12 stud) | `Room_PracticeRoom/` | di Figma, menunggu review |
+| Dekorasi dasar (poster, karpet, lampu lantai) | `Decor_Basic/` | di Figma, menunggu review |
+| Uji siluet aset M1 (berdampingan dengan amp, power strip, mixer 4ch) | `silhouette/silhouette_m1.svg` | di Figma, menunggu review |
+
+Penanda klien (titik antre, area duduk) belum digambar: bentuknya bergantung pada UI antrean (M1).
 
 ## Membuat ulang
 
@@ -35,11 +49,9 @@ Semua lembar konsep 2D untuk komponen awal M0–M1 (`ART.md` §7) sudah disetuju
 node art/concept/_tools/gen.mjs
 ```
 
-```powershell
-node art/concept/_tools/figma_calls.mjs
-```
+Perintah ini menulis semua SVG di folder ini.
 
-Perintah pertama menulis SVG di folder ini. Perintah kedua menyiapkan skrip impor Figma di `_tools/build/` (tidak masuk git).
+**Impor ke Figma:** cara termudah adalah tool Figma MCP `upload_assets`. Minta URL unggah, lalu kirim tiap file `.svg` dengan `curl -F "file=@<file>.svg;type=image/svg+xml" <submitUrl>`. Isi SVG tidak lewat konteks agen, dan hasilnya frame dengan teks yang bisa diedit. Setelah itu, nama dan posisi frame diatur dengan `use_figma`. Versi lama dipindah ke halaman **Arsip (versi lama)**, bukan dihapus. Cara lama (`node art/concept/_tools/figma_calls.mjs`, skrip per sel di `_tools/build/`) masih ada, tetapi jauh lebih mahal.
 
 ## Konvensi
 

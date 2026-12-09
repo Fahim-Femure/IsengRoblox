@@ -165,7 +165,7 @@ Setiap alat butuh lembar orthografik (geometri dasar) dan lembar tier mulai dari
 | Aset | Tier | Alasan (sumber) |
 |---|---|---|
 | `SM_Mixer_2ch` (mixer sangat kecil) | T1 | alat Garage Booth (GDD 5.2) |
-| `SM_Speaker_Small` (konektor `SPEAKER`) | T1 | tujuan `main_out` mixer sebelum ada monitor (D11) |
+| `SM_Speaker_Small` (speaker aktif: input `TRS_QUARTER` LINE + power) | T1 | tujuan `main_out` mixer sebelum ada monitor (D11) |
 | `SM_Guitar_Acoustic` | T1 | alat wajib Solo Acoustic (GDD 4.1) |
 | `SM_Rack_Slot` (rak/slot alat, mixer, power, dekorasi) | T1 | struktur studio (GDD 5.1) |
 | Ruangan Practice Room: modul dinding/lantai/pintu | T2 | studio tahap 2 (ROADMAP M1) |
@@ -226,7 +226,7 @@ Bukan model 3D, tetapi perlu dirancang dengan palet yang sama:
 1. **Punk Trio** pindah ke M2. Archetype ketiga M1 adalah **Garage Duo** (gitar listrik + 1 mic vokal, 2 channel), memakai alat yang sudah ada.
 2. **Tier alat tahap atas:** mulai dari tier tahapnya sampai T5 (§2.1).
 3. **"backing" pada Pop Group** = pemutar backing track (`SM_BackingPlayer`, satu sumber `LINE`).
-4. **Output M0–M1:** `main_out` mixer menuju `SM_Speaker_Small` (konektor `SPEAKER`).
+4. **Output M0–M1:** `main_out` mixer menuju `SM_Speaker_Small`, speaker aktif dengan input `TRS_QUARTER` LINE + power (koreksi D11: bukan konektor `SPEAKER`).
 
 ## 8. Alur kerja
 
