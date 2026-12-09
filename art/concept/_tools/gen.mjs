@@ -4967,7 +4967,7 @@ function paletteParts(svg) {
 
 // ================================================================ NPC Common (40 karakter, chance muncul tinggi)
 // Grade Common: label abu batu hangat #968E84 (WCAG AA >= 4.5:1, CIE76 deltaE >= 30 ke semua port & glow).
-// Figur R15, kulit abu netral tanpa wajah, warna palet T_Palette_512 saja, tanpa glow & tanpa alat koleksi.
+// Figur R15, warna kulit netral alami + wajah sederhana orisinal (D28), warna palet T_Palette_512 saja, tanpa glow & tanpa alat koleksi.
 export const COMMON_GRADE = {
   id: "common", name: "Common", label: "COMMON",
   hex: "#968E84", ink: "#1E1D22", word: "abu batu hangat",
@@ -5125,67 +5125,111 @@ const ARCH_ORDER = [
 
 export const COMMON_NPCS = [
   // #01–#10: Solo Acoustic (5) & Podcast Duo (5)
-  { num: 1, id: "c01", name: "Dara", arch: "Solo Acoustic", ms: "M1", role: "Penulis lagu", base: "kaus", outer: "kardigan", hair: "bob", hairColor: "P07", hat: null, acc: ["tas_selempang"], pal: ["P15", "P06", "P12"], trait: "kardigan oak + bob + tas selempang bata" },
-  { num: 2, id: "c02", name: "Raka", arch: "Solo Acoustic", ms: "M1", role: "Gitaris folk", base: "kemeja", outer: "rompi", hair: "belah", hairColor: "P00", hat: null, acc: ["sabuk"], pal: ["P04", "P07", "P08"], trait: "kemeja krem + rompi walnut + sabuk amber" },
-  { num: 3, id: "c03", name: "Nila", arch: "Solo Acoustic", ms: "M1", role: "Vokalis akustik", base: "gaun", outer: "kardigan", hair: "panjang", hairColor: "P01", hat: "baret", acc: ["syal"], pal: ["P05", "P11", "P09"], trait: "rok teal + baret & syal tomat" },
-  { num: 4, id: "c04", name: "Bimo", arch: "Solo Acoustic", ms: "M1", role: "Pengamen kafe", base: "kaus", outer: "flanel", hair: "pendek", hairColor: "P07", hat: "kupluk", acc: ["ransel"], pal: ["P04", "P01", "P10"], trait: "flanel grafit + kupluk & ransel mustard" },
-  { num: 5, id: "c05", name: "Tania", arch: "Solo Acoustic", ms: "M1", role: "Gitaris klasik", base: "kemeja", outer: null, hair: "sanggul", hairColor: "P00", hat: null, acc: ["tas_selempang", "gelang"], pal: ["P15", "P14", "P05"], trait: "kemeja kapur + sanggul rapi + tas pasir" },
-  { num: 6, id: "c06", name: "Fajar", arch: "Podcast Duo", ms: "M1", role: "Pembawa acara", base: "kemeja", outer: "rompi", hair: "pendek", hairColor: "P01", hat: null, acc: ["headphone"], pal: ["P15", "P02", "P11"], trait: "rompi sabak + headphone teal di leher" },
-  { num: 7, id: "c07", name: "Sinta", arch: "Podcast Duo", ms: "M1", role: "Produser acara", base: "kaus", outer: "hoodie", hair: "kuncir", hairColor: "P00", hat: null, acc: ["headphone", "ransel"], pal: ["P04", "P14", "P08"], trait: "hoodie indigo + headphone & ransel amber" },
-  { num: 8, id: "c08", name: "Gali", arch: "Podcast Duo", ms: "M1", role: "Narasumber", base: "kaus", outer: "kardigan", hair: "belah", hairColor: "P05", hat: "pet", acc: ["tas_selempang"], pal: ["P05", "P00", "P12"], trait: "kardigan arang + topi pet bata" },
-  { num: 9, id: "c09", name: "Lina", arch: "Podcast Duo", ms: "M1", role: "Penyiar komedi", base: "celana_pendek", outer: "jaket", hair: "bob", hairColor: "P08", hat: "bucket", acc: ["gelang"], pal: ["P10", "P01", "P09"], trait: "celana pendek + topi bucket tomat" },
-  { num: 10, id: "c10", name: "Hadi", arch: "Podcast Duo", ms: "M1", role: "Teknisi audio", base: "overall", outer: null, hair: "pendek", hairColor: "P07", hat: "pet_balik", acc: ["headphone"], pal: ["P03", "P02", "P08"], trait: "overall sabak + pet dibalik amber" },
+  { num: 1, id: "c01", name: "Ava", arch: "Solo Acoustic", ms: "M1", role: "Penulis lagu", base: "kaus", outer: "kardigan", hair: "bob", hairColor: "P07", hat: null, acc: ["tas_selempang"], pal: ["P15", "P06", "P12"], trait: "kardigan oak + bob + tas selempang bata" },
+  { num: 2, id: "c02", name: "Milo", arch: "Solo Acoustic", ms: "M1", role: "Gitaris folk", base: "kemeja", outer: "rompi", hair: "belah", hairColor: "P00", hat: null, acc: ["sabuk"], pal: ["P04", "P07", "P08"], trait: "kemeja krem + rompi walnut + sabuk amber" },
+  { num: 3, id: "c03", name: "Nora", arch: "Solo Acoustic", ms: "M1", role: "Vokalis akustik", base: "gaun", outer: "kardigan", hair: "panjang", hairColor: "P01", hat: "baret", acc: ["syal"], pal: ["P05", "P11", "P09"], trait: "rok teal + baret & syal tomat" },
+  { num: 4, id: "c04", name: "Felix", arch: "Solo Acoustic", ms: "M1", role: "Pengamen kafe", base: "kaus", outer: "flanel", hair: "pendek", hairColor: "P07", hat: "kupluk", acc: ["ransel"], pal: ["P04", "P01", "P10"], trait: "flanel grafit + kupluk & ransel mustard" },
+  { num: 5, id: "c05", name: "Clara", arch: "Solo Acoustic", ms: "M1", role: "Gitaris klasik", base: "kemeja", outer: null, hair: "sanggul", hairColor: "P00", hat: null, acc: ["tas_selempang", "gelang"], pal: ["P15", "P14", "P05"], trait: "kemeja kapur + sanggul rapi + tas pasir" },
+  { num: 6, id: "c06", name: "Owen", arch: "Podcast Duo", ms: "M1", role: "Pembawa acara", base: "kemeja", outer: "rompi", hair: "pendek", hairColor: "P01", hat: null, acc: ["headphone"], pal: ["P15", "P02", "P11"], trait: "rompi sabak + headphone teal di leher" },
+  { num: 7, id: "c07", name: "Maya", arch: "Podcast Duo", ms: "M1", role: "Produser acara", base: "kaus", outer: "hoodie", hair: "kuncir", hairColor: "P00", hat: null, acc: ["headphone", "ransel"], pal: ["P04", "P14", "P08"], trait: "hoodie indigo + headphone & ransel amber" },
+  { num: 8, id: "c08", name: "Hugo", arch: "Podcast Duo", ms: "M1", role: "Narasumber", base: "kaus", outer: "kardigan", hair: "belah", hairColor: "P05", hat: "pet", acc: ["tas_selempang"], pal: ["P05", "P00", "P12"], trait: "kardigan arang + topi pet bata" },
+  { num: 9, id: "c09", name: "Lucy", arch: "Podcast Duo", ms: "M1", role: "Penyiar komedi", base: "celana_pendek", outer: "jaket", hair: "bob", hairColor: "P08", hat: "bucket", acc: ["gelang"], pal: ["P10", "P01", "P09"], trait: "celana pendek + topi bucket tomat" },
+  { num: 10, id: "c10", name: "Omar", arch: "Podcast Duo", ms: "M1", role: "Teknisi audio", base: "overall", outer: null, hair: "pendek", hairColor: "P07", hat: "pet_balik", acc: ["headphone"], pal: ["P03", "P02", "P08"], trait: "overall sabak + pet dibalik amber" },
 
   // #11–#20: Garage Duo (5) & Punk Trio (5)
-  { num: 11, id: "c11", name: "Oka", arch: "Garage Duo", ms: "M1", role: "Gitaris garasi", base: "kaus", outer: "flanel", hair: "poni", hairColor: "P00", hat: null, acc: ["sabuk"], pal: ["P15", "P12", "P00"], trait: "flanel bata terbuka + poni miring" },
-  { num: 12, id: "c12", name: "Vina", arch: "Garage Duo", ms: "M1", role: "Drummer garasi", base: "celana_pendek", outer: null, hair: "kuncir", hairColor: "P07", hat: "bandana", acc: ["gelang"], pal: ["P09", "P01", "P04"], trait: "kaus tomat + ikat kepala krem + kuncir" },
-  { num: 13, id: "c13", name: "Yuda", arch: "Garage Duo", ms: "M1", role: "Vokalis malam", base: "kaus", outer: "hoodie", hair: "pendek", hairColor: "P01", hat: "kupluk", acc: ["ransel"], pal: ["P02", "P00", "P08"], trait: "hoodie arang + kupluk amber + ransel" },
-  { num: 14, id: "c14", name: "Kira", arch: "Garage Duo", ms: "M1", role: "Bassis pemula", base: "overall", outer: null, hair: "bob", hairColor: "P05", hat: "pet", acc: ["tas_selempang"], pal: ["P11", "P06", "P15"], trait: "overall oak + kaus teal + topi kapur" },
-  { num: 15, id: "c15", name: "Nando", arch: "Garage Duo", ms: "M1", role: "Gitaris ritme", base: "cutbray", outer: "jaket", hair: "belah", hairColor: "P00", hat: null, acc: ["sabuk", "gelang"], pal: ["P05", "P07", "P09"], trait: "cutbray walnut + jaket & aksen tomat" },
-  { num: 16, id: "c16", name: "Reno", arch: "Punk Trio", ms: "M2", role: "Vokalis punk", base: "kaus", outer: "rompi", hair: "poni", hairColor: "P08", hat: "bandana", acc: ["sabuk"], pal: ["P00", "P09", "P15"], trait: "rompi tomat + poni amber + ikat kepala" },
-  { num: 17, id: "c17", name: "Zara", arch: "Punk Trio", ms: "M2", role: "Gitaris punk", base: "kaus", outer: "jaket", hair: "mengembang", hairColor: "P00", hat: null, acc: ["gelang", "sabuk"], pal: ["P12", "P00", "P10"], trait: "jaket arang + rambut mengembang + mustard" },
-  { num: 18, id: "c18", name: "Tito", arch: "Punk Trio", ms: "M2", role: "Drummer cepat", base: "celana_pendek", outer: "rompi", hair: "pendek", hairColor: "P07", hat: "pet_balik", acc: ["gelang"], pal: ["P15", "P00", "P09"], trait: "rompi arang + celana pendek + pet balik" },
-  { num: 19, id: "c19", name: "Sari", arch: "Punk Trio", ms: "M2", role: "Bassis punk", base: "cutbray", outer: "flanel", hair: "kuncir", hairColor: "P01", hat: "kupluk", acc: ["tas_selempang"], pal: ["P00", "P14", "P10"], trait: "flanel indigo + kupluk & tas mustard" },
-  { num: 20, id: "c20", name: "Dion", arch: "Punk Trio", ms: "M2", role: "Penulis lirik", base: "kaus", outer: "hoodie", hair: "poni", hairColor: "P05", hat: "bandana", acc: ["ransel"], pal: ["P09", "P01", "P03"], trait: "hoodie grafit + ikat kepala & ransel perak" },
+  { num: 11, id: "c11", name: "Eli", arch: "Garage Duo", ms: "M1", role: "Gitaris garasi", base: "kaus", outer: "flanel", hair: "poni", hairColor: "P00", hat: null, acc: ["sabuk"], pal: ["P15", "P12", "P00"], trait: "flanel bata terbuka + poni miring" },
+  { num: 12, id: "c12", name: "Sofia", arch: "Garage Duo", ms: "M1", role: "Drummer garasi", base: "celana_pendek", outer: null, hair: "kuncir", hairColor: "P07", hat: "bandana", acc: ["gelang"], pal: ["P09", "P01", "P04"], trait: "kaus tomat + ikat kepala krem + kuncir" },
+  { num: 13, id: "c13", name: "Jonah", arch: "Garage Duo", ms: "M1", role: "Vokalis malam", base: "kaus", outer: "hoodie", hair: "pendek", hairColor: "P01", hat: "kupluk", acc: ["ransel"], pal: ["P02", "P00", "P08"], trait: "hoodie arang + kupluk amber + ransel" },
+  { num: 14, id: "c14", name: "Ines", arch: "Garage Duo", ms: "M1", role: "Bassis pemula", base: "overall", outer: null, hair: "bob", hairColor: "P05", hat: "pet", acc: ["tas_selempang"], pal: ["P11", "P06", "P15"], trait: "overall oak + kaus teal + topi kapur" },
+  { num: 15, id: "c15", name: "Mateo", arch: "Garage Duo", ms: "M1", role: "Gitaris ritme", base: "cutbray", outer: "jaket", hair: "belah", hairColor: "P00", hat: null, acc: ["sabuk", "gelang"], pal: ["P05", "P07", "P09"], trait: "cutbray walnut + jaket & aksen tomat" },
+  { num: 16, id: "c16", name: "Arlo", arch: "Punk Trio", ms: "M2", role: "Vokalis punk", base: "kaus", outer: "rompi", hair: "poni", hairColor: "P08", hat: "bandana", acc: ["sabuk"], pal: ["P00", "P09", "P15"], trait: "rompi tomat + poni amber + ikat kepala" },
+  { num: 17, id: "c17", name: "Zoe", arch: "Punk Trio", ms: "M2", role: "Gitaris punk", base: "kaus", outer: "jaket", hair: "mengembang", hairColor: "P00", hat: null, acc: ["gelang", "sabuk"], pal: ["P12", "P00", "P10"], trait: "jaket arang + rambut mengembang + mustard" },
+  { num: 18, id: "c18", name: "Dev", arch: "Punk Trio", ms: "M2", role: "Drummer cepat", base: "celana_pendek", outer: "rompi", hair: "pendek", hairColor: "P07", hat: "pet_balik", acc: ["gelang"], pal: ["P15", "P00", "P09"], trait: "rompi arang + celana pendek + pet balik" },
+  { num: 19, id: "c19", name: "Hana", arch: "Punk Trio", ms: "M2", role: "Bassis punk", base: "cutbray", outer: "flanel", hair: "kuncir", hairColor: "P01", hat: "kupluk", acc: ["tas_selempang"], pal: ["P00", "P14", "P10"], trait: "flanel indigo + kupluk & tas mustard" },
+  { num: 20, id: "c20", name: "Sam", arch: "Punk Trio", ms: "M2", role: "Penulis lirik", base: "kaus", outer: "hoodie", hair: "poni", hairColor: "P05", hat: "bandana", acc: ["ransel"], pal: ["P09", "P01", "P03"], trait: "hoodie grafit + ikat kepala & ransel perak" },
 
   // #21–#30: Cover Band (5) & Synth Duo (5)
-  { num: 21, id: "c21", name: "Bayu", arch: "Cover Band", ms: "M2", role: "Vokalis kafe", base: "kemeja", outer: "jaket", hair: "pendek", hairColor: "P00", hat: null, acc: ["dasi"], pal: ["P15", "P11", "P08"], trait: "jaket teal + kemeja kapur + dasi amber" },
-  { num: 22, id: "c22", name: "Rani", arch: "Cover Band", ms: "M2", role: "Keyboardis acara", base: "gaun", outer: null, hair: "panjang", hairColor: "P07", hat: "baret", acc: ["syal"], pal: ["P08", "P14", "P04"], trait: "rok panjang indigo + baret & syal krem" },
-  { num: 23, id: "c23", name: "Eko", arch: "Cover Band", ms: "M2", role: "Gitaris pesta", base: "kemeja", outer: "rompi", hair: "belah", hairColor: "P01", hat: "pet", acc: ["sabuk"], pal: ["P04", "P06", "P09"], trait: "rompi oak + topi pet tomat + belah tengah" },
-  { num: 24, id: "c24", name: "Putri", arch: "Cover Band", ms: "M2", role: "Penyanyi latar", base: "cutbray", outer: "kardigan", hair: "sanggul", hairColor: "P00", hat: null, acc: ["gelang"], pal: ["P09", "P05", "P15"], trait: "kardigan pasir + atasan tomat + sanggul" },
-  { num: 25, id: "c25", name: "Adi", arch: "Cover Band", ms: "M2", role: "Bassis reguler", base: "kaus", outer: "flanel", hair: "pendek", hairColor: "P07", hat: "bucket", acc: ["tas_selempang"], pal: ["P03", "P11", "P00"], trait: "flanel teal + topi bucket & tas arang" },
-  { num: 26, id: "c26", name: "Naya", arch: "Synth Duo", ms: "M2", role: "Pemain synth", base: "kaus", outer: "mantel", hair: "bob", hairColor: "P15", hat: null, acc: ["headphone"], pal: ["P14", "P11", "P08"], trait: "mantel teal + bob kapur + headphone amber" },
-  { num: 27, id: "c27", name: "Rafi", arch: "Synth Duo", ms: "M2", role: "Programmer beat", base: "kaus", outer: "hoodie", hair: "pendek", hairColor: "P00", hat: "bucket", acc: ["headphone", "ransel"], pal: ["P01", "P14", "P11"], trait: "hoodie indigo + bucket & headphone teal" },
-  { num: 28, id: "c28", name: "Cici", arch: "Synth Duo", ms: "M2", role: "Vokalis elektro", base: "gaun", outer: "jaket", hair: "kuncir", hairColor: "P08", hat: null, acc: ["gelang"], pal: ["P11", "P00", "P10"], trait: "jaket arang + gaun teal + gelang mustard" },
-  { num: 29, id: "c29", name: "Ardi", arch: "Synth Duo", ms: "M2", role: "Perancang suara", base: "kemeja", outer: "mantel", hair: "poni", hairColor: "P01", hat: "kupluk", acc: ["tas_selempang"], pal: ["P02", "P00", "P11"], trait: "mantel arang + kupluk & tas teal" },
-  { num: 30, id: "c30", name: "Mila", arch: "Synth Duo", ms: "M2", role: "Pemain pad drum", base: "celana_pendek", outer: "hoodie", hair: "belah", hairColor: "P00", hat: "pet_balik", acc: ["headphone"], pal: ["P14", "P03", "P09"], trait: "hoodie perak + belah tengah + pet balik" },
+  { num: 21, id: "c21", name: "Marco", arch: "Cover Band", ms: "M2", role: "Vokalis kafe", base: "kemeja", outer: "jaket", hair: "pendek", hairColor: "P00", hat: null, acc: ["dasi"], pal: ["P15", "P11", "P08"], trait: "jaket teal + kemeja kapur + dasi amber" },
+  { num: 22, id: "c22", name: "Elena", arch: "Cover Band", ms: "M2", role: "Keyboardis acara", base: "gaun", outer: null, hair: "panjang", hairColor: "P07", hat: "baret", acc: ["syal"], pal: ["P08", "P14", "P04"], trait: "rok panjang indigo + baret & syal krem" },
+  { num: 23, id: "c23", name: "Ben", arch: "Cover Band", ms: "M2", role: "Gitaris pesta", base: "kemeja", outer: "rompi", hair: "belah", hairColor: "P01", hat: "pet", acc: ["sabuk"], pal: ["P04", "P06", "P09"], trait: "rompi oak + topi pet tomat + belah tengah" },
+  { num: 24, id: "c24", name: "Priya", arch: "Cover Band", ms: "M2", role: "Penyanyi latar", base: "cutbray", outer: "kardigan", hair: "sanggul", hairColor: "P00", hat: null, acc: ["gelang"], pal: ["P09", "P05", "P15"], trait: "kardigan pasir + atasan tomat + sanggul" },
+  { num: 25, id: "c25", name: "Tomas", arch: "Cover Band", ms: "M2", role: "Bassis reguler", base: "kaus", outer: "flanel", hair: "pendek", hairColor: "P07", hat: "bucket", acc: ["tas_selempang"], pal: ["P03", "P11", "P00"], trait: "flanel teal + topi bucket & tas arang" },
+  { num: 26, id: "c26", name: "Yuki", arch: "Synth Duo", ms: "M2", role: "Pemain synth", base: "kaus", outer: "mantel", hair: "bob", hairColor: "P15", hat: null, acc: ["headphone"], pal: ["P14", "P11", "P08"], trait: "mantel teal + bob kapur + headphone amber" },
+  { num: 27, id: "c27", name: "Ravi", arch: "Synth Duo", ms: "M2", role: "Programmer beat", base: "kaus", outer: "hoodie", hair: "pendek", hairColor: "P00", hat: "bucket", acc: ["headphone", "ransel"], pal: ["P01", "P14", "P11"], trait: "hoodie indigo + bucket & headphone teal" },
+  { num: 28, id: "c28", name: "Lena", arch: "Synth Duo", ms: "M2", role: "Vokalis elektro", base: "gaun", outer: "jaket", hair: "kuncir", hairColor: "P08", hat: null, acc: ["gelang"], pal: ["P11", "P00", "P10"], trait: "jaket arang + gaun teal + gelang mustard" },
+  { num: 29, id: "c29", name: "Victor", arch: "Synth Duo", ms: "M2", role: "Perancang suara", base: "kemeja", outer: "mantel", hair: "poni", hairColor: "P01", hat: "kupluk", acc: ["tas_selempang"], pal: ["P02", "P00", "P11"], trait: "mantel arang + kupluk & tas teal" },
+  { num: 30, id: "c30", name: "Ada", arch: "Synth Duo", ms: "M2", role: "Pemain pad drum", base: "celana_pendek", outer: "hoodie", hair: "belah", hairColor: "P00", hat: "pet_balik", acc: ["headphone"], pal: ["P14", "P03", "P09"], trait: "hoodie perak + belah tengah + pet balik" },
 
   // #31–#40: Jazz Quartet (4), Metal Four-piece (3), Pop Group (3)
-  { num: 31, id: "c31", name: "Jaya", arch: "Jazz Quartet", ms: "M2", role: "Pemain saksofon", base: "kemeja", outer: "mantel", hair: "pendek", hairColor: "P01", hat: "baret", acc: ["dasi"], pal: ["P04", "P07", "P08"], trait: "mantel walnut + baret & dasi amber" },
-  { num: 32, id: "c32", name: "Wulan", arch: "Jazz Quartet", ms: "M2", role: "Vokalis lounge", base: "gaun", outer: "kardigan", hair: "sanggul", hairColor: "P00", hat: null, acc: ["syal"], pal: ["P12", "P05", "P04"], trait: "atasan bata + rok & kardigan pasir + syal" },
-  { num: 33, id: "c33", name: "Budi", arch: "Jazz Quartet", ms: "M2", role: "Bassis akustik", base: "kemeja", outer: "rompi", hair: "belah", hairColor: "P05", hat: "baret", acc: ["dasi", "sabuk"], pal: ["P05", "P00", "P06"], trait: "rompi arang + baret & dasi oak" },
-  { num: 34, id: "c34", name: "Riska", arch: "Jazz Quartet", ms: "M2", role: "Pianis jazz", base: "cutbray", outer: "kardigan", hair: "bob", hairColor: "P07", hat: null, acc: ["syal", "tas_selempang"], pal: ["P15", "P14", "P05"], trait: "kardigan indigo + syal & tas pasir" },
-  { num: 35, id: "c35", name: "Gama", arch: "Metal Four-piece", ms: "M2", role: "Gitaris melodi", base: "kaus", outer: "jaket", hair: "panjang", hairColor: "P00", hat: null, acc: ["sabuk", "gelang"], pal: ["P01", "P00", "P03"], trait: "jaket arang + rambut panjang + gesper perak" },
-  { num: 36, id: "c36", name: "Saka", arch: "Metal Four-piece", ms: "M2", role: "Drummer ganda", base: "kaus", outer: "rompi", hair: "panjang", hairColor: "P07", hat: "bandana", acc: ["gelang"], pal: ["P00", "P02", "P12"], trait: "rompi sabak + rambut walnut + bandana bata" },
-  { num: 37, id: "c37", name: "Tegar", arch: "Metal Four-piece", ms: "M2", role: "Vokalis metal", base: "cutbray", outer: "mantel", hair: "mengembang", hairColor: "P00", hat: null, acc: ["sabuk"], pal: ["P00", "P01", "P09"], trait: "mantel grafit + rambut mengembang + gesper" },
-  { num: 38, id: "c38", name: "Lala", arch: "Pop Group", ms: "M2", role: "Vokalis pop", base: "gaun", outer: "jaket", hair: "kuncir", hairColor: "P05", hat: "baret", acc: ["gelang"], pal: ["P10", "P15", "P09"], trait: "jaket kapur + atasan mustard + baret tomat" },
-  { num: 39, id: "c39", name: "Reza", arch: "Pop Group", ms: "M2", role: "Penari & vokal", base: "kaus", outer: "hoodie", hair: "poni", hairColor: "P07", hat: "pet", acc: ["ransel"], pal: ["P15", "P10", "P11"], trait: "hoodie mustard + topi pet & ransel teal" },
-  { num: 40, id: "c40", name: "Fani", arch: "Pop Group", ms: "M2", role: "Gitaris pop", base: "celana_pendek", outer: "kardigan", hair: "panjang", hairColor: "P08", hat: "bucket", acc: ["tas_selempang"], pal: ["P04", "P11", "P10"], trait: "kardigan teal + rambut amber + bucket" },
+  { num: 31, id: "c31", name: "Malik", arch: "Jazz Quartet", ms: "M2", role: "Pemain saksofon", base: "kemeja", outer: "mantel", hair: "pendek", hairColor: "P01", hat: "baret", acc: ["dasi"], pal: ["P04", "P07", "P08"], trait: "mantel walnut + baret & dasi amber" },
+  { num: 32, id: "c32", name: "Grace", arch: "Jazz Quartet", ms: "M2", role: "Vokalis lounge", base: "gaun", outer: "kardigan", hair: "sanggul", hairColor: "P00", hat: null, acc: ["syal"], pal: ["P12", "P05", "P04"], trait: "atasan bata + rok & kardigan pasir + syal" },
+  { num: 33, id: "c33", name: "Ivan", arch: "Jazz Quartet", ms: "M2", role: "Bassis akustik", base: "kemeja", outer: "rompi", hair: "belah", hairColor: "P05", hat: "baret", acc: ["dasi", "sabuk"], pal: ["P05", "P00", "P06"], trait: "rompi arang + baret & dasi oak" },
+  { num: 34, id: "c34", name: "Rosa", arch: "Jazz Quartet", ms: "M2", role: "Pianis jazz", base: "cutbray", outer: "kardigan", hair: "bob", hairColor: "P07", hat: null, acc: ["syal", "tas_selempang"], pal: ["P15", "P14", "P05"], trait: "kardigan indigo + syal & tas pasir" },
+  { num: 35, id: "c35", name: "Axel", arch: "Metal Four-piece", ms: "M2", role: "Gitaris melodi", base: "kaus", outer: "jaket", hair: "panjang", hairColor: "P00", hat: null, acc: ["sabuk", "gelang"], pal: ["P01", "P00", "P03"], trait: "jaket arang + rambut panjang + gesper perak" },
+  { num: 36, id: "c36", name: "Dante", arch: "Metal Four-piece", ms: "M2", role: "Drummer ganda", base: "kaus", outer: "rompi", hair: "panjang", hairColor: "P07", hat: "bandana", acc: ["gelang"], pal: ["P00", "P02", "P12"], trait: "rompi sabak + rambut walnut + bandana bata" },
+  { num: 37, id: "c37", name: "Bruno", arch: "Metal Four-piece", ms: "M2", role: "Vokalis metal", base: "cutbray", outer: "mantel", hair: "mengembang", hairColor: "P00", hat: null, acc: ["sabuk"], pal: ["P00", "P01", "P09"], trait: "mantel grafit + rambut mengembang + gesper" },
+  { num: 38, id: "c38", name: "Chloe", arch: "Pop Group", ms: "M2", role: "Vokalis pop", base: "gaun", outer: "jaket", hair: "kuncir", hairColor: "P05", hat: "baret", acc: ["gelang"], pal: ["P10", "P15", "P09"], trait: "jaket kapur + atasan mustard + baret tomat" },
+  { num: 39, id: "c39", name: "Luca", arch: "Pop Group", ms: "M2", role: "Penari & vokal", base: "kaus", outer: "hoodie", hair: "poni", hairColor: "P07", hat: "pet", acc: ["ransel"], pal: ["P15", "P10", "P11"], trait: "hoodie mustard + topi pet & ransel teal" },
+  { num: 40, id: "c40", name: "Nina", arch: "Pop Group", ms: "M2", role: "Gitaris pop", base: "celana_pendek", outer: "kardigan", hair: "panjang", hairColor: "P08", hat: "bucket", acc: ["tas_selempang"], pal: ["P04", "P11", "P10"], trait: "kardigan teal + rambut amber + bucket" },
 ];
 
+// D28: common NPCs get natural, neutral skin tones and a simple original face (band members
+// keep the grey, faceless look of D14+). Skin is a Roblox body colour, not part of T_Palette_512.
+export const COMMON_SKIN_TONES = [
+  { id: "S1", hex: "#F1D3BD", name: "light" },
+  { id: "S2", hex: "#E2B796", name: "light warm" },
+  { id: "S3", hex: "#C99872", name: "medium" },
+  { id: "S4", hex: "#A87752", name: "medium deep" },
+  { id: "S5", hex: "#7E573B", name: "deep" },
+  { id: "S6", hex: "#5B3D2A", name: "deep rich" },
+];
+// Face = a decal on the head in Roblox (original art, no real person). Drawn here as thin boxes
+// placed fully outside the head cylinder (r = 0.6) so they never z-fight with it.
+export const COMMON_FACES = ["smile", "calm", "open"];
+// Near-black ink + a cream catchlight in each eye, so the face reads on every skin tone
+// (checked on the deepest tone S6, where plain dark ink alone was too faint).
+const FACE_INK = "#140F11";
+const FACE_LIGHT = "#F6F2EC";
+function npcFace(expr) {
+  const z0 = 0.605, z1 = 0.635, z2 = 0.645;
+  const p = [
+    box("Mata kiri", FACE_INK, [-0.27, 4.44, z0], [-0.15, 4.58, z1]),
+    box("Mata kanan", FACE_INK, [0.15, 4.44, z0], [0.27, 4.58, z1]),
+    box("Kilau mata kiri", FACE_LIGHT, [-0.20, 4.52, z1], [-0.16, 4.56, z2]),
+    box("Kilau mata kanan", FACE_LIGHT, [0.22, 4.52, z1], [0.26, 4.56, z2]),
+  ];
+  if (expr === "smile") {
+    p.push(box("Mulut", FACE_INK, [-0.16, 4.22, z0], [0.16, 4.27, z1]));
+    p.push(box("Sudut mulut", FACE_INK, [-0.21, 4.26, z0], [-0.15, 4.31, z1]));
+    p.push(box("Sudut mulut", FACE_INK, [0.15, 4.26, z0], [0.21, 4.31, z1]));
+  } else if (expr === "open") {
+    p.push(box("Mulut", FACE_INK, [-0.08, 4.18, z0], [0.08, 4.30, z1]));
+  } else {
+    p.push(box("Mulut", FACE_INK, [-0.11, 4.23, z0], [0.11, 4.27, z1]));
+  }
+  return p;
+}
+export const npcSkin = (npc) => COMMON_SKIN_TONES[(npc.num - 1) % COMMON_SKIN_TONES.length];
+export const npcFaceOf = (npc) => COMMON_FACES[(npc.num - 1) % COMMON_FACES.length];
+
 const npcSlots = (npc) => ({ a: C[npc.pal[0]], b: C[npc.pal[1]], c: C[npc.pal[2]] });
-const buildCommonNpc = (npc) => commonKitMember({
-  base: npc.base,
-  outer: npc.outer,
-  hair: npc.hair,
-  hairColor: C[npc.hairColor],
-  hat: npc.hat,
-  acc: npc.acc,
-}, npcSlots(npc));
+const buildCommonNpc = (npc) => {
+  const skin = npcSkin(npc).hex;
+  const body = commonKitMember({
+    base: npc.base,
+    outer: npc.outer,
+    hair: npc.hair,
+    hairColor: C[npc.hairColor],
+    hat: npc.hat,
+    acc: npc.acc,
+  }, npcSlots(npc));
+  // The shared kit paints bare skin with the grey reference colour; recolour it per NPC.
+  return [...body.map((p) => (p.color === AVATAR_GREY ? { ...p, color: skin } : p)), ...npcFace(npcFaceOf(npc))];
+};
 
 function commonGradeKitSheet() {
   const N = "Grade Common & Kit Harian — 40 NPC (R15)";
-  titlePart(N, "NPC klien reguler berpeluang muncul tinggi · warna grade #968E84 · kit kostum R15 bersama + 11 bagian harian · palet T_Palette_512 saja, tanpa glow, tanpa wajah");
+  titlePart(N, "NPC klien reguler berpeluang muncul tinggi · warna grade #968E84 · kit kostum R15 bersama + 11 bagian harian · palet T_Palette_512 saja, tanpa glow · kulit netral (6 nada) + wajah sederhana (D28)");
   const g = 12;
   // Baris 1: kartu grade Common, spektrum 5 grade, distribusi arketipe
   const nearPort = PORT_REF.map(([k, v]) => [k, deltaE(COMMON_GRADE.hex, v)]).sort((a, b) => a[1] - b[1]);
@@ -5313,7 +5357,9 @@ function commonNpcCard(npc, cw = 364, ch = 466) {
     const sx = 14 + k * 28;
     s += `<rect x="${sx}" y="384" width="22" height="14" rx="3" fill="${C[pid]}" stroke="${INK}" stroke-width="0.6"/>`;
   });
-  s += `<text x="132" y="395" font-size="10.5" fill="${INK}" ${FONT}>${npc.pal.join("/")} · R:${npc.hairColor}</text>`;
+  const skin = npcSkin(npc);
+  s += `<circle cx="133" cy="391" r="7" fill="${skin.hex}" stroke="${INK}" stroke-width="0.6"/>`;
+  s += `<text x="146" y="395" font-size="10.5" fill="${INK}" ${FONT}>${npc.pal.join("/")} · R:${npc.hairColor} · ${skin.id} · ${npcFaceOf(npc)}</text>`;
   const recipe = [npc.base, npc.outer, npc.hair, npc.hat, ...npc.acc].filter(Boolean).join(" + ");
   s += `<text x="14" y="418" font-size="10.5" font-weight="700" fill="${INK}" ${FONT}>${esc(recipe.length > 48 ? recipe.slice(0, 47) + "…" : recipe)}</text>`;
   s += `<text x="14" y="438" font-size="10.5" fill="${MUTED}" ${FONT}>${esc(npc.trait.length > 50 ? npc.trait.slice(0, 49) + "…" : npc.trait)}</text>`;
@@ -5334,7 +5380,7 @@ function commonNpcBatchSheet(rangeLabel, subTitle, npcs) {
 
 function commonRosterSheet() {
   const N = "Roster 40 NPC Common — tabel lengkap";
-  titlePart(N, "40 NPC klien reguler berpeluang muncul tinggi · 9 arketipe GDD §4.1 · kombinasi R15 kit + palet T_Palette_512 · tanpa wajah, tanpa glow");
+  titlePart(N, "40 NPC klien reguler berpeluang muncul tinggi · 9 arketipe GDD §4.1 · kombinasi R15 kit + palet T_Palette_512 · kulit netral + wajah sederhana (D28), tanpa glow");
   const rowH = 30, y0 = 96;
   const cols = [
     ["#", 36], ["ID", 46], ["Nama", 78], ["Arketipe", 128], ["MS", 36],
@@ -5511,12 +5557,12 @@ console.log(`  [roster] ${ROSTER.length} band: epic ${ROSTER.filter((r) => r[2] 
     "",
     "Dibuat otomatis dari `COMMON_NPCS` di `_tools/gen.mjs` (jangan edit tangan).",
     `Grade: **Common** (\`${COMMON_GRADE.hex}\`, ${COMMON_GRADE.word}, kontras ${contrast(COMMON_GRADE.hex, COMMON_GRADE.ink).toFixed(2)}:1).`,
-    "Figur R15, kulit abu netral tanpa wajah, warna palet `T_Palette_512` saja, tanpa glow, tanpa alat koleksi.",
+    "Figur R15, warna kulit netral (6 nada, `COMMON_SKIN_TONES`) dan wajah sederhana orisinal (3 ekspresi, `COMMON_FACES`) — D28, warna palet `T_Palette_512` saja, tanpa glow, tanpa alat koleksi.",
     "",
-    "| # | ID | Nama | Arketipe | MS | Peran | Palet (a/b/c) | Rambut | Dasar + Luaran | Topi | Aksesori | Ciri Visual |",
-    "|---|---|---|---|---|---|---|---|---|---|---|---|",
+    "| # | ID | Nama | Arketipe | MS | Peran | Palet (a/b/c) | Kulit | Wajah | Rambut | Dasar + Luaran | Topi | Aksesori | Ciri Visual |",
+    "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ...COMMON_NPCS.map((n) =>
-      `| ${String(n.num).padStart(2, "0")} | \`${n.id}\` | ${n.name} | ${n.arch} | ${n.ms} | ${n.role} | ${n.pal.join(", ")} | ${n.hair} (${n.hairColor}) | ${[n.base, n.outer].filter(Boolean).join(" + ")} | ${n.hat || "—"} | ${n.acc.join(", ") || "—"} | ${n.trait} |`),
+      `| ${String(n.num).padStart(2, "0")} | \`${n.id}\` | ${n.name} | ${n.arch} | ${n.ms} | ${n.role} | ${n.pal.join(", ")} | ${npcSkin(n).id} (${npcSkin(n).hex}) | ${npcFaceOf(n)} | ${n.hair} (${n.hairColor}) | ${[n.base, n.outer].filter(Boolean).join(" + ")} | ${n.hat || "—"} | ${n.acc.join(", ") || "—"} | ${n.trait} |`),
     "",
   ].join("\n"));
   const nearPort = PORT_REF.map(([, v]) => deltaE(COMMON_GRADE.hex, v)).reduce((a, b) => Math.min(a, b));
