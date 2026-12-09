@@ -514,3 +514,19 @@ Disetujui pemilik setelah review R1 (denah plot, tahap pertumbuhan, kamera & POV
 5. **Visual studio per tier** (lembar fasad R2): S1 bata, S2 plester + lis teal, S3 panel logam + krom, S4 panel akustik + LED G01, S5 arang + neon G02. Sesi aktif menyalakan lampu G00 di atas dinding rendah. Tidak memakai warna port; P09/P10 dihindari.
 6. Nilai kamera bawaan Roblox (FOV, jarak zoom) dan perilaku kamera terhadap kaca dicek di greybox sebelum kit modular dibuat.
 
+---
+
+## 2026-12-09 — D26. Ganti nama 18 band istimewa dan 6 anggota setelah cek nama ulang
+
+Disetujui pemilik. Rincian dan alasan per nama: `art/concept/legendary/NAME_CHECK.md` (bagian "Ganti nama setelah cek ulang pemilik"). Data: `ROSTER` dan `SPECIALS` di `art/concept/_tools/gen.mjs`, `art/concept/special/roster/ROSTER.md`. Merevisi nama di D19–D20.
+
+1. **Cek ulang pemilik** (Gemini lewat Antigravity) atas 35 band Rare/Epic dan 36 nama anggota gelombang M3. USPTO, EUIPO, dan WIPO tidak bisa ditanyakan langsung; cek merek dagang memakai pencarian web dan Justia.
+2. **Band diganti** (pengganti pertama pemilik). Id band dan nama mesh mengikuti slug nama baru.
+   - Ditolak (nama dipakai label/band/perusahaan nyata): Ninth Meridian → Aphelion Desk; Pixel Harbor → Bitrate Beacon; Voltmarrow → Brittle Coil; Saltwire → Brine Fins; Paper Engines → Folded Margin; Glass Arcade → Cabinet Scanline.
+   - Peringatan (dekat dengan grup, venue, podcast, atau game nyata): Cinder Foundry → Clinker Loom; Neon Lullaby → Penthouse Curfew; Midnight Ledger → Punchcard Organ; Plum Street Quintet → Damson Alley Five; Velour Avenue → Chenille Lobby; Chrome Peach → Persimmon Strobe; Basement Aurora → Vault Daybreak; Kilowatt Garden → Dynamo Trellis; Velvet Postcard → Airmail Sequins; Marigold Arcade → Marigold Concourse; Two Mugs Morning → Kettle & Toast; Night Owl Bureau → Deadbolt Broadcast.
+   - Sugar Satellite tetap; hanya anggotanya yang diganti.
+3. **Anggota diganti:** Sugar Satellite: Dixie → Pippa, Lolly → Mimi; Tin Basilisk: Rook → Bram; Vault Daybreak: Juno → Zev; Brine Fins: Dell → Cal; Saffron Quay: Pratt → Otis.
+4. **Cek ulang di sesi ART2D** (pencarian web `"<nama>" band`, 2026-12-09): ke-17 nama band baru bersih. Nama anggota baru tidak bentrok dengan anggota lain.
+5. Catatan: "Kettle & Toast" berbagi kata "Kettle" dengan merek alat fiktif Kettle Audio. Keduanya fiktif; diterima pemilik.
+6. Sebelum rilis M3, cek nama diulang dengan pencarian merek dagang resmi.
+
