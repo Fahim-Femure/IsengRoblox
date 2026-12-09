@@ -1,0 +1,138 @@
+# PLAN — Milestone 1: Vertical slice (draf)
+
+Status: **draf, 2026-12-09; keputusan K1–K7 disetujui (D27).** Kode M1 baru dimulai setelah gerbang M0 lulus (playtest `PLAYTEST_M0.md` dan keputusannya di `DECISIONS.md`). Setelah lulus, file ini menggantikan `PLAN.md` sebagai rencana milestone aktif.
+
+Cabang: `m1-vertical-slice`, dibuat dari `main` setelah `m0-signal-prototype` digabung.
+
+Rujukan:
+- ROADMAP M1
+- GDD 2 (loop), 4 (klien), 5.2 (studio), 7 (ekonomi), 12 (arsitektur)
+- MAP §7 dan D24–D25 (plot melebar)
+- ART §7.1–7.2 dan D10–D12 (aset M1)
+- D11 (archetype M1)
+
+**Tujuan M1:** satu alur lengkap dari awal sampai uang masuk.
+Klien datang → pemain menyiapkan studio → sesi berjalan → dibayar → beli alat → layani klien yang lebih besar → buka Practice Room.
+
+---
+
+## 1. Keputusan yang diusulkan (dicatat sebagai keputusan baru setelah pemilik setuju)
+
+| # | Usulan | Alasan |
+|---|---|---|
+| K1 | **Kabel dibeli per jenis, lalu jumlahnya tak terbatas.** Membeli "XLR Premium" sekali membukanya untuk semua sambungan. | Menghitung stok kabel menambah urusan administrasi (pilar 2). Uang tetap habis untuk naik kualitas. |
+| K2 | **Daya** mengikuti hasil playtest M0 (pertanyaan Q5). Default kalau Q5 ≥ 4: daya tersambung otomatis saat alat dipasang di slot. | D3 |
+| K3 | **Alat dipasang di slot rak yang tetap per studio** (GDD 5.1). Tap slot kosong → pilih alat dari inventaris. Tidak ada penempatan bebas. | Ramah HP, mudah divalidasi server, cocok dengan kit modular. |
+| K4 | **Save memakai ProfileStore** (loleris, Wally `lm-loleris/profilestore` 1.0.3). Satu file modul di-vendor ke `src/server/vendor/`, dengan versi dan lisensi dicatat. Lisensinya dicek dulu sebelum di-vendor. | Session locking, sudah dipakai luas, punya `store.Mock` untuk uji. Commit terakhir Jul 2025: dipantau, ada rencana cadangan (§7). |
+| K5 | **Telemetri memakai `AnalyticsService`**: `LogOnboardingFunnelStepEvent` untuk tutorial, `LogEconomyEvent` untuk Cash, `LogCustomEvent` untuk titik berhenti. Ditambah log `[Playtest]` di Output untuk uji lokal. | API resmi, dicek 2026-12-09. Metode lama `Fire*` sudah deprecated. |
+| K6 | **Peta M1 = greybox plot D25 tahap 1–2 saja** (lahan 80 → 116: lobi, toko, S1, S2, halaman depan, promenade), 6 plot per server, dari blok polos. Tahap 3–5 hanya berupa lahan cadangan berpagar. | Sesuai lingkup M1 (Garage Booth → Practice Room). Ukuran tahap berikutnya sudah dicadangkan D25. |
+| K7 | **Satu sesi = 45 detik** (config), dimulai dengan tombol "Start session" setelah klien masuk studio. Klien yang tidak bisa dilayani boleh ditolak tanpa penalti di M1. | Loop menit-ke-menit GDD 2 (30–120 dtk). Pembelian pertama harus terjadi dalam 30–60 dtk (GDD 7.3). |
+
+## 2. Lingkup
+
+**Masuk:**
+- Plot pribadi greybox (K6).
+- Studio S1 Garage Booth dan S2 Practice Room (beli dengan Cash).
+- Toko alat dan kabel; inventaris; pasang alat di slot (K3).
+- Penyambungan memakai sistem M0, per studio.
+- 3 archetype: Solo Acoustic, Podcast Duo, Garage Duo (D11).
+- Antrean klien, terima/tolak, sesi, kepuasan (GDD 4.2), bayaran dan reputasi.
+- HUD (Cash, reputasi), panel klien, panel toko.
+- Tutorial 5 menit.
+- Save/load dengan versi skema dan migrasi.
+- Telemetri dasar.
+
+**Tidak masuk:**
+- Studio 3–5, spesialisasi, prestige, band istimewa, monetisasi Robux, trading.
+- Model 3D final (greybox saja). Audio boleh berupa placeholder.
+
+## 3. Langkah kerja
+
+### Langkah 1 — Persiapan
+- Gabung `m0-signal-prototype` ke `main`, lalu buat cabang `m1-vertical-slice`.
+- Vendor ProfileStore (K4): cek lisensi, catat versi/commit di `src/server/vendor/README.md`.
+- Pecah `PLAN.md` M0 ke arsip `docs/plan-m0.md`, lalu jadikan file ini `PLAN.md`.
+
+### Langkah 2 — Config (data, bukan kode)
+`src/shared/config/`:
+- `archetypes.luau`: 3 archetype, berisi alat wajib (defId + bobot), target skor sinyal, basePay, durasi sesi, reputasi minimum.
+- `economy.luau`: harga awal (GDD 7.3), `growth` per jenis item, rentang `satisfactionMult` 0.5–1.5, ambang kepuasan 0.60/0.85, perubahan reputasi.
+- `studios.luau`: S1 dan S2 (harga, ukuran D25, daftar slot rak: jenis slot + posisi lokal).
+- `shop.luau`: daftar item yang dijual (alat M0 + mixer 2ch, gitar akustik, speaker; kabel per jenis; dekorasi dasar), dengan syarat buka (reputasi atau studio).
+- `decor.luau`: poin kenyamanan per dekorasi untuk `environmentFit`.
+- `tutorial.luau`: urutan langkah tutorial.
+- `plot.luau`: zona tahap 1–2 dari D25.
+
+Tes: setiap config valid (id unik, referensi ke `devices`/`cables` ada, angka dalam rentang). Sama seperti tes `Catalog`.
+
+### Langkah 3 — Logika murni + tes Lune (`src/shared/`)
+| Modul | Isi | Tes utama |
+|---|---|---|
+| `economy/Economy.luau` | `itemCost(baseCost, growth, n)`, `payout(archetype, satisfaction, mods)`, `canAfford` | angka hitung tangan; batas 0.5–1.5; tidak pernah negatif/NaN |
+| `clients/Satisfaction.luau` | `signalFit`, `equipmentFit`, `environmentFit`, `satisfaction`, kategori (bonus/normal/potong) | tiap ambang 0.60/0.85; alat kurang → tidak bisa dilayani |
+| `clients/Queue.luau` | antrean dengan waktu tiba berbasis `now` yang di-inject; pilih archetype dari reputasi; terima/tolak/kedaluwarsa | deterministik dengan seed; tidak ada klien di luar syarat reputasi |
+| `clients/Session.luau` | mesin status: `waiting → seated → playing → done/left`; transisi ilegal ditolak | semua transisi; selesai tepat sekali (anti bayar ganda) |
+| `studio/Inventory.luau` | punya/pasang/lepas alat; slot cocok jenis; satu alat satu slot | pasang ganda ditolak; lepas mengembalikan ke inventaris |
+| `save/Schema.luau` | template data v1 + `migrate(data)` dari versi lama ke terbaru | data kosong → template; data v0 palsu → v1; field asing dibuang; angka rusak (NaN/negatif) dinormalisasi |
+| `tutorial/Tutorial.luau` | langkah aktif dari state pemain | urutan; lewati jika sudah selesai |
+
+Signal M0 (`src/shared/signal`) dipakai ulang tanpa diubah. Graf dibuat per studio dari alat yang terpasang.
+
+### Langkah 4 — Server (`src/server/services/`)
+Setiap service mengikuti pola M0: modul + `init`/`start`, remote dari satu daftar, validasi `Guard` + `RateLimit` + kepemilikan plot.
+- `SaveService`: ProfileStore, session lock, `Reconcile`, migrasi `Schema`, simpan saat keluar dan auto-save. Data dipegang di memori server.
+- `PlotService`: alokasi plot (6 slot), bangun greybox tahap 1–2, buka S2 saat dibeli, spawn pemilik.
+- `EconomyService`: satu-satunya yang mengubah Cash dan reputasi. Mencatat `LogEconomyEvent`.
+- `ShopService`: beli item (harga dari config server, saldo dicek server), pasang/lepas di slot.
+- `StudioService`: pengganti `SignalService` M0, satu graf per studio milik pemain, aturan sambungan sama.
+- `ClientService`: antrean, NPC klien (rig R15 standar), terima/tolak, sesi, hitung kepuasan dan bayaran lewat `EconomyService`.
+- `TutorialService`: langkah tutorial, `LogOnboardingFunnelStepEvent`.
+- `TelemetryService`: titik berhenti (`LogCustomEvent`), plus log `[Playtest]`.
+
+### Langkah 5 — Klien (`src/client/controllers/`)
+- `HudController`: Cash (angka naik bertahap), reputasi, tombol antrean/toko.
+- `ClientPanelController`: kartu klien (kebutuhan, perkiraan bayaran, terima/tolak), tombol "Start session", hasil sesi.
+- `ShopController`: daftar item per kategori, harga, tombol beli. Status berasal dari server.
+- `PlacementController`: tap slot → pilih alat dari inventaris.
+- `WiringController`: dari M0, dipakai per studio. Rack view mengikuti studio aktif.
+- `TutorialController`: sorotan dan teks langkah.
+- Semua UI memakai Scale + constraint dan target sentuh ≥ 44 px, dan diuji di Device Emulator HP.
+
+### Langkah 6 — Keamanan dan tes input aneh
+- Tes Lune untuk `Guard` dan semua validator payload: `nil`, NaN, `math.huge`, string panjang, tabel aneh, id milik pemain lain.
+- Cek manual di Studio: spam remote beli/mulai sesi/terima klien; beli tanpa saldo; pasang di slot studio orang lain; mulai sesi dua kali; keluar saat sesi berjalan. Tidak boleh ada duplikasi Cash.
+- `roblox-reviewer` (read-only) untuk audit remote dan DataStore sebelum gerbang M1.
+
+### Langkah 7 — Uji Studio dan playtest
+- Sesi utama menguji alur lengkap di Studio (seperti M0), termasuk keluar-masuk untuk cek save, dan mensimulasikan gagal simpan dengan `store.Mock`.
+- Playtest 15 menit tanpa bantuan ke 3–5 orang, dengan lembar uji baru (`PLAYTEST_M1.md`).
+
+## 4. Urutan dan laporan
+| Gelombang | Langkah | Hasil yang dilaporkan ke pemilik |
+|---|---|---|
+| A | 1–3 | logika + tes lulus (tanpa UI) |
+| B | 4 (Save, Plot, Economy, Shop, Studio) | bisa beli alat, pasang, sambung, dan data tersimpan |
+| C | 4 (Client, Tutorial, Telemetry) + 5 | alur lengkap bisa dimainkan |
+| D | 6–7 | audit keamanan, uji Studio, playtest |
+
+## 5. Kriteria selesai M1 (ROADMAP)
+- Pemain baru bermain 15 menit tanpa bantuan dan paham tujuannya.
+- Data tersimpan dan dimuat benar setelah keluar-masuk, termasuk kasus gagal simpan.
+- Semua remote tervalidasi (tes otomatis untuk input aneh + uji manual).
+- Tidak ada duplikasi Cash lewat eksploitasi sederhana.
+- Tes Lune lulus, lint dan format bersih, `rojo build` bersih.
+- Pembelian pertama terjadi dalam 30–60 detik (dari log telemetri), atau angka ekonominya disetel ulang dengan alasan.
+
+## 6. Yang Anda (pemilik) lakukan
+- Menyetujui keputusan K1–K7 (atau mengubahnya).
+- Menjalankan playtest M0 lebih dulu (gerbang).
+- Uji tampilan HP dan playtest 15 menit di akhir M1.
+- Opsional: menyerahkan audio placeholder (suara klik, kasir, musik latihan) yang berlisensi jelas.
+
+## 7. Risiko
+| Risiko | Mitigasi |
+|---|---|
+| ProfileStore tidak dirawat lagi | Dibungkus `SaveService`, jadi bisa diganti DataStore + lock buatan sendiri tanpa mengubah service lain. |
+| Batas waktu BindToClose belum terverifikasi | Simpan berkala dan saat keluar. ProfileStore menangani shutdown (retry 8 dtk). Diuji di Studio. |
+| Kamera dan UI padat di HP | Rack view per studio, panel bisa dilipat, uji Device Emulator di setiap gelombang. |
+| Lingkup M1 besar untuk satu milestone | Gelombang A–D dengan laporan per gelombang. Fitur di luar §2 ditolak. |
