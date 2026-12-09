@@ -191,6 +191,31 @@ Sumber kebijakan (dicek 2026-12-09): about.roblox.com/community-standards ("Paid
 
 ---
 
+## 2026-12-09 — D14. Band legendaris: tile Rock, tier Legendary, dan pajangan disetujui
+
+Disetujui pemilik setelah review di Figma (halaman "Band legendaris (M3)"). Sumber: `art/concept/legendary/`, generator `_tools/gen.mjs`. Melengkapi D13 dan GDD 16.
+
+1. **Band Rock: Copper Howl** (hard rock, nuansa akhir 70-an).
+   - Anggota: Rook (vokal), Vela (gitar), Dune (bass), Brann (drum).
+   - Nama band dicek di internet, hasilnya bersih (`legendary/NAME_CHECK.md`). Ulangi pengecekan, termasuk merek dagang, sebelum rilis M3.
+2. **Tier Legendary** (di atas T5) berlaku untuk semua band:
+   - bentuk alat khas band yang tetap terbedakan dari alat T5 biasa saat efek dimatikan (lembar uji siluet per band);
+   - satu efek tanda tangan per band: 1–2 mesh glow (`_Glow`, `_Glow2`, satu warna palet glow per mesh), ditambah denyut dan partikel oleh kode;
+   - tanpa warna port (ART.md §4);
+   - posisi port sama dengan alat dasarnya;
+   - hanya kosmetik (GDD 16.2).
+3. **Pajangan luar studio `SM_Display_Pedestal`**, satu desain untuk semua band:
+   - alas oktagon Ø 2,8 stud, vitrin setinggi 4,76 stud;
+   - cincin aksen `_Accent` berwarna utama band;
+   - lampu sorot `_Glow` G00;
+   - pelat nomor seri (misalnya `#012 / 500`); teks dan logo pelat digambar kode lewat SurfaceGui.
+4. **Gitar legendaris Copper Howl** (`SM_Guitar_Legend_CopperHowl`):
+   - LP-style dengan taring di sisi bass, tanduk tajam di sisi treble, dan headstock "telinga";
+   - merek fiktif Aurora Strings;
+   - efek "Lolong": trim tepi G00 + 3 busur G03.
+
+---
+
 ## 2026-12-09 — D16. Grade band istimewa: Rare, Epic, Legendary, Mythical
 
 Nomor D14–D15 sudah dipakai sesi desain 2D di cabang `art-2d-concepts` (band legendaris disetujui). Rincian: GDD 16.0, ART.md §2.4.
