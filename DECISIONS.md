@@ -412,3 +412,24 @@ Disetujui pemilik setelah review denah plot (G1) dan denah server + alur (G2) di
    - Plaza dan pos trading berjarak ±20 dtk dari plot ujung, jadi perlu tombol teleport UI (dicek di greybox).
    - Band istimewa: van → panggung (efek grade + pengumuman) → van ke plot tujuan → lobi → studio.
    - Klien NPC: halte → trotoar → lobi (antre) → studio → pulang.
+
+---
+
+## 2026-12-09 — D23. Plot menjadi gedung studio 5 lantai
+
+Usulan pemilik. Rincian: `MAP.md` §7.
+
+1. **Setiap plot adalah gedung 5 lantai, satu lantai per studio** (L1 Garage Booth sampai L5 Pro Studio). Lantai yang belum dibeli tampil sebagai rangka perancah dengan spanduk harga.
+   - Ini menggantikan tata letak satu lantai di D22 §1–4.
+   - Model server, jalan, dan area bersama (D22 §5) tetap. Denah server diperbarui menyesuaikan tapak plot baru.
+2. **Arah visual:**
+   - fasad berlapis tier dari bawah ke atas (bata garasi sampai kaca neon);
+   - lift kaca di luar gedung;
+   - papan nama menyala di atap;
+   - etalase pajangan di lantai dasar;
+   - jendela studio aktif berpendar sesuai skor sinyal.
+3. **Navigasi:** lift + tangga + tombol lantai di UI untuk plot sendiri. Kamera memotong lantai di atas lantai aktif, supaya satu studio penuh terlihat di HP.
+4. Alasan:
+   - pertumbuhan gedung membuat progres terlihat dari jalan dan memberi siluet ikonik untuk thumbnail;
+   - tapak plot mengecil sehingga server lebih padat.
+   - Risikonya ada di navigasi vertikal dan kamera HP, jadi keduanya wajib diuji saat greybox (M1).

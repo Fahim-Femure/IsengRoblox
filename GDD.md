@@ -151,7 +151,7 @@ satisfaction = 0.5 * signalFit        -- studioSignalScore terhadap target klien
 ## 5. Studio dan spesialisasi (twist 3)
 
 ### 5.1 Struktur
-- Setiap pemain punya **plot pribadi**. Satu server berisi beberapa plot berdampingan di jalan bersama (nilai awal 6). Hanya pemiliknya yang bisa mengubah plot; pemain lain hanya bisa melihat fasad dan pajangan (D21, `MAP.md`).
+- Setiap pemain punya **plot pribadi** berupa gedung studio hingga 5 lantai, satu lantai per studio (D23). Satu server berisi beberapa plot berdampingan di jalan bersama (nilai awal 6). Hanya pemiliknya yang bisa mengubah plot; pemain lain hanya bisa melihat fasad dan pajangan (D21, `MAP.md`).
 - Satu plot bisa berisi hingga 5 studio pada versi awal.
 - Studio terdiri dari **rak slot**: slot alat, slot mixer, slot power, slot dekorasi.
 
