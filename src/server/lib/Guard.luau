@@ -19,4 +19,16 @@ function Guard.id(value: unknown): string?
 	return s
 end
 
+-- A whole number in [min, max] (rejects NaN, infinities, fractions and non-numbers).
+function Guard.int(value: unknown, min: number, max: number): number?
+	if typeof(value) ~= "number" then
+		return nil
+	end
+	local n = value :: number
+	if n ~= n or n ~= math.floor(n) or n < min or n > max then
+		return nil
+	end
+	return n
+end
+
 return Guard

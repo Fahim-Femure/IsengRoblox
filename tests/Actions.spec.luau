@@ -210,6 +210,63 @@ return function(T)
 		end)
 	end)
 
+	T.describe("Actions.settle", function()
+		local SOLO = {
+			id = "solo",
+			displayName = "Solo",
+			items = { { defId = "mic_dynamic", weight = 2 }, { defId = "guitar_acoustic", weight = 1 } },
+			targetSignal = 50,
+			environmentTarget = 2,
+			basePay = 40,
+			sessionSeconds = 45,
+			minReputation = 0,
+		}
+		local function evaluation(score, micDone, guitarDone)
+			return {
+				signalScore = score,
+				items = {
+					{ defId = "mic_dynamic", weight = 2, deviceId = "m", path = { complete = micDone } },
+					{
+						defId = "guitar_acoustic",
+						weight = 1,
+						deviceId = "g",
+						path = { complete = guitarDone },
+					},
+				},
+			}
+		end
+
+		T.it("a perfect session pays the bonus and adds reputation", function()
+			local data = fresh()
+			local cash = data.cash
+			local s = Actions.settle(data, ctx, SOLO, evaluation(60, true, true), 2)
+			T.eq(s.tier, "bonus")
+			T.eq(s.pay, 60, "40 * 1.5")
+			T.eq(data.cash, cash + 60)
+			T.eq(data.reputation, 3)
+			T.eq(data.stats.sessions, 1)
+			T.eq(data.stats.revenue, 60)
+		end)
+
+		T.it("a poor session pays less and never drops reputation below 0", function()
+			local data = fresh()
+			local s = Actions.settle(data, ctx, SOLO, evaluation(0, false, false), 0)
+			T.eq(s.tier, "poor")
+			T.eq(s.pay, 20, "40 * 0.5")
+			T.eq(data.reputation, 0)
+			data.reputation = 5
+			Actions.settle(data, ctx, SOLO, evaluation(0, false, false), 0)
+			T.eq(data.reputation, 3)
+		end)
+
+		T.it("placedDefs lists what a studio holds", function()
+			local data = fresh()
+			local defs = Actions.placedDefs(data, "garage_booth")
+			table.sort(defs)
+			T.eq(table.concat(defs, ","), "mic_dynamic,mixer_2ch,power_strip_4,speaker_small")
+		end)
+	end)
+
 	T.describe("Actions.comfort", function()
 		T.it("sums decor placed in the studio", function()
 			local data = fresh()

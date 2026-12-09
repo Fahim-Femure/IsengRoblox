@@ -14,6 +14,12 @@ local SaveService = require(script.Parent:WaitForChild("SaveService") :: ModuleS
 local EconomyService = {}
 
 local ctx: any
+local afterPush: { (player: Player) -> () } = {}
+
+-- Runs after every PlayerState push (tutorial progress, etc.).
+function EconomyService.onPushed(callback: (player: Player) -> ())
+	table.insert(afterPush, callback)
+end
 
 function EconomyService.context(): any
 	return ctx
@@ -71,6 +77,9 @@ function EconomyService.push(player: Player)
 	local data = SaveService.get(player)
 	if data then
 		Net.remote("PlayerState"):FireClient(player, snapshot(data))
+		for _, callback in afterPush do
+			task.spawn(callback, player)
+		end
 	end
 end
 

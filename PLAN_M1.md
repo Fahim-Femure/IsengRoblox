@@ -152,6 +152,18 @@ Setiap service mengikuti pola M0: modul + `init`/`start`, remote dari satu dafta
   - Tampilan HP.
   - Uji spam remote.
 
+## Status gelombang C (2026-12-09)
+- **Logika murni:** `Actions.settle` (kepuasan GDD 4.2 → bayaran 0.5–1.5×, reputasi bonus/normal/poor tidak pernah di bawah 0, statistik) dan `Actions.placedDefs`. `Schema` mendapat `stats.accepted`. Config `npcs.luau` berisi 15 NPC M1 dari roster D28. Total 122 tes lulus.
+- **Server:**
+  - `ClientService`: antrean per pemain (detik 1 dan seterusnya), NPC R15 dari `HumanoidDescription` (warna kulit/atasan/bawahan), terima/tolak, satu sesi aktif, sesi 45 detik, bayaran saat selesai, `LogEconomyEvent` (source).
+  - Klien tutorial dipaksa Solo Acoustic dan tidak pergi selama tutorial.
+  - `TutorialService`: langkah dihitung dari state; `ack` lewat remote; `LogOnboardingFunnelStepEvent` per langkah selesai.
+  - `TelemetryService`: waktu ke pembelian pertama (`LogCustomEvent`), lama sesi, dan langkah tutorial saat keluar.
+  - HUD dan hint mengikuti kebutuhan klien yang aktif (`StudioService.setRequirementProvider`).
+- **Klien:** `ClientPanelController` (tombol Clients (n), daftar Accept/Decline, banner klien aktif dengan Start session dan hitung mundur, hasil sesi) dan `TutorialController` (banner langkah dengan tombol OK).
+- **Belum diuji di Studio:** uji dihentikan karena pemilik sedang memakai komputer. Yang perlu dicek: kemunculan NPC (`Players:CreateHumanoidModelFromDescription`), alur tutorial lengkap, Start session → bayaran, dan tampilan banner.
+- **Catatan:** wajah NPC masih wajah bawaan Roblox; decal wajah orisinal (D28) menyusul sebagai aset.
+
 ## 4. Urutan dan laporan
 | Gelombang | Langkah | Hasil yang dilaporkan ke pemilik |
 |---|---|---|

@@ -6,6 +6,7 @@ local Catalog = require("../signal/Catalog")
 local Economy = require("../economy/Economy")
 local Graph = require("../signal/Graph")
 local Inventory = require("../studio/Inventory")
+local Satisfaction = require("../clients/Satisfaction")
 local Types = require("../types")
 local Wiring = require("../signal/Wiring")
 local decorList = require("../config/decor")
@@ -295,6 +296,52 @@ function Actions.disconnect(data: any, studioId: string, ref: Types.PortRef): bo
 		end
 	end
 	return false
+end
+
+-- Devices placed in a studio, as def ids (for Satisfaction.canServe).
+function Actions.placedDefs(data: any, studioId: string): { string }
+	local list = {}
+	for _, placed in Inventory.placedIn(data.inventory, studioId) do
+		table.insert(list, placed.defId)
+	end
+	return list
+end
+
+export type Settlement = {
+	pay: number,
+	reputationDelta: number,
+	satisfaction: number,
+	tier: string,
+	signalFit: number,
+	equipmentFit: number,
+	environmentFit: number,
+}
+
+-- Pays a finished session (GDD 4.2, 7.2): satisfaction from the studio's evaluation for this
+-- archetype and the studio's comfort, then Cash, reputation (never below 0) and stats.
+function Actions.settle(
+	data: any,
+	ctx: Context,
+	archetype: Types.Archetype,
+	evaluation: Types.Evaluation,
+	comfort: number
+): Settlement
+	local r = Satisfaction.evaluate(evaluation, archetype, comfort, ctx.economy)
+	local pay = Economy.payout(archetype.basePay, r.satisfaction, ctx.economy.satisfactionMult)
+	local delta = ctx.economy.reputation[r.tier] or 0
+	data.cash += pay
+	data.reputation = math.max(0, data.reputation + delta)
+	data.stats.sessions += 1
+	data.stats.revenue += pay
+	return {
+		pay = pay,
+		reputationDelta = delta,
+		satisfaction = r.satisfaction,
+		tier = r.tier,
+		signalFit = r.signalFit,
+		equipmentFit = r.equipmentFit,
+		environmentFit = r.environmentFit,
+	}
 end
 
 -- Comfort points of the decor placed in a studio (GDD 4.2 environmentFit).

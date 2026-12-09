@@ -26,6 +26,25 @@ local StudioService = {}
 
 -- Until clients arrive (wave C) the HUD shows readiness for the tutorial archetype.
 local previewRequirement: any
+-- The active client of a studio decides what the HUD and hints aim for (set by ClientService).
+local requirementProvider: ((player: Player, studioId: string) -> any?)? = nil
+local afterPush: { (player: Player, studioId: string, snap: any) -> () } = {}
+
+function StudioService.setRequirementProvider(provider: (player: Player, studioId: string) -> any?)
+	requirementProvider = provider
+end
+
+function StudioService.onPushed(callback: (player: Player, studioId: string, snap: any) -> ())
+	table.insert(afterPush, callback)
+end
+
+local function requirementFor(player: Player, studioId: string): (any, boolean)
+	local r = if requirementProvider then requirementProvider(player, studioId) else nil
+	if r then
+		return r, true
+	end
+	return previewRequirement, false
+end
 
 local ports: { [Player]: { [string]: BasePart } } = {}
 
@@ -46,10 +65,11 @@ local function indexPorts(player: Player)
 	ports[player] = map
 end
 
-local function snapshot(data: any, studioId: string, result: any?): any
+local function snapshot(player: Player, data: any, studioId: string, result: any?): any
 	local ctx = EconomyService.context()
 	local graph = Actions.buildGraph(data, ctx, studioId)
-	local evaluation = Score.evaluate(graph, previewRequirement)
+	local requirement, isClient = requirementFor(player, studioId)
+	local evaluation = Score.evaluate(graph, requirement)
 	local items = {}
 	for _, item in evaluation.items do
 		local path = item.path
@@ -68,7 +88,15 @@ local function snapshot(data: any, studioId: string, result: any?): any
 		table.insert(devices, { id = id, defId = graph.devices[id].defId })
 	end
 	return {
-		clientName = previewRequirement.displayName .. " (preview)",
+		clientName = if isClient then requirement.displayName else requirement.displayName .. " (preview)",
+		ready = #items > 0 and (function()
+			for _, it in items do
+				if not it.complete then
+					return false
+				end
+			end
+			return true
+		end)(),
 		devices = devices,
 		connections = graph.connections,
 		signalScore = evaluation.signalScore,
@@ -84,9 +112,12 @@ function StudioService.push(player: Player, studioId: string, result: any?)
 	if not data or not data.studios[studioId] or not data.studios[studioId].unlocked then
 		return
 	end
-	local snap = snapshot(data, studioId, result)
+	local snap = snapshot(player, data, studioId, result)
 	PlaytestLog.state(player, snap)
 	Net.remote("SignalState"):FireClient(player, studioId, snap)
+	for _, callback in afterPush do
+		task.spawn(callback, player, studioId, snap)
+	end
 end
 
 function StudioService.pushAll(player: Player)
@@ -189,7 +220,7 @@ local function onHint(player: Player, studio: unknown)
 		end
 	end
 	local graph = Actions.buildGraph(data, EconomyService.context(), s)
-	Net.remote("HintResult"):FireClient(player, s, Hints.next(graph, previewRequirement, cables))
+	Net.remote("HintResult"):FireClient(player, s, Hints.next(graph, (requirementFor(player, s)), cables))
 end
 
 function StudioService.init()

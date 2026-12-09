@@ -7,11 +7,16 @@
 --   RequestBuy(shopItemId)
 --   RequestPlace(itemId, studioId, slotId)
 --   RequestUnplace(studioId, slotId)
+--   RequestAccept(clientId, studioId), RequestDecline(clientId), RequestStartSession()
+--   RequestTutorialAck(stepId)
 -- Server -> client:
 --   SignalState(studioId, snapshot)   wiring + signal score of one studio
 --   HintResult(studioId, hint)
 --   PlayerState(state)                cash, reputation, inventory, cables, studios, shop prices
 --   ActionResult(action, ok, errorCode?)
+--   ClientState(state)                waiting clients + the active session
+--   SessionResult(result)             pay, reputation change, tier of a finished session
+--   TutorialState(step?)              current tutorial step, nil when done
 export type RemoteName =
 	"RequestConnect"
 	| "RequestDisconnect"
@@ -23,6 +28,13 @@ export type RemoteName =
 	| "HintResult"
 	| "PlayerState"
 	| "ActionResult"
+	| "RequestAccept"
+	| "RequestDecline"
+	| "RequestStartSession"
+	| "RequestTutorialAck"
+	| "ClientState"
+	| "SessionResult"
+	| "TutorialState"
 
 local NAMES: { RemoteName } = {
 	"RequestConnect",
@@ -35,6 +47,13 @@ local NAMES: { RemoteName } = {
 	"HintResult",
 	"PlayerState",
 	"ActionResult",
+	"RequestAccept",
+	"RequestDecline",
+	"RequestStartSession",
+	"RequestTutorialAck",
+	"ClientState",
+	"SessionResult",
+	"TutorialState",
 }
 
 return NAMES

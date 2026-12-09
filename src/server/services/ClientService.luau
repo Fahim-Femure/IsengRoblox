@@ -1,0 +1,327 @@
+--!strict
+-- Clients (GDD 4, D27 K7): a per-player queue, accept/decline, one active session at a time, an NPC
+-- in the studio, and payout through Actions.settle when the session ends. Queue and session live in
+-- memory (not saved): leaving ends them without pay.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local config = Shared:WaitForChild("config")
+local Actions = require(Shared:WaitForChild("game"):WaitForChild("Actions") :: ModuleScript) :: any
+local Queue = require(Shared:WaitForChild("clients"):WaitForChild("Queue") :: ModuleScript) :: any
+local Satisfaction =
+	require(Shared:WaitForChild("clients"):WaitForChild("Satisfaction") :: ModuleScript) :: any
+local Score = require(Shared:WaitForChild("signal"):WaitForChild("Score") :: ModuleScript) :: any
+local Session = require(Shared:WaitForChild("clients"):WaitForChild("Session") :: ModuleScript) :: any
+local archetypeList = require(config:WaitForChild("archetypes") :: ModuleScript) :: any
+local economy = require(config:WaitForChild("economy") :: ModuleScript) :: any
+local npcList = require(config:WaitForChild("npcs") :: ModuleScript) :: any
+
+local lib = script.Parent.Parent:WaitForChild("lib")
+local Guard = require(lib:WaitForChild("Guard") :: ModuleScript) :: any
+local Net = require(lib:WaitForChild("Net") :: ModuleScript) :: any
+local RateLimit = require(lib:WaitForChild("RateLimit") :: ModuleScript) :: any
+local EconomyService = require(script.Parent:WaitForChild("EconomyService") :: ModuleScript) :: any
+local PlotService = require(script.Parent:WaitForChild("PlotService") :: ModuleScript) :: any
+local SaveService = require(script.Parent:WaitForChild("SaveService") :: ModuleScript) :: any
+local StudioService = require(script.Parent:WaitForChild("StudioService") :: ModuleScript) :: any
+
+local TICK_SECONDS = 1
+local TUTORIAL_ARCHETYPE = "solo_acoustic"
+
+type Active = { session: any, archetype: any, npc: any, model: Model? }
+type PlayerClients = { queue: any, npcOf: { [number]: any }, active: Active? }
+
+local ClientService = {}
+
+local archetypes: { [string]: any } = {}
+local npcsByArchetype: { [string]: { any } } = {}
+local states: { [Player]: PlayerClients } = {}
+local npcFolder: Folder
+local settledCallbacks: { (player: Player, result: any) -> () } = {}
+
+local function requirementOf(archetype: any): any
+	return { id = archetype.id, displayName = archetype.displayName, items = archetype.items }
+end
+
+-- Called after every settled session (tutorial, telemetry).
+function ClientService.onSettled(callback: (player: Player, result: any) -> ())
+	table.insert(settledCallbacks, callback)
+end
+
+-- The active client's needs, if that client is in this studio.
+function ClientService.requirementFor(player: Player, studioId: string): any?
+	local st = states[player]
+	local active = st and st.active
+	if active and active.session.studioId == studioId then
+		return requirementOf(active.archetype)
+	end
+	return nil
+end
+
+function ClientService.hasActive(player: Player): boolean
+	local st = states[player]
+	return st ~= nil and st.active ~= nil
+end
+
+local function push(player: Player)
+	local st = states[player]
+	if not st then
+		return
+	end
+	local now = os.clock()
+	local waiting = {}
+	for _, w in st.queue.waiting do
+		local npc = st.npcOf[w.id]
+		table.insert(waiting, {
+			id = w.id,
+			archetypeId = w.archetypeId,
+			name = if npc then npc.name else "Client",
+			leavesIn = math.max(0, economy.queue.patienceSeconds - (now - w.arrivedAt)),
+		})
+	end
+	local active = nil
+	if st.active then
+		local a = st.active
+		active = {
+			id = a.session.clientId,
+			name = a.npc.name,
+			archetypeId = a.archetype.id,
+			studioId = a.session.studioId,
+			state = a.session.state,
+			remaining = Session.remaining(a.session, now),
+		}
+	end
+	Net.remote("ClientState"):FireClient(player, { waiting = waiting, active = active })
+end
+
+local function pickNpc(archetypeId: string, waitingId: number): any
+	local list = npcsByArchetype[archetypeId] or {}
+	if #list == 0 then
+		return { id = "none", name = "Client", skin = "#C99872", top = "#6E6A74", bottom = "#45434A" }
+	end
+	return list[(waitingId - 1) % #list + 1]
+end
+
+local function spawnNpc(player: Player, studioId: string, npc: any): Model?
+	local plot = PlotService.folderOf(player)
+	local studios = plot and plot:FindFirstChild("Studios")
+	local studio = studios and studios:FindFirstChild(studioId)
+	local floor = studio and studio:FindFirstChild("StudioFloor")
+	if not (floor and floor:IsA("BasePart")) then
+		return nil
+	end
+	local desc = Instance.new("HumanoidDescription")
+	local skin, top, bottom = Color3.fromHex(npc.skin), Color3.fromHex(npc.top), Color3.fromHex(npc.bottom)
+	desc.HeadColor = skin
+	desc.TorsoColor = top
+	desc.LeftArmColor = top
+	desc.RightArmColor = top
+	desc.LeftLegColor = bottom
+	desc.RightLegColor = bottom
+	local ok, model = pcall(function()
+		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+	end)
+	if not ok or not model then
+		warn("[ClientService] NPC rig failed: " .. tostring(model))
+		return nil
+	end
+	model.Name = npc.name
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.DisplayName = npc.name
+	end
+	local root = model:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		root.Anchored = true
+	end
+	local pos = floor.CFrame * Vector3.new(0, floor.Size.Y / 2 + 3, -floor.Size.Z / 2 + 6)
+	model:PivotTo(CFrame.lookAt(pos, pos + floor.CFrame.ZVector))
+	model.Parent = npcFolder
+	return model
+end
+
+local function endActive(player: Player)
+	local st = states[player]
+	if st and st.active then
+		if st.active.model then
+			st.active.model:Destroy()
+		end
+		local studioId = st.active.session.studioId
+		st.active = nil
+		StudioService.push(player, studioId, nil)
+	end
+end
+
+local function settle(player: Player)
+	local st = states[player]
+	local data = SaveService.get(player)
+	if not (st and st.active and data) then
+		return
+	end
+	local a = st.active
+	local ctx = EconomyService.context()
+	local studioId = a.session.studioId
+	local graph = Actions.buildGraph(data, ctx, studioId)
+	local evaluation = Score.evaluate(graph, requirementOf(a.archetype))
+	local result = Actions.settle(data, ctx, a.archetype, evaluation, Actions.comfort(data, ctx, studioId))
+	EconomyService.logCash(player, false, result.pay, data.cash, "Session", a.archetype.id)
+	result.name = a.npc.name
+	result.archetypeId = a.archetype.id
+	Net.remote("SessionResult"):FireClient(player, result)
+	endActive(player)
+	EconomyService.push(player)
+	push(player)
+	for _, callback in settledCallbacks do
+		task.spawn(callback, player, result)
+	end
+end
+
+local function tickPlayer(player: Player, st: PlayerClients, now: number)
+	local data = SaveService.get(player)
+	if not data then
+		return
+	end
+	local inTutorial = data.stats.sessions == 0
+	if inTutorial then
+		-- Tutorial clients wait as long as the player needs.
+		for _, w in st.queue.waiting do
+			w.arrivedAt = now
+		end
+	end
+	local force = if inTutorial and data.stats.accepted == 0 then TUTORIAL_ARCHETYPE else nil
+	local changed = false
+	local r = Queue.tick(st.queue, now, data.reputation, archetypeList, force)
+	for _, w in r.arrived do
+		st.npcOf[w.id] = pickNpc(w.archetypeId, w.id)
+		changed = true
+	end
+	for _, w in r.left do
+		st.npcOf[w.id] = nil
+		changed = true
+	end
+	if st.active and Session.finish(st.active.session, now) then
+		settle(player)
+		return
+	end
+	if changed or (st.active and st.active.session.state == "playing") then
+		push(player)
+	end
+end
+
+local function onAccept(player: Player, clientId: unknown, studio: unknown)
+	if not RateLimit.allow(player, "RequestAccept", 2, 4) then
+		return
+	end
+	local st = states[player]
+	local data = SaveService.get(player)
+	local id = Guard.int(clientId, 1, 1e9)
+	local studioId = Guard.id(studio)
+	if not (st and data and id and studioId) then
+		return
+	end
+	local function fail(err: string)
+		Net.remote("ActionResult"):FireClient(player, "accept", false, err)
+	end
+	if st.active then
+		return fail("BUSY")
+	end
+	if not (data.studios[studioId] and data.studios[studioId].unlocked) then
+		return fail("STUDIO_LOCKED")
+	end
+	local waiting
+	for _, w in st.queue.waiting do
+		if w.id == id then
+			waiting = w
+		end
+	end
+	if not waiting then
+		return fail("GONE")
+	end
+	local archetype = archetypes[waiting.archetypeId]
+	if not Satisfaction.canServe(Actions.placedDefs(data, studioId), archetype.items) then
+		return fail("NOT_SERVABLE")
+	end
+	Queue.take(st.queue, id)
+	local npc = st.npcOf[id] or pickNpc(archetype.id, id)
+	st.npcOf[id] = nil
+	local session = Session.new(id, archetype.id, studioId)
+	Session.seat(session)
+	st.active =
+		{ session = session, archetype = archetype, npc = npc, model = spawnNpc(player, studioId, npc) }
+	data.stats.accepted += 1
+	Net.remote("ActionResult"):FireClient(player, "accept", true, nil)
+	push(player)
+	StudioService.push(player, studioId, nil)
+	EconomyService.push(player)
+end
+
+local function onDecline(player: Player, clientId: unknown)
+	if not RateLimit.allow(player, "RequestDecline", 2, 4) then
+		return
+	end
+	local st = states[player]
+	local id = Guard.int(clientId, 1, 1e9)
+	if not (st and id) then
+		return
+	end
+	if Queue.decline(st.queue, id) then
+		st.npcOf[id] = nil
+		push(player)
+	end
+end
+
+local function onStart(player: Player)
+	if not RateLimit.allow(player, "RequestStartSession", 2, 4) then
+		return
+	end
+	local st = states[player]
+	if not (st and st.active) then
+		return
+	end
+	local ok, err = Session.start(st.active.session, os.clock(), st.active.archetype.sessionSeconds)
+	Net.remote("ActionResult"):FireClient(player, "start", ok, err)
+	push(player)
+end
+
+function ClientService.init()
+	for _, a in archetypeList do
+		archetypes[a.id] = a
+	end
+	for _, n in npcList do
+		npcsByArchetype[n.archetypeId] = npcsByArchetype[n.archetypeId] or {}
+		table.insert(npcsByArchetype[n.archetypeId], n)
+	end
+	npcFolder = Instance.new("Folder")
+	npcFolder.Name = "Npcs"
+	npcFolder.Parent = Workspace
+	StudioService.setRequirementProvider(ClientService.requirementFor)
+	SaveService.onLoaded(function(player)
+		states[player] =
+			{ queue = Queue.new(economy.queue, os.clock(), player.UserId), npcOf = {}, active = nil }
+		push(player)
+	end)
+	SaveService.onRemoving(function(player)
+		endActive(player)
+		states[player] = nil
+	end)
+end
+
+function ClientService.start()
+	Net.remote("RequestAccept").OnServerEvent:Connect(onAccept)
+	Net.remote("RequestDecline").OnServerEvent:Connect(onDecline)
+	Net.remote("RequestStartSession").OnServerEvent:Connect(onStart)
+	while true do
+		task.wait(TICK_SECONDS)
+		local now = os.clock()
+		for player, st in states do
+			local ok, err = pcall(tickPlayer, player, st, now)
+			if not ok then
+				warn("[ClientService] tick failed: " .. tostring(err))
+			end
+		end
+	end
+end
+
+return ClientService

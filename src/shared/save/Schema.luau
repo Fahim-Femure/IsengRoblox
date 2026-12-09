@@ -15,7 +15,7 @@ export type Data = {
 	inventory: Inventory.Inventory,
 	cables: { [string]: boolean },
 	tutorial: { acks: { [string]: boolean }, done: boolean },
-	stats: { sessions: number, revenue: number, purchases: number },
+	stats: { sessions: number, revenue: number, purchases: number, accepted: number },
 }
 
 local CURRENT_VERSION = 1
@@ -45,7 +45,7 @@ function Schema.template(): Data
 		inventory = inventory,
 		cables = cables,
 		tutorial = { acks = {}, done = false },
-		stats = { sessions = 0, revenue = 0, purchases = 0 },
+		stats = { sessions = 0, revenue = 0, purchases = 0, accepted = 0 },
 	}
 end
 
@@ -159,6 +159,7 @@ function Schema.migrate(raw: any): (Data?, string?)
 		data.stats.sessions = math.floor(number(raw.stats.sessions, 0, 0, 1e12))
 		data.stats.revenue = math.floor(number(raw.stats.revenue, 0, 0, MAX_CASH))
 		data.stats.purchases = math.floor(number(raw.stats.purchases, 0, 0, 1e12))
+		data.stats.accepted = math.floor(number(raw.stats.accepted, 0, 0, 1e12))
 	end
 
 	return data, nil

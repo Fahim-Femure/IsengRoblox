@@ -5,7 +5,15 @@ local TweenService = game:GetService("TweenService")
 
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 
-export type Row = { text: string, sub: string?, button: string, enabled: boolean, onClick: () -> () }
+export type Row = {
+	text: string,
+	sub: string?,
+	button: string,
+	enabled: boolean,
+	onClick: () -> (),
+	secondButton: string?,
+	onSecond: (() -> ())?,
+}
 
 local OPEN = TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
@@ -119,6 +127,31 @@ function Panel.open(title: string, rows: { Row })
 			b.Activated:Connect(function()
 				style.pop(b)
 				row.onClick()
+			end)
+		end
+		-- Optional secondary action (e.g. Decline), always enabled, to the left of the main one.
+		local second = row.secondButton
+		local onSecond = row.onSecond
+		if second and onSecond then
+			local b2 = Instance.new("TextButton")
+			b2.AnchorPoint = Vector2.new(1, 0.5)
+			b2.Position = UDim2.new(1, -142, 0.5, 0)
+			b2.Size = UDim2.fromOffset(100, 46)
+			b2.Text = second
+			b2.Font = Enum.Font.GothamBold
+			b2.TextScaled = true
+			b2.TextColor3 = style.cream
+			b2.BackgroundColor3 = style.bad
+			style.corner(b2, 10)
+			local pad2 = Instance.new("UIPadding")
+			pad2.PaddingLeft = UDim.new(0, 8)
+			pad2.PaddingRight = UDim.new(0, 8)
+			pad2.Parent = b2
+			b2.Parent = r
+			main.Size = UDim2.new(1, -260, 0, 28)
+			b2.Activated:Connect(function()
+				style.pop(b2)
+				onSecond()
 			end)
 		end
 	end

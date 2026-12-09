@@ -23,6 +23,10 @@ local MESSAGES: { [string]: string } = {
 	ALREADY_PLACED = "That item is already placed.",
 	CABLE_LOCKED = "Unlock that cable in the Shop first.",
 	EMPTY_SLOT = "Nothing to remove there.",
+	BUSY = "Finish the current client first.",
+	NOT_SERVABLE = "This studio is missing gear for that client. Check the Shop.",
+	GONE = "That client already left.",
+	BAD_STATE = "Not now.",
 }
 
 local PlacementController = {}
@@ -114,7 +118,13 @@ end
 function PlacementController.start()
 	remote("ActionResult").OnClientEvent:Connect(function(action, ok, err)
 		if ok then
-			local done = { buy = "Bought!", place = "Placed!", unplace = "Moved to inventory." }
+			local done = {
+				buy = "Bought!",
+				place = "Placed!",
+				unplace = "Moved to inventory.",
+				accept = "Client is in the studio. Wire it up, then Start session.",
+				start = "Session started!",
+			}
 			HudController.showMessage(done[action] or "Done.", "success")
 		elseif typeof(err) == "string" then
 			HudController.showMessage(MESSAGES[err] or "Can't do that.", "error")

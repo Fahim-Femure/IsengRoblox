@@ -155,6 +155,26 @@ return function(T)
 			T.truthy(cost and cost <= economy.startingCash)
 		end)
 
+		T.it("npcs: unique ids, real archetypes, every M1 archetype has NPCs, colours are hex", function()
+			local npcs = require("../src/shared/config/npcs")
+			assertUniqueIds(T, npcs, "npc")
+			local count = {}
+			for _, n in npcs do
+				local known = false
+				for _, a in archetypes do
+					known = known or a.id == n.archetypeId
+				end
+				T.truthy(known, n.id .. " unknown archetype " .. n.archetypeId)
+				count[n.archetypeId] = (count[n.archetypeId] or 0) + 1
+				for _, hex in { n.skin, n.top, n.bottom } do
+					T.truthy(string.match(hex, "^#%x%x%x%x%x%x$"), n.id .. " colour " .. hex)
+				end
+			end
+			for _, a in archetypes do
+				T.truthy((count[a.id] or 0) > 0, "no NPC for " .. a.id)
+			end
+		end)
+
 		T.it("decor ids unique, comfort non-negative", function()
 			assertUniqueIds(T, decor, "decor")
 			for _, d in decor do

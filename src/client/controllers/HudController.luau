@@ -27,6 +27,7 @@ local suggestButton: TextButton
 local cableButton: TextButton
 local viewButton: TextButton
 local shopButton: TextButton
+local clientsButton: TextButton
 local wallet: TextLabel
 local fillTween: Tween?
 local messageToken = 0
@@ -182,11 +183,11 @@ function HudController.init()
 	actions.Name = "Actions"
 	actions.AnchorPoint = Vector2.new(1, 1)
 	actions.Position = UDim2.fromScale(0.98, 0.97)
-	actions.Size = UDim2.fromScale(0.2, 0.58)
+	actions.Size = UDim2.fromScale(0.2, 0.7)
 	actions.BackgroundTransparency = 1
 	local actionsSize = Instance.new("UISizeConstraint")
-	actionsSize.MinSize = Vector2.new(150, 224)
-	actionsSize.MaxSize = Vector2.new(260, 320)
+	actionsSize.MinSize = Vector2.new(150, 280)
+	actionsSize.MaxSize = Vector2.new(260, 400)
 	actionsSize.Parent = actions
 	local actionsList = Instance.new("UIListLayout")
 	actionsList.Padding = UDim.new(0, 8)
@@ -195,12 +196,13 @@ function HudController.init()
 	actionsList.Parent = actions
 	actions.Parent = gui
 
+	clientsButton = button("Clients", "Clients", actions, -1)
 	shopButton = button("Shop", "Shop", actions, 0)
 	viewButton = button("View", "View: Rack", actions, 1)
 	cableButton = button("CableTier", "Cable: Basic", actions, 2)
 	suggestButton = button("Suggest", "Suggest connection", actions, 3)
-	for _, b in { shopButton, viewButton, cableButton, suggestButton } do
-		b.Size = UDim2.fromScale(1, 0.22)
+	for _, b in { clientsButton, shopButton, viewButton, cableButton, suggestButton } do
+		b.Size = UDim2.fromScale(1, 0.18)
 	end
 
 	-- Wallet, top-right (Cash and reputation; GDD 10.1).
@@ -246,6 +248,17 @@ function HudController.onViewToggle(callback: () -> ())
 		pop(viewButton)
 		callback()
 	end)
+end
+
+function HudController.onClients(callback: () -> ())
+	clientsButton.Activated:Connect(function()
+		pop(clientsButton)
+		callback()
+	end)
+end
+
+function HudController.setClientsCount(count: number)
+	clientsButton.Text = if count > 0 then string.format("Clients (%d)", count) else "Clients"
 end
 
 function HudController.onShop(callback: () -> ())

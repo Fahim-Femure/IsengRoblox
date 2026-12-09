@@ -14,6 +14,7 @@ local RateLimit = require(lib:WaitForChild("RateLimit") :: ModuleScript) :: any
 local EconomyService = require(script.Parent:WaitForChild("EconomyService") :: ModuleScript) :: any
 local PlotService = require(script.Parent:WaitForChild("PlotService") :: ModuleScript) :: any
 local SaveService = require(script.Parent:WaitForChild("SaveService") :: ModuleScript) :: any
+local TelemetryService = require(script.Parent:WaitForChild("TelemetryService") :: ModuleScript) :: any
 
 local ShopService = {}
 
@@ -38,6 +39,7 @@ local function onBuy(player: Player, shopItem: unknown)
 	end
 	local item = ctx.shop[id]
 	EconomyService.logCash(player, true, result.cost, data.cash, "Shop", id)
+	TelemetryService.purchase(player, data.stats.purchases)
 	if item.kind == "studio" then
 		PlotService.rebuild(player) -- new land and room
 	end
