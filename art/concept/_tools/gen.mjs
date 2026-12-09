@@ -2973,6 +2973,221 @@ const STARLING = {
 };
 const BANDS = [LANTERN, NEON_ABACUS, STARLING];
 
+// ================================================================ grade band istimewa (GDD 16.0, ART.md §2.4, D16)
+// Warna grade untuk label UI + aksen pajangan. Dipilih dengan jarak warna CIE76 ΔE ≥ 30 terhadap
+// semua warna port (ART.md §4), cincin port, dan palet glow G00–G03; label selalu memuat nama grade.
+export const GRADES = [
+  { id: "rare", name: "Rare", label: "RARE", hex: "#3A9AD9", ink: "#1E1D22", word: "biru langit", supply: 5000, count: 25 },
+  { id: "epic", name: "Epic", label: "EPIC", hex: "#B8D84A", ink: "#1E1D22", word: "limau", supply: 1500, count: 10 },
+  { id: "legend", name: "Legendary", label: "LEGENDARY", hex: "#E07A1F", ink: "#1E1D22", word: "jingga", supply: 500, count: 4 },
+  { id: "mythic", name: "Mythical", label: "MYTHICAL", hex: "#A3195B", ink: "#FAF6EF", word: "anggur", supply: 50, count: 1 },
+];
+const PORT_REF = [["XLR", "#FFC83D"], ["TS", "#3DBE5A"], ["TRS", "#2A3FA8"], ["SPEAKER", "#E0453A"], ["POWER", "#2B2B2B"], ["cincin", "#FAF6EF"], ["G00", G.G00], ["G01", G.G01], ["G02", G.G02], ["G03", G.G03]];
+const toLab = (h) => {
+  const c = hexToRgb(h).map((v) => v / 255).map((v) => (v > 0.04045 ? ((v + 0.055) / 1.055) ** 2.4 : v / 12.92));
+  const [r, g, b] = c;
+  const x = (r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047, y = r * 0.2126 + g * 0.7152 + b * 0.0722, z = (r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883;
+  const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))];
+};
+const deltaE = (a, b) => { const p = toLab(a), q = toLab(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
+const relLum = (h) => { const [r, g, b] = hexToRgb(h).map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const contrast = (a, b) => { const [x, y] = [relLum(a), relLum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+const gradeChip = (gr, x, y, w = 150, h = 34) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="${gr.hex}"/><text x="${x + w / 2}" y="${y + h / 2 + 5}" text-anchor="middle" font-size="15" font-weight="700" letter-spacing="1" fill="${gr.ink}" ${FONT}>${gr.label}</text>`;
+
+// Contoh satu alat (S-style) di empat grade.
+const sBodyEpic = [[-0.1, 0], [0.2, 0], [0.36, 0.06], [0.48, 0.18], [0.53, 0.36], [0.5, 0.55], [0.42, 0.68], [0.41, 0.8],
+  [0.47, 0.98], [0.46, 1.16], [0.38, 1.21], [0.3, 1.1], [0.24, 0.96], [0.12, 0.92], [-0.12, 0.92], [-0.22, 0.98],
+  [-0.3, 1.18], [-0.52, 1.44], [-0.47, 1.1], [-0.44, 0.82], [-0.46, 0.66], [-0.53, 0.5], [-0.52, 0.28], [-0.44, 0.12], [-0.28, 0.03]];
+const S_GUARD = [[-0.3, 0.18], [0.1, 0.1], [0.38, 0.3], [0.36, 0.6], [0.22, 0.86], [0.1, 0.9], [-0.1, 0.9], [-0.3, 0.8], [-0.38, 0.5]];
+function gradeRareGuitar() {
+  return [...recolor(guitarS(), { [C.P11]: C.P08, [C.P04]: C.P00 }),
+    prism("Aksen garis (1 aksen)", C.P15, [[-0.4, 0.2], [-0.36, 0.13], [0.44, 0.5], [0.4, 0.57]], 0.08, 0.086)];
+}
+function gradeEpicGuitar() {
+  const base = guitarS();
+  return [prism("Badan", C.P14, sBodyEpic, -0.07, 0.07), ...recolor(base.slice(1), { [C.P04]: C.P03 }),
+    prism("Detail unik: tanduk sirip", C.P03, [[-0.3, 1.18], [-0.52, 1.44], [-0.4, 1.2]], 0.07, 0.082)];
+}
+const gradeEpicLegend = () => [...gradeEpicGuitar(), ...S_GUARD.map((a, i) => { const b = S_GUARD[(i + 1) % S_GUARD.length]; return glowBeam("Trim pickguard (_Glow)", G.G01, [a[0], a[1], 0.088], [b[0], b[1], 0.088], 0.018); })];
+// Mythical: ilustrasi tingkat detail saja (bentuk final menunggu Gate 3).
+const mythBody = [[0, 0], [0.32, 0.05], [0.55, 0.24], [0.62, 0.5], [0.52, 0.78], [0.3, 0.98], [0.14, 1.05], [0.2, 0.82], [0.3, 0.56],
+  [0.22, 0.3], [0.0, 0.2], [-0.22, 0.3], [-0.3, 0.56], [-0.2, 0.82], [-0.14, 1.05], [-0.3, 0.98], [-0.52, 0.78], [-0.62, 0.5], [-0.55, 0.24], [-0.32, 0.05]];
+function gradeMythGuitar() {
+  const head = [[-0.07, 2.33], [0.07, 2.33], [0.16, 2.5], [0.06, 2.62], [0.18, 2.86], [0.0, 2.72], [-0.18, 2.86], [-0.06, 2.62], [-0.16, 2.5]];
+  return [
+    prism("Badan sabit ganda", C.P00, mythBody, -0.07, 0.07),
+    prism("Inti", C.P14, [[-0.12, 0.36], [0.12, 0.36], [0.16, 0.6], [0, 0.78], [-0.16, 0.6]], -0.05, 0.08),
+    box("Pickup", C.P03, [-0.1, 0.62, 0.08], [0.1, 0.68, 0.1]),
+    box("Bridge", C.P03, [-0.12, 0.4, 0.08], [0.12, 0.46, 0.1]),
+    ...guitarNeck(head, [0, 1, 2].flatMap((i) => [[-0.09, 2.42 + i * 0.09], [0.09, 2.42 + i * 0.09]]), 0.065),
+  ];
+}
+const gradeMythLegend = () => [...gradeMythGuitar(),
+  ...arcGlow("Busur luar (_Glow)", G.G02, [0, 0.55, 0.075], 0.66, -60, 240, 12, 0.02),
+  glow(prism("Inti menyala (_Glow2)", G.G01, [[-0.08, 0.42], [0.08, 0.42], [0.11, 0.6], [0, 0.72], [-0.11, 0.6]], 0.08, 0.086)),
+  ...ringGlow("Cincin melayang (_Glow3)", G.G00, [0, 1.7, -0.02], 0.28, 12, 0.02),
+  glowBeam("Inlay fretboard (_Glow4)", G.G03, [0, 1.0, 0.097], [0, 2.28, 0.097], 0.022)];
+
+function gradeSystemSheet() {
+  const N = "Sistem grade — warna, label, dan alat per grade (Rare · Epic · Legendary · Mythical)";
+  titlePart(N, "GDD 16.0, ART.md §2.4, D16 · grade = kelangkaan, terpisah dari tier studio T1–T5 · label selalu warna + nama grade (teks) · warna di UI & aksen pajangan, tidak di dekat port");
+  const cw = 364, g = 12, x = (i) => 24 + i * (cw + g);
+  // baris 1: kartu grade
+  GRADES.forEach((gr, i) => {
+    const near = PORT_REF.map(([k, v]) => [k, deltaE(gr.hex, v)]).sort((a, b) => a[1] - b[1]);
+    let s = `<rect width="${cw}" height="290" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/>${gradeChip(gr, 14, 14, 170, 38)}`;
+    s += `<rect x="${cw - 104}" y="14" width="90" height="56" rx="6" fill="${gr.hex}" stroke="${INK}" stroke-width="0.6"/>`;
+    [
+      [`${gr.hex} · ${gr.word}`, 700], [`Teks label: ${gr.ink} · kontras ${contrast(gr.hex, gr.ink).toFixed(1)}:1`, 400],
+      [`ΔE terdekat: ${near[0][0]} ${near[0][1].toFixed(0)}, ${near[1][0]} ${near[1][1].toFixed(0)} (min ≥ 30)`, 400],
+      [`Jumlah band: ${gr.count} · pasokan per alat: ${gr.supply.toLocaleString("id-ID")}`, 400],
+      [{ rare: "Alat: arketipe + warna band + 1 aksen, tanpa glow", epic: "Alat: arketipe + 1 detail unik + 1 mesh _Glow", legend: "Alat: bentuk khas + 1–2 glow + denyut/partikel (D14)", mythic: "Alat: bentuk unik + glow multi-mesh beranimasi" }[gr.id], 400],
+      [{ rare: "Anggota: kit kostum bersama (ganti warna/aksesori)", epic: "Anggota: semi-unik, 1 bagian khusus per anggota", legend: "Anggota: unik", mythic: "Anggota: unik · pajangan khusus sendiri" }[gr.id], 400],
+      [{ rare: "Mesh: SM_<Kategori>_Rare_<BandId>", epic: "Mesh: SM_<Kategori>_Epic_<BandId>", legend: "Mesh: SM_<Kategori>_Legend_<BandId>", mythic: "Mesh: SM_<Kategori>_Mythic_<BandId>" }[gr.id], 400],
+    ].forEach(([t, w], k) => (s += `<text x="14" y="${92 + k * 26}" font-size="12" font-weight="${w}" fill="${INK}" ${FONT}>${esc(t)}</text>`));
+    part(N, `Kartu ${gr.name}`, x(i), 96, cw, 290, s);
+  });
+  textCell(N, "Aturan warna", x(4), 96, cw, 290, "ATURAN WARNA GRADE", [
+    "Jarak warna CIE76 ΔE ≥ 30 ke: port XLR, TS,",
+    "  TRS, SPEAKER, POWER, cincin port #FAF6EF,",
+    "  dan glow G00–G03 (dihitung generator).",
+    "Ungu ditolak: ΔE 26 ke glow violet G02.",
+    "Antar-grade: ΔE ≥ 60 (mudah dibedakan).",
+    "Label = pil warna + NAMA GRADE (teks),",
+    "  kontras teks ≥ 4,5:1 (WCAG AA).",
+    "Dipakai di: label item, panel band, pelat",
+    "  seri, aksen pajangan. Tidak di badan alat",
+    "  dan tidak di dekat port.",
+  ]);
+  // baris 2–3: alat di 4 grade (+ T5 pembanding)
+  const items = [
+    ["T5 (TIER, bukan grade)", "S-style T5 biasa · pembanding", guitarTier("SStyle", 5).filter((q) => !q.glow), guitarTier("SStyle", 5), null],
+    ["RARE", "warna band + 1 aksen garis · tanpa glow", gradeRareGuitar(), gradeRareGuitar(), GRADES[0]],
+    ["EPIC", "tanduk sirip (1 detail unik) + 1 _Glow", gradeEpicGuitar(), gradeEpicLegend(), GRADES[1]],
+    ["LEGENDARY", "contoh: Starling Avenue (D15)", starlingGuitar(), starlingLegend(), GRADES[2]],
+    ["MYTHICAL", "ilustrasi saja · final di Gate 3", gradeMythGuitar(), gradeMythLegend(), GRADES[3]],
+  ];
+  const ch = 420, r2 = 96 + 290 + g, r3 = r2 + ch + g;
+  items.forEach(([t, sub, off, on, gr], i) => {
+    const addChip = (svg) => (gr ? svg + gradeChip(gr, cw - 130, 10, 116, 26).replace(/font-size="15"/, 'font-size="12"') : svg);
+    part(N, `${t} · efek mati`, x(i), r2, cw, ch, addChip(fitCell(off, "q34", 0, 0, cw, ch, { title: `${t} · efek mati`, sub })));
+    part(N, `${t} · efek nyala`, x(i), r3, cw, ch, addChip(fitCell(on, "q34", 0, 0, cw, ch, { title: `${t} · efek nyala`, dark: true, sub: gr ? "" : "neon sci-fi tier T5" })));
+  });
+  // baris 4: contoh pemakaian
+  const r4 = r3 + ch + g, h4 = 300;
+  let s = `<rect width="${cw * 2 + g}" height="${h4}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="22" font-size="13" font-weight="700" fill="${INK}" ${FONT}>CONTOH UI: KARTU ITEM & PELAT SERI</text>`;
+  GRADES.forEach((gr, i) => {
+    const bx = 14 + i * 186;
+    s += `<rect x="${bx}" y="40" width="174" height="150" rx="10" fill="#FBF9F5" stroke="${gr.hex}" stroke-width="3"/>`;
+    s += gradeChip(gr, bx + 10, 50, 154, 28).replace(/font-size="15"/, 'font-size="12"');
+    s += `<text x="${bx + 12}" y="104" font-size="12" font-weight="700" fill="${INK}" ${FONT}>Nama alat band</text><text x="${bx + 12}" y="122" font-size="11" fill="${MUTED}" ${FONT}>Nama band</text>`;
+    s += `<text x="${bx + 12}" y="150" font-size="13" font-weight="700" fill="${INK}" ${FONT}>#0012 / ${gr.supply.toLocaleString("id-ID")}</text>`;
+    s += `<rect x="${bx}" y="204" width="174" height="64" rx="6" fill="${C.P03}" stroke="${C.P02}" stroke-width="2"/><rect x="${bx}" y="204" width="12" height="64" rx="3" fill="${gr.hex}"/>`;
+    s += `<text x="${bx + 22}" y="226" font-size="11" font-weight="700" fill="${C.P00}" ${FONT}>${gr.label}</text><text x="${bx + 22}" y="254" font-size="16" font-weight="700" fill="${C.P00}" ${FONT}>#0012 / ${gr.supply}</text>`;
+  });
+  s += `<text x="14" y="${h4 - 12}" font-size="11" fill="${MUTED}" ${FONT}>Atas: kartu item di toko/koleksi. Bawah: pelat seri pajangan, dengan strip grade di kiri (SurfaceGui oleh kode).</text>`;
+  part(N, "Contoh UI", x(0), r4, cw * 2 + g, h4, s);
+  s = `<rect width="${cw}" height="${h4}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="22" font-size="13" font-weight="700" fill="${INK}" ${FONT}>PAJANGAN: AKSEN GRADE</text>`;
+  s += fitCell([...displayPedestal(C.P09), box("Strip grade (_Grade)", GRADES[2].hex, [-0.42, 0.62, 1.29], [0.42, 0.68, 1.318])], "front", 0, 24, cw, h4 - 24, { title: "", pad: 30 }).replace(/<rect[^>]*\/>/, "");
+  part(N, "Pajangan grade", x(2), r4, cw, h4, s);
+  textCell(N, "Catatan pajangan", x(3), r4, cw * 2 + g, h4, "CATATAN", [
+    "Rare, Epic, Legendary memakai SM_Display_Pedestal (D14). Cincin _Accent tetap warna band;",
+    "  grade ditambahkan sebagai strip tipis _Grade di atas pelat seri (warna grade, oleh kode).",
+    "Mythical memakai pajangan khusus sendiri (Gate 3), dengan warna anggur #A3195B.",
+    "Mesh glow tetap satu warna palet glow per mesh (_Glow, _Glow2, ...). Mythical boleh ≥ 3 mesh.",
+    "Semua grade lulus uji siluet dengan efek mati; Epic ke atas harus beda dari alat T5 biasa:",
+    "  Epic lewat detail bentuk unik (contoh: tanduk sirip), bukan lewat warna saja.",
+    "Rare boleh mirip siluet arketipe dasar (sengaja murah); pembedanya warna band + aksen.",
+    "Angka pasokan & peluang dari config (GDD 16.0), disetel lewat playtest.",
+  ]);
+  return N;
+}
+
+// ---------------------------------------------------------------- kit kostum bersama (anggota band Rare)
+// Slot warna: a = utama, b = kedua, c = aksen (diambil dari palet band). Semua bagian menempel di figur R15.
+const SKIN = AVATAR_GREY;
+const KIT_BASE = {
+  kaus: { name: "Kaus + jins", build: (s) => r15({ shirt: s.a, forearm: SKIN, pants: s.b, shoes: s.c }) },
+  kemeja: { name: "Kemeja + celana kain", build: (s) => [...r15({ shirt: s.a, pants: s.b, shoes: C.P00 }), box("Kerah", s.c, [-0.5, 3.8, 0.5], [0.5, 4.0, 0.53]), box("Plaket kancing", s.c, [-0.05, 2.4, 0.5], [0.05, 3.8, 0.52])] },
+  cutbray: { name: "Lengan panjang + cutbray", build: (s) => [...r15({ shirt: s.a, pants: s.b, shoes: s.c, flare: 0.12 }), wrap(box("Garis lengan", s.c, [-2.02, 3.3, -0.5], [-1.02, 3.42, 0.5])), wrap(box("Garis lengan", s.c, [1.02, 3.3, -0.5], [2.02, 3.42, 0.5]))] },
+  gaun: { name: "Atasan + rok panjang", build: (s) => [...r15({ shirt: s.a, forearm: SKIN, pants: s.b, shoes: s.c }), cyl("Rok panjang", s.b, { base: [0, 0.25, 0], len: 2.15, r0: 1.28, r1: 0.98, seg: 10 })] },
+};
+const KIT_HAIR = {
+  pendek: { name: "Pendek", build: (h) => [cyl("Rambut pendek", h, { base: [0, 4.65, 0], len: 0.38, r0: 0.63, r1: 0.48, seg: 10 })] },
+  panjang: { name: "Panjang", build: (h) => [cyl("Rambut atas", h, { base: [0, 4.7, 0], len: 0.35, r0: 0.65, r1: 0.5, seg: 10 }), box("Rambut panjang", h, [-0.63, 3.6, -0.7], [0.63, 4.9, -0.25])] },
+  sanggul: { name: "Sanggul", build: (h) => [cyl("Rambut atas", h, { base: [0, 4.62, 0], len: 0.4, r0: 0.63, r1: 0.5, seg: 10 }), ball("Sanggul", h, { center: [0, 4.85, -0.6], r: 0.3, seg: 8, rings: 4 })] },
+  kuncir: { name: "Kuncir", build: (h) => [cyl("Rambut atas", h, { base: [0, 4.62, 0], len: 0.4, r0: 0.63, r1: 0.5, seg: 10 }), beam("Kuncir", h, [0, 4.75, -0.6], [0, 3.7, -0.85], 0.22)] },
+  mengembang: { name: "Mengembang", build: (h) => [ball("Rambut mengembang", h, { center: [0, 4.8, -0.05], r: 0.86, seg: 10, rings: 5, squash: 0.8 })] },
+  poni: { name: "Poni miring", build: (h) => [box("Rambut", h, [-0.64, 4.62, -0.64], [0.64, 5.1, 0.64]), box("Poni miring", h, [-0.7, 4.3, 0.2], [0.15, 5.0, 0.68])] },
+};
+const KIT_HAT = {
+  kupluk: { name: "Kupluk", build: (s) => [cyl("Kupluk", s.c, { base: [0, 4.6, 0], len: 0.5, r0: 0.66, r1: 0.42, seg: 10 }), wrap(cyl("Lipatan kupluk", s.b, { base: [0, 4.55, 0], len: 0.16, r0: 0.68, seg: 10 }))] },
+  pet: { name: "Topi pet", build: (s) => [cyl("Topi pet", s.c, { base: [0, 4.75, 0], len: 0.32, r0: 0.66, r1: 0.5, seg: 10 }), box("Lidah topi", s.c, [-0.45, 4.75, 0.3], [0.45, 4.81, 1.0])] },
+  bucket: { name: "Bucket", build: (s) => [cyl("Topi bucket", s.c, { base: [0, 4.72, 0], len: 0.34, r0: 0.88, r1: 0.6, seg: 10 })] },
+  baret: { name: "Baret", build: (s) => [cyl("Baret", s.c, { base: [0.12, 4.88, 0.04], len: 0.16, r0: 0.74, r1: 0.6, seg: 10 })] },
+};
+const KIT_OUTER = {
+  jaket: { name: "Jaket terbuka", build: (s) => [box("Jaket kiri", s.b, [-1.06, 2.3, -0.56], [-0.22, 4.04, 0.56]), box("Jaket kanan", s.b, [0.22, 2.3, -0.56], [1.06, 4.04, 0.56]), box("Jaket belakang", s.b, [-1.06, 2.3, -0.58], [1.06, 4.04, -0.5]),
+    box("Lengan jaket", s.b, [-2.06, 2.2, -0.52], [-0.98, 4.06, 0.52]), box("Lengan jaket", s.b, [0.98, 2.2, -0.52], [2.06, 4.06, 0.52])] },
+  rompi: { name: "Rompi", build: (s) => [box("Rompi kiri", s.b, [-1.04, 2.4, -0.53], [-0.2, 3.95, 0.53]), box("Rompi kanan", s.b, [0.2, 2.4, -0.53], [1.04, 3.95, 0.53]), box("Rompi belakang", s.b, [-1.04, 2.4, -0.55], [1.04, 3.95, -0.5])] },
+  mantel: { name: "Mantel panjang", build: (s) => [box("Mantel kiri", s.b, [-1.08, 0.9, -0.58], [-0.1, 4.04, 0.58]), box("Mantel kanan", s.b, [0.1, 0.9, -0.58], [1.08, 4.04, 0.58]),
+    box("Lengan mantel", s.b, [-2.06, 2.2, -0.52], [-0.98, 4.06, 0.52]), box("Lengan mantel", s.b, [0.98, 2.2, -0.52], [2.06, 4.06, 0.52])] },
+  hoodie: { name: "Hoodie", build: (s) => [box("Badan hoodie", s.b, [-1.04, 2.3, -0.54], [1.04, 4.03, 0.54]), box("Tudung", s.b, [-0.62, 3.6, -0.9], [0.62, 4.42, -0.45]), box("Kantong", s.c, [-0.6, 2.5, 0.54], [0.6, 2.92, 0.58]),
+    box("Lengan hoodie", s.b, [-2.04, 2.2, -0.5], [-1.0, 4.04, 0.5]), box("Lengan hoodie", s.b, [1.0, 2.2, -0.5], [2.04, 4.04, 0.5])] },
+};
+const KIT_ACC = {
+  syal: { name: "Syal", build: (s) => [wrap(cyl("Syal", s.c, { base: [0, 3.9, 0], len: 0.24, r0: 0.66, seg: 10 })), box("Ujung syal", s.c, [0.3, 2.6, 0.52], [0.6, 3.92, 0.62])] },
+  sabuk: { name: "Sabuk gesper", build: (s) => [wrap(box("Sabuk", C.P00, [-1.03, 2.05, -0.53], [1.03, 2.32, 0.53])), box("Gesper", s.c, [-0.18, 2.08, 0.53], [0.18, 2.3, 0.57])] },
+  gelang: { name: "Gelang", build: (s) => [wrap(box("Gelang", s.c, [-2.03, 2.2, -0.49], [-1.01, 2.42, 0.49])), wrap(box("Gelang", s.c, [1.01, 2.2, -0.49], [2.03, 2.42, 0.49]))] },
+  headphone: { name: "Headphone leher", build: (s) => [...[-1, 1].map((k) => cyl("Cangkir headphone", s.c, { axis: "x", base: [k < 0 ? -0.78 : 0.62, 3.9, 0.22], len: 0.16, r0: 0.24, seg: 10 })), box("Bando", C.P00, [-0.66, 3.82, 0.48], [0.66, 3.92, 0.56])] },
+};
+function kitMember({ base, hair, hairColor, hat, outer, acc = [] }, s) {
+  return [...KIT_BASE[base].build(s), ...(outer ? KIT_OUTER[outer].build(s) : []), ...(hair ? KIT_HAIR[hair].build(hairColor) : []), ...(hat ? KIT_HAT[hat].build(s) : []), ...acc.flatMap((a) => KIT_ACC[a].build(s))];
+}
+const KIT_DEMO_SLOTS = { a: C.P04, b: C.P11, c: C.P08 };
+function costumeKitSheet() {
+  const N = "Kit kostum bersama — anggota band Rare (R15, ganti warna & bagian)";
+  titlePart(N, "ART.md §2.4, D16 · 4 pakaian dasar + 18 bagian tukar · slot warna a (utama) / b (kedua) / c (aksen) dari palet band · rambut: warna rambut terpisah · kulit abu netral, tanpa wajah");
+  const S = KIT_DEMO_SLOTS;
+  const cw = 364, g = 12, x = (i) => 24 + i * (cw + g);
+  Object.entries(KIT_BASE).forEach(([k, b], i) => part(N, `Dasar · ${b.name}`, x(i), 96, cw, 400, fitCell(b.build(S), "front", 0, 0, cw, 400, { title: `DASAR ${i + 1} · ${b.name}`, sub: `id: ${k}`, gridStep: 1 })));
+  let sl = `<rect width="${cw}" height="400" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="22" font-size="13" font-weight="700" fill="${INK}" ${FONT}>SLOT WARNA (contoh)</text>`;
+  [["a", "utama (atasan)", S.a], ["b", "kedua (bawahan, luaran)", S.b], ["c", "aksen (sepatu, topi, aksesori)", S.c]].forEach(([k, t, hx], i) => {
+    sl += `<rect x="14" y="${40 + i * 56}" width="60" height="40" rx="6" fill="${hx}" stroke="${INK}" stroke-width="0.6"/><text x="86" y="${58 + i * 56}" font-size="13" font-weight="700" fill="${INK}" ${FONT}>slot ${k}</text><text x="86" y="${74 + i * 56}" font-size="11" fill="${MUTED}" ${FONT}>${esc(t)}</text>`;
+  });
+  ["Warna slot = 3 warna dari palet band (T_Palette_512).", "Di Blender: setiap bagian = mesh terpisah, UV ke", "  sel palet; ganti warna = pindah UV / ubah", "  Color di Roblox (satu material per mesh).", "Rambut: P00, P01, P05, P07, P08, P15.", "Anggaran: figur + 3–4 bagian ≤ 1.500 segitiga."]
+    .forEach((l, i) => (sl += `<text x="14" y="${232 + i * 18}" font-size="12" fill="${INK}" ${FONT}>${esc(l)}</text>`));
+  part(N, "Slot warna", x(4), 96, cw, 400, sl);
+  // katalog bagian: tiap bagian dipasang di figur netral
+  const mannequin = r15({ shirt: "#E4E0DA", pants: "#D2CDC6", shoes: "#BDB8B1" });
+  const catalog = [
+    ...Object.entries(KIT_HAIR).map(([k, v]) => ["Rambut", v.name, k, v.build(C.P07)]),
+    ...Object.entries(KIT_HAT).map(([k, v]) => ["Topi", v.name, k, [...KIT_HAIR.pendek.build(C.P00), ...v.build(S)]]),
+    ...Object.entries(KIT_OUTER).map(([k, v]) => ["Luaran", v.name, k, v.build(S)]),
+    ...Object.entries(KIT_ACC).map(([k, v]) => ["Aksesori", v.name, k, v.build(S)]),
+  ];
+  const pw = 196, ph = 250, per = 9;
+  catalog.forEach(([grp, name, k, prims], i) => {
+    const px = 24 + (i % per) * (pw + 12), py = 96 + 400 + g + Math.floor(i / per) * (ph + g);
+    part(N, `${grp} · ${name}`, px, py, pw, ph, fitCell([...mannequin, ...prims], grp === "Rambut" || grp === "Topi" ? "back" : "front", 0, 0, pw, ph, { title: `${grp.toUpperCase()} · ${name}`, sub: `id: ${k}`, pad: 20 }));
+  });
+  // contoh rakitan + uji ganti warna
+  const r3 = 96 + 400 + g + 2 * (ph + g);
+  const P1 = { a: C.P15, b: C.P09, c: C.P00 }, P2 = { a: C.P11, b: C.P01, c: C.P10 }, P3 = { a: C.P05, b: C.P07, c: C.P14 };
+  const ex = [
+    ["Band contoh A · vokal", { base: "kaus", outer: "jaket", hair: "panjang", hairColor: C.P00, acc: ["syal"] }, P1],
+    ["Band contoh A · gitar", { base: "cutbray", hair: "mengembang", hairColor: C.P07, acc: ["sabuk"] }, P1],
+    ["Band contoh B · bass", { base: "kemeja", outer: "rompi", hair: "pendek", hairColor: C.P05, hat: "baret" }, P2],
+    ["Band contoh B · drum", { base: "kaus", hair: "kuncir", hairColor: C.P08, hat: "pet", acc: ["gelang"] }, P2],
+  ];
+  ex.forEach(([t, spec, pal], i) => part(N, t, x(i), r3, cw, 420, fitCell(kitMember(spec, pal), "front", 0, 0, cw, 420, { title: t.toUpperCase(), sub: `${spec.base} + ${[spec.outer, spec.hair, spec.hat, ...(spec.acc || [])].filter(Boolean).join(" + ")}` })));
+  const same = { base: "gaun", outer: "jaket", hair: "sanggul", hairColor: C.P00, acc: ["headphone"] };
+  part(N, "Uji ganti warna", x(4), r3, cw, 420, fitCell([P1, P2, P3].flatMap((pal, i) => translate(kitMember(same, pal), [(i - 1) * 4.8, 0, 0])), "front", 0, 0, cw, 420, { title: "UJI GANTI WARNA · rakitan sama", sub: "gaun + jaket + sanggul + headphone, 3 palet band" }));
+  return N;
+}
+
 function paletteParts(svg) {
   const inner = svg.slice(svg.indexOf(">") + 1, svg.lastIndexOf("</svg>"));
   part("Palet usulan — T_Palette_512", "Lembar palet", 0, 0, 1920, 760, inner);
@@ -3025,6 +3240,13 @@ write(`${LEG_DIR}/${HOWL_MESH}_legendary.svg`, composeSheet(howlLegendarySheet()
 write("legendary/SM_Display_Pedestal_sheet.svg", composeSheet(pedestalSheet(), 1920, 1000));
 write(`${LEG_DIR}/copper-howl_silhouette.svg`, composeSheet(howlSilhouette(), 1920, 780));
 for (const B of BANDS) writeBand(B);
+// band istimewa per grade (GDD 16.0, D16) — Gate 1 & 2
+write("special/grade-system/grade_system.svg", composeSheet(gradeSystemSheet(), 1920, 1600));
+write("special/grade-system/rare_costume_kit.svg", composeSheet(costumeKitSheet(), 1920, 1470));
+for (const gr of GRADES) {
+  const near = PORT_REF.map(([k, v]) => deltaE(gr.hex, v)).reduce((a, b) => Math.min(a, b));
+  console.log(`  [grade] ${gr.name} ${gr.hex} minΔE=${near.toFixed(1)} kontras=${contrast(gr.hex, gr.ink).toFixed(2)}`);
+}
 
 // Bagian Figma (bukan untuk git): art/concept/_tools/build/figma_parts.json
 const build = path.join(HERE, "build");

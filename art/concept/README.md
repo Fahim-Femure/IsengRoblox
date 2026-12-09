@@ -73,3 +73,12 @@ Halaman Figma: **Band legendaris (M3)**. Cek nama: `legendary/NAME_CHECK.md`.
 | Lantern Quarter (Jazz): mic lentera legendaris | `legendary/lantern-quarter/` | disetujui (D15) |
 | Neon Abacus (Elektronik): synth abakus legendaris | `legendary/neon-abacus/` | disetujui (D15) |
 | Starling Avenue (Pop): gitar sayap legendaris (S-style) | `legendary/starling-avenue/` | disetujui (D15) |
+
+## Band istimewa per grade (GDD 16.0, ART.md §2.4, D16)
+
+Halaman Figma: **Band istimewa — grade (M3/M5)**.
+
+| Lembar | File | Status |
+|---|---|---|
+| Sistem grade: warna, label, alat di 4 grade (Gate 1) | `special/grade-system/grade_system.svg` | menunggu pemilik |
+| Kit kostum bersama anggota Rare (Gate 2) | `special/grade-system/rare_costume_kit.svg` | menunggu pemilik |
