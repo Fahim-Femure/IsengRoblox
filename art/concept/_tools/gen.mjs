@@ -2298,8 +2298,7 @@ function howlIdentity() {
     "  dengan nama itu. Hasil terdekat: Howl (Norwegia,",
     "  AS), Great Howl, The Native Howl, The Copper",
     "  Children: nama berbeda.",
-    "Cadangan (juga bersih): Rust Comet, Ember Turbine,",
-    "  Voltmarrow.",
+    "Cadangan (juga bersih): Rust Comet, Ember Turbine.",
     "Nama anggota = nama panggung fiktif, satu kata.",
     "Rincian: art/concept/legendary/NAME_CHECK.md.",
     "",
@@ -3209,7 +3208,7 @@ const ringBeams = (name, col, [cx, cy, cz], r, plane = "xy", seg = 12, t = 0.05,
     return beam(name, col, pt(p), pt(q), t);
   });
 const tilt = (prims, deg) => { const c = Math.cos(rad(deg)), s = Math.sin(rad(deg)); const r = (v) => [v[0] * c - v[1] * s, v[0] * s + v[1] * c, v[2]]; return prims.map((p) => ({ ...p, c: r(p.c), faces: p.faces.map((f) => ({ n: r(f.n), pts: f.pts.map(r) })), sepFaces: p.sepFaces ? p.sepFaces.map((f) => ({ n: r(f.n), pts: f.pts.map(r) })) : undefined })); };
-// A. Ninth Meridian — gitar halo (badan cincin)
+// A. Aphelion Desk — gitar halo (badan cincin)
 function haloGuitar(lit = false) {
   const cy = 0.66, R = 0.64, r = 0.4, n = 14, p = [];
   for (let i = 0; i < n; i++) {
@@ -3278,7 +3277,7 @@ function tideDisplay(item) {
     ...translate(item, [0, 0.8, 0]),
   ];
 }
-// C. Cinder Foundry — genderang tempa
+// C. Clinker Loom — genderang tempa
 function forgeDrum(lit = false) {
   const p = [
     ...[90, 210, 330].map((a) => beam("Kaki besi", C.P02, [0, 0.9, 0], [0.75 * Math.cos(rad(a)), 0, 0.75 * Math.sin(rad(a))], 0.08)),
@@ -3309,7 +3308,7 @@ function furnaceDisplay(item) {
 // anggota: siluet cepat dari R15 + bentuk khas
 const cape = (col, top = 3.95, bot = 0.6, w = 1.15) => prism("Jubah belakang", col, [[-w, bot], [w, bot], [w * 0.92, top], [-w * 0.92, top]], -0.72, -0.56);
 const MYTH_OPTIONS = [
-  { key: "A", id: "ninth-meridian", name: "Ninth Meridian", genre: "cosmic space-rock / prog", era: "pertengahan 70-an",
+  { key: "A", id: "aphelion-desk", name: "Aphelion Desk", genre: "cosmic space-rock / prog", era: "pertengahan 70-an",
     lore: "Kuartet yang konon merekam album terakhirnya di observatorium yang lalu hilang dari peta; mereka hanya kembali ke kota yang sudah 'memulai dari awal' (prestige).",
     palette: ["P14", "P02", "P15", "P11"], glows: "G02 + G01 + G00 + G03 (4 mesh)",
     logo(cx, cy, R) { let s = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${C.P14}"/><line x1="${cx}" y1="${cy - R * 0.9}" x2="${cx}" y2="${cy + R * 0.9}" stroke="${C.P15}" stroke-width="${f1(R * 0.06)}"/>`; for (let i = 0; i < 9; i++) { const a = rad(i * 40 - 90); s += `<circle cx="${f1(cx + R * 0.68 * Math.cos(a))}" cy="${f1(cy + R * 0.68 * Math.sin(a))}" r="${f1(R * (i === 0 ? 0.13 : 0.07))}" fill="${i === 0 ? C.P11 : C.P15}"/>`; } return s; },
@@ -3332,7 +3331,7 @@ const MYTH_OPTIONS = [
     ],
     instName: "Lira lonceng (lengan lira + 6 senar + 4 lonceng gantung)", inst: bellLyre, display: tideDisplay, displayName: "Kolam pasang: kolam batu berair + lengkung batu di belakang",
   },
-  { key: "C", id: "cinder-foundry", name: "Cinder Foundry", genre: "industrial / post-punk", era: "awal 80-an",
+  { key: "C", id: "clinker-loom", name: "Clinker Loom", genre: "industrial / post-punk", era: "awal 80-an",
     lore: "Lima pekerja pengecoran yang memukul ritme dari tungku tua; ketukan mereka konon bisa menyalakan bara di kota mana pun.",
     palette: ["P00", "P12", "P08", "P02"], glows: "G00 + G03 + G02 (3 mesh)",
     logo(cx, cy, R) { let s = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${C.P00}"/><path d="M ${f1(cx - R * 0.6)} ${f1(cy + R * 0.2)} L ${f1(cx + R * 0.6)} ${f1(cy + R * 0.2)} L ${f1(cx + R * 0.35)} ${f1(cy + R * 0.5)} L ${f1(cx - R * 0.35)} ${f1(cy + R * 0.5)} Z" fill="${C.P02}"/>`; for (const [dx, h] of [[-0.3, 0.55], [0, 0.8], [0.3, 0.55]]) s += `<path d="M ${f1(cx + (dx - 0.12) * R)} ${f1(cy + R * 0.15)} L ${f1(cx + dx * R)} ${f1(cy + R * (0.15 - h))} L ${f1(cx + (dx + 0.12) * R)} ${f1(cy + R * 0.15)} Z" fill="${dx === 0 ? C.P08 : C.P12}"/>`; return s; },
@@ -3479,7 +3478,7 @@ const TIDEBELL = {
     "\"Tidebell\" band: tidak ada band atau merek",
     "  dengan nama itu. Terdekat: Tide Bends, Tide Lines,",
     "  Tidepools: nama berbeda.",
-    "Opsi lain Gate 3: Ninth Meridian, Cinder Foundry",
+    "Opsi lain Gate 3: Aphelion Desk, Clinker Loom",
     "  (bersih, tidak dipakai). Dibuang: Orrery Nine",
     "  (mirip Orpheus Nine), Halcyon Orrery, Ashgrove",
     "  Engine.",
@@ -3619,43 +3618,43 @@ function tidebellDisplaySheet() {
 // kolom: id, nama, grade, tema, genre/era, palet [P..], alat + arketipe, detail (Epic: detail unik + glow; Rare: aksen), lore, cek nama, sudah ada arketipe dasar?
 export const ROSTER = [
   ["ember-turbine", "Ember Turbine", "epic", "Rock", "stoner / hard rock · 70-an", ["P12", "P00", "P08"], "Gitar LP-style", "sirip pembuang panas di sisi bass · _Glow G00", "Band bengkel yang menyetel amplinya sepanas mesin jet.", "bersih (Turbine, Ember: nama lain)", true],
-  ["cinder-foundry", "Cinder Foundry", "epic", "Rock", "industrial / post-punk · awal 80-an", ["P00", "P12", "P02"], "Drum kit (snare)", "simpai rantai di snare · _Glow G00", "Pekerja pengecoran yang memukul ritme dari tungku tua.", "bersih (Foundry, Cinder: nama lain)", false],
+  ["clinker-loom", "Clinker Loom", "epic", "Rock", "industrial / post-punk · awal 80-an", ["P00", "P12", "P02"], "Drum kit (snare)", "simpai rantai di snare · _Glow G00", "Pekerja pengecoran yang memukul ritme dari tungku tua.", "bersih 2026-12-09 (The Loom: nama lain) · ganti nama", false],
   ["indigo-parlor", "Indigo Parlor", "epic", "Jazz", "swing · 40-an", ["P14", "P04", "P03"], "Mic kondenser", "kisi kipas art-deco · _Glow G02", "Orkes kecil penghuni ruang dansa hotel yang sudah lama tutup.", "bersih (Indigo Swing: nama lain)", false],
   ["moonlit-tram", "Moonlit Tram", "epic", "Jazz", "bossa nova · 60-an", ["P11", "P05", "P15"], "Gitar akustik", "headstock pantograf trem · _Glow G01", "Duo yang hanya bermain di gerbong trem terakhir malam hari.", "bersih (Tram, The Moonlit Wild: nama lain)", true],
-  ["ninth-meridian", "Ninth Meridian", "epic", "Elektronik", "space-synth · pertengahan 70-an", ["P14", "P02", "P15"], "Synth", "sirip orbit di ujung · _Glow G02", "Kuartet yang konon merekam di observatorium yang hilang.", "bersih (opsi Mythical A)", false],
-  ["pixel-harbor", "Pixel Harbor", "epic", "Elektronik", "chiptune · 2000-an", ["P11", "P00", "P10"], "Controller", "layar piksel timbul · _Glow G01", "Dua penjaga mercusuar yang membuat lagu dari konsol bekas.", "bersih (Pixel Noise, Mixel Pixel: nama lain)", false],
+  ["aphelion-desk", "Aphelion Desk", "epic", "Elektronik", "space-synth · pertengahan 70-an", ["P14", "P02", "P15"], "Synth", "sirip orbit di ujung · _Glow G02", "Kuartet yang konon merekam di observatorium yang hilang.", "bersih 2026-12-09 (Aphelion: band/label lain) · ganti nama", false],
+  ["bitrate-beacon", "Bitrate Beacon", "epic", "Elektronik", "chiptune · 2000-an", ["P11", "P00", "P10"], "Controller", "layar piksel timbul · _Glow G01", "Dua penjaga mercusuar yang membuat lagu dari konsol bekas.", "bersih 2026-12-09 (tidak ada hasil musik) · ganti nama", false],
   ["sugar-satellite", "Sugar Satellite", "epic", "Pop", "bubblegum / girl-group · 60-an", ["P09", "P15", "P10"], "Mic dinamis", "cincin antena satelit · _Glow G03", "Trio penyanyi yang suaranya pertama kali diputar lewat radio amatir.", "bersih (Sun Satellite: nama lain)", true],
-  ["neon-lullaby", "Neon Lullaby", "epic", "Pop", "city pop · 80-an", ["P11", "P09", "P15"], "Keyboard", "panel bulan sabit · _Glow G03", "Band atap gedung yang lagunya selalu selesai saat lampu kota padam.", "bersih (Neon Dreams, Neon Trees: nama lain)", false],
+  ["penthouse-curfew", "Penthouse Curfew", "epic", "Pop", "city pop · 80-an", ["P11", "P09", "P15"], "Keyboard", "panel bulan sabit · _Glow G03", "Band atap gedung yang lagunya selalu selesai saat lampu kota padam.", "bersih 2026-12-09 (Penthouse, Curfew: nama lain) · ganti nama", false],
   ["juniper-ferry", "Juniper Ferry", "epic", "Akustik", "folk duo · 60-an", ["P06", "P05", "P11"], "Gitar akustik", "pickguard daun juniper · _Glow G00", "Duo yang bermain di kapal feri antarpulau setiap Minggu.", "bersih (Juniper, The Junipers: nama lain)", true],
   ["static-porch", "Static Porch", "epic", "Podcast", "talk radio malam · 80-an", ["P01", "P08", "P04"], "Mic broadcast", "lengan teleskop · _Glow G00", "Siaran obrolan tengah malam dari teras rumah penyiarnya.", "bersih (Static Stage, Porch Talk: nama lain)", false],
-  ["voltmarrow", "Voltmarrow", "rare", "Rock", "grunge · 90-an", ["P01", "P07", "P13"], "Gitar S-style", "lakban garis di badan", "Band garasi yang semua amplinya pinjaman.", "bersih (Marrow: nama lain)", true],
+  ["brittle-coil", "Brittle Coil", "rare", "Rock", "grunge · 90-an", ["P01", "P07", "P13"], "Gitar S-style", "lakban garis di badan", "Band garasi yang semua amplinya pinjaman.", "bersih 2026-12-09 (Coil, Brittle Bones: nama lain) · ganti nama", true],
   ["rust-comet", "Rust Comet", "rare", "Rock", "garage punk · 70-an", ["P12", "P00", "P15"], "Gitar T-style", "stiker komet (bentuk, tanpa teks)", "Trio cepat yang lagunya tak pernah lebih dari dua menit.", "bersih (Rust, Comet: nama lain)", true],
-  ["saltwire", "Saltwire", "rare", "Rock", "surf rock · 60-an", ["P11", "P15", "P05"], "Gitar S-style", "garis ombak di pickguard", "Band pantai yang berlatih di gudang papan selancar.", "bersih (SaltWater, Set Waves: nama lain)", true],
+  ["brine-fins", "Brine Fins", "rare", "Rock", "surf rock · 60-an", ["P11", "P15", "P05"], "Gitar S-style", "garis ombak di pickguard", "Band pantai yang berlatih di gudang papan selancar.", "bersih 2026-12-09 (Brine, The Fins: nama lain) · ganti nama", true],
   ["gravel-sparrow", "Gravel Sparrow", "rare", "Rock", "rockabilly · 50-an", ["P09", "P15", "P00"], "Gitar T-style", "binding dua warna", "Kuartet jalanan yang tampil di pom bensin pinggir kota.", "bersih (Gravel, Sparrows: nama lain)", true],
   ["tin-basilisk", "Tin Basilisk", "rare", "Rock", "heavy metal · 80-an", ["P00", "P03", "P12"], "Gitar LP-style", "garis taring perak di top", "Band metal yang panggungnya dibuat dari kaleng daur ulang.", "bersih (Tin Hat: nama lain)", true],
-  ["paper-engines", "Paper Engines", "rare", "Rock", "emo · 2000-an", ["P14", "P15", "P09"], "Bass", "pickguard origami", "Band sekolah yang menulis lirik di pesawat kertas.", "bersih (Paper Route, Paper Lions: nama lain)", false],
+  ["folded-margin", "Folded Margin", "rare", "Rock", "emo · 2000-an", ["P14", "P15", "P09"], "Bass", "pickguard origami", "Band sekolah yang menulis lirik di pesawat kertas.", "bersih 2026-12-09 (tidak ada hasil musik) · ganti nama", false],
   ["saffron-quay", "Saffron Quay", "rare", "Jazz", "blues · 50-an", ["P08", "P07", "P00"], "Amp", "grill kain bermotif garis", "Pemain blues dermaga yang amplinya selalu basah garam.", "bersih (Saffron, Dusk Saffron: nama lain)", true],
   ["cobalt-tea-room", "Cobalt Tea Room", "rare", "Jazz", "gypsy jazz · 30-an", ["P14", "P05", "P04"], "Gitar akustik", "rosette biru kobalt", "Trio senar yang bermain di kedai teh sempit.", "bersih (Cobalt, Tea Rooom: nama lain)", true],
-  ["midnight-ledger", "Midnight Ledger", "rare", "Jazz", "soul jazz · 60-an", ["P07", "P08", "P04"], "Keyboard", "pipi kayu bergaris", "Pemain organ kantor akuntan yang baru bermain setelah jam tutup.", "bersih (Midnight Channel: nama lain)", false],
-  ["plum-street-quintet", "Plum Street Quintet", "rare", "Jazz", "big band · 40-an", ["P14", "P08", "P15"], "Mic kondenser", "cincin ungu di kepala mic", "Lima pemain dari satu gang yang bergantian memakai satu mic.", "bersih", false],
-  ["velour-avenue", "Velour Avenue", "rare", "Jazz", "lounge · 60-an", ["P09", "P07", "P04"], "Bass", "pelat jari beludru", "Band lounge hotel dengan karpet merah yang tak pernah diganti.", "bersih (Velour 100, Velour Fog: nama lain)", false],
-  ["chrome-peach", "Chrome Peach", "rare", "Elektronik", "italo-disco · 80-an", ["P09", "P03", "P15"], "Synth", "garis persik di panel", "Duo disko yang lampunya lebih terkenal daripada lagunya.", "bersih (Chrome, Peach: nama lain)", false],
-  ["basement-aurora", "Basement Aurora", "rare", "Elektronik", "house · 90-an", ["P11", "P00", "P10"], "Mixer 4ch", "pipi kayu diganti teal", "DJ bawah tanah yang pestanya selalu selesai saat subuh.", "bersih (Aurora, Basement: nama lain)", true],
-  ["glass-arcade", "Glass Arcade", "rare", "Elektronik", "synthwave · 2010-an", ["P14", "P09", "P11"], "Synth", "strip grid di sirip", "Produser yang merekam ulang suara mesin arkade tua.", "bersih (Glass Spells: nama lain)", false],
-  ["kilowatt-garden", "Kilowatt Garden", "rare", "Elektronik", "drum & bass · 90-an", ["P11", "P10", "P00"], "Controller", "pad berwarna daun", "Kolektif yang tampil di kebun kota dengan genset sewaan.", "bersih (Kid Kilowatt: nama lain)", false],
+  ["punchcard-organ", "Punchcard Organ", "rare", "Jazz", "soul jazz · 60-an", ["P07", "P08", "P04"], "Keyboard", "pipi kayu bergaris", "Pemain organ kantor akuntan yang baru bermain setelah jam tutup.", "bersih 2026-12-09 (PunchCard, The Organ: nama lain) · ganti nama", false],
+  ["damson-alley-five", "Damson Alley Five", "rare", "Jazz", "big band · 40-an", ["P14", "P08", "P15"], "Mic kondenser", "cincin ungu di kepala mic", "Lima pemain dari satu gang yang bergantian memakai satu mic.", "bersih 2026-12-09 (Damson Sky, Damson Blaze: nama lain) · ganti nama", false],
+  ["chenille-lobby", "Chenille Lobby", "rare", "Jazz", "lounge · 60-an", ["P09", "P07", "P04"], "Bass", "pelat jari beludru", "Band lounge hotel dengan karpet merah yang tak pernah diganti.", "bersih 2026-12-09 (Chenille Sisters: nama lain) · ganti nama", false],
+  ["persimmon-strobe", "Persimmon Strobe", "rare", "Elektronik", "italo-disco · 80-an", ["P09", "P03", "P15"], "Synth", "garis persik di panel", "Duo disko yang lampunya lebih terkenal daripada lagunya.", "bersih 2026-12-09 (Persimmon: nama lain) · ganti nama", false],
+  ["vault-daybreak", "Vault Daybreak", "rare", "Elektronik", "house · 90-an", ["P11", "P00", "P10"], "Mixer 4ch", "pipi kayu diganti teal", "DJ bawah tanah yang pestanya selalu selesai saat subuh.", "bersih 2026-12-09 (Vault, Daybreak: nama lain) · ganti nama", true],
+  ["cabinet-scanline", "Cabinet Scanline", "rare", "Elektronik", "synthwave · 2010-an", ["P14", "P09", "P11"], "Synth", "strip grid di sirip", "Produser yang merekam ulang suara mesin arkade tua.", "bersih 2026-12-09 (tidak ada hasil musik) · ganti nama", false],
+  ["dynamo-trellis", "Dynamo Trellis", "rare", "Elektronik", "drum & bass · 90-an", ["P11", "P10", "P00"], "Controller", "pad berwarna daun", "Kolektif yang tampil di kebun kota dengan genset sewaan.", "bersih 2026-12-09 (Dynamo, Trellis: nama lain) · ganti nama", false],
   ["pastel-motorway", "Pastel Motorway", "rare", "Elektronik", "vaporwave · 2010-an", ["P15", "P11", "P09"], "Keyboard", "tuts pastel", "Musisi kamar yang hanya membuat lagu untuk jalan tol malam.", "bersih (The Pastels: nama lain)", false],
   ["gumdrop-signal", "Gumdrop Signal", "rare", "Pop", "bubblegum · 60-an", ["P09", "P15", "P11"], "Mic dinamis", "cincin permen di gagang", "Grup vokal yang lagunya diputar di toko permen.", "bersih (Gumdrop Conspiracy: nama lain)", true],
-  ["velvet-postcard", "Velvet Postcard", "rare", "Pop", "disco · 70-an", ["P14", "P10", "P15"], "Bass", "garis emas di badan", "Band disko yang mengirim kartu pos ke setiap kota yang dikunjungi.", "bersih (Postcard, Velvet: nama lain)", false],
+  ["airmail-sequins", "Airmail Sequins", "rare", "Pop", "disco · 70-an", ["P14", "P10", "P15"], "Bass", "garis emas di badan", "Band disko yang mengirim kartu pos ke setiap kota yang dikunjungi.", "bersih 2026-12-09 (The Sequins: nama lain) · ganti nama", false],
   ["saturday-origami", "Saturday Origami", "rare", "Pop", "teen pop · 2000-an", ["P15", "P09", "P14"], "Gitar S-style", "pickguard lipat origami", "Grup remaja yang hanya latihan di hari Sabtu.", "bersih (Origami Angel: nama lain)", true],
-  ["marigold-arcade", "Marigold Arcade", "rare", "Pop", "city pop · 80-an", ["P08", "P11", "P15"], "Synth", "kenop marigold", "Band pusat perbelanjaan yang lagunya diputar di eskalator.", "bersih (Marigold, South Arcade: nama lain)", false],
+  ["marigold-concourse", "Marigold Concourse", "rare", "Pop", "city pop · 80-an", ["P08", "P11", "P15"], "Synth", "kenop marigold", "Band pusat perbelanjaan yang lagunya diputar di eskalator.", "bersih 2026-12-09 (Marigold, Concourse: nama lain) · ganti nama", false],
   ["lilac-freeway", "Lilac Freeway", "rare", "Pop", "indie pop · 2010-an", ["P14", "P15", "P05"], "Keyboard", "tuts lilac", "Band jalan raya yang menulis lagu di bus antarkota.", "bersih (Lilac Daze, Lilac Kings: nama lain)", false],
   ["willow-bench", "Willow Bench", "rare", "Akustik", "singer-songwriter · 70-an", ["P06", "P11", "P15"], "Gitar akustik", "rosette daun dedalu", "Penyanyi taman yang selalu duduk di bangku yang sama.", "bersih (Under The Willow: nama lain)", true],
   ["thistle-and-rail", "Thistle & Rail", "rare", "Akustik", "bluegrass", ["P07", "P05", "P14"], "Gitar akustik", "pickguard bunga thistle", "Kelompok senar yang bermain di stasiun kereta kecil.", "bersih (Thistle & Lace, The Rails: nama lain)", true],
-  ["two-mugs-morning", "Two Mugs Morning", "rare", "Podcast", "podcast pagi · masa kini", ["P08", "P15", "P07"], "Mic broadcast", "spons mic dua warna", "Dua sahabat yang siaran sambil sarapan.", "bersih", false],
-  ["night-owl-bureau", "Night Owl Bureau", "rare", "Podcast", "drama radio misteri · 40-an", ["P14", "P00", "P10"], "Mic kondenser", "cincin mata burung hantu (bentuk)", "Biro detektif radio yang kasusnya selalu selesai jam 3 pagi.", "bersih (Nite Owls, The Nightowls: nama lain)", false],
+  ["kettle-and-toast", "Kettle & Toast", "rare", "Podcast", "podcast pagi · masa kini", ["P08", "P15", "P07"], "Mic broadcast", "spons mic dua warna", "Dua sahabat yang siaran sambil sarapan.", "bersih 2026-12-09 (Toast Club, Scared Little Toaster: nama lain) · ganti nama", false],
+  ["deadbolt-broadcast", "Deadbolt Broadcast", "rare", "Podcast", "drama radio misteri · 40-an", ["P14", "P00", "P10"], "Mic kondenser", "cincin mata burung hantu (bentuk)", "Biro detektif radio yang kasusnya selalu selesai jam 3 pagi.", "bersih 2026-12-09 (Deadbolt: nama lain) · ganti nama", false],
 ];
 // usulan gelombang M3 (pemilik memilih): Epic 4 + Rare 8, diutamakan alat yang arketipe dasarnya sudah ada (M0–M1)
-export const M3_PICK = ["ember-turbine", "moonlit-tram", "sugar-satellite", "juniper-ferry", "voltmarrow", "tin-basilisk", "saltwire", "saffron-quay", "cobalt-tea-room", "basement-aurora", "gumdrop-signal", "willow-bench"];
+export const M3_PICK = ["ember-turbine", "moonlit-tram", "sugar-satellite", "juniper-ferry", "brittle-coil", "tin-basilisk", "brine-fins", "saffron-quay", "cobalt-tea-room", "vault-daybreak", "gumdrop-signal", "willow-bench"];
 function rosterSheet() {
   const N = "Roster 35 band istimewa — Rare 25 + Epic 10 (Gate 4: setujui nama)";
   titlePart(N, "GDD 16.0, D16 · tema: 4 kota (GDD 6) + akustik & podcast · semua nama dicek di internet 2026-12-09 (legendary/NAME_CHECK.md) · ★ = usulan gelombang M3 (Epic 4 + Rare 8)");
@@ -3841,8 +3840,8 @@ const SPECIALS = [
     instNotes: ["Mic dinamis gagang merah + cincin kuning.", "Detail unik: cincin satelit miring + antena.", "Tinggi 1,07 stud · lebar 0,6 (cincin)."],
     instSwatches: [{ id: "P09", part: "gagang" }, { id: "P03", part: "grill, cincin antena" }, { id: "P10", part: "cincin aksen, ujung antena" }],
     members: [
-      { name: "Dixie", role: "vokal utama", trait: "pita rambut raksasa", kit: { base: "gaun", hair: "mengembang", hairColor: C.P07 }, extra: (s) => [prism("Pita rambut", s.b, [[-0.7, 5.0], [0, 5.2], [0.7, 5.0], [0.7, 5.5], [0, 5.3], [-0.7, 5.5]], -0.08, 0.08)] },
-      { name: "Lolly", role: "vokal", trait: "jubah pendek berkilau", kit: { base: "gaun", hair: "kuncir", hairColor: C.P00 }, extra: (s) => [cape(s.c, 3.95, 2.2, 1.1)] },
+      { name: "Pippa", role: "vokal utama", trait: "pita rambut raksasa", kit: { base: "gaun", hair: "mengembang", hairColor: C.P07 }, extra: (s) => [prism("Pita rambut", s.b, [[-0.7, 5.0], [0, 5.2], [0.7, 5.0], [0.7, 5.5], [0, 5.3], [-0.7, 5.5]], -0.08, 0.08)] },
+      { name: "Mimi", role: "vokal", trait: "jubah pendek berkilau", kit: { base: "gaun", hair: "kuncir", hairColor: C.P00 }, extra: (s) => [cape(s.c, 3.95, 2.2, 1.1)] },
       { name: "Nova", role: "vokal", trait: "anting satelit besar", kit: { base: "cutbray", hair: "panjang", hairColor: C.P05 }, extra: (s) => [-1, 1].map((k) => ball("Anting satelit", s.c, { center: [k * 0.72, 4.2, 0], r: 0.14, seg: 6, rings: 3 })) },
     ] },
   { id: "juniper-ferry", name: "Juniper Ferry", grade: "epic", theme: "Akustik", cityLabel: "semua kota (akustik)", arch: "AC", genre: "folk duo", era: "60-an", brand: "Kettle Audio",
@@ -3860,10 +3859,10 @@ const SPECIALS = [
       { name: "Abe", role: "harmoni", trait: "topi kapten feri", kit: { base: "kemeja", outer: "rompi", hair: "pendek", hairColor: C.P15 }, extra: () => [cyl("Topi kapten", C.P15, { base: [0, 4.75, 0], len: 0.3, r0: 0.64, r1: 0.7, seg: 10 }), box("Lidah topi", C.P00, [-0.4, 4.75, 0.35], [0.4, 4.8, 0.85])] },
     ] },
   // ---------------- RARE
-  { id: "voltmarrow", name: "Voltmarrow", grade: "rare", theme: "Rock", arch: "S", genre: "grunge", era: "90-an", brand: "Rustline",
+  { id: "brittle-coil", name: "Brittle Coil", grade: "rare", theme: "Rock", arch: "S", genre: "grunge", era: "90-an", brand: "Rustline",
     palette: [["P01", "warna utama (aksen pedestal)"], ["P07", "kedua"], ["P13", "aksen lakban"], ["P15", "terang"]],
     lore: ["Lore: Band garasi yang semua amplinya", "  pinjaman; gitarnya ditambal lakban."],
-    motif: "tape", motifName: "dua lakban bersilang", check: "bersih (Marrow: nama lain)",
+    motif: "tape", motifName: "dua lakban bersilang", check: "bersih (Coil, Brittle Bones: nama lain)",
     inst: (b) => [...recolor(b, { [C.P11]: C.P01, [C.P04]: C.P07 }), box("Aksen: lakban", C.P13, [-0.48, 0.3, 0.08], [0.5, 0.36, 0.087]), box("Aksen: lakban", C.P13, [-0.46, 0.44, 0.08], [0.48, 0.5, 0.087])],
     instNotes: ["S-style grafit + pickguard walnut.", "Aksen: 2 strip lakban di badan bawah.", "Tanpa glow (Rare)."],
     instSwatches: [{ id: "P01", part: "badan" }, { id: "P07", part: "pickguard" }, { id: "P13", part: "lakban" }],
@@ -3881,21 +3880,21 @@ const SPECIALS = [
     instSwatches: [{ id: "P00", part: "badan" }, { id: "P03", part: "top" }, { id: "P12", part: "taring" }],
     members: [
       { name: "Vex", role: "vokal", trait: "kit: cutbray + rambut panjang + gelang", kit: { base: "cutbray", hair: "panjang", hairColor: C.P00, acc: ["gelang"] } },
-      { name: "Rook", role: "gitar", trait: "kit: kaus + jaket + sabuk", kit: { base: "kaus", outer: "jaket", hair: "mengembang", hairColor: C.P07, acc: ["sabuk"] } },
+      { name: "Bram", role: "gitar", trait: "kit: kaus + jaket + sabuk", kit: { base: "kaus", outer: "jaket", hair: "mengembang", hairColor: C.P07, acc: ["sabuk"] } },
       { name: "Ash", role: "bass", trait: "kit: kemeja + rompi", kit: { base: "kemeja", outer: "rompi", hair: "kuncir", hairColor: C.P00 } },
       { name: "Thane", role: "drum", trait: "kit: kaus + kupluk", kit: { base: "kaus", hair: "pendek", hairColor: C.P05, hat: "kupluk" } },
     ] },
-  { id: "saltwire", name: "Saltwire", grade: "rare", theme: "Rock", arch: "S", genre: "surf rock", era: "60-an", brand: "Bluefret",
+  { id: "brine-fins", name: "Brine Fins", grade: "rare", theme: "Rock", arch: "S", genre: "surf rock", era: "60-an", brand: "Bluefret",
     palette: [["P11", "warna utama (aksen pedestal)"], ["P15", "terang"], ["P05", "pasir"], ["P01", "gelap"]],
     lore: ["Lore: Band pantai yang berlatih di gudang", "  papan selancar."],
-    motif: "wave", motifName: "dua ombak", check: "bersih (SaltWater, Set Waves: nama lain)",
+    motif: "wave", motifName: "dua ombak", check: "bersih (Brine, The Fins: nama lain)",
     inst: (b) => [...recolor(b, { [C.P04]: C.P15 }), ...[[-0.32, 0.3], [-0.15, 0.4], [0.02, 0.3], [0.19, 0.4], [0.33, 0.3]].slice(1).map((q, i, arr) => { const pts = [[-0.32, 0.3], ...arr]; return beam("Aksen: garis ombak", C.P05, [pts[i][0], pts[i][1] + 0.3, 0.084], [q[0], q[1] + 0.3, 0.084], 0.03); })],
     instNotes: ["S-style teal + pickguard putih.", "Aksen: garis ombak pasir di pickguard.", "Tanpa glow (Rare)."],
     instSwatches: [{ id: "P11", part: "badan" }, { id: "P15", part: "pickguard, pickup" }, { id: "P05", part: "garis ombak" }],
     members: [
       { name: "Kai", role: "gitar", trait: "kit: kemeja + pet", kit: { base: "kemeja", hair: "pendek", hairColor: C.P05, hat: "pet" } },
       { name: "Mina", role: "gitar", trait: "kit: atasan + rok + kuncir", kit: { base: "gaun", hair: "kuncir", hairColor: C.P00 } },
-      { name: "Dell", role: "bass", trait: "kit: kaus + syal", kit: { base: "kaus", hair: "mengembang", hairColor: C.P05, acc: ["syal"] } },
+      { name: "Cal", role: "bass", trait: "kit: kaus + syal", kit: { base: "kaus", hair: "mengembang", hairColor: C.P05, acc: ["syal"] } },
       { name: "Rip", role: "drum", trait: "kit: kaus + bucket", kit: { base: "kaus", hair: "pendek", hairColor: C.P07, hat: "bucket" } },
     ] },
   { id: "saffron-quay", name: "Saffron Quay", grade: "rare", theme: "Jazz", arch: "AMP", genre: "blues", era: "50-an", brand: "Kettle Audio",
@@ -3908,7 +3907,7 @@ const SPECIALS = [
     members: [
       { name: "Odell", role: "vokal & gitar", trait: "kit: kemeja + baret", kit: { base: "kemeja", hair: "pendek", hairColor: C.P00, hat: "baret" } },
       { name: "Junie", role: "harmonika", trait: "kit: gaun + syal", kit: { base: "gaun", hair: "sanggul", hairColor: C.P07, acc: ["syal"] } },
-      { name: "Pratt", role: "bass", trait: "kit: kemeja + rompi", kit: { base: "kemeja", outer: "rompi", hair: "pendek", hairColor: C.P15 } },
+      { name: "Otis", role: "bass", trait: "kit: kemeja + rompi", kit: { base: "kemeja", outer: "rompi", hair: "pendek", hairColor: C.P15 } },
     ] },
   { id: "cobalt-tea-room", name: "Cobalt Tea Room", grade: "rare", theme: "Jazz", arch: "AC", genre: "gypsy jazz", era: "30-an", brand: "Bluefret",
     palette: [["P14", "warna utama (aksen pedestal)"], ["P05", "pasir"], ["P04", "krem"], ["P03", "logam"]],
@@ -3922,15 +3921,15 @@ const SPECIALS = [
       { name: "Mira", role: "biola (vokal)", trait: "kit: gaun + sanggul", kit: { base: "gaun", hair: "sanggul", hairColor: C.P07 } },
       { name: "Fenn", role: "bass", trait: "kit: kaus + jaket", kit: { base: "kaus", outer: "jaket", hair: "mengembang", hairColor: C.P05 } },
     ] },
-  { id: "basement-aurora", name: "Basement Aurora", grade: "rare", theme: "Elektronik", arch: "MIX", genre: "house", era: "90-an", brand: "Ohmwerk",
+  { id: "vault-daybreak", name: "Vault Daybreak", grade: "rare", theme: "Elektronik", arch: "MIX", genre: "house", era: "90-an", brand: "Ohmwerk",
     palette: [["P11", "warna utama (aksen pedestal)"], ["P00", "gelap"], ["P10", "aksen"], ["P15", "terang"]],
     lore: ["Lore: DJ bawah tanah yang pestanya selalu", "  selesai saat subuh."],
-    motif: "aurora", motifName: "tiga busur aurora", check: "bersih (Aurora, Basement: nama lain)",
+    motif: "aurora", motifName: "tiga busur aurora", check: "bersih (Vault, Daybreak: nama lain)",
     inst: (b) => recolorParts(b, { "Pipi kayu": C.P11, "Panel atas": C.P00, "Panel master": C.P10 }),
     instNotes: ["Mixer 4ch panel gelap + panel master kuning.", "Aksen: pipi kayu diganti teal.", "Tanpa glow (Rare)."],
     instSwatches: [{ id: "P11", part: "pipi" }, { id: "P00", part: "panel atas" }, { id: "P10", part: "panel master" }],
     members: [
-      { name: "Juno", role: "DJ", trait: "kit: hoodie + headphone", kit: { base: "kaus", outer: "hoodie", hair: "pendek", hairColor: C.P00, acc: ["headphone"] } },
+      { name: "Zev", role: "DJ", trait: "kit: hoodie + headphone", kit: { base: "kaus", outer: "hoodie", hair: "pendek", hairColor: C.P00, acc: ["headphone"] } },
       { name: "Sol", role: "DJ", trait: "kit: kaus + pet + gelang", kit: { base: "kaus", hair: "kuncir", hairColor: C.P08, hat: "pet", acc: ["gelang"] } },
     ] },
   { id: "gumdrop-signal", name: "Gumdrop Signal", grade: "rare", theme: "Pop", arch: "MIC", genre: "bubblegum", era: "60-an", brand: "Kettle Audio",

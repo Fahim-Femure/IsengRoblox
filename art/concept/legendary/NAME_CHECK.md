@@ -11,7 +11,7 @@ Metode: pencarian web dengan kata kunci `"<nama>" band`, satu pencarian per nama
 | **Copper Howl** | Tidak ada band atau merek dengan nama ini. Hasil terdekat: Howl (band Norwegia; band sludge metal AS), Great Howl, The Native Howl, Coo & Howl, The Copper Children. Semuanya nama berbeda. | **dipakai (usulan)** |
 | Rust Comet | Tidak ada. Hasil terdekat: Rust (beberapa band), Comet (band noise pop, Texas). | cadangan |
 | Ember Turbine | Tidak ada. Hasil terdekat: Turbine (jamband AS), beberapa band bernama Ember/Embers. | cadangan |
-| Voltmarrow | Tidak ada. Hasil terdekat: Marrow (band Chicago), The Volta Sound. | cadangan |
+| ~~Voltmarrow~~ | Tidak ada pada cek pertama. Cek ulang pemilik menemukan proyek rock aktif "VOLTmarrow". | **dibuang** (diganti Brittle Coil, lihat bagian akhir) |
 
 Nama anggota Copper Howl (Rook, Vela, Dune, Brann) adalah nama panggung fiktif satu kata. Nama-nama ini tidak dipakai untuk merek atau judul.
 
@@ -53,7 +53,7 @@ Anggota: Juno, Remy, Tali, Nico (nama panggung fiktif).
 | **Ninth Meridian** (opsi A) | Tidak ada. Hasil terdekat: The Ninth Wave, Ninth Moon Black, beberapa band bernama Meridian. | bersih |
 | **Tidebell** (opsi B) | Tidak ada. Hasil terdekat: Tide Bends, Tide Lines, Tidepools. | bersih |
 | Ashgrove Engine | Tidak ada band dengan nama ini, tetapi ada Ashgrove Band (folk rock) dan Engine (band boogie rock Inggris). | **dibuang** |
-| **Cinder Foundry** (opsi C) | Tidak ada. Hasil terdekat: Foundry (rock, Las Vegas), Cinder (rock, Florida), On The Cinder, Days of Cinder. | bersih |
+| **Cinder Foundry** (opsi C; kini Clinker Loom) | Tidak ada. Hasil terdekat: Foundry (rock, Las Vegas), Cinder (rock, Florida), On The Cinder, Days of Cinder. | bersih |
 
 ## Roster Rare + Epic (Gate 4, D16) — 2026-12-09
 
@@ -72,3 +72,54 @@ Nama yang **dibuang** karena terlalu dekat dengan band atau proyek nyata:
 | Sunday Kite Club | terlalu mirip "The Sunday Skyclub" (pop/indie, Exeter) |
 
 Penggantinya (Saltwire, Tin Basilisk, Plum Street Quintet, Pastel Motorway, Gumdrop Signal, Lilac Freeway) sudah dicek dan bersih.
+
+## Ganti nama setelah cek ulang pemilik — 2026-12-09
+
+Cek ulang oleh pemilik dengan Gemini (Antigravity) atas 35 band Rare/Epic dan 36 nama anggota gelombang M3. USPTO, EUIPO, dan WIPO tidak bisa ditanyakan langsung, jadi pengecekan merek dagang memakai pencarian web dan Justia. Pengganti pertama dari pemilik dipakai sebagai bawaan.
+
+Nama pengganti lalu dicek ulang di sesi ART2D dengan metode di atas (`"<nama>" band`, satu pencarian per nama, 2026-12-09). Ke-17 nama baru bersih: tidak ada band, label, atau merek musik dengan nama persis sama. Hasil terdekat dicatat di kolom "Cek nama" pada `special/roster/ROSTER.md`.
+
+**Ditolak** (nama dipakai label, band, atau perusahaan nyata):
+
+| Lama | Baru | Alasan |
+|---|---|---|
+| Ninth Meridian | Aphelion Desk | ada label 9th Meridian Records |
+| Pixel Harbor | Bitrate Beacon | ada studio software aktif bernama sama |
+| Voltmarrow | Brittle Coil | proyek rock aktif "VOLTmarrow" |
+| Saltwire | Brine Fins | band nyata di Australia; merek media SaltWire Network |
+| Paper Engines | Folded Margin | band virtual "The Paper Engines", juga bertema origami |
+| Glass Arcade | Cabinet Scanline | studio game indie; kompilasi Sarah Records |
+
+**Peringatan** (dekat dengan grup, venue, podcast, atau game nyata di bidang yang sama):
+
+| Lama | Baru |
+|---|---|
+| Cinder Foundry | Clinker Loom |
+| Neon Lullaby | Penthouse Curfew |
+| Midnight Ledger | Punchcard Organ |
+| Plum Street Quintet | Damson Alley Five |
+| Velour Avenue | Chenille Lobby |
+| Chrome Peach | Persimmon Strobe |
+| Basement Aurora | Vault Daybreak |
+| Kilowatt Garden | Dynamo Trellis |
+| Velvet Postcard | Airmail Sequins |
+| Marigold Arcade | Marigold Concourse |
+| Two Mugs Morning | Kettle & Toast |
+| Night Owl Bureau | Deadbolt Broadcast |
+
+Sugar Satellite tetap dipakai; hanya nama anggotanya yang diganti.
+
+**Nama anggota:**
+
+| Band | Lama | Baru | Alasan |
+|---|---|---|---|
+| Sugar Satellite | Dixie | Pippa | sensitif secara historis di AS |
+| Sugar Satellite | Lolly | Mimi | berisiko kena moderasi Roblox dan salah baca sebagai slang |
+| Tin Basilisk | Rook | Bram | sama dengan anggota Copper Howl |
+| Vault Daybreak | Juno | Zev | sama dengan anggota Starling Avenue; juga nama synth Roland Juno |
+| Brine Fins | Dell | Cal | merek komputer |
+| Saffron Quay | Pratt | Otis | slang Inggris "prat" |
+
+Nama anggota baru tidak bentrok dengan anggota lain di data `_tools/gen.mjs`.
+
+Catatan: "Kettle & Toast" berbagi kata "Kettle" dengan merek alat fiktif Kettle Audio di game. Keduanya fiktif, tetapi bisa disangka berhubungan.
