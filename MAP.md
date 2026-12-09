@@ -1,6 +1,6 @@
 # MAP — Rencana desain peta
 
-Status: v0.1, 2026-12-09. Keputusan: `DECISIONS.md` D21. Rujukan: GDD 5 (studio), 6 (kota), 16 (band istimewa, pajangan, trading), ART.md.
+Status: v0.2, 2026-12-09. Keputusan: `DECISIONS.md` D21, D22, D24 (D23 dibatalkan). Rujukan: GDD 5 (studio), 6 (kota), 16 (band istimewa, pajangan, trading), ART.md.
 
 **Urutan kerja** (D21):
 1. Denah 2D top-down berskala stud di Figma (sesi ART2D, sekarang).
@@ -17,7 +17,7 @@ Semua angka di bawah adalah **nilai awal**. Denah boleh mengubahnya, asal alasan
 - Pemain mendapat plot kosong pertama saat masuk. Saat keluar, plot dikosongkan dan disimpan.
 - Solo tetap utama: semua progres bisa dicapai tanpa interaksi dengan tetangga.
 
-## 2. Tata letak satu plot (nilai awal)
+## 2. Tata letak satu plot (nilai awal; diganti §7, D24)
 | Zona | Isi | Ukuran awal (stud) |
 |---|---|---|
 | Fasad depan | papan nama studio, pintu masuk klien, tier fasad mengikuti studio tertinggi | lebar plot |
@@ -62,62 +62,54 @@ Selesai jika: pemilik menyetujui denah plot dan denah server, dan daftar ukuran 
 
 ---
 
-## 7. Plot bertingkat: gedung studio 5 lantai (D23)
+## 7. Plot melebar satu lantai (D24, menggantikan D23)
 
-Revisi tata letak plot dari D22 §1–4. Model server, jalan, dan area bersama (D22 §5) tetap. Ukuran plot boleh menyusut; jarak antarplot dan lebar server disesuaikan ulang di denah.
+Revisi pemilik atas D23. Gedung 5 lantai dibatalkan karena plotnya terasa sempit untuk game tycoon dan kamera orang ketiga sulit dipakai di dalam gedung tertutup. Sebagai gantinya, plot **tetap satu lantai dan melebar ke samping** setiap kali studio baru dibeli. Model server, jalan, dan area bersama (D22 §5) tetap; denah server disesuaikan dengan lebar plot baru (gerbang R2).
 
 ### 7.1 Konsep
-- Setiap plot adalah **gedung studio yang tumbuh ke atas**. Satu lantai = satu studio (GDD 5.2):
-  - L1 Garage Booth (lantai dasar, bersama lobi dan toko);
-  - L2 Practice Room;
-  - L3 Band Room;
-  - L4 Recording Studio;
-  - L5 Pro Studio.
-- Progres terlihat dari jalan: gedung pemain baru pendek, gedung pemain lama menjulang. Ini menjadi identitas visual game di thumbnail.
-- Lantai yang belum dibeli tampil sebagai **rangka perancah + spanduk harga** di atas lantai teratas yang sudah dimiliki. Fungsinya sama dengan lahan berpagar di D22, tetapi vertikal.
+- **Satu tahap = satu lahan baru.** Membeli studio berikutnya membuka satu lahan di samping lahan yang sudah dimiliki, lalu studionya dibangun di lahan itu.
+  - Tahap 1: lahan awal 80 (lobi, toko, S1 Garage Booth, halaman pajangan, spawn).
+  - Tahap 2 kanan (S2), tahap 3 kiri (S3), tahap 4 kanan (S4), tahap 5 kiri (S5). Urutan selang-seling ini menjaga spawn tetap di tengah.
+  - Lahan dimiliki per tahap: 80 → 116 → 156 → 204 → 260 (kedalaman tetap 88).
+- **Lahan dicadangkan penuh di server sejak awal** (260 × 88), jadi plot tetangga tidak pernah tumpang tindih. Yang berubah hanya lahan yang dimiliki pemain.
+- **Lahan berikutnya** tampil sebagai tanah kosong berpagar, papan DIJUAL dengan harga, dan hologram garis (G01) studio yang akan dibangun. Lahan setelahnya tampil sebagai lahan cadangan polos.
+- Progres terlihat dari jalan karena halaman depan plot ikut melebar.
 
-### 7.2 Arah visual ("keren", tetap low-poly dan terbaca di HP)
-- **Fasad berlapis waktu:** setiap lantai memakai bahan sesuai tier studionya. Dari bawah ke atas:
-  - L1 bata garasi dan pintu gulung;
-  - L2 plester dicat;
-  - L3 panel logam dengan aksen krom;
-  - L4 kaca dengan strip LED;
-  - L5 kaca penuh dengan neon dan papan nama menyala.
-  
-  Gedung terlihat seperti sejarah perjalanan pemain. Tier per lantai mengikuti ART.md §2.1.
-- **Lift kaca di luar gedung** sebagai elemen ikonik. Lift terlihat dari jalan, dan lampunya menyala di lantai tempat sesi sedang berjalan.
-- **Atap:** papan nama studio besar yang menyala. Di L5 ada teras atap dengan dekorasi (lampu panggung, antena siaran). Atap juga menjadi titik tertinggi siluet.
-- **Lantai dasar menghadap jalan:** etalase pajangan alat istimewa (6 pedestal + slot Mythical "Kolam Pasang", D18), menyatu dengan lobi berdinding kaca. Pemain yang lewat melihat koleksi di balik kaca.
-- **Tanda sesi aktif:** jendela lantai yang sedang dipakai klien berpendar sesuai skor sinyal. Efek ini sejalan dengan kabel yang menyala (D8).
-- **Uji siluet gedung:** gedung 1, 3, dan 5 lantai, hitam polos dari seberang jalan, harus terbedakan jelas.
+### 7.2 Tata letak (urutan dari jalan ke belakang)
+| Pita | Kedalaman (z) | Isi |
+|---|---|---|
+| Halaman depan (publik) | 0–20 | 6 pedestal pajangan (3 + 3), pulau Kolam Pasang (slot Mythical) di antara 2 jalan masuk, 2 pilon gerbang dengan papan nama per tier |
+| Promenade (halaman dalam) | 20–44 | jalur terbuka lebar 24 di sepanjang plot, spawn pemilik di tengah |
+| Studio, lobi, toko | 44–88 | semua menghadap promenade; halaman belakang + pagar 3 di z 88 |
 
-### 7.3 Navigasi dan kamera
-- **Lift** (ProximityPrompt) dan **tangga** di inti gedung. UI juga punya tombol lantai untuk pindah instan di dalam plot sendiri.
-  - Target: dari spawn ke L5 kurang dari 10 detik tanpa teleport.
-- **Kamera potong lantai:** lantai di atas lantai aktif disembunyikan atau dibuat transparan, dan dinding yang menghadap kamera memudar (D22 §4). Satu studio penuh harus terlihat di layar HP.
-- Klien NPC naik lift ke lantai studio pesanannya.
-- Band istimewa datang di panggung bersama, lalu diantar van ke lobi plot (D22).
+### 7.3 Aturan POV (wajib untuk greybox dan kit modular)
+1. Satu lantai: semua permukaan jalan di ketinggian 0. Tidak ada tangga, lift, atau lantai atas.
+2. Tanpa atap dan plafon di studio, lobi, dan toko. Tidak ada balok atau papan di atas jalur jalan; gerbang berupa 2 pilon tanpa palang atas.
+3. Dinding studio setinggi 9 (modul D10) di sisi belakang dan samping. Sisi yang menghadap promenade berupa dinding rendah 3 + kaca sampai 9, supaya isi studio terlihat dari luar.
+4. Promenade lebar 24 di sepanjang plot memberi ruang kamera orang ketiga. Semua studio menghadap promenade.
+5. Pintu lebar 8 (D22). Gang antar-studio dan jarak ke tepi lahan minimal 4.
+6. Studio terkecil 24 × 24 dan terbesar S5 48 × 36, lebih lega dari D22.
+7. Benda tinggi (pilon 16, lampu) hanya di halaman depan, di luar jalur jalan.
+8. Dinding yang menghalangi kamera memudar di klien (D22 §4). Kaca tidak boleh membuat kamera tersentak; jika itu terjadi di greybox, kaca diganti bingkai terbuka.
+9. Spawn di tengah: studio terjauh (S4 dan S5) ±124 stud ≈ 7,8 detik jalan kaki pada WalkSpeed 16.
+10. Diuji di greybox (M1) untuk empat sudut pandang: orang ketiga, orang pertama, zoom jauh, dan layar HP.
 
-### 7.4 Ukuran awal (disetel di denah)
-| Hal | Nilai awal (stud) |
-|---|---|
-| Tapak gedung | ±56 × 48 (S5 32 × 28 + inti lift/tangga + koridor) |
-| Tinggi lantai | 16; L5 boleh 24 (plafon tinggi + teras atap) |
-| Inti lift + tangga | ±12 × 16 |
-| Koridor dan pintu | lebar 8 (D22 §2) |
-| Halaman depan (pajangan) | lebar gedung × 16–20 |
-| Batas tinggi gedung | perkiraan ±96 (5 lantai + atap). Dicek terhadap kamera dan jarak pandang server. |
+### 7.4 Ukuran usulan (stud, belum dicatat sebagai keputusan)
+| Zona | Ukuran (x × z) | Posisi (x, z) |
+|---|---|---|
+| S1 Garage Booth | 24 × 24 | 100, 44 |
+| S2 Practice Room | 28 × 24 | 180, 44 |
+| S3 Band Room | 32 × 28 | 60, 44 |
+| S4 Recording Studio | 40 × 32 (ruang rekam + ruang kontrol) | 216, 44 |
+| S5 Pro Studio | 48 × 36 (ruang rekam + ruang kontrol) | 4, 44 |
+| Lobi / resepsionis | 28 × 20 | 132, 44 |
+| Toko alat | 12 × 12 | 160, 44 |
+| Halaman depan (publik) | 260 × 20 | 0, 0 |
+| Promenade | 260 × 24 | 0, 20 |
+| Slot Mythical (pulau Kolam Pasang) | 12 × 12 | 130, 4 |
+| Spawn pemilik | 8 × 8 | 128, 28 |
+| Plot penuh | 260 × 88 | — |
 
-### 7.5 Hasil yang diminta dari ART2D
-1. **Denah per lantai** L1–L5, top-down, grid 4 stud: studio, inti lift/tangga, koridor, pintu, jendela, dan untuk L1 juga lobi, toko, etalase, dan spawn.
-2. **Potongan samping** gedung: tinggi lantai, lift, tangga, atap.
-3. **Tampak depan dan 3/4 gedung** dalam 3 tahap pertumbuhan: 1 lantai (+ perancah), 3 lantai, 5 lantai penuh. Masing-masing dalam keadaan siang dan malam (neon).
-4. **Lembar fasad per lantai** (bahan, aksen, glow per tier), memakai palet yang sudah disetujui (ART §2, D17; tanpa warna port).
-5. **Diagram kamera potong lantai** untuk HP: apa yang terlihat saat pemain di L1, L3, dan L5.
-6. **Uji siluet gedung** 1/3/5 lantai.
-7. **Denah server yang diperbarui** dengan tapak plot baru, dan tabel ukuran baru untuk config greybox.
-
-Gerbang persetujuan pemilik:
-- P1: konsep visual gedung (hasil 3 + 4, satu tahap dulu);
-- P2: denah per lantai + potongan (hasil 1 + 2 + 5);
-- P3: set lengkap + denah server baru (hasil 3 lengkap + 6 + 7). Tabel ukuran dicatat sebagai keputusan baru.
+### 7.5 Hasil ART2D dan gerbang persetujuan
+- **R1** (sekarang): denah plot penuh, 5 tahap pertumbuhan + tampak 3/4 tahap 1, 3, 5, diagram kamera & POV. File di `art/concept/map/expand/`, halaman Figma "Plot melebar (D24)".
+- **R2**: denah server baru dengan plot 260 × 88, tampak malam (neon), fasad studio per tier, dan tabel ukuran final. Tabel ukuran dicatat sebagai keputusan baru.

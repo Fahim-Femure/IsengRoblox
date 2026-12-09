@@ -99,11 +99,21 @@ Halaman Figma: **Peta (denah 2D)**.
 | Tampak depan fasad T1/T5, pajangan kosong & terisi (G3) | `map/facades.svg` | disetujui pemilik (G3) |
 | Moodboard 4 kota (G3) | `map/city_moodboard.svg` | disetujui pemilik (G3) |
 
-## Gedung studio 5 lantai (MAP.md 7, D23)
+## Gedung studio 5 lantai (MAP.md 7, D23) — dibatalkan (D24)
 
-Halaman Figma: **Gedung studio (5 lantai)**.
+Halaman Figma: **Gedung studio (5 lantai) — dibatalkan D24**. Disimpan sebagai arsip.
 
 | Lembar | File | Status |
 |---|---|---|
-| Konsep 5 lantai: depan + 3/4, siang + malam (P1) | `map/building/building_5f_concept.svg` | menunggu pemilik |
-| Fasad per lantai (P1) | `map/building/building_floor_facades.svg` | menunggu pemilik |
+| Konsep 5 lantai: depan + 3/4, siang + malam (P1) | `map/building/building_5f_concept.svg` | dibatalkan (D24) |
+| Fasad per lantai (P1) | `map/building/building_floor_facades.svg` | dibatalkan (D24) |
+
+## Plot melebar satu lantai (MAP.md 7, D24)
+
+Halaman Figma: **Plot melebar (D24)**.
+
+| Lembar | File | Status |
+|---|---|---|
+| Denah plot penuh tahap 5 + legenda + tabel ukuran (R1) | `map/expand/plot_expand_plan.svg` | menunggu pemilik |
+| 5 tahap pertumbuhan + tampak 3/4 tahap 1, 3, 5 (R1) | `map/expand/plot_expand_stages.svg` | menunggu pemilik |
+| Kamera & POV: potongan samping, pembingkaian HP, aturan POV (R1) | `map/expand/plot_expand_pov.svg` | menunggu pemilik |

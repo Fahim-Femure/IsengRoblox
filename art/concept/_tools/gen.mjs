@@ -381,6 +381,13 @@ function camera(name) {
     case "left": return { r: [0, 0, 1], u: [0, 1, 0], t: [-1, 0, 0] };
     case "top": return { r: [1, 0, 0], u: [0, 0, -1], t: [0, 1, 0] };
     case "bottom": return { r: [1, 0, 0], u: [0, 0, 1], t: [0, -1, 0] };
+    case "q34hi": {
+      // 3/4 tinggi ala kamera tycoon (dari depan-kanan atas), untuk denah plot
+      const yaw = rad(16), pitch = rad(38);
+      const t = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
+      const r = norm(cross([0, 1, 0], t));
+      return { r, u: cross(t, r), t, persp: true };
+    }
     default: {
       const yaw = rad(35), pitch = rad(24);
       const t = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
@@ -4435,6 +4442,427 @@ function floorFacadeSheet() {
   return N;
 }
 
+// ================================================================ plot melebar per tahap, satu lantai (D24) — R1
+// Revisi pemilik atas D23: tanpa lantai bertingkat. Plot melebar ke samping setiap kali studio baru dibeli.
+// Koordinat plot (stud): x = lebar (0 = kiri dilihat dari jalan), z = kedalaman dari tepi jalan (0) ke belakang. Grid 4.
+// Lahan dicadangkan penuh di server sejak awal (plot tidak pernah tumpang tindih); yang berubah hanya lahan yang dimiliki.
+const XP = { W: 260, D: 88, yard: 20, promZ: 44, wallH: 9, lowH: 3 };
+const XC = 130; // tengah plot untuk model 3D
+const XPAR = [
+  { stage: 1, x: 96, w: 80, name: "Lahan awal" },
+  { stage: 2, x: 176, w: 36, name: "Lahan 2 (kanan)" },
+  { stage: 3, x: 56, w: 40, name: "Lahan 3 (kiri)" },
+  { stage: 4, x: 212, w: 48, name: "Lahan 4 (kanan)" },
+  { stage: 5, x: 0, w: 56, name: "Lahan 5 (kiri)" },
+];
+const XST = [
+  { stage: 1, name: "S1 Garage Booth", x: 100, w: 24, d: 24, wall: C.P12, floor: C.P13, trim: C.P02 },
+  { stage: 2, name: "S2 Practice Room", x: 180, w: 28, d: 24, wall: C.P04, floor: C.P06, trim: C.P11 },
+  { stage: 3, name: "S3 Band Room", x: 60, w: 32, d: 28, wall: C.P02, floor: C.P01, trim: C.P03 },
+  { stage: 4, name: "S4 Recording Studio", x: 216, w: 40, d: 32, wall: C.P14, floor: C.P01, trim: C.P03 },
+  { stage: 5, name: "S5 Pro Studio", x: 4, w: 48, d: 36, wall: C.P00, floor: C.P01, trim: C.P03 },
+];
+const XZ = {
+  lobby: { name: "Lobi / resepsionis", x: 132, z: 44, w: 28, d: 20 },
+  shop: { name: "Toko alat", x: 160, z: 44, w: 12, d: 12 },
+  spawn: { name: "Spawn", x: 128, z: 28, w: 8, d: 8 },
+  myth: { name: "Slot Mythical", x: 130, z: 4, w: 12, d: 12 },
+  pathL: { name: "Jalan masuk", x: 122, z: 0, w: 8, d: 20 },
+  pathR: { name: "Jalan masuk", x: 142, z: 0, w: 8, d: 20 },
+};
+const XPED = [102, 109.2, 116.4, 155.6, 162.8, 170]; // pusat pedestal, z = 10
+const XPYLON = [[118, 121], [151, 154]]; // pilon gerbang (x0, x1), z 16..19, tanpa palang atas
+const XDOOR = (st) => [st.x + st.w / 2 - 4, st.x + st.w / 2 + 4];
+const XPRICE = { 2: "harga config", 3: "6.000 Cash", 4: "harga config", 5: "harga config" };
+const XROUTES = {
+  s5: { name: "Pemilik: spawn → S5 (terjauh, kiri)", col: "#2563EB", pts: [[132, 32], [28, 32], [28, 52]] },
+  s4: { name: "Pemilik: spawn → S4 (terjauh, kanan)", col: "#2563EB", pts: [[132, 32], [236, 32], [236, 52]] },
+  client: { name: "Klien NPC: jalan → lobi (antre)", col: C.P09, pts: [[126, -4], [126, 24], [144, 24], [144, 52]] },
+};
+const xOwnedW = (stage) => XPAR.filter((p) => p.stage <= stage).reduce((a, p) => a + p.w, 0);
+
+// ---------- denah 2D
+function xPlanSvg(ox, oy, S, stage, { compact = false } = {}) {
+  const X = (x) => f1(ox + x * S), Y = (z) => f1(oy + z * S), L = (v) => f1(v * S);
+  const rect = (x, z, w, d, attrs) => `<rect x="${X(x)}" y="${Y(z)}" width="${L(w)}" height="${L(d)}" ${attrs}/>`;
+  const line = (x0, z0, x1, z1, attrs) => `<line x1="${X(x0)}" y1="${Y(z0)}" x2="${X(x1)}" y2="${Y(z1)}" ${attrs}/>`;
+  const txt = (x, z, t, size, attrs = "") => `<text x="${X(x)}" y="${Y(z)}" text-anchor="middle" font-size="${size}" ${FONT} ${attrs}>${esc(t)}</text>`;
+  const fs = compact ? 0 : 1;
+  let s = `<defs><pattern id="xh${stage}${compact ? "c" : ""}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#D2C3A6" stroke-width="2"/></pattern></defs>`;
+  // jalan bersama + trotoar
+  s += rect(0, -22, XP.W, 16, `fill="${C.P02}"`) + rect(0, -6, XP.W, 6, `fill="${C.P13}"`);
+  if (!compact) s += txt(XP.W / 2, -12, "JALAN BERSAMA (server)", 13, `font-weight="700" fill="${C.P15}"`);
+  // lahan
+  for (const p of XPAR) {
+    const own = p.stage <= stage, next = p.stage === stage + 1;
+    if (own) {
+      s += rect(p.x, 0, p.w, XP.yard, `fill="#E9E2D6"`) + rect(p.x, XP.yard, p.w, XP.promZ - XP.yard, `fill="#F7F3EC"`) + rect(p.x, XP.promZ, p.w, XP.D - XP.promZ, `fill="#EDE6DA"`);
+    } else {
+      s += rect(p.x, 0, p.w, XP.D, `fill="#EFE4CE"`) + (next ? "" : rect(p.x, 0, p.w, XP.D, `fill="url(#xh${stage}${compact ? "c" : ""})"`));
+      s += rect(p.x, 0, p.w, XP.D, `fill="none" stroke="${next ? C.P08 : MUTED}" stroke-width="${next ? 2 : 1}" stroke-dasharray="6 4"`);
+      const cx = p.x + p.w / 2;
+      if (next) {
+        const bw = compact ? Math.min(p.w * S - 6, 92) : 120, bh = compact ? 30 : 40;
+        s += `<rect x="${f1(ox + cx * S - bw / 2)}" y="${Y(10)}" width="${f1(bw)}" height="${bh}" rx="4" fill="${C.P08}" stroke="${INK}" stroke-width="0.8"/>`;
+        s += `<text x="${X(cx)}" y="${f1(oy + 10 * S + (compact ? 13 : 17))}" text-anchor="middle" font-size="${compact ? 9 : 11}" font-weight="700" fill="${INK}" ${FONT}>DIJUAL</text><text x="${X(cx)}" y="${f1(oy + 10 * S + (compact ? 25 : 33))}" text-anchor="middle" font-size="${compact ? 8.5 : 10}" fill="${INK}" ${FONT}>${esc(XPRICE[p.stage])}</text>`;
+      } else if (!compact) s += txt(cx, 30, `Lahan cadangan`, 10, `fill="${MUTED}"`) + txt(cx, 34, `(tahap ${p.stage})`, 10, `fill="${MUTED}"`);
+    }
+  }
+  // sambungan antar lahan (garis tumbuh)
+  for (const p of XPAR) for (const x of [p.x, p.x + p.w]) if (x > 0 && x < XP.W) s += line(x, 0, x, XP.D, `stroke="#CFC5B5" stroke-width="1" stroke-dasharray="3 3"`);
+  if (!compact) {
+    for (let x = 0; x <= XP.W; x += 4) s += line(x, 0, x, XP.D, `stroke="#000" stroke-opacity="${x % 16 ? 0.035 : 0.08}" stroke-width="1"`);
+    for (let z = 0; z <= XP.D; z += 4) s += line(0, z, XP.W, z, `stroke="#000" stroke-opacity="${z % 16 ? 0.035 : 0.08}" stroke-width="1"`);
+    s += txt(200, XP.yard + 6.5, "PROMENADE (halaman dalam) · lebar 24 · ruang kamera orang ketiga", 12, `font-weight="700" fill="${MUTED}"`);
+  }
+  // batas plot
+  s += rect(0, 0, XP.W, XP.D, `fill="none" stroke="${INK}" stroke-width="${compact ? 1.2 : 2}" stroke-dasharray="8 5"`);
+  // studio
+  const wallW = compact ? 1.6 : 3;
+  for (const st of XST) {
+    const own = st.stage <= stage, next = st.stage === stage + 1, z0 = XP.promZ, z1 = z0 + st.d, [d0, d1] = XDOOR(st);
+    if (own) {
+      s += rect(st.x, z0, st.w, st.d, `fill="#E7D8C2"`);
+      s += `<polyline points="${X(st.x)},${Y(z0)} ${X(st.x)},${Y(z1)} ${X(st.x + st.w)},${Y(z1)} ${X(st.x + st.w)},${Y(z0)}" fill="none" stroke="${INK}" stroke-width="${wallW}"/>`;
+      s += line(st.x, z0, d0, z0, `stroke="${MUTED}" stroke-width="${wallW * 0.7}"`) + line(d1, z0, st.x + st.w, z0, `stroke="${MUTED}" stroke-width="${wallW * 0.7}"`);
+      s += `<rect x="${X(st.x)}" y="${f1(oy + z0 * S - (compact ? 1 : 4))}" width="${L(st.w)}" height="${compact ? 1 : 3}" fill="#9CC9D6" opacity="0.9"/>`;
+      s += line(d0, z0, d1, z0, `stroke="#F7F3EC" stroke-width="${wallW + 2}"`);
+    } else if (next) {
+      s += rect(st.x, z0, st.w, st.d, `fill="none" stroke="${G.G01}" stroke-width="${compact ? 1.4 : 2.2}" stroke-dasharray="4 3"`);
+    }
+    if (!compact && (own || next)) {
+      s += txt(st.x + st.w / 2, z0 + st.d / 2 - 1, st.name, 11, `font-weight="700" fill="${INK}"`) + txt(st.x + st.w / 2, z0 + st.d / 2 + 3, `${st.w} × ${st.d}`, 10, `fill="${MUTED}"`);
+      if (own) s += txt((d0 + d1) / 2, z0 - 1.2, "⇆ 8", 9, `fill="${C.P11}"`);
+    }
+  }
+  // lobi + toko (lahan awal)
+  for (const k of ["lobby", "shop"]) {
+    const z = XZ[k];
+    s += rect(z.x, z.z, z.w, z.d, `fill="${k === "lobby" ? C.P04 : "#F2E2C4"}"`);
+    s += `<polyline points="${X(z.x)},${Y(z.z)} ${X(z.x)},${Y(z.z + z.d)} ${X(z.x + z.w)},${Y(z.z + z.d)} ${X(z.x + z.w)},${Y(z.z)}" fill="none" stroke="${INK}" stroke-width="${wallW}"/>`;
+    if (!compact) s += txt(z.x + z.w / 2, z.z + z.d / 2 + (k === "lobby" ? 1 : 0), z.name, k === "lobby" ? 11 : 10, `font-weight="700" fill="${INK}"`) + txt(z.x + z.w / 2, z.z + z.d / 2 + (k === "lobby" ? 5 : 4), `${z.w} × ${z.d}`, 10, `fill="${MUTED}"`);
+  }
+  s += line(140, XP.promZ, 148, XP.promZ, `stroke="${MUTED}" stroke-width="${wallW * 0.6}" stroke-dasharray="2 2"`);
+  // halaman depan: jalan masuk, pedestal, slot Mythical, pilon gerbang, spawn
+  for (const k of ["pathL", "pathR"]) { const z = XZ[k]; s += rect(z.x, z.z, z.w, z.d, `fill="${C.P15}" stroke="#CFC5B5" stroke-width="0.8"`); }
+  for (const x of XPED) s += `<circle cx="${X(x)}" cy="${Y(10)}" r="${f1(Math.max(1.4 * S, 1.6))}" fill="${C.P00}"/><circle cx="${X(x)}" cy="${Y(10)}" r="${f1(Math.max(0.9 * S, 1))}" fill="${C.P08}"/>`;
+  { const m = XZ.myth; s += rect(m.x, m.z, m.w, m.d, `fill="#EFE0E7" stroke="${GRADES[3].hex}" stroke-width="${compact ? 1 : 2}" rx="${f1(2 * S)}"`) + `<circle cx="${X(136)}" cy="${Y(10)}" r="${f1(1.75 * S)}" fill="${C.P11}"/>`; }
+  for (const [a, b] of XPYLON) s += rect(a, 16, b - a, 3, `fill="${C.P00}"`);
+  { const z = XZ.spawn; s += rect(z.x, z.z, z.w, z.d, `fill="#DCEFEA" stroke="${C.P11}" stroke-width="${compact ? 0.8 : 1.5}" rx="${f1(S)}"`); if (!compact) s += txt(z.x + z.w / 2, z.z + z.d / 2 + 1, "SPAWN", 9, `font-weight="700" fill="${C.P11}"`); }
+  if (!compact) {
+    s += txt(109, 15.5, "Pajangan × 3", 10, `fill="${MUTED}"`) + txt(163, 15.5, "Pajangan × 3", 10, `fill="${MUTED}"`) + txt(136, 18.6, "Kolam Pasang", 9.5, `font-weight="700" fill="${GRADES[3].hex}"`);
+    s += txt(119.5, 22.2, "pilon", 9, `fill="${MUTED}"`) + txt(152.5, 22.2, "pilon", 9, `fill="${MUTED}"`);
+  }
+  // jalur jalan kaki
+  if (!compact) for (const r of Object.values(XROUTES)) s += `<polyline points="${r.pts.map(([x, z]) => `${X(x)},${Y(z)}`).join(" ")}" fill="none" stroke="${r.col}" stroke-width="3" stroke-dasharray="7 5" stroke-linecap="round"/><circle cx="${X(r.pts.at(-1)[0])}" cy="${Y(r.pts.at(-1)[1])}" r="5" fill="${r.col}"/>`;
+  // kamera default
+  if (!compact) {
+    const cx0 = X(XP.W + 6), cz0 = Y(-12), cx1 = X(XP.W - 10), cz1 = Y(6);
+    s += `<defs><marker id="xarr" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${INK}"/></marker></defs>`;
+    s += `<line x1="${cx0}" y1="${cz0}" x2="${cx1}" y2="${cz1}" stroke="${INK}" stroke-width="2.5" marker-end="url(#xarr)"/><text x="${f1(+cx0 - 4)}" y="${f1(+cz0 - 6)}" text-anchor="end" font-size="11" font-weight="700" fill="${INK}" ${FONT}>Kamera default (bebas diputar)</text>`;
+  }
+  return s;
+}
+
+// ---------- model 3D (low-poly, untuk tampak 3/4)
+const X3 = (x) => x - XC, Z3 = (z) => -z;
+// kotak dalam koordinat plot: z0 < z1 (z = kedalaman dari jalan)
+const xBox = (name, col, x0, y0, z0, x1, y1, z1) => box(name, col, [X3(x0), y0, Z3(z1)], [X3(x1), y1, Z3(z0)]);
+function xProps(st) {
+  const cx = st.x + st.w / 2, z0 = XP.promZ, zb = z0 + st.d, p = [];
+  const amp = (x, z) => p.push(xBox("Amp", C.P00, x - 1.4, 0.3, z - 0.9, x + 1.4, 3, z + 0.9), xBox("Grill amp", C.P07, x - 1.1, 0.8, z - 1.0, x + 1.1, 2.6, z - 0.9));
+  const mic = (x, z) => p.push(cyl("Stand mic", C.P02, { base: [X3(x), 0.3, Z3(z)], len: 4.2, r0: 0.1, seg: 6 }), ball("Mic", C.P03, { center: [X3(x), 4.7, Z3(z)], r: 0.35, seg: 6, rings: 3 }));
+  const desk = (x, z, w, col = C.P06) => p.push(xBox("Meja", col, x - w / 2, 0.3, z - 1.2, x + w / 2, 2.7, z + 1.2), xBox("Mixer", C.P00, x - Math.min(w / 2 - 0.4, 2.4), 2.7, z - 0.9, x + Math.min(w / 2 - 0.4, 2.4), 3.1, z + 0.5));
+  const drum = (x, z) => p.push(cyl("Bass drum", C.P14, { axis: "z", base: [X3(x), 1.5, Z3(z) - 0.6], len: 1.2, r0: 1.2, seg: 10 }), cyl("Snare", C.P03, { base: [X3(x - 1.8), 0.3, Z3(z - 1)], len: 2.4, r0: 0.6, seg: 8 }), cyl("Tom", C.P03, { base: [X3(x + 1.8), 0.3, Z3(z - 1)], len: 2.2, r0: 0.7, seg: 8 }), cyl("Simbal", C.P08, { base: [X3(x + 2.4), 3.4, Z3(z + 0.6)], len: 0.08, r0: 0.9, seg: 10 }));
+  const sofa = (x, z, w) => p.push(xBox("Sofa", C.P07, x - w / 2, 0.3, z - 1.2, x + w / 2, 1.6, z + 1.2), xBox("Sandaran sofa", C.P07, x - w / 2, 1.6, z + 0.6, x + w / 2, 3, z + 1.2));
+  const panels = (n) => { for (let i = 0; i < n; i++) { const x = st.x + (st.w / (n + 1)) * (i + 1); p.push(xBox("Panel akustik", C.P14, x - 1.5, 3, zb - 0.9, x + 1.5, 6, zb - 0.6)); } };
+  const rug = (x, z, w, d, col) => p.push(xBox("Karpet", col, x - w / 2, 0.3, z - d / 2, x + w / 2, 0.36, z + d / 2));
+  if (st.stage === 1) { rug(cx, z0 + 14, 12, 10, C.P07); mic(cx - 2, z0 + 12); amp(cx + 5, z0 + 17); desk(cx - 6, z0 + 19, 6); panels(2); }
+  if (st.stage === 2) { rug(cx, z0 + 13, 16, 12, C.P11); mic(cx - 4, z0 + 10); mic(cx + 3, z0 + 10); amp(cx + 9, z0 + 16); drum(cx - 2, z0 + 18); sofa(cx - 9, z0 + 20, 6); panels(3); }
+  if (st.stage === 3) { rug(cx, z0 + 14, 20, 14, C.P14); mic(cx - 6, z0 + 10); mic(cx, z0 + 10); amp(cx + 9, z0 + 18); amp(cx - 10, z0 + 18); drum(cx, z0 + 21); desk(cx + 8, z0 + 8, 8); panels(4); }
+  if (st.stage === 4) {
+    // ruang rekam (depan) + ruang kontrol (belakang), dipisah dinding kaca rendah
+    rug(cx - 6, z0 + 11, 18, 12, C.P14); mic(cx - 10, z0 + 10); mic(cx - 4, z0 + 9); drum(cx - 6, z0 + 15); amp(cx + 6, z0 + 12);
+    p.push(xBox("Partisi ruang kontrol", st.wall, st.x + 0.6, 0, zb - 11, st.x + st.w - 0.6, 3, zb - 10.6));
+    for (let x = st.x + 4; x < st.x + st.w - 1; x += 4) p.push(xBox("Mullion partisi", C.P03, x - 0.12, 3, zb - 11, x + 0.12, 7, zb - 10.7));
+    desk(cx, zb - 6, 16, C.P00); sofa(cx, zb - 2, 10); panels(4);
+  }
+  if (st.stage === 5) {
+    rug(cx - 4, z0 + 12, 26, 16, C.P14); mic(cx - 12, z0 + 10); mic(cx - 6, z0 + 9); mic(cx, z0 + 10); drum(cx - 6, z0 + 17); amp(cx + 8, z0 + 12); amp(cx + 13, z0 + 16);
+    p.push(cyl("Piano (badan)", C.P00, { base: [X3(cx + 14), 0.3, Z3(z0 + 6)], len: 2.6, r0: 2.4, seg: 10 }));
+    p.push(xBox("Partisi ruang kontrol", st.wall, st.x + 0.6, 0, zb - 13, st.x + st.w - 0.6, 3, zb - 12.6));
+    for (let x = st.x + 4; x < st.x + st.w - 1; x += 4) p.push(xBox("Mullion partisi", C.P03, x - 0.12, 3, zb - 13, x + 0.12, 7, zb - 12.7));
+    desk(cx, zb - 7, 22, C.P00); p.push(xBox("Rak alat", C.P01, st.x + 2, 0.3, zb - 4, st.x + 6, 5, zb - 1)); sofa(cx + 6, zb - 2.4, 12); panels(5);
+  }
+  return p;
+}
+function xPod(st, { night = false } = {}) {
+  const H = XP.wallH, lo = XP.lowH, t = 0.6, z0 = XP.promZ, z1 = z0 + st.d, x0 = st.x, x1 = st.x + st.w, [d0, d1] = XDOOR(st);
+  const p = [
+    xBox(`Lantai ${st.name}`, st.floor, x0, 0, z0, x1, 0.3, z1),
+    xBox("Dinding belakang", st.wall, x0, 0, z1 - t, x1, H, z1),
+    xBox("Dinding kiri", st.wall, x0, 0, z0, x0 + t, H, z1 - t),
+    xBox("Dinding kanan", st.wall, x1 - t, 0, z0, x1, H, z1 - t),
+    xBox("Dinding rendah depan", st.wall, x0 + t, 0, z0, d0, lo, z0 + t),
+    xBox("Dinding rendah depan", st.wall, d1, 0, z0, x1 - t, lo, z0 + t),
+    xBox("Lis dinding belakang", st.trim, x0, H, z1 - t - 0.2, x1, H + 0.3, z1),
+    xBox("Lis dinding kiri", st.trim, x0, H, z0, x0 + t + 0.2, H + 0.3, z1 - t - 0.2),
+    xBox("Lis dinding kanan", st.trim, x1 - t - 0.2, H, z0, x1, H + 0.3, z1 - t - 0.2),
+    xBox("Lis dinding rendah", st.trim, x0 + t, lo, z0 - 0.1, d0, lo + 0.25, z0 + t + 0.1),
+    xBox("Lis dinding rendah", st.trim, d1, lo, z0 - 0.1, x1 - t, lo + 0.25, z0 + t + 0.1),
+    xBox("Rel atas kaca", st.trim, x0 + t, H - 0.4, z0 + 0.1, d0, H, z0 + 0.5),
+    xBox("Rel atas kaca", st.trim, d1, H - 0.4, z0 + 0.1, x1 - t, H, z0 + 0.5),
+    xBox("Kusen pintu", st.trim, d0 - 0.4, 0, z0, d0, H, z0 + t), xBox("Kusen pintu", st.trim, d1, 0, z0, d1 + 0.4, H, z0 + t),
+    xBox("Papan nama studio", C.P15, (d0 + d1) / 2 - 5, lo + 0.6, z0 - 0.3, (d0 + d1) / 2 - 4.2, lo + 0.62, z0 - 0.28),
+  ];
+  // kaca tidak digambar (biar isi terlihat), hanya mullion
+  for (let x = x0 + 4; x < x1 - 1; x += 4) if (x < d0 - 0.6 || x > d1 + 0.6) p.push(xBox("Mullion kaca", st.trim, x - 0.15, lo, z0 + 0.15, x + 0.15, H - 0.4, z0 + 0.45));
+  // aksen tier (siang: warna; malam: glow)
+  if (st.stage === 1) for (let y = 1; y < lo; y += 0.7) p.push(xBox("Garis bata", C.P07, x0 + t, y, z0 - 0.05, d0, y + 0.08, z0));
+  if (st.stage === 4) p.push((night ? glow : (q) => q)(xBox("Strip LED (_Glow)", night ? G.G01 : C.P03, x0, H + 0.3, z0 - 0.1, x1, H + 0.6, z0 + 0.3)));
+  if (st.stage === 5) {
+    p.push(glowBeam("Strip neon atas (_Glow2)", G.G02, [X3(x0), H + 0.5, Z3(z0)], [X3(x1), H + 0.5, Z3(z0)], 0.22));
+    p.push(glowBeam("Strip neon atas (_Glow2)", G.G02, [X3(x0), H + 0.5, Z3(z0)], [X3(x0), H + 0.5, Z3(z1)], 0.22));
+  }
+  return [...p, ...xProps(st)];
+}
+function xHologram(st) {
+  const z0 = XP.promZ, z1 = z0 + st.d, x0 = st.x, x1 = st.x + st.w, H = XP.wallH, g = (a, b) => glowBeam("Hologram rencana studio (_Glow)", G.G01, a, b, 0.18);
+  const c = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => [X3(x), Z3(z)]);
+  const p = [];
+  for (let i = 0; i < 4; i++) { const [a, b] = [c[i], c[(i + 1) % 4]]; p.push(g([a[0], 0.3, a[1]], [b[0], 0.3, b[1]]), g([a[0], H, a[1]], [b[0], H, b[1]]), g([a[0], 0.3, a[1]], [a[0], H, a[1]])); }
+  return p;
+}
+function xLobby() {
+  const L = XZ.lobby, Sh = XZ.shop, H = XP.wallH, t = 0.6, p = [];
+  p.push(xBox("Lantai lobi", C.P15, L.x, 0, L.z, L.x + L.w, 0.3, L.z + L.d));
+  p.push(xBox("Dinding lobi belakang", C.P04, L.x, 0, L.z + L.d - t, L.x + L.w, H, L.z + L.d), xBox("Dinding lobi kiri", C.P04, L.x, 0, L.z, L.x + t, H, L.z + L.d - t));
+  p.push(xBox("Dinding rendah lobi", C.P04, L.x + t, 0, L.z, 140, XP.lowH, L.z + t), xBox("Dinding rendah lobi", C.P04, 148, 0, L.z, L.x + L.w, XP.lowH, L.z + t));
+  p.push(xBox("Lis lobi", C.P11, L.x, H, L.z + L.d - t - 0.2, L.x + L.w, H + 0.3, L.z + L.d));
+  p.push(xBox("Meja resepsionis", C.P06, 138, 0.3, 56, 152, 3, 58), xBox("Papan kebutuhan klien", C.P15, 140, 3.4, L.z + L.d - 0.9, 152, 7.4, L.z + L.d - 0.6), xBox("Bingkai papan", C.P11, 139.6, 3, L.z + L.d - 0.95, 152.4, 7.8, L.z + L.d - 0.9));
+  for (const x of [141, 147]) for (const z of [47, 51]) p.push(cyl("Tiang antrean", C.P02, { base: [X3(x), 0.3, Z3(z)], len: 3, r0: 0.15, seg: 6 }));
+  p.push(xBox("Pita antrean", C.P11, 141, 2.9, 46.9, 147, 3.1, 47.1), xBox("Pita antrean", C.P11, 141, 2.9, 50.9, 147, 3.1, 51.1));
+  // toko alat
+  p.push(xBox("Lantai toko", C.P05, Sh.x, 0, Sh.z, Sh.x + Sh.w, 0.3, Sh.z + Sh.d));
+  p.push(xBox("Dinding toko belakang", C.P06, Sh.x, 0, Sh.z + Sh.d - t, Sh.x + Sh.w, H, Sh.z + Sh.d), xBox("Dinding toko kanan", C.P06, Sh.x + Sh.w - t, 0, Sh.z, Sh.x + Sh.w, H, Sh.z + Sh.d - t));
+  p.push(xBox("Dinding lobi kanan / toko", C.P04, Sh.x, 0, Sh.z + Sh.d, Sh.x + t, H, L.z + L.d - t), xBox("Dinding lobi belakang kanan", C.P04, Sh.x, 0, L.z + L.d - t, Sh.x + t, H, L.z + L.d));
+  for (const z of [Sh.z + 4, Sh.z + 8]) p.push(xBox("Rak toko", C.P06, Sh.x + 2, 0.3, z - 0.6, Sh.x + 10, 4.6, z + 0.6), xBox("Barang", C.P08, Sh.x + 3, 4.6, z - 0.4, Sh.x + 5, 5.4, z + 0.4), xBox("Barang", C.P11, Sh.x + 6.5, 4.6, z - 0.4, Sh.x + 8.5, 5.6, z + 0.4));
+  p.push(xBox("Meja kasir", C.P05, Sh.x + 1, 0.3, Sh.z + 0.8, Sh.x + 9, 2.8, Sh.z + 2.2));
+  return p;
+}
+function xFrontYard(stage, { night = false } = {}) {
+  const p = [];
+  for (const k of ["pathL", "pathR"]) { const z = XZ[k]; p.push(xBox("Jalan masuk", C.P15, z.x, 0, z.z, z.x + z.w, 0.15, z.z + z.d)); }
+  const items = [pedestalWith(howlGuitar(), C.P08), LANTERN.display(), NEON_ABACUS.display(), STARLING.display(), SPECIALS[0].display(), SPECIALS[6].display()];
+  items.forEach((it, i) => p.push(...translate(it, [X3(XPED[i]), 0, Z3(10)])));
+  p.push(xBox("Pulau Kolam Pasang", C.P15, XZ.myth.x + 1, 0, XZ.myth.z + 1, XZ.myth.x + XZ.myth.w - 1, 0.4, XZ.myth.z + XZ.myth.d - 1));
+  p.push(...translate(tideDisplayMythic(tidebellLyre(), false), [X3(136), 0.4, Z3(10)]));
+  // pilon gerbang: tanpa palang atas; papan tier di puncak
+  const signCol = stage >= 5 ? C.P00 : stage >= 4 ? C.P14 : stage >= 3 ? C.P02 : C.P06;
+  for (const [a, b] of XPYLON) {
+    p.push(xBox("Pilon gerbang", stage >= 3 ? C.P00 : C.P07, a, 0, 16, b, 12, 19));
+    p.push(xBox("Papan nama gerbang", signCol, a - 1.5, 12, 15.6, b + 1.5, 16, 19.4), xBox("Muka papan nama", C.P15, a - 1, 12.5, 15.4, b + 1, 15.5, 15.6));
+    if (stage >= 5) p.push(...gBeamPath("Bingkai papan menyala (_Glow3)", G.G00, [[X3(a - 1.5), 12], [X3(b + 1.5), 12], [X3(b + 1.5), 16], [X3(a - 1.5), 16], [X3(a - 1.5), 12]], Z3(15.5), 0.2));
+  }
+  // spawn
+  p.push(cyl("Cincin spawn", C.P11, { base: [X3(132), 0, Z3(32)], len: 0.12, r0: 4, seg: 12 }), cyl("Spawn", C.P15, { base: [X3(132), 0.12, Z3(32)], len: 0.1, r0: 3.4, seg: 12 }));
+  return p;
+}
+function xParcelGround(p, stage) {
+  const own = p.stage <= stage, r = [];
+  if (own) {
+    r.push(xBox("Halaman depan", C.P13, p.x, -0.4, 0, p.x + p.w, 0, XP.yard), xBox("Promenade", C.P15, p.x, -0.4, XP.yard, p.x + p.w, 0, XP.promZ), xBox("Halaman belakang", C.P13, p.x, -0.4, XP.promZ, p.x + p.w, 0, XP.D));
+    r.push(xBox("Pagar belakang", C.P07, p.x, 0, XP.D - 0.6, p.x + p.w, 3, XP.D));
+    // tepi jalan rendah, terbuka di jalan masuk
+    const segs = p.stage === 1 ? [[p.x, 122], [130, 142], [150, p.x + p.w]] : [[p.x, p.x + p.w]];
+    for (const [a, b] of segs) r.push(xBox("Tepi plot (rendah)", C.P03, a, 0, 0, b, 0.6, 0.6));
+    // dekor halaman depan lahan samping: pot tanaman + lampu taman
+    if (p.stage > 1) for (const x of [p.x + 6, p.x + p.w - 6]) r.push(xBox("Pot tanaman", C.P06, x - 1.5, 0, 6, x + 1.5, 1.4, 9), ball("Tanaman", C.P11, { center: [X3(x), 2.4, Z3(7.5)], r: 1.4, seg: 6, rings: 3 }));
+  } else {
+    r.push(xBox("Lahan kosong", C.P05, p.x, -0.4, 0, p.x + p.w, 0, XP.D));
+    for (let x = p.x + 2; x <= p.x + p.w - 2; x += 8) r.push(xBox("Tiang pagar", C.P06, x - 0.25, 0, 0.6, x + 0.25, 2.2, 1.1));
+    r.push(xBox("Palang pagar", C.P06, p.x + 2, 1.5, 0.7, p.x + p.w - 2, 1.8, 1.0));
+    if (p.stage === stage + 1) {
+      const cx = p.x + p.w / 2;
+      r.push(xBox("Tiang papan DIJUAL", C.P02, cx - 5, 0, 9, cx - 4.6, 4, 9.4), xBox("Tiang papan DIJUAL", C.P02, cx + 4.6, 0, 9, cx + 5, 4, 9.4));
+      r.push(xBox("Papan DIJUAL + harga", C.P15, cx - 6, 4, 8.6, cx + 6, 8, 9), xBox("Pita DIJUAL", C.P08, cx - 6, 7, 8.5, cx + 6, 8, 8.6));
+    }
+  }
+  return r;
+}
+function xPlotPrims(stage, { night = false } = {}) {
+  const p = [];
+  for (const par of XPAR) p.push(...xParcelGround(par, stage));
+  p.push(...xLobby(), ...xFrontYard(stage, { night }));
+  for (const st of XST) {
+    if (st.stage <= stage) p.push(...xPod(st, { night }));
+    else if (st.stage === stage + 1) p.push(...xHologram(st));
+  }
+  return p;
+}
+
+// ---------- lembar R1: denah final + tahap pertumbuhan + kamera/POV
+function xExpandPlanSheet() {
+  const N = "Plot melebar — denah plot penuh (tahap 5), satu lantai (R1)";
+  titlePart(N, "D24 (revisi D23): tanpa lantai bertingkat · plot tumbuh ke samping tiap beli studio · semua studio menghadap promenade lebar 24 · tanpa atap · grid 4 stud (garis tebal tiap 16)");
+  const S = 5, W1 = 1360, H1 = 680, ox = 30, oy = 50 + 22 * S;
+  let s = `<rect width="${W1}" height="${H1}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>DENAH PLOT PENUH ${XP.W} × ${XP.D} (atas = jalan) · 1 stud = ${S} px</text>`;
+  s += xPlanSvg(ox, oy, S, 5);
+  // label lahan + lebar
+  for (const p of XPAR) s += `<text x="${f1(ox + (p.x + p.w / 2) * S)}" y="${f1(oy + XP.D * S + 22)}" text-anchor="middle" font-size="11" font-weight="700" fill="${INK}" ${FONT}>${esc(p.name)} · ${p.w}</text><text x="${f1(ox + (p.x + p.w / 2) * S)}" y="${f1(oy + XP.D * S + 38)}" text-anchor="middle" font-size="10" fill="${MUTED}" ${FONT}>dibuka di tahap ${p.stage}</text>`;
+  part(N, "Denah", 24, 96, W1, H1, s);
+  const x2 = 24 + W1 + 12, w2 = 1920 - x2 - 24;
+  let lg = `<rect width="${w2}" height="330" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>LEGENDA &amp; CEK JARAK</text>`;
+  const ln = (r) => plen(r.pts);
+  const items = [
+    [`<line x1="14" y1="50" x2="50" y2="50" stroke="#2563EB" stroke-width="3" stroke-dasharray="7 5"/>`, `Spawn → S5: ±${ln(XROUTES.s5).toFixed(0)} stud ≈ ${(ln(XROUTES.s5) / WALK).toFixed(1)} dtk @ ${WALK}`],
+    [`<line x1="14" y1="74" x2="50" y2="74" stroke="#2563EB" stroke-width="3" stroke-dasharray="7 5"/>`, `Spawn → S4: ±${ln(XROUTES.s4).toFixed(0)} stud ≈ ${(ln(XROUTES.s4) / WALK).toFixed(1)} dtk (target < 10 ✓)`],
+    [`<line x1="14" y1="98" x2="50" y2="98" stroke="${C.P09}" stroke-width="3" stroke-dasharray="7 5"/>`, `Klien NPC: jalan → lobi: ±${ln(XROUTES.client).toFixed(0)} stud`],
+    [`<line x1="14" y1="122" x2="50" y2="122" stroke="${INK}" stroke-width="3"/>`, "Dinding 9 (modul D10): belakang + samping"],
+    [`<line x1="14" y1="146" x2="50" y2="146" stroke="${MUTED}" stroke-width="2"/><rect x="14" y="140" width="36" height="3" fill="#9CC9D6"/>`, "Sisi promenade: dinding rendah 3 + kaca"],
+    [`<rect x="14" y="160" width="36" height="16" fill="#EFE4CE" stroke="${C.P08}" stroke-dasharray="6 4"/>`, "Lahan berikutnya: DIJUAL + harga"],
+    [`<rect x="14" y="184" width="36" height="16" fill="none" stroke="${G.G01}" stroke-width="2" stroke-dasharray="4 3"/>`, "Hologram studio yang akan dibangun"],
+  ];
+  items.forEach(([icon, t], i) => (lg += icon + `<text x="60" y="${54 + i * 24}" font-size="12" fill="${INK}" ${FONT}>${esc(t)}</text>`));
+  ["Urutan lahan selang-seling kanan/kiri supaya spawn tetap di tengah:",
+    "studio terjauh (S4 kanan, S5 kiri) sama-sama ±124 stud.",
+    "Plot dicadangkan penuh 260 × 88 di server sejak awal; pemain",
+    "hanya membuka lahan. Plot tetangga tidak pernah tumpang tindih.",
+  ].forEach((l, i) => (lg += `<text x="14" y="${236 + i * 18}" font-size="11.5" fill="${MUTED}" ${FONT}>${esc(l)}</text>`));
+  part(N, "Legenda", x2, 96, w2, 330, lg);
+  let tb = `<rect width="${w2}" height="338" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>UKURAN (stud) — usulan, belum dicatat</text>`;
+  const rows = [
+    ...XST.map((st) => [st.name, `${st.w} × ${st.d}`, `${st.x}, ${XP.promZ}`]),
+    [XZ.lobby.name, `${XZ.lobby.w} × ${XZ.lobby.d}`, `${XZ.lobby.x}, ${XZ.lobby.z}`],
+    [XZ.shop.name, `${XZ.shop.w} × ${XZ.shop.d}`, `${XZ.shop.x}, ${XZ.shop.z}`],
+    ["Halaman depan (publik)", `${XP.W} × ${XP.yard}`, "0, 0"],
+    ["Promenade", `${XP.W} × ${XP.promZ - XP.yard}`, `0, ${XP.yard}`],
+    ["Slot Mythical (pulau)", `${XZ.myth.w} × ${XZ.myth.d}`, `${XZ.myth.x}, ${XZ.myth.z}`],
+    ["Spawn pemilik", `${XZ.spawn.w} × ${XZ.spawn.d}`, `${XZ.spawn.x}, ${XZ.spawn.z}`],
+  ];
+  tb += `<text x="14" y="46" font-size="11" font-weight="700" fill="${MUTED}" ${FONT}>Zona</text><text x="${w2 - 200}" y="46" font-size="11" font-weight="700" fill="${MUTED}" ${FONT}>Ukuran</text><text x="${w2 - 100}" y="46" font-size="11" font-weight="700" fill="${MUTED}" ${FONT}>Posisi x, z</text>`;
+  rows.forEach(([a, b, c], i) => (tb += `<text x="14" y="${66 + i * 21}" font-size="11.5" fill="${INK}" ${FONT}>${esc(a)}</text><text x="${w2 - 200}" y="${66 + i * 21}" font-size="11.5" fill="${INK}" ${FONT}>${b}</text><text x="${w2 - 100}" y="${66 + i * 21}" font-size="11.5" fill="${MUTED}" ${FONT}>${c}</text>`));
+  tb += `<text x="14" y="${66 + rows.length * 21 + 4}" font-size="11" fill="${MUTED}" ${FONT}>Lahan dimiliki per tahap: ${[1, 2, 3, 4, 5].map((k) => xOwnedW(k)).join(" → ")} × ${XP.D}.</text>`;
+  part(N, "Tabel ukuran", x2, 96 + 330 + 12, w2, 338, tb);
+  return N;
+}
+function xExpandStagesSheet() {
+  const N = "Plot melebar — 5 tahap pertumbuhan + tampak 3/4 (R1)";
+  titlePart(N, "Atas: denah tiap tahap (lahan dimiliki, lahan DIJUAL berikutnya + hologram studio, lahan cadangan) · bawah: tampak 3/4 tinggi tahap 1, 3, 5 (siang) · kaca depan studio tidak digambar supaya isi terlihat");
+  const cw = 364, ch = 250, g = 12;
+  const S = (cw - 24) / XP.W;
+  for (let k = 1; k <= 5; k++) {
+    const x = 24 + (k - 1) * (cw + g);
+    let s = `<rect width="${cw}" height="${ch}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="12" y="22" font-size="13" font-weight="700" fill="${INK}" ${FONT}>TAHAP ${k} · ${esc(XST[k - 1].name)}</text>`;
+    s += xPlanSvg(12, 40 + 22 * S, S, k, { compact: true });
+    s += `<text x="12" y="${f1(40 + (22 + XP.D) * S + 22)}" font-size="11.5" fill="${INK}" ${FONT}>Lahan dimiliki: ${xOwnedW(k)} × ${XP.D} stud</text>`;
+    s += `<text x="12" y="${f1(40 + (22 + XP.D) * S + 40)}" font-size="11" fill="${MUTED}" ${FONT}>${k < 5 ? `Berikutnya: ${esc(XST[k].name)} (${XPRICE[k + 1]})` : "Plot penuh: 5 studio, 260 × 88"}</text>`;
+    part(N, `Tahap ${k}`, x, 96, cw, ch, s);
+  }
+  const rw = 1872, rh = 500, y2 = 96 + ch + g;
+  [1, 3, 5].forEach((k, i) => part(N, `3/4 tahap ${k}`, 24, y2 + i * (rh + g), rw, rh, fitCell(xPlotPrims(k), "q34hi", 0, 0, rw, rh, { title: `TAHAP ${k} · ${esc(XST[k - 1].name)} · 3/4 tinggi dari depan-kanan (lahan dimiliki ${xOwnedW(k)} × ${XP.D})`, pad: 24 })));
+  return { N, H: y2 + 3 * (rh + g) + 12 };
+}
+function xPovSheet() {
+  const N = "Plot melebar — kamera & POV: orang ketiga, zoom jauh, orang pertama, HP (R1)";
+  titlePart(N, "Potongan samping melalui jalan masuk kiri dan S3 (x ≈ 76) · tinggi dalam stud · avatar ±5 · nilai kamera adalah contoh, angka bawaan Roblox dicek di greybox");
+  const cw = 930, ch = 430, g = 12, S = 8;
+  const section = (kind) => {
+    const ox = 30, gy = ch - 70, X = (z) => ox + (z + 10) * S, Y = (y) => gy - y * S;
+    const R = (z0, y0, z1, y1, attrs) => `<rect x="${f1(X(z0))}" y="${f1(Y(y1))}" width="${f1((z1 - z0) * S)}" height="${f1((y1 - y0) * S)}" ${attrs}/>`;
+    const Ln = (z0, y0, z1, y1, attrs) => `<line x1="${f1(X(z0))}" y1="${f1(Y(y0))}" x2="${f1(X(z1))}" y2="${f1(Y(y1))}" ${attrs}/>`;
+    const T = (z, y, t, attrs = "", size = 11) => `<text x="${f1(X(z))}" y="${f1(Y(y))}" font-size="${size}" ${FONT} ${attrs}>${esc(t)}</text>`;
+    let s = `<defs><marker id="pa${kind}" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="${INK}"/></marker></defs>`;
+    s += `<rect width="${cw}" height="${ch}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/>`;
+    s += `<text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>${kind === "A" ? "A · PEMAIN DI PROMENADE: orang ketiga + zoom jauh" : "B · PEMAIN DI DALAM STUDIO: orang pertama + menghadap keluar"}</text>`;
+    // langit-ruang tinggi: garis tinggi tiap 4
+    for (let y = 4; y <= 36; y += 4) s += Ln(-10, y, 92, y, `stroke="#000" stroke-opacity="${y % 16 ? 0.04 : 0.09}"`) + `<text x="${f1(X(92) + 4)}" y="${f1(Y(y) + 4)}" font-size="9" fill="${MUTED}" ${FONT}>${y}</text>`;
+    // tanah
+    s += R(-10, -1.2, 0, 0, `fill="${C.P02}"`) + R(0, -1.2, 20, 0, `fill="${C.P13}"`) + R(20, -1.2, 44, 0, `fill="#E5DCCB"`) + R(44, -1.2, 72, 0, `fill="${C.P01}"`) + R(72, -1.2, 92, 0, `fill="${C.P13}"`);
+    [[-10, 0, "jalan"], [0, 20, "halaman depan 20"], [20, 44, "promenade 24"], [44, 72, "S3 Band Room 28"], [72, 88, "belakang"]].forEach(([a, b, t]) => (s += `<text x="${f1((X(a) + X(b)) / 2)}" y="${f1(gy + 26)}" text-anchor="middle" font-size="10.5" fill="${INK}" ${FONT}>${esc(t)}</text>` + Ln(a, -1.6, a, -3.5, `stroke="${MUTED}"`)));
+    // benda
+    s += R(0, 0, 0.6, 0.6, `fill="${C.P03}"`);
+    s += R(8.6, 0, 11.4, 2.2, `fill="${C.P00}"`) + R(9.4, 2.2, 10.6, 4, `fill="${C.P08}"`) + T(6, 5, "pedestal", `fill="${MUTED}"`, 9.5);
+    s += R(16, 0, 19, 16, `fill="none" stroke="${MUTED}" stroke-dasharray="4 3"`) + T(13.5, 17.2, "pilon 16 (di samping jalur)", `fill="${MUTED}"`, 9.5);
+    s += R(44, 0, 44.6, 3, `fill="${C.P02}"`) + R(44.1, 3, 44.5, 9, `fill="#9CC9D6" opacity="0.7"`) + T(41.6, 10, "kaca 3–9", `fill="${MUTED}"`, 9.5) + T(45.2, 1.4, "3", `fill="${INK}" font-weight="700"`, 9.5);
+    s += R(71.4, 0, 72, 9, `fill="${C.P02}"`) + T(72.8, 6, "dinding 9 (D10)", `fill="${INK}"`, 9.5);
+    s += R(87.4, 0, 88, 3, `fill="${C.P07}"`) + T(78.5, 3.8, "pagar 3", `fill="${MUTED}"`, 9.5);
+    const avatar = (z, col = INK) => R(z - 0.8, 0, z + 0.8, 3.8, `rx="3" fill="${col}"`) + `<circle cx="${f1(X(z))}" cy="${f1(Y(4.4))}" r="${f1(0.6 * S)}" fill="${col}"/>`;
+    const cam = (z, y, col, tag) => `<rect x="${f1(X(z) - 9)}" y="${f1(Y(y) - 6)}" width="14" height="12" rx="2" fill="${col}"/><path d="M ${f1(X(z) + 5)} ${f1(Y(y) - 4)} L ${f1(X(z) + 11)} ${f1(Y(y) - 7)} L ${f1(X(z) + 11)} ${f1(Y(y) + 7)} L ${f1(X(z) + 5)} ${f1(Y(y) + 4)} Z" fill="${col}"/>` + `<circle cx="${f1(X(z) - 16)}" cy="${f1(Y(y) - 12)}" r="9" fill="${col}"/><text x="${f1(X(z) - 16)}" y="${f1(Y(y) - 8)}" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF" ${FONT}>${tag}</text>`;
+    const ray = (z0, y0, z1, y1, col, dash = "") => Ln(z0, y0, z1, y1, `stroke="${col}" stroke-width="2" ${dash ? `stroke-dasharray="${dash}"` : ""}`);
+    const at = (z0, y0, z1, y1, z) => y0 + (y1 - y0) * ((z - z0) / (z1 - z0));
+    const ok = "#1F8A4C", bad = "#C0392B", blue = "#2563EB";
+    const notes = (z, y, rows) => rows.map(([t, col, bold], i) => T(z, y - i * 2.1, t, `fill="${col}" ${bold ? 'font-weight="700"' : ""}`, 11)).join("");
+    if (kind === "A") {
+      s += avatar(34);
+      const c1 = [22, 10], c2 = [-6, 34];
+      s += ray(c1[0], c1[1], 34, 4.4, ok) + ray(c1[0], c1[1], 66, 0, ok, "6 4");
+      const y44 = at(c1[0], c1[1], 66, 0, 44);
+      s += `<circle cx="${f1(X(44))}" cy="${f1(Y(y44))}" r="4" fill="none" stroke="${ok}" stroke-width="2"/>`;
+      s += ray(c2[0], c2[1], 71.4, 0, blue) + ray(c2[0], c2[1], 44, 0, blue, "6 4");
+      const y44b = at(c2[0], c2[1], 71.4, 0, 44);
+      s += `<circle cx="${f1(X(44))}" cy="${f1(Y(y44b))}" r="4" fill="none" stroke="${blue}" stroke-width="2"/>`;
+      s += cam(c1[0], c1[1], ok, "1") + cam(c2[0], c2[1], blue, "2");
+      s += notes(40, 35, [
+        ["1 · Orang ketiga (contoh: kamera 12 di belakang, +5 di atas kepala)", ok, true],
+        [`   Garis pandang di z 44 setinggi ${y44.toFixed(1).replace(".", ",")} > dinding rendah 3 ✓`, ok],
+        ["2 · Zoom jauh / mode bangun", blue, true],
+        [`   Di z 44 setinggi ${y44b.toFixed(1).replace(".", ",")} > dinding 9 ✓: seluruh lantai studio terlihat`, blue],
+        ["Tanpa atap dan plafon: tidak ada yang menutup dari atas.", C.P11, true],
+      ]);
+    } else {
+      s += avatar(52) + avatar(66, C.P11);
+      s += ray(52, 4.3, 28, 4.3, ok, "6 4");
+      s += `<circle cx="${f1(X(50))}" cy="${f1(Y(7))}" r="9" fill="${ok}"/><text x="${f1(X(50))}" y="${f1(Y(7) + 4)}" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF" ${FONT}>3</text>`;
+      // pemain menghadap jalan; posisi kamera ideal ada di balik dinding belakang
+      s += ray(66, 4.4, 84, 14, bad, "5 4") + `<text x="${f1(X(84) - 6)}" y="${f1(Y(14) + 6)}" font-size="16" font-weight="700" fill="${bad}" ${FONT}>✕</text>`;
+      s += cam(69.5, 7.2, ok, "4");
+      s += notes(-8, 35, [
+        ["3 · Orang pertama: mata ±4,5 melihat ke luar lewat kaca (dinding rendah 3); langit terbuka; pintu 8.", ok, true],
+        ["4 · Pemain di studio menghadap keluar: posisi kamera ideal (✕) ada di balik dinding belakang.", bad, true],
+        ["   Kamera maju ke depan dinding (bawaan Roblox) atau dinding memudar (D22 §4).", ok],
+        ["   Kedalaman studio 24 (S1) sampai 36 (S5): kamera tetap punya ruang di dalam studio.", INK],
+        ["Hijau (pemain kedua) = pemain menghadap jalan.", C.P11],
+      ]);
+    }
+    return s;
+  };
+  part(N, "Potongan A", 24, 96, cw, ch, section("A"));
+  part(N, "Potongan B", 24 + cw + g, 96, cw, ch, section("B"));
+  // pembingkaian HP: kamera tegak, FOV vertikal 70 (bawaan Roblox, dicek), layar mendatar 16:9
+  const y2 = 96 + ch + g, hw = 400, hh = 380;
+  const tv = Math.tan(rad(35)), th = tv * 16 / 9;
+  [XST[0], XST[2], XST[4]].forEach((st, i) => {
+    const mw = st.w + 8, md = st.d + 8, dist = Math.max(mw / 2 / th, md / 2 / tv), vw = 2 * dist * th, vh = 2 * dist * tv;
+    const sc = Math.min((hw - 40) / vw, (hh - 130) / vh), fw = vw * sc, fh = vh * sc, fx = (hw - fw) / 2, fy = 44;
+    let s = `<rect width="${hw}" height="${hh}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>HP · ${esc(st.name)} (${st.w} × ${st.d})</text>`;
+    s += `<rect x="${f1(fx - 8)}" y="${f1(fy - 8)}" width="${f1(fw + 16)}" height="${f1(fh + 16)}" rx="14" fill="${C.P00}"/><rect x="${f1(fx)}" y="${f1(fy)}" width="${f1(fw)}" height="${f1(fh)}" fill="#F7F3EC"/>`;
+    const rx = fx + (fw - st.w * sc) / 2, ry = fy + (fh - st.d * sc) / 2;
+    s += `<rect x="${f1(rx)}" y="${f1(ry)}" width="${f1(st.w * sc)}" height="${f1(st.d * sc)}" fill="#E7D8C2" stroke="${INK}" stroke-width="2"/>`;
+    s += `<rect x="${f1(rx)}" y="${f1(ry + st.d * sc - 3)}" width="${f1(st.w * sc)}" height="3" fill="#9CC9D6"/>`;
+    s += `<text x="${hw / 2}" y="${f1(ry + st.d * sc / 2 + 4)}" text-anchor="middle" font-size="11" font-weight="700" fill="${INK}" ${FONT}>${esc(st.name.split(" ")[0])} + tepi 4</text>`;
+    [`Kamera tegak di atas pusat studio: ±${dist.toFixed(0)} stud`, `(FOV vertikal 70°, layar mendatar 16:9;`, `perkiraan, dicek di greybox). Tanpa atap,`, `jadi tidak ada yang menghalangi dari atas.`].forEach((l, k) => (s += `<text x="14" y="${f1(fy + fh + 34 + k * 17)}" font-size="11.5" fill="${k ? MUTED : INK}" ${FONT}>${esc(l)}</text>`));
+    part(N, `HP ${st.name}`, 24 + i * (hw + g), y2, hw, hh, s);
+  });
+  const rx0 = 24 + 3 * (hw + g);
+  textCell(N, "Aturan POV", rx0, y2, 1920 - 24 - rx0, hh, "ATURAN POV (berlaku untuk greybox & kit modular)", [
+    "1. Satu lantai: semua permukaan jalan di ketinggian 0; tanpa tangga, lift, atau lantai atas.",
+    "2. Tanpa atap/plafon di studio, lobi, dan toko. Tidak ada balok atau papan",
+    "   di atas jalur jalan (gerbang = 2 pilon tanpa palang atas).",
+    "3. Dinding studio 9 (modul D10) di belakang dan samping. Sisi yang menghadap",
+    "   promenade: dinding rendah 3 + kaca sampai 9 (isi terlihat dari luar).",
+    "4. Promenade lebar 24 di sepanjang plot; semua studio menghadap ke sana.",
+    "5. Pintu 8 (D22); gang antar studio dan tepi lahan minimal 4.",
+    "6. Studio terkecil 24 × 24, terbesar S5 48 × 36 (lebih lega dari D22).",
+    "7. Benda tinggi (pilon 16, lampu) hanya di halaman depan, di luar jalur.",
+    "8. Dinding yang menghalangi kamera memudar di klien (D22 §4). Kaca tidak",
+    "   boleh membuat kamera tersentak; jika iya, ganti bingkai terbuka.",
+    "9. Spawn di tengah: studio terjauh ±124 stud ≈ 7,8 dtk jalan kaki.",
+    "10. Diuji di greybox (M1): orang ketiga, orang pertama, zoom jauh, HP.",
+  ]);
+  return { N, H: y2 + hh + 24 };
+}
+
 function paletteParts(svg) {
   const inner = svg.slice(svg.indexOf(">") + 1, svg.lastIndexOf("</svg>"));
   part("Palet usulan — T_Palette_512", "Lembar palet", 0, 0, 1920, 760, inner);
@@ -4497,6 +4925,10 @@ write("map/plot_plan.svg", composeSheet(plotPlanSheet(), 1920, 1130));
 write("map/flows.svg", composeSheet(flowsSheet(), 1920, 96 + 3 * 182 + 12));
 write("map/building/building_5f_concept.svg", composeSheet(buildingConceptSheet(), 1920, 96 + 2 * 572 + 24));
 write("map/building/building_floor_facades.svg", composeSheet(floorFacadeSheet(), 1920, 96 + 2 * 372 + 250 + 24));
+// plot melebar satu lantai (D24) — R1
+write("map/expand/plot_expand_plan.svg", composeSheet(xExpandPlanSheet(), 1920, 96 + 680 + 24));
+{ const r = xExpandStagesSheet(); write("map/expand/plot_expand_stages.svg", composeSheet(r.N, 1920, r.H)); }
+{ const r = xPovSheet(); write("map/expand/plot_expand_pov.svg", composeSheet(r.N, 1920, r.H)); }
 write("map/facades.svg", composeSheet(facadesSheet(), 1920, 96 + 2 * 342 + 420 + 24));
 write("map/city_moodboard.svg", composeSheet(cityMoodboard(), 1920, 96 + 640 + 12 + 120 + 24));
 write("special/roster/roster_35.svg", composeSheet(rosterSheet(), 1920, 96 + 30 * (ROSTER.length + 1) + 60));

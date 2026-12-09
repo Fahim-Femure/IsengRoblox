@@ -417,6 +417,8 @@ Disetujui pemilik setelah review denah plot (G1) dan denah server + alur (G2) di
 
 ## 2026-12-09 — D23. Plot menjadi gedung studio 5 lantai
 
+> Dibatalkan oleh D24.
+
 Usulan pemilik. Rincian: `MAP.md` §7.
 
 1. **Setiap plot adalah gedung 5 lantai, satu lantai per studio** (L1 Garage Booth sampai L5 Pro Studio). Lantai yang belum dibeli tampil sebagai rangka perancah dengan spanduk harga.
@@ -433,3 +435,22 @@ Usulan pemilik. Rincian: `MAP.md` §7.
    - pertumbuhan gedung membuat progres terlihat dari jalan dan memberi siluet ikonik untuk thumbnail;
    - tapak plot mengecil sehingga server lebih padat.
    - Risikonya ada di navigasi vertikal dan kamera HP, jadi keduanya wajib diuji saat greybox (M1).
+
+---
+
+## 2026-12-09 — D24. Batalkan gedung 5 lantai (D23): plot satu lantai yang melebar per tahap
+
+Keputusan pemilik setelah melihat konsep gedung 5 lantai (P1). Rincian: `MAP.md` §7.
+
+1. **D23 dibatalkan.** Plot tidak memakai lantai bertingkat.
+   - Alasan pemilik: gedung terasa sempit untuk game tycoon, yang biasanya punya plot besar. Gedung tertutup 5 lantai juga membuat kamera orang ketiga sulit dipakai.
+2. **Plot tetap satu lantai dan melebar ke samping setiap kali studio baru dibeli.** Satu tahap studio membuka satu lahan baru.
+   - Lahan dicadangkan penuh di server sejak awal, jadi plot tetangga tidak tumpang tindih.
+   - Lahan berikutnya tampil berpagar dengan papan DIJUAL, harga, dan hologram studio.
+3. **Kenyamanan kamera menjadi syarat desain:** orang ketiga, orang pertama, zoom jauh, dan layar HP. Aturan POV ada di `MAP.md` §7.3. Pokoknya:
+   - tanpa atap dan plafon;
+   - semua studio menghadap promenade lebar 24 dengan dinding rendah + kaca;
+   - tidak ada benda di atas jalur jalan.
+4. Ukuran zona di `MAP.md` §7.4 masih usulan. Ukuran final dicatat sebagai keputusan baru setelah gerbang R2 (denah server baru).
+5. Lembar gedung 5 lantai (`art/concept/map/building/`) disimpan sebagai arsip dan tidak dilanjutkan.
+
