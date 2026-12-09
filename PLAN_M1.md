@@ -1,6 +1,6 @@
 # PLAN — Milestone 1: Vertical slice (draf)
 
-Status: **draf, 2026-12-09.** Kode M1 baru dimulai setelah gerbang M0 lulus (playtest `PLAYTEST_M0.md` dan keputusannya di `DECISIONS.md`). Setelah lulus, file ini menggantikan `PLAN.md` sebagai rencana milestone aktif.
+Status: **draf, 2026-12-09; keputusan K1–K7 disetujui (D27).** Kode M1 baru dimulai setelah gerbang M0 lulus (playtest `PLAYTEST_M0.md` dan keputusannya di `DECISIONS.md`). Setelah lulus, file ini menggantikan `PLAN.md` sebagai rencana milestone aktif.
 
 Cabang: `m1-vertical-slice`, dibuat dari `main` setelah `m0-signal-prototype` digabung.
 
