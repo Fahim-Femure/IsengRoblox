@@ -4177,6 +4177,118 @@ function flowsSheet() {
   return N;
 }
 
+// ================================================================ peta: fasad plot T1/T5 + moodboard kota (MAP.md §4, §6.3, §6.5) — Gate G3
+// Koordinat 3D: x = posisi plot − 56 (tengah), z = −(kedalaman dari jalan); kamera depan melihat dari jalan.
+const pxz = (x, z) => [x - 56, -z];
+function facadePrims(tier) {
+  const T5 = tier === 5;
+  const wall = T5 ? C.P00 : C.P12, trim = T5 ? C.P03 : C.P13, top = T5 ? C.P01 : C.P15;
+  const zf = -22, H = 12;
+  const p = [
+    box("Lantai area depan", T5 ? C.P01 : C.P13, [-56, -0.2, -22], [56, 0, 0]),
+    box("Fasad kiri", wall, [-52, 0, zf - 2], [-4, H, zf]),
+    box("Fasad kanan", wall, [4, 0, zf - 2], [52, H, zf]),
+    box("Fasad atas pintu", wall, [-4, 8, zf - 2], [4, H, zf]),
+    box("Plint", trim, [-52, 0, zf], [52, 0.6, zf + 0.1]),
+    box("Lis atas", top, [-52, H - 0.6, zf], [52, H, zf + 0.15]),
+    box("Kusen pintu", trim, [-4.4, 0, zf], [-4, 8.4, zf + 0.2]), box("Kusen pintu", trim, [4, 0, zf], [4.4, 8.4, zf + 0.2]), box("Kusen pintu", trim, [-4.4, 8, zf], [4.4, 8.4, zf + 0.2]),
+    box("Papan nama studio", T5 ? C.P14 : C.P05, [-12, 8.8, zf], [12, 11.2, zf + 0.3]),
+    box("Interior (gelap)", C.P00, [-4, 0, zf - 2.5], [4, 8, zf - 2]),
+    box("Papan nama + harga (papan)", C.P05, [31, 1.6, -19.6], [43, 4.2, -19.3]),
+    box("Tiang papan", C.P01, [32, 0, -19.55], [32.4, 1.6, -19.35]), box("Tiang papan", C.P01, [41.6, 0, -19.55], [42, 1.6, -19.35]),
+  ];
+  // jendela
+  for (const x of [-44, -32, -20, 12, 24, 36]) p.push(box("Jendela", T5 ? C.P11 : C.P03, [x, 3, zf], [x + 8, 7, zf + 0.15]));
+  if (!T5) {
+    p.push(box("Rolling door garasi", C.P02, [-50, 0.6, zf], [-46, 7, zf + 0.12]));
+    for (let y = 1.2; y < 7; y += 0.8) p.push(box("Garis rolling door", C.P13, [-50, y, zf + 0.12], [-46, y + 0.1, zf + 0.16]));
+    p.push(box("Lakban papan", C.P13, [-11, 9.8, zf + 0.3], [-7, 10.2, zf + 0.35]));
+  } else {
+    p.push(glowBeam("Strip neon atap (_Glow)", G.G01, [-52, H - 0.9, zf + 0.25], [52, H - 0.9, zf + 0.25], 0.25));
+    for (const x of [-52, -28, 28, 52]) p.push(glowBeam("Pilaster neon (_Glow2)", G.G02, [x, 0.6, zf + 0.25], [x, H - 1, zf + 0.25], 0.25));
+    p.push(...gBeamPath("Bingkai papan nama (_Glow3)", G.G00, [[-12, 8.8], [12, 8.8], [12, 11.2], [-12, 11.2], [-12, 8.8]], zf + 0.35, 0.18));
+    p.push(prismX("Kanopi pintu", C.P03, [[zf, 8.6], [zf + 3, 8.4], [zf + 3, 8.7], [zf, 9]], -6, 6));
+  }
+  return p;
+}
+function displayRow(filled) {
+  const p = [];
+  const items = filled
+    ? [pedestalWith(howlGuitar(), C.P08), LANTERN.display(), NEON_ABACUS.display(), STARLING.display(), SPECIALS[0].display(), SPECIALS[6].display()]
+    : Array.from({ length: 6 }, () => [cyl("Penanda slot kosong", C.P15, { base: [0, 0, 0], len: 0.05, r0: 1.4, seg: 8 }), cyl("Tanda +", C.P13, { base: [0, 0.05, 0], len: 0.02, r0: 0.5, seg: 4 })]);
+  items.forEach((it, i) => { const [x, z] = pxz(8 + i * 7.2, 11); p.push(...translate(it, [x, 0, z])); });
+  const [mx, mz] = pxz(72, 11);
+  if (filled) p.push(...translate(tideDisplayMythic(tidebellLyre(), false), [mx, 0, mz]));
+  else p.push(...translate([cyl("Penanda slot Mythical", GRADES[3].hex, { base: [0, 0, 0], len: 0.05, r0: 2.2, seg: 12 }), cyl("Lantai slot", C.P15, { base: [0, 0.05, 0], len: 0.02, r0: 1.9, seg: 12 })], [mx, 0, mz]));
+  return p;
+}
+function facadesSheet() {
+  const N = "Peta — tampak depan fasad plot: T1 & T5, pajangan kosong & terisi (G3)";
+  titlePart(N, "MAP.md §6.3 · fasad mengikuti tahap studio tertinggi · pajangan 6 pedestal (D14) + slot Mythical Kolam Pasang (D18) · terisi: Legendary ×4, Epic ×1, Rare ×1, Mythical ×1");
+  const cw = 930, ch = 330, g = 12, x = (i) => 24 + i * (cw + g);
+  const cells = [
+    ["T1 GARAGE · pajangan kosong", facadePrims(1), false, 0, 0],
+    ["T5 PRO · pajangan kosong", facadePrims(5), false, 1, 0],
+    ["T1 GARAGE · pajangan terisi", facadePrims(1), true, 0, 1],
+    ["T5 PRO · pajangan terisi", facadePrims(5), true, 1, 1],
+  ];
+  for (const [t, fac, filled, c, r] of cells) part(N, t, x(c), 96 + r * (ch + g), cw, ch, fitCell([...fac, ...displayRow(filled)], "front", 0, 0, cw, ch, { title: t, gridStep: 4, dimsOn: true, dark: false }));
+  const r3 = 96 + 2 * (ch + g);
+  part(N, "T1 3/4", x(0), r3, cw, 420, fitCell([...facadePrims(1), ...displayRow(true)], "q34", 0, 0, cw, 420, { title: "T1 · 3/4 · terisi" }));
+  part(N, "T5 3/4", x(1), r3, cw, 420, fitCell([...facadePrims(5), ...displayRow(true)], "q34", 0, 0, cw, 420, { title: "T5 · 3/4 · terisi (efek nyala: neon fasad G01/G02/G00)", dark: true }));
+  return N;
+}
+// moodboard kota: tata letak sama, yang berubah skybox, jalan, fasad bersama, dekorasi, band Legendary kota
+const CITY = [
+  { name: "KOTA ROCK", sky: ["#F2A33A", "#3D3A5A"], street: C.P02, walk: C.P13, facade: C.P12, trim: C.P00, decor: "rock", band: () => pedestalWith(howlGuitar(), C.P08), bandName: "Copper Howl", notes: ["Langit senja jingga → ungu.", "Jalan aspal, trotoar beton, fasad bata.", "Dekor: tiang lampu + speaker corong, poster.", "Legendary kota: Copper Howl."] },
+  { name: "KOTA JAZZ", sky: ["#3D3A5A", "#1B1A24"], street: C.P13, walk: C.P05, facade: C.P14, trim: C.P04, decor: "jazz", band: () => LANTERN.display(), bandName: "Lantern Quarter", notes: ["Malam biru tua, lampu hangat.", "Jalan batu, trotoar pasir, fasad indigo.", "Dekor: lampu lentera, kanopi garis.", "Legendary kota: Lantern Quarter."] },
+  { name: "KOTA ELEKTRONIK", sky: ["#2E8C86", "#1B1A24"], street: C.P00, walk: C.P01, facade: C.P01, trim: C.P11, decor: "elek", band: () => NEON_ABACUS.display(), bandName: "Neon Abacus", notes: ["Malam teal → hitam.", "Jalan gelap, fasad grafit.", "Dekor: tiang neon G01, bingkai billboard.", "Legendary kota: Neon Abacus."] },
+  { name: "KOTA POP", sky: ["#FFE3B0", "#FAF6EF"], street: C.P05, walk: C.P15, facade: C.P15, trim: C.P09, decor: "pop", band: () => STARLING.display(), bandName: "Starling Avenue", notes: ["Siang pastel krem.", "Jalan pasir, trotoar putih, fasad putih.", "Dekor: bendera segitiga, papan bintang.", "Legendary kota: Starling Avenue."] },
+];
+function citySlice(c) {
+  const p = [
+    box("Jalan", c.street, [-14, -0.2, 0], [14, 0, 16]),
+    box("Trotoar", c.walk, [-14, 0, -4], [14, 0.25, 0]),
+    box("Fasad bersama", c.facade, [-14, 0, -6], [14, 10, -4]),
+    box("Lis fasad", c.trim, [-14, 9.4, -4], [14, 10, -3.8]),
+    box("Pintu", c.trim, [-2, 0, -4], [2, 6, -3.9]),
+    ...[-10, 6].map((x) => box("Jendela", c.trim, [x, 3, -4], [x + 4, 6, -3.9])),
+  ];
+  const post = (x, top) => [cyl("Tiang", C.P00, { base: [x, 0.25, -1], len: 6, r0: 0.12, seg: 6 }), ...top(x)];
+  if (c.decor === "rock") for (const x of [-11, 11]) p.push(...post(x, (x0) => [cyl("Speaker corong", C.P02, { axis: "z", base: [x0, 5.6, -1], len: 0.6, r0: 0.25, r1: 0.6, seg: 8 })]), box("Poster", C.P08, [x - 1.5 * Math.sign(x) - 0.8, 2, -3.85], [x - 1.5 * Math.sign(x) + 0.8, 4.4, -3.8]));
+  if (c.decor === "jazz") { for (const x of [-11, 11]) p.push(...post(x, (x0) => [cyl("Lentera", C.P08, { base: [x0, 6.25, -1], len: 0.7, r0: 0.3, r1: 0.22, seg: 8 })])); p.push(prismX("Kanopi", C.P04, [[-4, 7], [-1.5, 6.4], [-1.5, 6.6], [-4, 7.3]], -6, 6)); }
+  if (c.decor === "elek") for (const x of [-11, 11]) p.push(...post(x, (x0) => [glowBeam("Tiang neon (_Glow)", G.G01, [x0, 0.4, -0.85], [x0, 6.2, -0.85], 0.12)]), ...gBeamPath("Bingkai billboard (_Glow)", G.G03, [[-6, 7], [6, 7], [6, 9], [-6, 9], [-6, 7]], -3.7, 0.15));
+  if (c.decor === "pop") { for (const x of [-11, 11]) p.push(...post(x, (x0) => [glow(prism("Papan bintang", C.P10, star4(x0, 6.6, 0.6), -1.05, -0.95))].map((q) => ({ ...q, glow: false })))); [-9, -6, -3, 0, 3, 6, 9].forEach((x, i) => p.push(prism("Bendera segitiga", [C.P09, C.P10, C.P11][i % 3], [[x - 1, 8.6], [x + 1, 8.6], [x, 7.6]], -3.7, -3.6))); }
+  p.push(...translate(c.band(), [0, 0.25, -2]).map((q) => q));
+  return p;
+}
+function cityMoodboard() {
+  const N = "Peta — moodboard 4 kota: tata letak sama, tema berbeda (G3)";
+  titlePart(N, "MAP.md §4, GDD 6 · denah plot & jalan identik di semua kota · berubah: skybox, warna jalan, fasad bersama, dekorasi, band Legendary kota · potongan jalan 28 stud · warna palet T_Palette_512, glow G00–G03");
+  const cw = 456, ch = 640, g = 12, x = (i) => 24 + i * (cw + g);
+  CITY.forEach((c, i) => {
+    const gid = `sky${i}`;
+    let s = `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.sky[1]}"/><stop offset="1" stop-color="${c.sky[0]}"/></linearGradient></defs>`;
+    s += `<rect width="${cw}" height="${ch}" rx="10" fill="url(#${gid})" stroke="#DDD6CC"/>`;
+    const dark = relLum(c.sky[1]) < 0.3;
+    s += fitCell(citySlice(c), "q34", 0, 30, cw, 430, { title: "" }).replace(/<rect[^>]*\/>/, "");
+    s += `<text x="16" y="30" font-size="16" font-weight="700" fill="${dark ? C.P15 : INK}" ${FONT}>${c.name}</text>`;
+    let y = 486;
+    s += `<rect x="12" y="${y - 22}" width="${cw - 24}" height="${ch - y + 12}" rx="8" fill="#FFFFFF" opacity="0.92"/>`;
+    [["Langit", c.sky[0]], ["Langit atas", c.sky[1]], ["Jalan", c.street], ["Trotoar", c.walk], ["Fasad", c.facade], ["Aksen", c.trim]].forEach(([t, hx], k) => {
+      s += `<rect x="${24 + (k % 3) * 140}" y="${y - 10 + Math.floor(k / 3) * 28}" width="22" height="18" rx="3" fill="${hx}" stroke="${INK}" stroke-width="0.6"/><text x="${52 + (k % 3) * 140}" y="${y + 4 + Math.floor(k / 3) * 28}" font-size="10.5" fill="${INK}" ${FONT}>${t} ${hx}</text>`;
+    });
+    c.notes.forEach((l, k) => (s += `<text x="24" y="${y + 62 + k * 17}" font-size="11.5" fill="${INK}" ${FONT}>${esc(l)}</text>`));
+    part(N, c.name, x(i), 96, cw, ch, s);
+  });
+  textCell(N, "Catatan", 24, 96 + ch + g, 1872, 120, "CATATAN", [
+    "Denah plot (G1) dan server (G2) sama persis di 4 kota; kode memilih set tema (skybox, material jalan, modul fasad bersama, set dekor) dari config kota.",
+    "Fasad plot pemain tetap mengikuti tier studio (T1–T5), bukan tema kota; tema hanya mengubah bangunan & dekor bersama di sepanjang jalan.",
+    "Skybox = aset gambar terpisah (bukan T_Palette_512); hex di atas sebagai arah warna. Tiang neon & billboard Elektronik memakai mesh _Glow (G01/G03).",
+  ]);
+  return N;
+}
+
 function paletteParts(svg) {
   const inner = svg.slice(svg.indexOf(">") + 1, svg.lastIndexOf("</svg>"));
   part("Palet usulan — T_Palette_512", "Lembar palet", 0, 0, 1920, 760, inner);
@@ -4237,6 +4349,8 @@ for (const B of SPECIALS) writeSpecial(B);
 write("map/plot_plan.svg", composeSheet(plotPlanSheet(), 1920, 1130));
 { const sp = serverPlanSheet(); write("map/server_plan.svg", composeSheet(sp.N, 1920, sp.H)); }
 write("map/flows.svg", composeSheet(flowsSheet(), 1920, 96 + 3 * 182 + 12));
+write("map/facades.svg", composeSheet(facadesSheet(), 1920, 96 + 2 * 342 + 420 + 24));
+write("map/city_moodboard.svg", composeSheet(cityMoodboard(), 1920, 96 + 640 + 12 + 120 + 24));
 write("special/roster/roster_35.svg", composeSheet(rosterSheet(), 1920, 96 + 30 * (ROSTER.length + 1) + 60));
 write("special/roster/ROSTER.md", [
   "# Roster band istimewa — Rare 25 + Epic 10 (D16 Gate 4)",
