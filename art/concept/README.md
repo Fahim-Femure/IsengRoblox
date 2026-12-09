@@ -29,17 +29,17 @@ Lembar orthografik = geometri dasar (T2). Tier T1–T4 mengubah warna, detail pe
 
 Semua lembar konsep 2D untuk komponen awal M0–M1 (`ART.md` §7.1) sudah disetujui dan siap dipakai sebagai acuan pemodelan Blender setelah gerbang M0 lulus.
 
-### Aset M1 tambahan (`ART.md` §7.2, D11) — menunggu review pemilik
+### Aset M1 tambahan (`ART.md` §7.2, D11, D12)
 
 | Lembar | File | Status |
 |---|---|---|
-| `SM_Mixer_2ch` (Garage Booth, tanpa fader) | `SM_Mixer_2ch/`, `tiers/SM_Mixer_2ch_tiers.svg` | di Figma, menunggu review |
-| `SM_Speaker_Small` (speaker aktif, TRS LINE + power) | `SM_Speaker_Small/`, `tiers/SM_Speaker_Small_tiers.svg` | di Figma, menunggu review |
-| `SM_Guitar_Acoustic` | `SM_Guitar_Acoustic/`, `tiers/SM_Guitar_Acoustic_tiers.svg` | di Figma, menunggu review |
-| `SM_Rack_Slot` (meja rak: slot mixer + slot power) | `SM_Rack_Slot/`, `tiers/SM_Rack_Slot_tiers.svg` | di Figma, menunggu review |
-| Ruangan Practice Room (T2, 16 × 12 stud) | `Room_PracticeRoom/` | di Figma, menunggu review |
-| Dekorasi dasar (poster, karpet, lampu lantai) | `Decor_Basic/` | di Figma, menunggu review |
-| Uji siluet aset M1 (berdampingan dengan amp, power strip, mixer 4ch) | `silhouette/silhouette_m1.svg` | di Figma, menunggu review |
+| `SM_Mixer_2ch` (Garage Booth, tanpa fader) | `SM_Mixer_2ch/`, `tiers/SM_Mixer_2ch_tiers.svg` | disetujui (D12), di Figma |
+| `SM_Speaker_Small` (speaker aktif, TRS LINE + power) | `SM_Speaker_Small/`, `tiers/SM_Speaker_Small_tiers.svg` | disetujui (D12), di Figma |
+| `SM_Guitar_Acoustic` | `SM_Guitar_Acoustic/`, `tiers/SM_Guitar_Acoustic_tiers.svg` | disetujui (D12), di Figma |
+| `SM_Rack_Slot` (meja rak: slot mixer + slot power) | `SM_Rack_Slot/`, `tiers/SM_Rack_Slot_tiers.svg` | disetujui (D12), di Figma |
+| Ruangan Practice Room (T2, 16 × 12 stud) | `Room_PracticeRoom/` | disetujui (D12), di Figma |
+| Dekorasi dasar (poster, karpet, lampu lantai) | `Decor_Basic/` | disetujui (D12), di Figma |
+| Uji siluet aset M1 (berdampingan dengan amp, power strip, mixer 4ch) | `silhouette/silhouette_m1.svg` | disetujui (D12), di Figma |
 
 Penanda klien (titik antre, area duduk) belum digambar: bentuknya bergantung pada UI antrean (M1).
 

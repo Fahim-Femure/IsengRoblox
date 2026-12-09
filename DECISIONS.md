@@ -151,6 +151,21 @@ Disetujui pemilik. Detail di `ART.md` §2.1 dan §7.
 
 ---
 
+## 2026-12-09 — D12. Konsep 2D aset M1 tambahan disetujui
+
+Disetujui pemilik setelah review di Figma. Sumber: `art/concept/` (generator `_tools/gen.mjs`). Melengkapi D10 untuk daftar `ART.md` §7.2.
+
+1. **`SM_Mixer_2ch`** (Garage Booth): kotak miring kecil tanpa fader, 2 channel × 3 kenop + kenop master + meter. Port di pelat belakang: `in1` XLR (MIC), `in2` TS (INSTRUMENT, hi-Z, gitar akustik bisa langsung masuk), `main_out` TRS (LINE), `power`.
+2. **`SM_Speaker_Small`**: speaker aktif trapesium tegak tanpa pegangan atas (siluet beda dari amp). Port belakang: `in` TRS (LINE), `power` (koreksi D11).
+3. **`SM_Guitar_Acoustic`**: badan bulat tebal 0,34 stud, lubang suara + rosette, headstock mahkota bertakik orisinal. `PORT_out` di ujung bawah seperti gitar listrik.
+4. **`SM_Rack_Slot`**: meja rak 3,0 × 1,6 stud, tinggi 2,42 stud. Atas = slot mixer, rak bawah = slot power strip, rel kabel di belakang. Titik slot = empty `SLOT_<id>` di Blender (seperti `PORT_`), disorot kode.
+5. **Ruangan Practice Room (T2):** modul grid 4 stud yang sama dengan Garage Booth. Dinding krem + wainscot teal, lantai papan kayu, pintu gelap berkaca; ruang 16 × 12 stud.
+6. **Dekorasi dasar:** poster abstrak (tanpa teks/logo), karpet 4 × 3 stud, lampu lantai 3,45 stud (cahaya = `PointLight` oleh kode). Tier dekorasi belum ditetapkan.
+7. **Tier T1–T5** untuk mixer 2ch, speaker kecil, gitar akustik, dan meja rak mengikuti aturan D9/D10.
+8. **Belum dibuat:** penanda klien (titik antre, area duduk), menunggu rancangan UI antrean M1.
+
+---
+
 5. **Output M0–M1:** `main_out` mixer menuju speaker kecil `SM_Speaker_Small` (konektor `SPEAKER`), supaya jalur sinyal terlihat lengkap sampai suara keluar.
 
 ---
