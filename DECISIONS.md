@@ -360,3 +360,55 @@ Rincian: `MAP.md`.
 2. **Urutan desain peta:** denah 2D di Figma (ART2D) → greybox di Roblox Studio (M1) → kit modular di Blender.
    - Alasan: rasa peta (jarak, kamera HP, keterlihatan pajangan) hanya bisa diuji di engine. Revisi denah 2D jauh lebih murah daripada revisi model 3D.
 3. Area bersama untuk panggung kedatangan band istimewa (M3) dan pos trading (M5) disediakan lahannya sejak denah pertama.
+
+---
+
+## 2026-12-09 — D22. Ukuran zona peta untuk config greybox (MAP.md, G1–G2)
+
+Disetujui pemilik setelah review denah plot (G1) dan denah server + alur (G2) di Figma (halaman "Peta (denah 2D)"). Sumber: `art/concept/map/`, data `PZ`, `PDOORS`, `SRV`, `SHARED` di `_tools/gen.mjs`. Semua angka dalam stud, nilai awal untuk config greybox (M1).
+
+1. **Plot: 112 × 116** (MAP.md menyebut ±120 × 100).
+   - Diubah karena S5 ditempatkan di ujung koridor supaya jalan dari spawn ke S5 tetap ±126 stud ≈ 7,9 dtk pada WalkSpeed 16. WalkSpeed bawaan dicek di greybox.
+   - Koordinat: x = lebar plot, z = kedalaman dari tepi jalan.
+
+   | Zona | Ukuran (x × z) | Posisi (x, z) |
+   |---|---|---|
+   | Area pajangan (6 pedestal) | 44 × 16 | 4, 3 |
+   | Slot Mythical (Kolam Pasang) | 16 × 16 | 64, 3 |
+   | Jalan masuk | 8 × 24 | 52, 0 |
+   | Spawn pemilik | 8 × 8 | 88, 6 |
+   | Papan nama + harga studio | 20 × 3 | 84, 18 |
+   | Fasad | 104 × 2 | 4, 22 |
+   | Lobi / resepsionis | 24 × 16 | 44, 24 |
+   | Toko alat | 12 × 12 | 32, 24 |
+   | Koridor utama | 8 × 46 | 52, 40 |
+   | S1 Garage Booth | 16 × 16 | 36, 42 |
+   | S2 Practice Room | 20 × 16 | 60, 42 |
+   | S3 Band Room | 24 × 20 | 28, 60 |
+   | S4 Recording Studio | 28 × 24 | 60, 60 |
+   | S5 Pro Studio | 32 × 28 | 40, 86 |
+
+2. **Pintu dan koridor: lebar 8** (avatar ±4 + klien NPC ±4 berpapasan).
+   - Modul pintu ruangan D10 (lebar 2) diganti lebarnya menjadi 8 saat kit modular dibuat. Lebar karakter R15 dicek di greybox.
+3. **Studio yang belum dibeli:** lahan kosong berpagar + papan harga.
+   - Harga S3 6.000 Cash (GDD 7.3). Harga S4 dan S5 dari config.
+4. **Kamera default:** dari depan-kanan atas ke belakang-kiri.
+   - Dinding yang menghadap kamera memudar, dan atap studio dilepas.
+   - Apakah S5 muat di layar HP dicek di greybox.
+5. **Server: 512 × 256**, berisi 6 plot (3 utara, 3 selatan, menghadap jalan) dengan jarak antarplot 8.
+   - Jalan utama 24 (trotoar 4 + jalan 16 + trotoar 4).
+
+   | Area bersama | Ukuran | Milestone |
+   |---|---|---|
+   | Plaza spawn server | 60 × 104 | M1 |
+   | Papan leaderboard | 44 × 6 | M5 |
+   | Halte klien barat/timur | 16 × 6 | M1 |
+   | Panggung kedatangan band | 56 × 40 | M3 |
+   | Parkir van band | 56 × 14 | M3 |
+   | Pos trading | 64 × 48 | M5 |
+
+6. **Alur:**
+   - Pemain langsung spawn di plotnya; plaza hanya saat masuk server.
+   - Plaza dan pos trading berjarak ±20 dtk dari plot ujung, jadi perlu tombol teleport UI (dicek di greybox).
+   - Band istimewa: van → panggung (efek grade + pengumuman) → van ke plot tujuan → lobi → studio.
+   - Klien NPC: halte → trotoar → lobi (antre) → studio → pulang.
