@@ -88,6 +88,20 @@ Pemilik mulai dari nol, jadi setiap langkah punya bagian **"Yang Anda lakukan"**
   - Sinyal berakhir di mixer (`isSink`). `main_out` belum dipakai di M0.
 - Berikutnya: langkah 8–9 (ruangan di Studio, `SignalService`, UI penyambungan).
 
+## Status (2026-12-09)
+- **D11.5 diterapkan:** mixer meneruskan sinyal lewat `main_out` ke `speaker_small` (kind `output`, `isSink`). Tes ditambah untuk `main_out` terbuka, speaker tanpa daya, dan dua sumber yang berbagi satu output. Total 40 tes lulus.
+- **Langkah 8 (kode selesai, belum diuji di Studio):**
+  - `src/server/services/SignalService.luau`: satu graf per pemain; remote dibuat server (`shared/Remotes.luau`); validasi `Guard.id`, rate limit, cek jarak (`maxReach`), dan daftar kabel yang diizinkan; snapshot dikirim ke klien setelah setiap aksi.
+  - `src/server/lib/RoomBuilder.luau`: ruangan dari blok sesuai `shared/config/m0Room.luau`. Port diberi warna + bentuk per konektor dan cincin terang (ART §4).
+  - Bootstrap dua fase di `init.server.luau`.
+- **Langkah 9 (kode selesai, belum diuji di Studio):**
+  - `src/client/controllers/WiringController.luau`: tap port lalu tap port tujuan (tap dibedakan dari geser kamera); port yang cocok diberi kotak hijau, yang cocok dengan peringatan kuning; tap dua kali pada port yang terpakai mencabut kabel; kabel digambar sebagai `Beam`; prediksi lokal memakai `Rules` bersama, tetapi server yang memutuskan.
+  - `src/client/controllers/HudController.luau`: kartu klien, bar skor sinyal, status per alat, baris pesan, tombol "Suggest connection" dan "Cable: Basic/Premium" (target sentuh ≥ 48 px).
+  - Teks UI berbahasa Inggris (GDD 10.3), dari `shared/config/messages.luau`.
+- Lint, format, dan `rojo build` bersih.
+- **Belum terverifikasi:** semua perilaku di Studio, termasuk string require di Roblox (langkah 2), posisi kamera dan karakter, ukuran label, dan HUD di HP.
+- Ditunda: kabel yang menyala sesuai skor (D8), suara klik, dan model final.
+
 ## Kriteria selesai M0
 - `lune run tests/run` lulus. Semua aturan sambungan dan perhitungan skor punya tes.
 - `selene src tests` bersih, `stylua --check src tests` bersih.

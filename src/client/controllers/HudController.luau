@@ -1,0 +1,252 @@
+--!strict
+-- M0 HUD (PLAN.md step 9): client card with signal score, per-item status, message line,
+-- "Suggest" and cable-tier buttons. Renders state only; it never decides anything.
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+
+local FAST = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local POP = TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
+local CREAM = Color3.fromRGB(0xFA, 0xF6, 0xEF)
+local PANEL = Color3.fromRGB(0x22, 0x1E, 0x24)
+local BAD = Color3.fromRGB(0xD9, 0x4A, 0x3A)
+local MID = Color3.fromRGB(0xE8, 0xB0, 0x3A)
+local GOOD = Color3.fromRGB(0x5C, 0xC0, 0x6A)
+
+export type MessageKind = "info" | "warn" | "error" | "success"
+
+local HudController = {}
+
+local gui: ScreenGui
+local title: TextLabel
+local scoreFill: Frame
+local scoreText: TextLabel
+local itemList: Frame
+local message: TextLabel
+local suggestButton: TextButton
+local cableButton: TextButton
+local fillTween: Tween?
+local messageToken = 0
+
+local function corner(parent: Instance, radius: number)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius)
+	c.Parent = parent
+end
+
+local function textLabel(name: string, parent: Instance, maxSize: number): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Name = name
+	label.BackgroundTransparency = 1
+	label.TextColor3 = CREAM
+	label.Font = Enum.Font.GothamBold
+	label.TextScaled = true
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	local constraint = Instance.new("UITextSizeConstraint")
+	constraint.MaxTextSize = maxSize
+	constraint.MinTextSize = 10
+	constraint.Parent = label
+	label.Parent = parent
+	return label
+end
+
+local function button(name: string, text: string, position: UDim2): TextButton
+	local b = Instance.new("TextButton")
+	b.Name = name
+	b.AnchorPoint = Vector2.new(1, 1)
+	b.Position = position
+	b.Size = UDim2.fromScale(0.2, 0.09)
+	b.BackgroundColor3 = PANEL
+	b.TextColor3 = CREAM
+	b.Font = Enum.Font.GothamBold
+	b.TextScaled = true
+	b.Text = text
+	b.AutoButtonColor = true
+	corner(b, 12)
+	local size = Instance.new("UISizeConstraint")
+	size.MinSize = Vector2.new(130, 48) -- >= 44 px touch target (GDD 3.5)
+	size.MaxSize = Vector2.new(260, 72)
+	size.Parent = b
+	local textSize = Instance.new("UITextSizeConstraint")
+	textSize.MaxTextSize = 22
+	textSize.Parent = b
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 8)
+	padding.PaddingRight = UDim.new(0, 8)
+	padding.Parent = b
+	b.Parent = gui
+	return b
+end
+
+local function pop(target: GuiObject)
+	local scale = target:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
+	scale.Parent = target
+	scale.Scale = 1.08
+	TweenService:Create(scale, POP, { Scale = 1 }):Play()
+end
+
+function HudController.init()
+	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+	gui = Instance.new("ScreenGui")
+	gui.Name = "SignalHud"
+	gui.ResetOnSpawn = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+	-- Client card, top-left.
+	local card = Instance.new("Frame")
+	card.Name = "ClientCard"
+	card.Position = UDim2.fromScale(0.02, 0.04)
+	card.Size = UDim2.fromScale(0.3, 0.3)
+	card.BackgroundColor3 = PANEL
+	card.BackgroundTransparency = 0.1
+	corner(card, 14)
+	local cardSize = Instance.new("UISizeConstraint")
+	cardSize.MinSize = Vector2.new(230, 160)
+	cardSize.MaxSize = Vector2.new(380, 260)
+	cardSize.Parent = card
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0, 10)
+	pad.PaddingBottom = UDim.new(0, 10)
+	pad.PaddingLeft = UDim.new(0, 12)
+	pad.PaddingRight = UDim.new(0, 12)
+	pad.Parent = card
+	local list = Instance.new("UIListLayout")
+	list.Padding = UDim.new(0, 6)
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Parent = card
+	card.Parent = gui
+
+	title = textLabel("Title", card, 20)
+	title.Size = UDim2.fromScale(1, 0.18)
+	title.LayoutOrder = 1
+	title.Text = "Client"
+
+	local bar = Instance.new("Frame")
+	bar.Name = "ScoreBar"
+	bar.Size = UDim2.fromScale(1, 0.12)
+	bar.BackgroundColor3 = Color3.fromRGB(0x3A, 0x34, 0x3C)
+	bar.LayoutOrder = 2
+	corner(bar, 8)
+	bar.Parent = card
+	scoreFill = Instance.new("Frame")
+	scoreFill.Name = "Fill"
+	scoreFill.Size = UDim2.fromScale(0, 1)
+	scoreFill.BackgroundColor3 = BAD
+	corner(scoreFill, 8)
+	scoreFill.Parent = bar
+
+	scoreText = textLabel("ScoreText", card, 18)
+	scoreText.Size = UDim2.fromScale(1, 0.14)
+	scoreText.LayoutOrder = 3
+	scoreText.Text = "Signal: 0 / 100"
+
+	itemList = Instance.new("Frame")
+	itemList.Name = "Items"
+	itemList.Size = UDim2.fromScale(1, 0.45)
+	itemList.BackgroundTransparency = 1
+	itemList.LayoutOrder = 4
+	local itemLayout = Instance.new("UIListLayout")
+	itemLayout.Padding = UDim.new(0, 4)
+	itemLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	itemLayout.Parent = itemList
+	itemList.Parent = card
+
+	-- Message line, bottom-centre.
+	message = Instance.new("TextLabel")
+	message.Name = "Message"
+	message.AnchorPoint = Vector2.new(0.5, 1)
+	message.Position = UDim2.fromScale(0.5, 0.82)
+	message.Size = UDim2.fromScale(0.6, 0.07)
+	message.BackgroundColor3 = PANEL
+	message.BackgroundTransparency = 0.15
+	message.TextColor3 = CREAM
+	message.Font = Enum.Font.GothamBold
+	message.TextScaled = true
+	message.TextWrapped = true
+	message.Visible = false
+	corner(message, 10)
+	local messageSize = Instance.new("UITextSizeConstraint")
+	messageSize.MaxTextSize = 20
+	messageSize.Parent = message
+	local messagePad = Instance.new("UIPadding")
+	messagePad.PaddingLeft = UDim.new(0, 10)
+	messagePad.PaddingRight = UDim.new(0, 10)
+	messagePad.Parent = message
+	message.Parent = gui
+
+	suggestButton = button("Suggest", "Suggest connection", UDim2.fromScale(0.98, 0.96))
+	cableButton = button("CableTier", "Cable: Basic", UDim2.fromScale(0.98, 0.85))
+
+	gui.Parent = playerGui
+end
+
+function HudController.onSuggest(callback: () -> ())
+	suggestButton.Activated:Connect(function()
+		pop(suggestButton)
+		callback()
+	end)
+end
+
+function HudController.onCableToggle(callback: () -> ())
+	cableButton.Activated:Connect(function()
+		pop(cableButton)
+		callback()
+	end)
+end
+
+function HudController.setCableTier(label: string)
+	cableButton.Text = "Cable: " .. label
+end
+
+function HudController.showMessage(text: string, kind: MessageKind)
+	messageToken += 1
+	local token = messageToken
+	message.Text = text
+	message.BackgroundColor3 = if kind == "error"
+		then Color3.fromRGB(0x6B, 0x22, 0x22)
+		elseif kind == "warn" then Color3.fromRGB(0x6B, 0x4E, 0x1C)
+		elseif kind == "success" then Color3.fromRGB(0x23, 0x5C, 0x2E)
+		else PANEL
+	message.Visible = true
+	pop(message)
+	task.delay(4, function()
+		if messageToken == token then
+			message.Visible = false
+		end
+	end)
+end
+
+export type ItemLine = { text: string, ok: boolean }
+
+function HudController.setState(clientName: string, signalScore: number, lines: { ItemLine })
+	title.Text = clientName
+	local clamped = math.clamp(signalScore, 0, 100)
+	scoreText.Text = string.format("Signal: %d / 100", math.floor(clamped + 0.5))
+	local color = if clamped >= 70 then GOOD elseif clamped >= 40 then MID else BAD
+	if fillTween then
+		fillTween:Cancel()
+	end
+	local tween = TweenService:Create(
+		scoreFill,
+		FAST,
+		{ Size = UDim2.fromScale(clamped / 100, 1), BackgroundColor3 = color }
+	)
+	fillTween = tween
+	tween:Play()
+
+	for _, child in itemList:GetChildren() do
+		if child:IsA("TextLabel") then
+			child:Destroy()
+		end
+	end
+	for index, line in lines do
+		local label = textLabel("Item" .. index, itemList, 16)
+		label.Size = UDim2.fromScale(1, 0.45)
+		label.LayoutOrder = index
+		label.Text = (if line.ok then "OK  " else "--  ") .. line.text
+		label.TextColor3 = if line.ok then GOOD else CREAM
+	end
+end
+
+return HudController

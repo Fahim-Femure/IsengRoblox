@@ -11,8 +11,17 @@ local function wireMic(g, cable)
 	)
 end
 
+-- Powers the mixer and completes the output stage (D11.5): mixer main_out -> powered speaker.
 local function powerMixer(g)
 	assert(Wiring.connect(g, P("strip", "s1"), P("mixer", "power"), "power_cord").ok, "setup connect failed")
+	assert(
+		Wiring.connect(g, P("mixer", "main_out"), P("speaker", "in"), "trs_basic").ok,
+		"setup connect failed"
+	)
+	assert(
+		Wiring.connect(g, P("strip", "s3"), P("speaker", "power"), "power_cord").ok,
+		"setup connect failed"
+	)
 end
 
 local function wireGuitar(g)
@@ -21,10 +30,12 @@ local function wireGuitar(g)
 	assert(Wiring.connect(g, P("strip", "s2"), P("amp", "power"), "power_cord").ok, "setup connect failed")
 end
 
--- Hand-computed: 100 * mic 0.85 * (1 - 0.15) * mixer 0.95
-local MIC_BASIC = 100 * 0.85 * 0.85 * 0.95 -- 68.6375
--- 100 * guitar 0.8 * (1 - 0.12) * amp 0.9 * (1 - 0.10) * mixer 0.95
-local GUITAR_BASIC = 100 * 0.8 * 0.88 * 0.9 * 0.9 * 0.95 -- 54.1728
+-- Output stage shared by every path: (1 - 0.10) trs_basic * speaker 0.95
+local OUT = 0.9 * 0.95
+-- Hand-computed: 100 * mic 0.85 * (1 - 0.15) * mixer 0.95 * OUT
+local MIC_BASIC = 100 * 0.85 * 0.85 * 0.95 * OUT -- 58.6851
+-- 100 * guitar 0.8 * (1 - 0.12) * amp 0.9 * (1 - 0.10) * mixer 0.95 * OUT
+local GUITAR_BASIC = 100 * 0.8 * 0.88 * 0.9 * 0.9 * 0.95 * OUT -- 46.3178
 
 return function(T)
 	T.describe("Score.traceDevice", function()
@@ -35,8 +46,8 @@ return function(T)
 			local path = Score.traceDevice(g, "mic")
 			T.truthy(path.complete)
 			T.near(path.score, MIC_BASIC, 1e-9)
-			T.near(path.score, 68.6375, 1e-9)
-			T.eq(#path.deviceIds, 2)
+			T.near(path.score, 58.6850625, 1e-6)
+			T.eq(table.concat(path.deviceIds, ","), "mic,mixer,speaker")
 			T.eq(path.cableIds[1], "xlr_basic")
 		end)
 
@@ -44,7 +55,36 @@ return function(T)
 			local g = Room.new()
 			wireMic(g, "xlr_premium")
 			powerMixer(g)
-			T.near(Score.traceDevice(g, "mic").score, 100 * 0.85 * 0.95 * 0.95, 1e-9)
+			T.near(Score.traceDevice(g, "mic").score, 100 * 0.85 * 0.95 * 0.95 * OUT, 1e-9)
+		end)
+
+		T.it("mixer main out left open: DISCONNECTED at mixer main_out (D11.5)", function()
+			local g = Room.new()
+			wireMic(g)
+			assert(Wiring.connect(g, P("strip", "s1"), P("mixer", "power"), "power_cord").ok, "setup")
+			local path = Score.traceDevice(g, "mic")
+			T.eq(path.breakReason, "DISCONNECTED")
+			T.eq(path.breakAt.deviceId, "mixer")
+			T.eq(path.breakAt.portId, "main_out")
+		end)
+
+		T.it("unpowered speaker: NO_POWER at the speaker", function()
+			local g = Room.new()
+			wireMic(g)
+			assert(Wiring.connect(g, P("strip", "s1"), P("mixer", "power"), "power_cord").ok, "setup")
+			assert(Wiring.connect(g, P("mixer", "main_out"), P("speaker", "in"), "trs_basic").ok, "setup")
+			local path = Score.traceDevice(g, "mic")
+			T.eq(path.breakReason, "NO_POWER")
+			T.eq(path.breakAt.deviceId, "speaker")
+		end)
+
+		T.it("two sources share the single mixer output", function()
+			local g = Room.new()
+			wireMic(g)
+			wireGuitar(g)
+			powerMixer(g)
+			T.truthy(Score.traceDevice(g, "mic").complete)
+			T.truthy(Score.traceDevice(g, "guitar").complete)
 		end)
 
 		T.it("guitar goes through the amp line out (D2)", function()
@@ -54,7 +94,7 @@ return function(T)
 			local path = Score.traceDevice(g, "guitar")
 			T.truthy(path.complete)
 			T.near(path.score, GUITAR_BASIC, 1e-9)
-			T.eq(table.concat(path.deviceIds, ","), "guitar,amp,mixer")
+			T.eq(table.concat(path.deviceIds, ","), "guitar,amp,mixer,speaker")
 		end)
 
 		T.it("open output: DISCONNECTED at that port, score 0", function()
@@ -146,7 +186,7 @@ return function(T)
 		end)
 
 		T.it("missing device scores 0 and has no deviceId", function()
-			local g = Room.new({ "mic", "mixer", "strip" })
+			local g = Room.new({ "mic", "mixer", "strip", "speaker" })
 			wireMic(g)
 			powerMixer(g)
 			local e = Score.evaluate(g, client)
@@ -155,7 +195,7 @@ return function(T)
 		end)
 
 		T.it("two items of the same type use two different devices", function()
-			local g = Room.new({ "mic", "mixer", "strip" })
+			local g = Room.new({ "mic", "mixer", "strip", "speaker" })
 			local Graph = require("../src/shared/signal/Graph")
 			Graph.addDevice(g, "mic2", "mic_dynamic")
 			local twoMics = {

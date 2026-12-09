@@ -28,8 +28,8 @@ return function(T)
 			local g = Room.new()
 			local followed = followHints(g)
 			T.eq(followed[#followed].kind, "DONE")
-			-- mic, mixer power, guitar->amp, amp power, amp->mixer, then DONE
-			T.eq(#followed, 6)
+			-- mic, mixer power, mixer->speaker, speaker power, guitar->amp, amp power, amp->mixer, then DONE
+			T.eq(#followed, 8)
 			local e = Score.evaluate(g, CLIENT)
 			T.truthy(e.items[1].path.complete and e.items[2].path.complete)
 			T.truthy(e.signalScore > 0)

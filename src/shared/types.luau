@@ -5,7 +5,7 @@
 export type ConnectorType = "XLR" | "TS_QUARTER" | "TRS_QUARTER" | "SPEAKER" | "POWER"
 export type SignalClass = "MIC" | "INSTRUMENT" | "LINE" | "SPEAKER_LEVEL" | "POWER"
 export type Direction = "in" | "out"
-export type DeviceKind = "source" | "processor" | "mixer" | "power"
+export type DeviceKind = "source" | "processor" | "mixer" | "output" | "power"
 
 export type PortDef = {
 	id: string,
@@ -115,6 +115,27 @@ export type Hint = {
 	cableId: string?,
 	defId: string?,
 	deviceId: string?,
+}
+
+-- Server -> client snapshot (Remotes "SignalState"). Plain data only.
+export type SnapshotItem = {
+	defId: string,
+	weight: number,
+	deviceId: string?,
+	complete: boolean,
+	score: number,
+	breakReason: PathBreak?,
+	breakAt: PortRef?,
+}
+
+export type Snapshot = {
+	clientName: string,
+	devices: { DeviceInstance },
+	connections: { Connection },
+	signalScore: number,
+	items: { SnapshotItem },
+	-- Outcome of the request that caused this snapshot, if any.
+	result: { ok: boolean, errors: { ErrorCode }, warnings: { WarningCode } }?,
 }
 
 -- Type-only module; Roblox ModuleScripts must still return a value.

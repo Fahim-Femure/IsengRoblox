@@ -1,22 +1,26 @@
 --!strict
--- Server entry point. Services are wired here in PLAN.md step 8.
---
--- Startup self-check (PLAN.md step 2): loads the signal modules, which use string
--- requires such as require("../config/devices"). If this prints OK in Studio, the same
--- modules work under both Lune (tests) and Roblox.
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+-- Server entry point: the only Script. Loads every module in ./services in two phases:
+-- init() for all (create remotes, wire dependencies), then start() for all.
+local services = script:WaitForChild("services")
 
-local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Catalog = require(Shared:WaitForChild("signal"):WaitForChild("Catalog") :: ModuleScript) :: any
+local loaded: { [string]: any } = {}
+for _, child in services:GetChildren() do
+	if child:IsA("ModuleScript") then
+		loaded[child.Name] = require(child) :: any
+	end
+end
 
-local ok, result = pcall(function()
-	return Catalog.validate(Catalog.default())
-end)
+for name, service in loaded do
+	if typeof(service.init) == "function" then
+		local ok, err = pcall(service.init)
+		if not ok then
+			warn("[Server] " .. name .. ".init failed: " .. tostring(err))
+		end
+	end
+end
 
-if not ok then
-	warn("[Server] Signal self-check FAILED to load modules: " .. tostring(result))
-elseif #result > 0 then
-	warn("[Server] Signal self-check: catalog problems:\n" .. table.concat(result, "\n"))
-else
-	print("[Server] Rent the Studio booted. Signal self-check OK")
+for _, service in loaded do
+	if typeof(service.start) == "function" then
+		task.spawn(service.start)
+	end
 end

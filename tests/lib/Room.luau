@@ -12,6 +12,7 @@ Room.GUITAR = "guitar"
 Room.AMP = "amp"
 Room.MIXER = "mixer"
 Room.STRIP = "strip"
+Room.SPEAKER = "speaker"
 
 function Room.port(deviceId: string, portId: string): Types.PortRef
 	return { deviceId = deviceId, portId = portId }
@@ -26,6 +27,7 @@ function Room.new(only: { string }?): Types.Graph
 		{ Room.AMP, "amp_basic" },
 		{ Room.MIXER, "mixer_4ch" },
 		{ Room.STRIP, "power_strip_4" },
+		{ Room.SPEAKER, "speaker_small" },
 	}
 	for _, entry in all do
 		if only == nil or table.find(only, entry[1]) then

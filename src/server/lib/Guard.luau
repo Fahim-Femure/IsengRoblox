@@ -1,0 +1,22 @@
+--!strict
+-- Argument validation for remote handlers. Every remote argument is hostile until checked.
+local Guard = {}
+
+local MAX_ID_LENGTH = 32
+
+-- A short identifier made of letters, digits and underscores.
+function Guard.id(value: unknown): string?
+	if typeof(value) ~= "string" then
+		return nil
+	end
+	local s = value :: string
+	if #s == 0 or #s > MAX_ID_LENGTH then
+		return nil
+	end
+	if not string.match(s, "^[%w_]+$") then
+		return nil
+	end
+	return s
+end
+
+return Guard

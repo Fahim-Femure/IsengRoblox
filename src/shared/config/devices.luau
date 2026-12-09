@@ -65,7 +65,8 @@ local devices: { Types.DeviceDef } = {
 		qualityFactor = 0.95,
 		channelsProvided = 0,
 		powerDraw = 20,
-		isSink = true,
+		-- D11.5: the mix leaves through main_out to the active speaker.
+		passThrough = { in1 = "main_out", in2 = "main_out", in3 = "main_out", in4 = "main_out" },
 		ports = {
 			{ id = "in1", direction = "in", connector = "XLR", signalClass = "MIC", label = "Mic 1" },
 			{ id = "in2", direction = "in", connector = "XLR", signalClass = "MIC", label = "Mic 2" },
@@ -107,6 +108,20 @@ local devices: { Types.DeviceDef } = {
 			{ id = "s2", direction = "out", connector = "POWER", signalClass = "POWER", label = "Socket 2" },
 			{ id = "s3", direction = "out", connector = "POWER", signalClass = "POWER", label = "Socket 3" },
 			{ id = "s4", direction = "out", connector = "POWER", signalClass = "POWER", label = "Socket 4" },
+		},
+	},
+	{
+		-- D11.5: small active speaker, where the signal becomes sound (path end).
+		id = "speaker_small",
+		displayName = "Small Active Speaker",
+		kind = "output",
+		qualityFactor = 0.95,
+		channelsProvided = 0,
+		powerDraw = 15,
+		isSink = true,
+		ports = {
+			{ id = "in", direction = "in", connector = "TRS_QUARTER", signalClass = "LINE", label = "Input" },
+			{ id = "power", direction = "in", connector = "POWER", signalClass = "POWER", label = "Power" },
 		},
 	},
 }

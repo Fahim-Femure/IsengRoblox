@@ -9,7 +9,7 @@ type CableDef = Types.CableDef
 
 local CONNECTORS = { XLR = true, TS_QUARTER = true, TRS_QUARTER = true, SPEAKER = true, POWER = true }
 local CLASSES = { MIC = true, INSTRUMENT = true, LINE = true, SPEAKER_LEVEL = true, POWER = true }
-local KINDS = { source = true, processor = true, mixer = true, power = true }
+local KINDS = { source = true, processor = true, mixer = true, output = true, power = true }
 
 local Catalog = {}
 
