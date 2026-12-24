@@ -17,11 +17,6 @@ local messages = {
 	warnings = {
 		LEVEL_MISMATCH = "Connected, but the signal level doesn't match. Quality drops.",
 	} :: { [string]: string },
-	breaks = {
-		DISCONNECTED = "not connected yet",
-		NO_POWER = "%s has no power",
-		DEAD_END = "signal stops at %s",
-	} :: { [string]: string },
 }
 
 return messages

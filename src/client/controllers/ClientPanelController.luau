@@ -24,9 +24,6 @@ local clientState: any = { waiting = {}, active = nil }
 local panelOpen = false
 local lastWaitingIds: { [number]: boolean } = {}
 
-local banner: Frame
-local bannerText: TextLabel
-local bannerButton: TextButton
 local remainingAt: number? = nil -- local clock time the active session ends
 
 local function remote(name: string): RemoteEvent
@@ -108,64 +105,27 @@ end
 local function updateBanner()
 	local a = clientState.active
 	if not a then
-		banner.Visible = false
+		HudController.setClientBanner(nil)
 		return
 	end
 	local archetype = archetypes[a.archetypeId]
-	local who = a.name .. " · " .. (if archetype then archetype.displayName else "")
-	banner.Visible = true
 	if a.state == "playing" and remainingAt then
-		local left = math.max(0, math.ceil(remainingAt - os.clock()))
-		bannerText.Text = string.format("%s\nPlaying %d:%02d", who, left // 60, left % 60)
-		bannerButton.Visible = false
-	else
-		bannerText.Text = who .. "\nWire the studio, then start"
-		bannerButton.Visible = true
+		local left = math.max(0, remainingAt - os.clock())
+		local seconds = math.ceil(left)
+		HudController.setClientBanner({
+			title = a.name .. " is playing",
+			progress = if archetype then 1 - left / archetype.sessionSeconds else 0,
+			timeLeft = string.format("%d:%02d", seconds // 60, seconds % 60),
+		})
+		return
 	end
-end
-
-local function buildBanner()
-	local style = HudController.style()
-	banner = Instance.new("Frame")
-	banner.Name = "ActiveClient"
-	banner.LayoutOrder = 1
-	banner.Size = UDim2.new(1, 0, 0, 52)
-	banner.BackgroundColor3 = style.panel
-	banner.BackgroundTransparency = 0.08
-	banner.Visible = false
-	style.corner(banner, 12)
-	bannerText = Instance.new("TextLabel")
-	bannerText.BackgroundTransparency = 1
-	bannerText.Position = UDim2.fromOffset(12, 0)
-	bannerText.Size = UDim2.new(1, -150, 1, 0)
-	bannerText.Font = Enum.Font.GothamBold
-	bannerText.TextScaled = true
-	bannerText.TextXAlignment = Enum.TextXAlignment.Left
-	bannerText.TextColor3 = style.cream
-	local textSize = Instance.new("UITextSizeConstraint")
-	textSize.MaxTextSize = 18
-	textSize.Parent = bannerText
-	bannerText.Parent = banner
-	bannerButton = Instance.new("TextButton")
-	bannerButton.AnchorPoint = Vector2.new(1, 0.5)
-	bannerButton.Position = UDim2.new(1, -8, 0.5, 0)
-	bannerButton.Size = UDim2.new(0, 130, 1, -12)
-	bannerButton.Text = "Start session"
-	bannerButton.Font = Enum.Font.GothamBold
-	bannerButton.TextScaled = true
-	bannerButton.TextColor3 = style.cream
-	bannerButton.BackgroundColor3 = style.good
-	style.corner(bannerButton, 10)
-	local buttonPad = Instance.new("UIPadding")
-	buttonPad.PaddingLeft = UDim.new(0, 8)
-	buttonPad.PaddingRight = UDim.new(0, 8)
-	buttonPad.Parent = bannerButton
-	bannerButton.Parent = banner
-	bannerButton.Activated:Connect(function()
-		style.pop(bannerButton)
-		remote("RequestStartSession"):FireServer()
-	end)
-	banner.Parent = HudController.banners()
+	local score, goal = HudController.signal()
+	local ready = score >= goal
+	HudController.setClientBanner({
+		title = a.name .. (if ready then " is ready" else " is here"),
+		hint = if ready then "Signal above goal" else "Signal below goal",
+		ready = ready,
+	})
 end
 
 local function onClientState(state: any)
@@ -198,6 +158,9 @@ local function onClientState(state: any)
 	HudController.setClientsCount(#state.waiting)
 	local a = state.active
 	remainingAt = if a and a.remaining then os.clock() + a.remaining else nil
+	HudController.setClient(
+		if a then { name = a.name, archetypeId = a.archetypeId, studioId = a.studioId } else nil
+	)
 	updateBanner()
 	if panelOpen and Panel.isOpen() then
 		if listChanged then
@@ -234,7 +197,10 @@ function ClientPanelController.init()
 end
 
 function ClientPanelController.start()
-	buildBanner()
+	HudController.onStartSession(function()
+		remote("RequestStartSession"):FireServer()
+	end)
+	HudController.onSignal(updateBanner)
 	HudController.onClients(function()
 		panelOpen = true
 		render()

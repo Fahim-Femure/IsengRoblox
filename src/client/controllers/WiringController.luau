@@ -14,6 +14,7 @@ local config = Shared:WaitForChild("config")
 local Catalog = require(signal:WaitForChild("Catalog") :: ModuleScript) :: any
 local Graph = require(signal:WaitForChild("Graph") :: ModuleScript) :: any
 local Rules = require(signal:WaitForChild("Rules") :: ModuleScript) :: any
+local archetypeList = require(config:WaitForChild("archetypes") :: ModuleScript) :: any
 local messages = require(config:WaitForChild("messages") :: ModuleScript) :: any
 local portStyles = require(config:WaitForChild("portStyles") :: ModuleScript) :: any
 
@@ -34,6 +35,7 @@ local WiringController = {}
 
 local player = Players.LocalPlayer
 local catalog: any
+local archetypes: { [string]: any } = {}
 local remotes: Folder
 local plotFolder: Folder?
 local cableFolder: Folder
@@ -125,6 +127,15 @@ local function cableFor(studioId: string, a: PortRef, b: PortRef): string?
 		end
 	end
 	return fallback
+end
+
+local function ownsPremium(): boolean
+	for id, cable in catalog.cables do
+		if cable.tier >= 2 and StateController.ownsCable(id) then
+			return true
+		end
+	end
+	return false
 end
 
 local function predict(studioId: string, a: PortRef, b: PortRef): (any?, string?)
@@ -220,30 +231,59 @@ end
 
 -- State ------------------------------------------------------------------------
 
+-- Where a required device stands on its way to the speaker (HudView.ItemStatus).
+local function statusOf(item: any): string
+	if item.deviceId == nil then
+		local state = StateController.get()
+		for _, owned in if state then state.items else {} do
+			if owned.defId == item.defId and owned.slot == nil then
+				return "place"
+			end
+		end
+		return "missing"
+	elseif item.complete then
+		return "live"
+	elseif item.breakReason == "NO_POWER" then
+		return "power"
+	elseif item.breakReason == "DEAD_END" then
+		return "output"
+	end
+	return "plug"
+end
+
+local function outConnector(def: any): string?
+	for _, port in def.ports do
+		if port.direction == "out" then
+			return port.connector
+		end
+	end
+	return nil
+end
+
 local function showHud(studioId: string)
 	local snap = snaps[studioId]
-	if not snap then
+	local archetype = snap and archetypes[snap.archetypeId]
+	if not archetype then
 		return
 	end
-	local mirror = mirrorOf(studioId)
 	local lines = {}
 	for _, item in snap.items do
 		local def = catalog.devices[item.defId]
-		local name = if def then def.displayName else item.defId
-		local text: string
-		if item.deviceId == nil then
-			text = name .. ": missing"
-		elseif item.complete then
-			text = string.format("%s: %d", name, math.floor(item.score + 0.5))
-		else
-			local template = messages.breaks[item.breakReason or "DISCONNECTED"] or "not connected yet"
-			local at = item.breakAt
-			local atDef = at and Graph.getDef(mirror, at.deviceId)
-			text = name .. ": " .. string.format(template, if atDef then atDef.displayName else "a device")
-		end
-		table.insert(lines, { text = text, ok = item.complete })
+		table.insert(lines, {
+			defId = item.defId,
+			name = if def then def.displayName else item.defId,
+			status = statusOf(item),
+			connector = if def then outConnector(def) else nil,
+		})
 	end
-	HudController.setState(snap.clientName, snap.signalScore, lines)
+	HudController.setCard({
+		studioId = studioId,
+		archetypeId = archetype.id,
+		archetypeName = archetype.displayName,
+		score = snap.signalScore,
+		goal = archetype.targetSignal,
+		lines = lines,
+	})
 end
 
 local function applySnapshot(studioId: any, snap: any)
@@ -368,7 +408,7 @@ local function applyView()
 	end
 	setCharacterGhost(rackView and floor ~= nil)
 	HudController.setRackControls(rackView and floor ~= nil)
-	HudController.setView(if rackView then "Rack" else "Free")
+	HudController.setView(if rackView then "Rack" else "Walk")
 end
 
 local function setActive(studioId: string)
@@ -497,6 +537,9 @@ end
 
 function WiringController.init()
 	catalog = Catalog.default()
+	for _, archetype in archetypeList do
+		archetypes[archetype.id] = archetype
+	end
 	cableFolder = Instance.new("Folder")
 	cableFolder.Name = "LocalCables"
 	cableFolder.Parent = Workspace
@@ -505,13 +548,23 @@ end
 function WiringController.start()
 	remotes = ReplicatedStorage:WaitForChild("Remotes") :: Folder
 
+	-- Buying gear or cables changes what the card and the wiring bar say.
+	StateController.onChanged(function()
+		HudController.setPremiumOwned(ownsPremium())
+		showHud(activeStudio)
+	end)
+
 	local hintRequest = remotes:WaitForChild("RequestHint") :: RemoteEvent
 	HudController.onSuggest(function()
 		hintRequest:FireServer(activeStudio)
 	end)
-	HudController.onCableToggle(function()
-		premium = not premium
-		HudController.setCableTier(if premium then "Premium" else "Basic")
+	HudController.onCablePick(function(wantPremium: boolean)
+		if wantPremium and not ownsPremium() then
+			HudController.showMessage("Premium cables are sold in the Shop.", "info")
+			return
+		end
+		premium = wantPremium
+		HudController.setPremium(premium)
 		if selected and selectedStudio then
 			showCandidates(selectedStudio, selected)
 		end

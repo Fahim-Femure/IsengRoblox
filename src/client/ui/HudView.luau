@@ -1,0 +1,408 @@
+--!strict
+-- Draws the parts of the HUD (D32) from plain data: wallet, picture keys, wiring bar, client card,
+-- banners. It keeps no game state and decides nothing; HudController owns the data and the layout.
+-- Design: Figma page "HUD game (UI)". Sizes are design pixels, see Theme.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Icons = require(script.Parent:WaitForChild("Icons") :: ModuleScript) :: any
+local ModelThumb = require(script.Parent:WaitForChild("ModelThumb") :: ModuleScript) :: any
+local SignalMeter = require(script.Parent:WaitForChild("SignalMeter") :: ModuleScript) :: any
+local Theme = require(script.Parent:WaitForChild("Theme") :: ModuleScript) :: any
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
+local portStyles = require(Shared:WaitForChild("config"):WaitForChild("portStyles") :: ModuleScript) :: any
+
+local color = Theme.color
+local px = Theme.px
+
+local HudView = {}
+
+-- Keys are 48 high: still >= 44 px (GDD 3.5) at the smallest phone scale.
+HudView.CARD_W = 212
+HudView.TILE_W = 84
+HudView.TILE_H = 75
+HudView.KEY_H = 48
+HudView.BAR_W = 356
+HudView.GAP = 8
+local CARD_W, TILE_W, TILE_H, KEY_H, BAR_W, GAP =
+	HudView.CARD_W, HudView.TILE_W, HudView.TILE_H, HudView.KEY_H, HudView.BAR_W, HudView.GAP
+
+export type ItemStatus = "live" | "plug" | "power" | "output" | "place" | "missing"
+export type ItemLine = { defId: string, name: string, status: ItemStatus, connector: string? }
+export type CardState = {
+	studioId: string,
+	archetypeId: string,
+	archetypeName: string,
+	score: number,
+	goal: number,
+	lines: { ItemLine },
+}
+export type Client = { name: string, archetypeId: string, studioId: string }
+export type ClientBanner = {
+	title: string,
+	hint: string?,
+	ready: boolean?,
+	progress: number?, -- 0..1 while playing
+	timeLeft: string?,
+}
+export type TutorialStep = { id: string, text: string, index: number, total: number, needsAck: boolean }
+
+local STATUS: { [string]: { text: string, color: Color3 } } = {
+	live = { text = "Live", color = color.good },
+	plug = { text = "Plug in", color = color.warn },
+	power = { text = "No power", color = color.warn },
+	output = { text = "No output", color = color.warn },
+	place = { text = "Place it", color = color.warn },
+	missing = { text = "Not owned", color = color.bad },
+}
+
+-- A text's width in design pixels.
+local function widthOf(value: string, style: string): number
+	return Theme.textWidth(value, style) / Theme.scale()
+end
+
+local function centered(parent: Instance, value: string, style: string, tint: Color3): TextLabel
+	local label = Theme.text(parent, value, style, tint)
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	return label
+end
+
+-- Wrapped text with the design's 17 px line step (the font's own step is wider).
+local function wrap(label: TextLabel)
+	label.TextWrapped = true
+	label.LineHeight = math.clamp(17 * Theme.scale() / label.TextSize, 0.75, 1)
+end
+
+-- Wallet -------------------------------------------------------------------------
+
+function HudView.withCommas(n: number): string
+	local text = tostring(math.floor(n))
+	local count = 1
+	while count > 0 do
+		text, count = string.gsub(text, "^(%d+)(%d%d%d)", "%1,%2")
+	end
+	return text
+end
+
+-- Fills `frame` and makes it as wide as the numbers need.
+function HudView.wallet(frame: Frame, cash: number, reputation: number)
+	for _, child in frame:GetChildren() do
+		if not child:IsA("UIScale") then
+			child:Destroy()
+		end
+	end
+	Theme.corner(frame, 14)
+	Theme.stroke(frame, color.line)
+	local x = 14
+	local function number(value: string)
+		local w = widthOf(value, "number")
+		Theme.textAt(frame, value, "number", color.text, x, 0, w, 44)
+		x += w
+	end
+	Icons.solid(frame, "pick", x, 13, 18, color.accent)
+	x += 26
+	number(HudView.withCommas(cash))
+	x += 8
+	Theme.box(frame, "Divider", x, 11, 1, 22, color.line)
+	x += 9
+	Icons.solid(frame, "star", x, 13, 18, color.warn)
+	x += 26
+	number(HudView.withCommas(reputation))
+	frame.Size = UDim2.fromOffset(px(x + 14), px(44))
+end
+
+-- Right column: Clients, Shop, view ------------------------------------------------
+
+export type Keys = { setWaiting: (number) -> (), setView: (string) -> () }
+
+local function tile(
+	parent: Instance,
+	name: string,
+	y: number,
+	modelName: string?,
+	press: (string) -> ()
+): TextButton
+	local b, face = Theme.key(parent, name, color.panel, color.well, 14)
+	b.Position = UDim2.fromOffset(0, px(y))
+	b.Size = UDim2.fromOffset(px(TILE_W), px(TILE_H))
+	Theme.stroke(b, color.line)
+	local picture = Theme.box(face, "PictureBox", GAP, 7, TILE_W - 2 * GAP, 41, color.faceShade, 8)
+	ModelThumb.new(picture, modelName)
+	local label = Theme.textAt(face, name, "item", color.text, 0, 49, TILE_W, 21)
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	b.Activated:Connect(function()
+		Theme.pop(b)
+		press(name)
+	end)
+	return b
+end
+
+function HudView.keys(parent: Instance, view: string, waiting: number, press: (string) -> ()): (Frame, Keys)
+	local keys = Theme.box(parent, "Keys", 0, 0, TILE_W, 2 * (TILE_H + GAP) + KEY_H)
+	local clients = tile(keys, "Clients", 0, UiModels.npc("Owen", "podcast_duo"), press)
+	tile(keys, "Shop", TILE_H + GAP, UiModels.device("guitar_acoustic"), press)
+
+	local badge = Theme.box(clients, "Badge", TILE_W - 17, -5, 22, 22, color.accent, 11)
+	badge.ZIndex = 5
+	local count = centered(badge, "", "item", color.ink)
+
+	local b, face = Theme.key(keys, "View", color.panel, color.well, 14)
+	b.Position = UDim2.fromOffset(0, px(2 * (TILE_H + GAP)))
+	b.Size = UDim2.fromOffset(px(TILE_W), px(KEY_H))
+	Theme.stroke(b, color.line)
+	Icons.line(face, "eye", 13, 14, 17, color.textMuted, 2.2)
+	local viewLabel = Theme.textAt(face, view, "item", color.text, 37, 0, TILE_W - 39, KEY_H - 3)
+	b.Activated:Connect(function()
+		Theme.pop(b)
+		press("View")
+	end)
+
+	local function setWaiting(n: number)
+		badge.Visible = n > 0
+		count.Text = tostring(n)
+	end
+	setWaiting(waiting)
+	return keys,
+		{
+			setWaiting = setWaiting,
+			setView = function(value: string)
+				viewLabel.Text = value
+			end,
+		}
+end
+
+-- Wiring bar: cable quality and Suggest ----------------------------------------------
+
+function HudView.wiringBar(
+	parent: Instance,
+	premiumOwned: boolean,
+	pick: (premium: boolean) -> (),
+	press: (string) -> ()
+): (Frame, (premium: boolean) -> ())
+	local bar = Theme.box(parent, "WiringBar", 0, 0, BAR_W, KEY_H + 12, color.panel, 14)
+	Theme.stroke(bar, color.line)
+	Icons.line(bar, "cable", 13, 20, 20, color.textMuted, 2)
+
+	local well = Theme.box(bar, "CableQuality", 43, 6, 182, KEY_H, color.well, 10)
+	local labels: { [boolean]: TextLabel } = {}
+	local frames: { [boolean]: Frame } = {}
+	local function segment(name: string, x: number, w: number, premium: boolean)
+		local f = Theme.box(well, name, x, 0, w, KEY_H, color.face, 10)
+		local locked = premium and not premiumOwned
+		local textW = widthOf(name, "item")
+		local start = (w - textW - (if locked then 19 else 0)) / 2
+		if locked then
+			Icons.line(f, "lock", start, 17, 13, color.textMuted, 2.5)
+			start += 19
+		end
+		labels[premium] = Theme.textAt(f, name, "item", color.textMuted, start, 0, textW, KEY_H)
+		frames[premium] = f
+		local hit = Instance.new("TextButton")
+		hit.Name = "Hit"
+		hit.Text = ""
+		hit.BackgroundTransparency = 1
+		hit.Size = UDim2.fromScale(1, 1)
+		hit.Parent = f
+		hit.Activated:Connect(function()
+			pick(premium)
+		end)
+	end
+	segment("Basic", 0, 74, false)
+	segment("Premium", 74, 108, true)
+
+	local suggest, face = Theme.key(bar, "Suggest", color.raised, color.well, 10)
+	suggest.Position = UDim2.fromOffset(px(233), px(6))
+	suggest.Size = UDim2.fromOffset(px(BAR_W - 239), px(KEY_H))
+	Theme.stroke(suggest, color.line)
+	Icons.line(face, "bulb", 15, 14, 17, color.accent)
+	Theme.textAt(face, "Suggest", "item", color.text, 39, 0, 74, KEY_H - 3)
+	suggest.Activated:Connect(function()
+		Theme.pop(suggest)
+		press("Suggest")
+	end)
+
+	return bar,
+		function(premium: boolean)
+			for isPremium, f in frames do
+				local on = isPremium == premium
+				f.BackgroundTransparency = if on then 0 else 1
+				labels[isPremium].TextColor3 = if on then color.ink else color.textMuted
+			end
+		end
+end
+
+-- Client card ----------------------------------------------------------------------
+
+-- A name in marker on a strip of tape, like the labels on a mixer.
+local function tape(parent: Instance, value: string, x: number, y: number, maxW: number)
+	local w = math.min(widthOf(value, "tape") + 6, maxW - 8)
+	local strip = Theme.box(parent, "Tape", x + 4, y, w, 24, color.tape)
+	strip.Rotation = -1.5
+	local teeth = { 3, 1, 4, 2, 4, 1 }
+	for i, out in teeth do
+		Theme.box(strip, "TornLeft", -out, (i - 1) * 4, out + 1, 4, color.tape)
+		Theme.box(strip, "TornRight", w - 1, (i - 1) * 4, teeth[7 - i] + 1, 4, color.tape)
+	end
+	centered(strip, value, "tape", color.ink).ZIndex = 2
+end
+
+local function sourceRow(parent: Instance, line: ItemLine, y: number)
+	local w = CARD_W - 20
+	local row = Theme.box(parent, "Source", 10, y, w, 28)
+	local thumb = Theme.box(row, "PictureBox", 0, 0, 28, 28, color.face, 6)
+	ModelThumb.new(thumb, UiModels.device(line.defId), line.status == "missing")
+	local status = STATUS[line.status]
+	local right = w - widthOf(status.text, "small")
+	Theme.textAt(row, status.text, "small", status.color, right, 0, w - right, 28)
+	if line.status == "live" then
+		right -= 20
+		Icons.line(row, "check", right, 7, 14, color.good, 3)
+	elseif line.status == "plug" then
+		local style = line.connector and portStyles.styles[line.connector]
+		if style then
+			right -= 21
+			Icons.port(row, style, right, 6.5, 15)
+		end
+	end
+	Theme.textAt(row, line.name, "body", color.text, 36, 0, right - 38, 28)
+end
+
+-- `client` is the accepted client in this studio, or nil while nobody is there. A compact card has no
+-- list of sources. Returns the meter's `set`.
+function HudView.card(
+	parent: Instance,
+	card: CardState,
+	client: Client?,
+	compact: boolean
+): (score: number, goal: number, animate: boolean?) -> ()
+	local rows = if compact then 0 else #card.lines
+	local frame = Theme.box(parent, "Card", 0, 0, CARD_W, 140 + rows * 36, color.panel, 14)
+	Theme.stroke(frame, color.line)
+	local portrait = Theme.box(frame, "PictureBox", 10, 11, 44, 44, color.faceShade, 8)
+	if client then
+		ModelThumb.new(portrait, UiModels.npc(client.name, client.archetypeId))
+	else
+		local last = card.lines[#card.lines]
+		ModelThumb.new(portrait, last and UiModels.device(last.defId))
+	end
+	tape(frame, if client then client.name else card.archetypeName, 61, 11, CARD_W - 67)
+	local sub = if client then card.archetypeName else "No client yet"
+	Theme.textAt(frame, sub, "small", color.textMuted, 62, 39, CARD_W - 72, 17)
+	local meter = SignalMeter.new(frame, 10, 65, CARD_W - 20)
+	for index = 1, rows do
+		sourceRow(frame, card.lines[index], 137 + (index - 1) * 36)
+	end
+	return meter.set
+end
+
+-- Banners --------------------------------------------------------------------------
+
+HudView.BANNER_H = 62
+
+function HudView.bannerKind(b: ClientBanner): string
+	return if b.progress then "playing" elseif b.ready then "ready" else "setup"
+end
+
+-- The active client: what to do, or how far the song is. Returns a function that updates it in place
+-- as long as its kind stays the same.
+function HudView.clientBanner(
+	parent: Instance,
+	kind: string,
+	w: number,
+	start: () -> ()
+): (b: ClientBanner) -> ()
+	local frame = Theme.box(parent, "Client", 0, 0, w, HudView.BANNER_H, color.panel, 14)
+	Theme.stroke(frame, color.line)
+	if kind == "playing" then
+		local title = Theme.textAt(frame, "", "item", color.text, 14, 7, w - 78, 20)
+		local clock = Theme.textAt(frame, "", "item", color.text, w - 64, 7, 50, 20)
+		clock.TextXAlignment = Enum.TextXAlignment.Right
+		local bars: { Frame } = {}
+		for i = 0, math.floor((w - 26) / 5) - 1 do
+			local loud = math.abs(math.sin(i * 0.55) * math.cos(i * 0.21 + 0.4))
+			local h = 4 + math.floor(15 * loud + 0.5) + i % 2
+			table.insert(bars, Theme.box(frame, "Wave", 14 + i * 5, 42 - h / 2, 3, h, color.line, 1.5))
+		end
+		local done = 0
+		return function(b: ClientBanner)
+			title.Text = b.title
+			clock.Text = b.timeLeft or ""
+			local now = math.floor(math.clamp(b.progress or 0, 0, 1) * #bars + 0.5)
+			if now ~= done then
+				done = now
+				for i, bar in bars do
+					bar.BackgroundColor3 = if i <= done then color.accent else color.line
+				end
+			end
+		end
+	end
+	local title = Theme.textAt(frame, "", "item", color.text, 14, 10, w - 142, 20)
+	local hint = Theme.textAt(frame, "", "small", color.textMuted, 14, 31, w - 142, 18)
+	local ready = kind == "ready"
+	local b, face = Theme.key(
+		frame,
+		"StartSession",
+		if ready then color.accent else color.raised,
+		if ready then color.accentShade else color.well,
+		10
+	)
+	b.Position = UDim2.fromOffset(px(w - 119), px(7))
+	b.Size = UDim2.fromOffset(px(112), px(KEY_H))
+	centered(face, "Start session", "item", if ready then color.ink else color.text)
+	b.Activated:Connect(function()
+		Theme.pop(b)
+		start()
+	end)
+	return function(banner: ClientBanner)
+		title.Text = banner.title
+		hint.Text = banner.hint or ""
+	end
+end
+
+-- The current tutorial step; returns its height.
+function HudView.tutorial(parent: Instance, step: TutorialStep, w: number, ack: (string) -> ()): number
+	local textW = w - 24 - (if step.needsAck then 66 else 0)
+	-- Two lines normally; three on narrow phones. Wrapping leaves some room unused at line ends.
+	local lines = math.clamp(math.ceil(widthOf(step.text, "body") * 1.08 / textW), 1, 3)
+	local rowH = if step.needsAck then math.max(lines * 17, KEY_H) else lines * 17
+	local h = rowH + 29
+	local frame = Theme.box(parent, "Step", 0, 0, w, h, color.face, 14)
+	Theme.stroke(frame, color.faceLine)
+	wrap(Theme.textAt(frame, step.text, "body", color.ink, 12, 8, textW, rowH))
+	if step.needsAck then
+		local ok, face = Theme.key(frame, "Ok", color.accent, color.accentShade, 10)
+		ok.Position = UDim2.fromOffset(px(w - 64), px(8))
+		ok.Size = UDim2.fromOffset(px(56), px(KEY_H))
+		centered(face, "OK", "item", color.ink)
+		ok.Activated:Connect(function()
+			Theme.pop(ok)
+			ack(step.id)
+		end)
+	end
+	local each = (w - 24 - (step.total - 1) * 4) / step.total
+	for i = 1, step.total do
+		local tint = if i <= step.index then color.accentShade else color.faceLine
+		Theme.box(frame, "Progress", 12 + (i - 1) * (each + 4), rowH + 16, each, 4, tint, 2)
+	end
+	return h
+end
+
+-- Message --------------------------------------------------------------------------
+
+function HudView.message(parent: Instance): (Frame, (value: string, tint: Color3) -> ())
+	local frame = Theme.box(parent, "Message", 0, 0, BAR_W, 44, color.panel, 10)
+	frame.Visible = false
+	frame.ZIndex = 10
+	Theme.stroke(frame, color.line)
+	local dot = Theme.box(frame, "Dot", 14, 18, 8, 8, color.accent, 4)
+	local label = Theme.textAt(frame, "", "body", color.text, 32, 2, BAR_W - 44, 40)
+	wrap(label)
+	return frame,
+		function(value: string, tint: Color3)
+			dot.BackgroundColor3 = tint
+			label.Text = value
+		end
+end
+
+return HudView

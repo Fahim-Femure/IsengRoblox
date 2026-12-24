@@ -38,12 +38,12 @@ function StudioService.onPushed(callback: (player: Player, studioId: string, sna
 	table.insert(afterPush, callback)
 end
 
-local function requirementFor(player: Player, studioId: string): (any, boolean)
+local function requirementFor(player: Player, studioId: string): any
 	local r = if requirementProvider then requirementProvider(player, studioId) else nil
 	if r then
-		return r, true
+		return r
 	end
-	return previewRequirement, false
+	return previewRequirement
 end
 
 local ports: { [Player]: { [string]: BasePart } } = {}
@@ -68,7 +68,7 @@ end
 local function snapshot(player: Player, data: any, studioId: string, result: any?): any
 	local ctx = EconomyService.context()
 	local graph = Actions.buildGraph(data, ctx, studioId)
-	local requirement, isClient = requirementFor(player, studioId)
+	local requirement = requirementFor(player, studioId)
 	local evaluation = Score.evaluate(graph, requirement)
 	local items = {}
 	for _, item in evaluation.items do
@@ -88,7 +88,7 @@ local function snapshot(player: Player, data: any, studioId: string, result: any
 		table.insert(devices, { id = id, defId = graph.devices[id].defId })
 	end
 	return {
-		clientName = if isClient then requirement.displayName else requirement.displayName .. " (preview)",
+		archetypeId = requirement.id,
 		ready = Actions.isReady(evaluation),
 		devices = devices,
 		connections = graph.connections,
@@ -213,7 +213,7 @@ local function onHint(player: Player, studio: unknown)
 		end
 	end
 	local graph = Actions.buildGraph(data, EconomyService.context(), s)
-	Net.remote("HintResult"):FireClient(player, s, Hints.next(graph, (requirementFor(player, s)), cables))
+	Net.remote("HintResult"):FireClient(player, s, Hints.next(graph, requirementFor(player, s), cables))
 end
 
 function StudioService.init()

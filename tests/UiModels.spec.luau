@@ -1,0 +1,44 @@
+-- The HUD's model pictures: every device a client can ask for and every NPC has a model name.
+local UiModels = require("../src/shared/ui/UiModels")
+local archetypes = require("../src/shared/config/archetypes")
+local npcs = require("../src/shared/config/npcs")
+
+return function(T)
+	T.describe("UiModels", function()
+		T.it("uses the tier 1 look for devices", function()
+			T.eq(UiModels.device("mic_dynamic"), "SM_Mic_Dynamic_T1")
+			T.eq(UiModels.device("poster_band"), "SM_Decor_Poster")
+			T.eq(UiModels.device("nope"), nil)
+		end)
+
+		T.it("finds an NPC by the name and archetype the server sends", function()
+			T.eq(UiModels.npc("Ava", "solo_acoustic"), "CH_c01_Ava")
+			T.eq(UiModels.npc("Ava", "podcast_duo"), nil)
+			T.eq(UiModels.npc("Client", "solo_acoustic"), nil)
+		end)
+
+		T.it("lists every required device and NPC exactly once", function()
+			local count: { [string]: number } = {}
+			for _, name in UiModels.all() do
+				count[name] = (count[name] or 0) + 1
+			end
+			for _, archetype in archetypes do
+				for _, item in archetype.items do
+					local name = UiModels.device(item.defId)
+					T.eq(name and count[name], 1, item.defId)
+				end
+			end
+			for _, npc in npcs do
+				local name = UiModels.npc(npc.name, npc.archetypeId)
+				T.eq(name and count[name], 1, npc.name)
+				T.truthy(name and UiModels.isNpc(name), npc.name)
+			end
+		end)
+
+		T.it("lists the pictures on the Clients and Shop keys", function()
+			local listed = UiModels.all()
+			T.truthy(table.find(listed, UiModels.npc("Owen", "podcast_duo") or ""))
+			T.truthy(table.find(listed, UiModels.device("guitar_acoustic") or ""))
+		end)
+	end)
+end

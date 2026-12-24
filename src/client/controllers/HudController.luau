@@ -1,96 +1,246 @@
 --!strict
--- M0 HUD (PLAN.md step 9): client card with signal score, per-item status, message line,
--- "Suggest" and cable-tier buttons. Renders state only; it never decides anything.
-local Players = game:GetService("Players")
+-- The HUD (GDD 10.1, D32): keeps what it shows, lays the parts out for the screen and passes button
+-- presses on. ui/HudView draws the parts. Renders state only; it never decides anything.
+--
+-- Everything is rebuilt from `hud` when the screen size or the kind of view changes; other updates
+-- change the existing parts in place.
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local StarterGui = game:GetService("StarterGui")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
-local FAST = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local POP = TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local ui = script.Parent.Parent:WaitForChild("ui")
+local HudView = require(ui:WaitForChild("HudView") :: ModuleScript) :: any
+local Theme = require(ui:WaitForChild("Theme") :: ModuleScript) :: any
 
-local CREAM = Color3.fromRGB(0xFA, 0xF6, 0xEF)
-local PANEL = Color3.fromRGB(0x22, 0x1E, 0x24)
-local BAD = Color3.fromRGB(0xD9, 0x4A, 0x3A)
-local MID = Color3.fromRGB(0xE8, 0xB0, 0x3A)
-local GOOD = Color3.fromRGB(0x5C, 0xC0, 0x6A)
+local color = Theme.color
+local px = Theme.px
+
+-- Layout, in design pixels.
+local MARGIN = 12
+local GAP = HudView.GAP
+local TOPBAR = 58 -- screen pixels, used when Roblox reports no top bar
+local WALLET_H = 44
+local WALLET_ROOM = 160 -- kept free for the wallet beside the banners, or more if it is wider
+local BANNER_W = 300
+local PHONE_HEIGHT = 500 -- screen pixels; shorter screens use the phone scale
+local MIN_WIDTH = 660 -- card, banner and wallet side by side
+local MESSAGE_SECONDS = 4
 
 export type MessageKind = "info" | "warn" | "error" | "success"
 
+local MESSAGE_COLOR: { [MessageKind]: Color3 } = {
+	info = color.accent,
+	warn = color.warn,
+	error = color.bad,
+	success = color.good,
+}
+
 local HudController = {}
 
+-- What the HUD shows, whatever is currently built.
+local hud: any = {
+	cash = 0,
+	reputation = 0,
+	waiting = 0,
+	view = "Rack",
+	rack = false,
+	premium = false,
+	premiumOwned = false,
+	card = nil, -- HudView.CardState
+	client = nil, -- HudView.Client
+	banner = nil, -- HudView.ClientBanner
+	tutorial = nil, -- HudView.TutorialStep
+}
+
+-- The built parts. Replaced as a whole by build().
+local parts: any = nil
+
+local callbacks: { [string]: (any) -> () } = {}
+local signalListeners: { () -> () } = {}
+
 local gui: ScreenGui
-local title: TextLabel
-local scoreFill: Frame
-local scoreText: TextLabel
-local itemList: Frame
-local message: TextLabel
-local suggestButton: TextButton
-local cableButton: TextButton
-local viewButton: TextButton
-local shopButton: TextButton
-local clientsButton: TextButton
-local wallet: TextLabel
-local column: Frame
-local actionsList: UIListLayout
-local fillTween: Tween?
+local panels: ScreenGui
+local root: Frame
+local rebuildQueued = false
 local messageToken = 0
 
-local function corner(parent: Instance, radius: number)
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, radius)
-	c.Parent = parent
+local function press(name: string, value: any)
+	local callback = callbacks[name]
+	if callback then
+		callback(value)
+	end
 end
 
-local function textLabel(name: string, parent: Instance, maxSize: number): TextLabel
-	local label = Instance.new("TextLabel")
-	label.Name = name
-	label.BackgroundTransparency = 1
-	label.TextColor3 = CREAM
-	label.Font = Enum.Font.GothamBold
-	label.TextScaled = true
-	label.TextXAlignment = Enum.TextXAlignment.Left
-	local constraint = Instance.new("UITextSizeConstraint")
-	constraint.MaxTextSize = maxSize
-	constraint.MinTextSize = 10
-	constraint.Parent = label
-	label.Parent = parent
-	return label
+-- On a phone the thumbstick and jump button share the screen with the HUD while walking.
+local function isCompact(): boolean
+	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled and not hud.rack
 end
 
-local function button(name: string, text: string, parent: Instance, order: number): TextButton
-	local b = Instance.new("TextButton")
-	b.Name = name
-	b.LayoutOrder = order
-	b.Size = UDim2.fromScale(1, 0.3)
-	b.BackgroundColor3 = PANEL
-	b.TextColor3 = CREAM
-	b.Font = Enum.Font.GothamBold
-	b.TextScaled = true
-	b.Text = text
-	b.AutoButtonColor = true
-	corner(b, 12)
-	local size = Instance.new("UISizeConstraint")
-	size.MinSize = Vector2.new(130, 48) -- >= 44 px touch target (GDD 3.5)
-	size.MaxSize = Vector2.new(260, 72)
-	size.Parent = b
-	local textSize = Instance.new("UITextSizeConstraint")
-	textSize.MaxTextSize = 22
-	textSize.Parent = b
-	local padding = Instance.new("UIPadding")
-	padding.PaddingLeft = UDim.new(0, 8)
-	padding.PaddingRight = UDim.new(0, 8)
-	padding.Parent = b
-	b.Parent = parent
-	return b
+-- Rendering ------------------------------------------------------------------------
+
+local function renderCard()
+	if not parts then
+		return
+	end
+	local card = hud.card
+	parts.cardHolder.Visible = card ~= nil
+	if not card then
+		return
+	end
+	local client = if hud.client and hud.client.studioId == card.studioId then hud.client else nil
+	local words = { card.archetypeId, if client then client.name else "" }
+	for _, line in card.lines do
+		table.insert(words, line.defId .. ":" .. line.status)
+	end
+	-- Same content: only the needle moves.
+	local key = table.concat(words, "|")
+	local isNew = key ~= parts.cardKey
+	if isNew then
+		local first = parts.cardKey == nil
+		parts.cardKey = key
+		parts.cardHolder:ClearAllChildren()
+		parts.setMeter = HudView.card(parts.cardHolder, card, client, isCompact())
+		-- Start from the last score, so the needle swings on from where it was.
+		parts.setMeter(if first then card.score else parts.lastScore, card.goal, false)
+	end
+	parts.setMeter(card.score, card.goal, true)
+	parts.lastScore = card.score
 end
 
-local function pop(target: GuiObject)
-	local scale = target:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
-	scale.Parent = target
-	scale.Scale = 1.08
-	TweenService:Create(scale, POP, { Scale = 1 }):Play()
+local function renderClientBanner()
+	if not parts then
+		return
+	end
+	local banner = hud.banner
+	parts.clientHolder.Visible = banner ~= nil
+	if not banner then
+		parts.bannerKind = nil
+		return
+	end
+	local kind = HudView.bannerKind(banner)
+	if kind ~= parts.bannerKind then
+		parts.bannerKind = kind
+		parts.clientHolder:ClearAllChildren()
+		parts.setBanner = HudView.clientBanner(parts.clientHolder, kind, parts.bannerW, function()
+			press("Start", nil)
+		end)
+	end
+	parts.setBanner(banner)
+end
+
+local function renderTutorial()
+	if not parts then
+		return
+	end
+	local step = hud.tutorial
+	local holder = parts.tutorialHolder
+	holder.Visible = step ~= nil
+	holder:ClearAllChildren()
+	if step then
+		local h = HudView.tutorial(holder, step, parts.bannerW, function(stepId: string)
+			press("Ack", stepId)
+		end)
+		holder.Size = UDim2.fromOffset(px(parts.bannerW), px(h))
+	end
+end
+
+-- Layout ---------------------------------------------------------------------------
+
+local function scaleFor(size: Vector2): number
+	local k = if size.Y < PHONE_HEIGHT
+		then math.clamp(size.Y / 390, 0.92, 1.1)
+		else math.clamp(size.Y / 600, 1, 1.6)
+	return math.max(0.6, math.min(k, size.X / MIN_WIDTH))
+end
+
+local function build()
+	local size = gui.AbsoluteSize
+	if size.X < 1 or size.Y < 1 then
+		return
+	end
+	Theme.setScale(scaleFor(size))
+	root:ClearAllChildren()
+	local p: any = { lastScore = 0 }
+
+	local inset = GuiService.TopbarInset.Height
+	local topbar = if inset > 0 then inset else TOPBAR
+	local margin, gap = px(MARGIN), px(GAP)
+	-- The wallet and the banners sit in the top bar, level with Roblox's own buttons.
+	local rowY = math.max(6, math.floor((topbar - px(WALLET_H)) / 2))
+
+	p.wallet = Theme.box(root, "Wallet", 0, 0, 100, WALLET_H, color.panel)
+	p.wallet.AnchorPoint = Vector2.new(1, 0)
+	p.wallet.Position = UDim2.new(1, -margin, 0, rowY)
+	HudView.wallet(p.wallet, hud.cash, hud.reputation)
+
+	local keys: Frame
+	keys, p.keys = HudView.keys(root, hud.view, hud.waiting, function(name: string)
+		press(name, nil)
+	end)
+	keys.AnchorPoint = Vector2.new(1, 0)
+	keys.Position = UDim2.new(1, -margin, 0, math.max(topbar, rowY + px(WALLET_H)) + gap)
+
+	p.cardHolder = Theme.box(root, "ClientCard", 0, 0, HudView.CARD_W, 0)
+	p.cardHolder.Position = UDim2.fromOffset(margin, topbar + gap)
+
+	-- Banners, wiring bar and messages stay as close to the screen centre as the free column between
+	-- the card and the right side allows.
+	local left = margin + px(HudView.CARD_W) + gap
+	local function center(width: number, right: number): number
+		local lowest = left + width / 2
+		return math.floor(math.clamp(size.X / 2, lowest, math.max(lowest, size.X - right - width / 2)))
+	end
+	p.walletW = math.max(px(WALLET_ROOM), p.wallet.Size.X.Offset)
+	local walletRoom = margin + p.walletW + gap
+	local bannerPx = math.min(px(BANNER_W), size.X - left - walletRoom)
+	p.bannerW = bannerPx / Theme.scale()
+	local column = Theme.box(root, "Banners", 0, 0, p.bannerW, 0)
+	column.AnchorPoint = Vector2.new(0.5, 0)
+	column.Position = UDim2.fromOffset(center(bannerPx, walletRoom), rowY)
+	column.AutomaticSize = Enum.AutomaticSize.Y
+	local list = Instance.new("UIListLayout")
+	list.Padding = UDim.new(0, px(6))
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Parent = column
+	p.clientHolder = Theme.box(column, "ActiveClient", 0, 0, p.bannerW, HudView.BANNER_H)
+	p.clientHolder.LayoutOrder = 1
+	p.tutorialHolder = Theme.box(column, "Tutorial", 0, 0, p.bannerW, 0)
+	p.tutorialHolder.LayoutOrder = 2
+
+	local barX = center(px(HudView.BAR_W), margin + px(HudView.TILE_W) + gap)
+	local bottom = margin
+	if not isCompact() then
+		local bar: Frame
+		bar, p.setPremium = HudView.wiringBar(root, hud.premiumOwned, function(premium: boolean)
+			press("Cable", premium)
+		end, function(name: string)
+			press(name, nil)
+		end)
+		bar.AnchorPoint = Vector2.new(0.5, 1)
+		bar.Position = UDim2.new(0, barX, 1, -margin)
+		p.setPremium(hud.premium)
+		bottom += bar.Size.Y.Offset + gap
+	end
+	p.message, p.setMessage = HudView.message(root)
+	p.message.AnchorPoint = Vector2.new(0.5, 1)
+	p.message.Position = UDim2.new(0, barX, 1, -bottom)
+
+	parts = p
+	renderCard()
+	renderClientBanner()
+	renderTutorial()
+end
+
+local function queueBuild()
+	if rebuildQueued then
+		return
+	end
+	rebuildQueued = true
+	task.defer(function()
+		rebuildQueued = false
+		build()
+	end)
 end
 
 function HudController.init()
@@ -101,279 +251,200 @@ function HudController.init()
 	gui.Name = "SignalHud"
 	gui.ResetOnSpawn = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets -- clear of the notch, including the top bar
+	root = Instance.new("Frame")
+	root.Name = "Root"
+	root.Size = UDim2.fromScale(1, 1)
+	root.BackgroundTransparency = 1
+	root.Parent = gui
 
-	-- Client card, top-left.
-	local card = Instance.new("Frame")
-	card.Name = "ClientCard"
-	card.Position = UDim2.fromScale(0.02, 0.04)
-	card.Size = UDim2.fromScale(0.3, 0.3)
-	card.BackgroundColor3 = PANEL
-	card.BackgroundTransparency = 0.1
-	corner(card, 14)
-	local cardSize = Instance.new("UISizeConstraint")
-	cardSize.MinSize = Vector2.new(230, 160)
-	cardSize.MaxSize = Vector2.new(380, 260)
-	cardSize.Parent = card
-	local pad = Instance.new("UIPadding")
-	pad.PaddingTop = UDim.new(0, 10)
-	pad.PaddingBottom = UDim.new(0, 10)
-	pad.PaddingLeft = UDim.new(0, 12)
-	pad.PaddingRight = UDim.new(0, 12)
-	pad.Parent = card
-	local list = Instance.new("UIListLayout")
-	list.Padding = UDim.new(0, 6)
-	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Parent = card
-	card.Parent = gui
-
-	title = textLabel("Title", card, 20)
-	title.Size = UDim2.fromScale(1, 0.18)
-	title.LayoutOrder = 1
-	title.Text = "Client"
-
-	local bar = Instance.new("Frame")
-	bar.Name = "ScoreBar"
-	bar.Size = UDim2.fromScale(1, 0.12)
-	bar.BackgroundColor3 = Color3.fromRGB(0x3A, 0x34, 0x3C)
-	bar.LayoutOrder = 2
-	corner(bar, 8)
-	bar.Parent = card
-	scoreFill = Instance.new("Frame")
-	scoreFill.Name = "Fill"
-	scoreFill.Size = UDim2.fromScale(0, 1)
-	scoreFill.BackgroundColor3 = BAD
-	corner(scoreFill, 8)
-	scoreFill.Parent = bar
-
-	scoreText = textLabel("ScoreText", card, 18)
-	scoreText.Size = UDim2.fromScale(1, 0.14)
-	scoreText.LayoutOrder = 3
-	scoreText.Text = "Signal: 0 / 100"
-
-	itemList = Instance.new("Frame")
-	itemList.Name = "Items"
-	itemList.Size = UDim2.fromScale(1, 0.45)
-	itemList.BackgroundTransparency = 1
-	itemList.LayoutOrder = 4
-	local itemLayout = Instance.new("UIListLayout")
-	itemLayout.Padding = UDim.new(0, 4)
-	itemLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	itemLayout.Parent = itemList
-	itemList.Parent = card
-
-	-- Message line, bottom-centre.
-	message = Instance.new("TextLabel")
-	message.Name = "Message"
-	message.AnchorPoint = Vector2.new(0.5, 1)
-	message.Position = UDim2.fromScale(0.42, 0.97)
-	message.Size = UDim2.fromScale(0.55, 0.08)
-	message.BackgroundColor3 = PANEL
-	message.BackgroundTransparency = 0.15
-	message.TextColor3 = CREAM
-	message.Font = Enum.Font.GothamBold
-	message.TextScaled = true
-	message.TextWrapped = true
-	message.Visible = false
-	corner(message, 10)
-	local messageSize = Instance.new("UITextSizeConstraint")
-	messageSize.MaxTextSize = 20
-	messageSize.Parent = message
-	local messagePad = Instance.new("UIPadding")
-	messagePad.PaddingLeft = UDim.new(0, 10)
-	messagePad.PaddingRight = UDim.new(0, 10)
-	messagePad.Parent = message
-	message.Parent = gui
-
-	-- Action buttons, stacked bottom-right so they never overlap on short screens.
-	local actions = Instance.new("Frame")
-	actions.Name = "Actions"
-	actions.AnchorPoint = Vector2.new(1, 1)
-	actions.Position = UDim2.fromScale(0.98, 0.97)
-	actions.Size = UDim2.fromScale(0.2, 0.7)
-	actions.BackgroundTransparency = 1
-	local actionsSize = Instance.new("UISizeConstraint")
-	actionsSize.MinSize = Vector2.new(150, 280)
-	actionsSize.MaxSize = Vector2.new(260, 400)
-	actionsSize.Parent = actions
-	actionsList = Instance.new("UIListLayout")
-	actionsList.Padding = UDim.new(0, 8)
-	actionsList.VerticalAlignment = Enum.VerticalAlignment.Bottom
-	actionsList.SortOrder = Enum.SortOrder.LayoutOrder
-	actionsList.Parent = actions
-	actions.Parent = gui
-
-	clientsButton = button("Clients", "Clients", actions, -1)
-	shopButton = button("Shop", "Shop", actions, 0)
-	viewButton = button("View", "View: Rack", actions, 1)
-	cableButton = button("CableTier", "Cable: Basic", actions, 2)
-	suggestButton = button("Suggest", "Suggest connection", actions, 3)
-	for _, b in { clientsButton, shopButton, viewButton, cableButton, suggestButton } do
-		b.Size = UDim2.fromScale(1, 0.18)
-	end
-
-	-- Wallet, top-right (Cash and reputation; GDD 10.1).
-	wallet = Instance.new("TextLabel")
-	wallet.Name = "Wallet"
-	wallet.AnchorPoint = Vector2.new(1, 0)
-	wallet.Position = UDim2.fromScale(0.98, 0.04)
-	wallet.Size = UDim2.fromScale(0.24, 0.07)
-	wallet.BackgroundColor3 = PANEL
-	wallet.BackgroundTransparency = 0.1
-	wallet.TextColor3 = CREAM
-	wallet.Font = Enum.Font.GothamBold
-	wallet.TextScaled = true
-	wallet.Text = "Cash 0 · Rep 0"
-	corner(wallet, 12)
-	local walletSize = Instance.new("UISizeConstraint")
-	walletSize.MinSize = Vector2.new(170, 40)
-	walletSize.Parent = wallet
-	local walletText = Instance.new("UITextSizeConstraint")
-	walletText.MaxTextSize = 22
-	walletText.Parent = wallet
-	wallet.Parent = gui
-
-	-- Banners (active client, tutorial) stack in the free column between the client card (ends at
-	-- 0.32) and the wallet (starts at 0.74), so they never overlap on short phone screens.
-	column = Instance.new("Frame")
-	column.Name = "Banners"
-	column.AnchorPoint = Vector2.new(0.5, 0)
-	column.Position = UDim2.fromScale(0.53, 0.03)
-	column.Size = UDim2.fromScale(0.4, 0.4)
-	column.BackgroundTransparency = 1
-	local columnList = Instance.new("UIListLayout")
-	columnList.Padding = UDim.new(0, 6)
-	columnList.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	columnList.SortOrder = Enum.SortOrder.LayoutOrder
-	columnList.Parent = column
-	column.Parent = gui
+	-- Modal panels (shop, clients, placement) sit above the HUD and below the top bar.
+	panels = Instance.new("ScreenGui")
+	panels.Name = "HudPanels"
+	panels.ResetOnSpawn = false
+	panels.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	panels.DisplayOrder = 5
 
 	gui.Parent = playerGui
+	panels.Parent = playerGui
+	build()
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(queueBuild)
+	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(queueBuild)
 end
+
+function HudController.start()
+	-- The pictures come from the server and can arrive after the first build.
+	game:GetService("ReplicatedStorage"):WaitForChild("UiModels")
+	queueBuild()
+end
+
+-- Input ----------------------------------------------------------------------------
 
 function HudController.onSuggest(callback: () -> ())
-	suggestButton.Activated:Connect(function()
-		pop(suggestButton)
-		callback()
-	end)
+	callbacks.Suggest = callback
 end
 
-function HudController.onCableToggle(callback: () -> ())
-	cableButton.Activated:Connect(function()
-		pop(cableButton)
-		callback()
-	end)
+function HudController.onCablePick(callback: (premium: boolean) -> ())
+	callbacks.Cable = callback
 end
 
 function HudController.onViewToggle(callback: () -> ())
-	viewButton.Activated:Connect(function()
-		pop(viewButton)
-		callback()
-	end)
+	callbacks.View = callback
 end
 
 function HudController.onClients(callback: () -> ())
-	clientsButton.Activated:Connect(function()
-		pop(clientsButton)
-		callback()
-	end)
-end
-
-function HudController.setClientsCount(count: number)
-	clientsButton.Text = if count > 0 then string.format("Clients (%d)", count) else "Clients"
+	callbacks.Clients = callback
 end
 
 function HudController.onShop(callback: () -> ())
-	shopButton.Activated:Connect(function()
-		pop(shopButton)
-		callback()
-	end)
+	callbacks.Shop = callback
+end
+
+function HudController.onStartSession(callback: () -> ())
+	callbacks.Start = callback
+end
+
+function HudController.onTutorialAck(callback: (stepId: string) -> ())
+	callbacks.Ack = callback
+end
+
+-- State ----------------------------------------------------------------------------
+
+function HudController.setClientsCount(count: number)
+	hud.waiting = count
+	if parts then
+		parts.keys.setWaiting(count)
+	end
 end
 
 function HudController.setWallet(cash: number, reputation: number)
-	wallet.Text = string.format("Cash %d · Rep %d", cash, reputation)
-	pop(wallet)
+	if hud.cash == cash and hud.reputation == reputation then
+		return
+	end
+	hud.cash, hud.reputation = cash, reputation
+	if parts then
+		HudView.wallet(parts.wallet, cash, reputation)
+		Theme.pop(parts.wallet)
+		if parts.wallet.Size.X.Offset > parts.walletW then
+			queueBuild() -- the banners must make room
+		end
+	end
 end
 
--- Parent for banners; each child is one full-width row, ordered by LayoutOrder.
-function HudController.banners(): Frame
-	return column
+function HudController.setClientBanner(banner: any)
+	hud.banner = banner
+	renderClientBanner()
 end
 
--- On a phone the thumbstick and the jump button cover the HUD. The rack view needs no walking, so
--- they are hidden there; in the free view the wiring buttons under the jump button go instead.
-function HudController.setRackControls(rack: boolean)
-	GuiService.TouchControlsEnabled = not rack
-	local free = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled and not rack
-	cableButton.Visible = not free
-	suggestButton.Visible = not free
-	actionsList.VerticalAlignment = if free then Enum.VerticalAlignment.Top else Enum.VerticalAlignment.Bottom
+function HudController.setTutorial(step: any)
+	local isNew = step ~= nil and (hud.tutorial == nil or hud.tutorial.id ~= step.id)
+	hud.tutorial = step
+	renderTutorial()
+	if isNew and parts then
+		Theme.pop(parts.tutorialHolder)
+	end
 end
 
--- Shared look for panels built by other controllers (shop, placement).
-function HudController.gui(): ScreenGui
-	return gui
+-- The signal of the studio on screen (HudView.CardState).
+function HudController.setCard(card: any)
+	hud.card = card
+	renderCard()
+	for _, callback in signalListeners do
+		task.spawn(callback)
+	end
 end
 
-function HudController.style(): any
-	return { panel = PANEL, cream = CREAM, good = GOOD, bad = BAD, mid = MID, corner = corner, pop = pop }
+-- The accepted client (HudView.Client) or nil. Name and face go on the card of the studio it is in.
+function HudController.setClient(client: any)
+	hud.client = client
+	renderCard()
+end
+
+-- Signal score and goal of the studio on screen; `onSignal` fires when they change.
+function HudController.signal(): (number, number)
+	local card = hud.card
+	if card then
+		return card.score, card.goal
+	end
+	return 0, 100
+end
+
+function HudController.onSignal(callback: () -> ())
+	table.insert(signalListeners, callback)
 end
 
 function HudController.setView(label: string)
-	viewButton.Text = "View: " .. label
+	hud.view = label
+	if parts then
+		parts.keys.setView(label)
+	end
 end
 
-function HudController.setCableTier(label: string)
-	cableButton.Text = "Cable: " .. label
+-- On a phone the thumbstick and the jump button cover the HUD. The rack view needs no walking, so
+-- they are hidden there; in the walking view the wiring bar and the source list go instead.
+function HudController.setRackControls(rack: boolean)
+	GuiService.TouchControlsEnabled = not rack
+	local before = isCompact()
+	hud.rack = rack
+	if isCompact() ~= before then
+		queueBuild()
+	end
 end
 
-function HudController.showMessage(text: string, kind: MessageKind)
+function HudController.setPremium(premium: boolean)
+	hud.premium = premium
+	if parts and parts.setPremium then
+		parts.setPremium(premium)
+	end
+end
+
+function HudController.setPremiumOwned(owned: boolean)
+	if hud.premiumOwned ~= owned then
+		hud.premiumOwned = owned
+		queueBuild() -- the lock goes away
+	end
+end
+
+function HudController.showMessage(value: string, kind: MessageKind)
+	if not parts then
+		return
+	end
 	messageToken += 1
 	local token = messageToken
-	message.Text = text
-	message.BackgroundColor3 = if kind == "error"
-		then Color3.fromRGB(0x6B, 0x22, 0x22)
-		elseif kind == "warn" then Color3.fromRGB(0x6B, 0x4E, 0x1C)
-		elseif kind == "success" then Color3.fromRGB(0x23, 0x5C, 0x2E)
-		else PANEL
-	message.Visible = true
-	pop(message)
-	task.delay(4, function()
-		if messageToken == token then
-			message.Visible = false
+	parts.setMessage(value, MESSAGE_COLOR[kind])
+	parts.message.Visible = true
+	Theme.pop(parts.message)
+	task.delay(MESSAGE_SECONDS, function()
+		if messageToken == token and parts then
+			parts.message.Visible = false
 		end
 	end)
 end
 
-export type ItemLine = { text: string, ok: boolean }
+-- Panels of other controllers (shop, clients, placement) ----------------------------
 
-function HudController.setState(clientName: string, signalScore: number, lines: { ItemLine })
-	title.Text = clientName
-	local clamped = math.clamp(signalScore, 0, 100)
-	scoreText.Text = string.format("Signal: %d / 100", math.floor(clamped + 0.5))
-	local color = if clamped >= 70 then GOOD elseif clamped >= 40 then MID else BAD
-	if fillTween then
-		fillTween:Cancel()
-	end
-	local tween = TweenService:Create(
-		scoreFill,
-		FAST,
-		{ Size = UDim2.fromScale(clamped / 100, 1), BackgroundColor3 = color }
-	)
-	fillTween = tween
-	tween:Play()
+function HudController.gui(): ScreenGui
+	return panels
+end
 
-	for _, child in itemList:GetChildren() do
-		if child:IsA("TextLabel") then
-			child:Destroy()
-		end
-	end
-	for index, line in lines do
-		local label = textLabel("Item" .. index, itemList, 16)
-		label.Size = UDim2.fromScale(1, 0.45)
-		label.LayoutOrder = index
-		label.Text = (if line.ok then "OK  " else "--  ") .. line.text
-		label.TextColor3 = if line.ok then GOOD else CREAM
-	end
+local function panelCorner(parent: Instance, radius: number)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius)
+	c.Parent = parent
+end
+
+local PANEL_STYLE = {
+	panel = Color3.fromRGB(0x22, 0x1E, 0x24),
+	cream = color.text,
+	good = Color3.fromRGB(0x5C, 0xC0, 0x6A),
+	bad = Color3.fromRGB(0xD9, 0x4A, 0x3A),
+	mid = Color3.fromRGB(0xE8, 0xB0, 0x3A),
+	corner = panelCorner,
+	pop = Theme.pop,
+}
+
+function HudController.style(): any
+	return PANEL_STYLE
 end
 
 return HudController

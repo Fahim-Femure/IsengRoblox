@@ -129,7 +129,7 @@ export type SnapshotItem = {
 }
 
 export type Snapshot = {
-	clientName: string,
+	archetypeId: string, -- whose needs `items` and the goal come from
 	devices: { DeviceInstance },
 	connections: { Connection },
 	signalScore: number,

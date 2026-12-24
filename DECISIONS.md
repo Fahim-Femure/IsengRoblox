@@ -568,3 +568,21 @@ Diminta pemilik ("Ya, pasang"). Rincian teknis diputuskan sesi utama; pemilik bo
 5. **Tier alat mengikuti tahap studio** tempat alat dipasang: Garage Booth = T1, Practice Room = T2 (D8).
 6. **Arah plot dibetulkan.** Greybox lama terbalik kiri-kanan dari D25; sekarang x = 0 ada di kiri dilihat dari jalan.
 7. **NPC klien memakai model `CH_*`** (D28). Gerakannya dibuat kode di klien, bukan animasi Roblox, karena modelnya mesh terpisah tanpa rig.
+
+---
+
+## 2026-12-24 — D32. HUD baru bergaya perangkat studio
+
+Desain diminta dan disetujui pemilik ("Pasang ke game"). Sumber desain: file Figma di `art/concept/README.md`, halaman "HUD game (UI)". Rincian teknis diputuskan sesi utama; pemilik boleh membatalkan.
+
+1. **Gaya:** panel arang dan muka krem dari `T_Palette_512` (D9), aksen Amber. Nama klien ditulis di label selotip, skor sinyal memakai jarum VU dengan zona hijau mulai dari `targetSignal` klien.
+2. **Font:** Titillium Web untuk semua teks, Permanent Marker hanya untuk label selotip. Keduanya font bawaan Roblox.
+3. **Tanpa unggahan gambar.** Ikon dan jarum digambar dengan `Path2D`. Gambar alat dan klien adalah `ViewportFrame` berisi model dari folder `Assets`; server menyalin model yang diperlukan ke `ReplicatedStorage.UiModels` (`UiModelService`, daftar di `shared/ui/UiModels`). Kalau `Assets` tidak ada, kotak gambarnya kosong.
+4. **Skala:** ukuran ditulis dalam piksel desain (bingkai ponsel 844 × 390) lalu dikalikan satu angka menurut layar. HUD disusun ulang saat ukuran layar atau mode kamera berubah. Tombol tetap minimal 44 px.
+5. **Perubahan perilaku:**
+   - Kualitas kabel dipilih langsung (`Basic` / `Premium`). `Premium` terkunci sampai pemain punya minimal satu kabel premium; sebelumnya tombolnya bisa dipilih tetapi diam-diam memakai kabel biasa.
+   - "View: Free" menjadi "Walk".
+   - Baris alat menampilkan status singkat (`Plug in`, `No power`, `No output`, `Place it`, `Not owned`, `Live`), bukan skor per alat.
+   - Snapshot `SignalState` mengirim `archetypeId`, bukan `clientName`.
+6. **Tidak diubah:** panel Shop, Clients, dan Placement.
+7. **Sudah diperiksa:** tes Lune, lint, format, `rojo build`, dan tata letak enam ukuran layar lewat modul HUD asli yang dijalankan di luar Roblox. **Belum diperiksa di Studio atau HP:** cahaya dan sudut gambar 3D, ukuran font sebenarnya, dan posisi terhadap tombol Roblox.
