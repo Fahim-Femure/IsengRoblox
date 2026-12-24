@@ -17,6 +17,7 @@ local Rules = require(signal:WaitForChild("Rules") :: ModuleScript) :: any
 local archetypeList = require(config:WaitForChild("archetypes") :: ModuleScript) :: any
 local messages = require(config:WaitForChild("messages") :: ModuleScript) :: any
 local portStyles = require(config:WaitForChild("portStyles") :: ModuleScript) :: any
+local studioList = require(config:WaitForChild("studios") :: ModuleScript) :: any
 
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 local PlacementController = require(script.Parent:WaitForChild("PlacementController") :: ModuleScript) :: any
@@ -24,6 +25,12 @@ local StateController = require(script.Parent:WaitForChild("StateController") ::
 
 local TAP_MAX_MOVE = 12 -- px; more is a camera drag, not a tap
 local TAP_MAX_TIME = 0.35 -- s
+
+-- Rack view, in studs above the studio floor and in front of a slot's centre.
+local EYE_HEIGHT = 14.5
+local PORT_HEIGHT = 0.6
+local PORT_FRONT = 1
+local PORT_CLEARANCE = 11 -- screen pixels between a source port's centre and the wiring bar
 
 local SELECTED = Color3.fromRGB(0xFA, 0xF6, 0xEF)
 local FITS = Color3.fromRGB(0x5C, 0xC0, 0x6A)
@@ -245,8 +252,8 @@ local function statusOf(item: any): string
 		return "live"
 	elseif item.breakReason == "NO_POWER" then
 		return "power"
-	elseif item.breakReason == "DEAD_END" then
-		return "output"
+	elseif item.breakReason == "DEAD_END" or (item.breakAt and item.breakAt.deviceId ~= item.deviceId) then
+		return "output" -- plugged in, but the signal stops at a later device
 	end
 	return "plug"
 end
@@ -387,6 +394,27 @@ local function studioFloor(studioId: string): BasePart?
 	return if floor and floor:IsA("BasePart") then floor else nil
 end
 
+-- How far down the rack camera looks on a phone: far enough to lift the source row's ports, the row
+-- nearest to the camera, just clear of the wiring bar. The rack row then lands below the banners.
+local function phonePitch(camera: Camera, studioId: string, depth: number, eyeZ: number): number
+	local rowZ = depth / 2
+	for _, studio in studioList do
+		if studio.id == studioId then
+			for _, slot in studio.slots do
+				if slot.kind == "source" then
+					rowZ = math.min(rowZ, slot.position[2] - depth / 2 - PORT_FRONT)
+				end
+			end
+		end
+	end
+	-- The camera itself says how far below its centre that pixel looks: ViewportSize leaves out the
+	-- system bars of some phones, but the picture does not.
+	local rowY = HudController.wiringTop() - PORT_CLEARANCE
+	local ray = camera:ViewportPointToRay(camera.ViewportSize.X / 2, rowY)
+	local look = camera.CFrame:VectorToObjectSpace(ray.Direction)
+	return math.atan2(EYE_HEIGHT - PORT_HEIGHT, rowZ - eyeZ) - math.atan2(-look.Y, -look.Z)
+end
+
 local function applyView()
 	local camera = Workspace.CurrentCamera
 	if not camera then
@@ -396,11 +424,14 @@ local function applyView()
 	if rackView and floor then
 		local depth = floor.Size.Z
 		-- High enough to see the power strip's sockets over a mic stand in the source row.
-		local eye = floor.CFrame * Vector3.new(0, 14.5, -depth / 2 + 3)
-		-- Aim at the rack row; on short (phone) screens a little above it, which moves the row down
-		-- and out from under the banners.
-		local aim = if camera.ViewportSize.Y < 500 then 5 else 1.5
-		local target = floor.CFrame * Vector3.new(0, aim, depth / 4)
+		local eyeZ = -depth / 2 + 3
+		local eye = floor.CFrame * Vector3.new(0, EYE_HEIGHT, eyeZ)
+		local targetZ = depth / 4
+		local aim = 1.5 -- the rack row
+		if camera.ViewportSize.Y < 500 then
+			aim = EYE_HEIGHT - math.tan(phonePitch(camera, activeStudio, depth, eyeZ)) * (targetZ - eyeZ)
+		end
+		local target = floor.CFrame * Vector3.new(0, aim, targetZ)
 		camera.CameraType = Enum.CameraType.Scriptable
 		camera.CFrame = CFrame.lookAt(eye, target)
 	else

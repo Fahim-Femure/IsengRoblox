@@ -24,9 +24,12 @@ HudView.TILE_W = 84
 HudView.TILE_H = 75
 HudView.KEY_H = 48
 HudView.BAR_W = 356
+HudView.BAR_H = HudView.KEY_H + 12
 HudView.GAP = 8
 local CARD_W, TILE_W, TILE_H, KEY_H, BAR_W, GAP =
 	HudView.CARD_W, HudView.TILE_W, HudView.TILE_H, HudView.KEY_H, HudView.BAR_W, HudView.GAP
+
+local TILE_MIN_H = 60
 
 export type ItemStatus = "live" | "plug" | "power" | "output" | "place" | "missing"
 export type ItemLine = { defId: string, name: string, status: ItemStatus, connector: string? }
@@ -141,16 +144,17 @@ local function tile(
 	parent: Instance,
 	name: string,
 	y: number,
+	h: number,
 	modelName: string?,
 	press: (string) -> ()
 ): TextButton
 	local b, face = Theme.key(parent, name, color.panel, color.well, 14)
 	b.Position = UDim2.fromOffset(0, px(y))
-	b.Size = UDim2.fromOffset(px(TILE_W), px(TILE_H))
+	b.Size = UDim2.fromOffset(px(TILE_W), px(h))
 	Theme.stroke(b, color.line)
-	local picture = Theme.box(face, "PictureBox", GAP, 7, TILE_W - 2 * GAP, 41, color.faceShade, 8)
+	local picture = Theme.box(face, "PictureBox", GAP, 7, TILE_W - 2 * GAP, h - 34, color.faceShade, 8)
 	ModelThumb.new(picture, modelName)
-	local label = Theme.textAt(face, name, "item", color.text, 0, 49, TILE_W, 21)
+	local label = Theme.textAt(face, name, "item", color.text, 0, h - 26, TILE_W, 21)
 	label.TextXAlignment = Enum.TextXAlignment.Center
 	b.Activated:Connect(function()
 		Theme.pop(b)
@@ -159,17 +163,25 @@ local function tile(
 	return b
 end
 
-function HudView.keys(parent: Instance, view: string, waiting: number, press: (string) -> ()): (Frame, Keys)
-	local keys = Theme.box(parent, "Keys", 0, 0, TILE_W, 2 * (TILE_H + GAP) + KEY_H)
-	local clients = tile(keys, "Clients", 0, UiModels.npc("Owen", "podcast_duo"), press)
-	tile(keys, "Shop", TILE_H + GAP, UiModels.device("guitar_acoustic"), press)
+-- `room` is the height there is for the column; the pictures shrink to fit it.
+function HudView.keys(
+	parent: Instance,
+	view: string,
+	waiting: number,
+	room: number,
+	press: (string) -> ()
+): (Frame, Keys)
+	local tileH = math.clamp(math.floor((room - KEY_H) / 2 - GAP), TILE_MIN_H, TILE_H)
+	local keys = Theme.box(parent, "Keys", 0, 0, TILE_W, 2 * (tileH + GAP) + KEY_H)
+	local clients = tile(keys, "Clients", 0, tileH, UiModels.npc("Owen", "podcast_duo"), press)
+	tile(keys, "Shop", tileH + GAP, tileH, UiModels.device("guitar_acoustic"), press)
 
 	local badge = Theme.box(clients, "Badge", TILE_W - 17, -5, 22, 22, color.accent, 11)
 	badge.ZIndex = 5
 	local count = centered(badge, "", "item", color.ink)
 
 	local b, face = Theme.key(keys, "View", color.panel, color.well, 14)
-	b.Position = UDim2.fromOffset(0, px(2 * (TILE_H + GAP)))
+	b.Position = UDim2.fromOffset(0, px(2 * (tileH + GAP)))
 	b.Size = UDim2.fromOffset(px(TILE_W), px(KEY_H))
 	Theme.stroke(b, color.line)
 	Icons.line(face, "eye", 13, 14, 17, color.textMuted, 2.2)
@@ -201,7 +213,7 @@ function HudView.wiringBar(
 	pick: (premium: boolean) -> (),
 	press: (string) -> ()
 ): (Frame, (premium: boolean) -> ())
-	local bar = Theme.box(parent, "WiringBar", 0, 0, BAR_W, KEY_H + 12, color.panel, 14)
+	local bar = Theme.box(parent, "WiringBar", 0, 0, BAR_W, HudView.BAR_H, color.panel, 14)
 	Theme.stroke(bar, color.line)
 	Icons.line(bar, "cable", 13, 20, 20, color.textMuted, 2)
 
@@ -411,17 +423,24 @@ end
 
 -- Message --------------------------------------------------------------------------
 
-function HudView.message(parent: Instance): (Frame, (value: string, tint: Color3) -> ())
-	local frame = Theme.box(parent, "Message", 0, 0, BAR_W, 44, color.panel, 10)
+-- As high as its text needs. Returns a function that fills it in.
+function HudView.message(parent: Instance, w: number): (Frame, (value: string, tint: Color3) -> ())
+	local frame = Theme.box(parent, "Message", 0, 0, w, 44, color.panel, 10)
 	frame.Visible = false
 	frame.ZIndex = 10
 	Theme.stroke(frame, color.line)
 	local dot = Theme.box(frame, "Dot", 14, 18, 8, 8, color.accent, 4)
-	local label = Theme.textAt(frame, "", "body", color.text, 32, 2, BAR_W - 44, 40)
-	wrap(label, 2)
+	local label = Theme.textAt(frame, "", "body", color.text, 32, 2, w - 44, 40)
 	return frame,
 		function(value: string, tint: Color3)
+			local lines = lineCount(value, "body", w - 44)
+			local h = math.max(44, lines * 17 + 10)
+			frame.Size = UDim2.fromOffset(px(w), px(h))
+			dot.Position = UDim2.fromOffset(px(14), px((h - 8) / 2))
 			dot.BackgroundColor3 = tint
+			label.Position = UDim2.fromOffset(px(32), px(2))
+			label.Size = UDim2.fromOffset(px(w - 44), px(h - 4))
+			wrap(label, lines)
 			label.Text = value
 		end
 end

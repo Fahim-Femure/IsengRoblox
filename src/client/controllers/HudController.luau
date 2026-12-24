@@ -24,6 +24,7 @@ local WALLET_H = 44
 local WALLET_ROOM = 160 -- kept free for the wallet beside the banners, or more if it is wider
 local BANNER_W = 300
 local PHONE_HEIGHT = 500 -- screen pixels; shorter screens use the phone scale
+local JUMP_ROOM = 90 -- screen pixels Roblox's jump button takes at the bottom of a phone screen
 local MIN_WIDTH = 660 -- card, banner and wallet side by side
 local MESSAGE_SECONDS = 4
 
@@ -72,9 +73,10 @@ local function press(name: string, value: any)
 	end
 end
 
--- On a phone the thumbstick and jump button share the screen with the HUD while walking.
+-- On a phone the thumbstick and jump button share the screen with the HUD while walking. Decided by
+-- screen size, not by KeyboardEnabled: that one can change at any time while the touch controls stay.
 local function isCompact(): boolean
-	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled and not hud.rack
+	return UserInputService.TouchEnabled and gui.AbsoluteSize.Y < PHONE_HEIGHT and not hud.rack
 end
 
 -- Rendering ------------------------------------------------------------------------
@@ -100,7 +102,7 @@ local function renderCard()
 		local first = parts.cardKey == nil
 		parts.cardKey = key
 		parts.cardHolder:ClearAllChildren()
-		parts.setMeter = HudView.card(parts.cardHolder, card, client, isCompact())
+		parts.setMeter = HudView.card(parts.cardHolder, card, client, parts.compact)
 		-- Start from the last score, so the needle swings on from where it was.
 		parts.setMeter(if first then card.score else parts.lastScore, card.goal, false)
 	end
@@ -161,7 +163,7 @@ local function build()
 	end
 	Theme.setScale(scaleFor(size))
 	root:ClearAllChildren()
-	local p: any = { lastScore = 0 }
+	local p: any = { lastScore = 0, compact = isCompact() }
 
 	local inset = GuiService.TopbarInset.Height
 	local topbar = if inset > 0 then inset else TOPBAR
@@ -174,12 +176,20 @@ local function build()
 	p.wallet.Position = UDim2.new(1, -margin, 0, rowY)
 	HudView.wallet(p.wallet, hud.cash, hud.reputation)
 
+	local keysY = math.max(topbar, rowY + px(WALLET_H)) + gap
+	local below = if size.Y < PHONE_HEIGHT then JUMP_ROOM + gap else margin
 	local keys: Frame
-	keys, p.keys = HudView.keys(root, hud.view, hud.waiting, function(name: string)
-		press(name, nil)
-	end)
+	keys, p.keys = HudView.keys(
+		root,
+		hud.view,
+		hud.waiting,
+		(size.Y - keysY - below) / Theme.scale(),
+		function(name: string)
+			press(name, nil)
+		end
+	)
 	keys.AnchorPoint = Vector2.new(1, 0)
-	keys.Position = UDim2.new(1, -margin, 0, math.max(topbar, rowY + px(WALLET_H)) + gap)
+	keys.Position = UDim2.new(1, -margin, 0, keysY)
 
 	p.cardHolder = Theme.box(root, "ClientCard", 0, 0, HudView.CARD_W, 0)
 	p.cardHolder.Position = UDim2.fromOffset(margin, topbar + gap)
@@ -210,7 +220,7 @@ local function build()
 
 	local barX = center(px(HudView.BAR_W), margin + px(HudView.TILE_W) + gap)
 	local bottom = margin
-	if not isCompact() then
+	if not p.compact then
 		local bar: Frame
 		bar, p.setPremium = HudView.wiringBar(root, hud.premiumOwned, function(premium: boolean)
 			press("Cable", premium)
@@ -222,9 +232,15 @@ local function build()
 		p.setPremium(hud.premium)
 		bottom += bar.Size.Y.Offset + gap
 	end
-	p.message, p.setMessage = HudView.message(root)
-	p.message.AnchorPoint = Vector2.new(0.5, 1)
-	p.message.Position = UDim2.new(0, barX, 1, -bottom)
+	if size.Y < PHONE_HEIGHT then
+		-- On a phone a message above the wiring bar would cover the mic and guitar ports.
+		p.message, p.setMessage = HudView.message(column, p.bannerW)
+		p.message.LayoutOrder = 3
+	else
+		p.message, p.setMessage = HudView.message(root, HudView.BAR_W)
+		p.message.AnchorPoint = Vector2.new(0.5, 1)
+		p.message.Position = UDim2.new(0, barX, 1, -bottom)
+	end
 
 	parts = p
 	renderCard()
@@ -384,11 +400,15 @@ end
 -- they are hidden there; in the walking view the wiring bar and the source list go instead.
 function HudController.setRackControls(rack: boolean)
 	GuiService.TouchControlsEnabled = not rack
-	local before = isCompact()
 	hud.rack = rack
-	if isCompact() ~= before then
+	if parts and parts.compact ~= isCompact() then
 		queueBuild()
 	end
+end
+
+-- Where the wiring bar starts, in screen pixels from the top.
+function HudController.wiringTop(): number
+	return gui.AbsoluteSize.Y - px(MARGIN) - px(HudView.BAR_H)
 end
 
 function HudController.setPremium(premium: boolean)

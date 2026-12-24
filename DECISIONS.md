@@ -585,4 +585,14 @@ Desain diminta dan disetujui pemilik ("Pasang ke game"). Sumber desain: file Fig
    - Baris alat menampilkan status singkat (`Plug in`, `No power`, `No output`, `Place it`, `Not owned`, `Live`), bukan skor per alat.
    - Snapshot `SignalState` mengirim `archetypeId`, bukan `clientName`.
 6. **Tidak diubah:** panel Shop, Clients, dan Placement.
-7. **Sudah diperiksa:** tes Lune, lint, format, `rojo build`; tata letak enam ukuran layar lewat modul HUD asli yang dijalankan di luar Roblox; Play di Studio (desktop, langkah tutorial 1): kartu, gambar 3D, font, dompet, `Premium` terkunci, `Suggest`, Clients, Shop, dan Rack/Walk. **Belum diperiksa di Studio:** banner klien aktif dan sesi berjalan, serta layar HP (Device Simulator atau HP sungguhan).
+7. **Sudah diperiksa di Studio (24 Des 2026, simpanan tiruan):**
+   - Desktop dan iPhone XR (simulator): tutorial langkah 1–6 sampai dibayar (Cash 50 → 102, Rep +1), semua status baris alat, jarum, banner "is here" → "is ready" → bermain, dan kabel premium (beli di Rep 3, gembok hilang, sambung ulang dengan ketukan, skor 55 → 59).
+   - Sampai langkah menyambung kabel: Samsung Galaxy S22 Ultra (tinggi 360), iPhone 7, iPhone 13, dan tablet 960 × 600. Tidak ada teks terpotong; di Rack semua colokan bebas dari HUD walau dua banner dan satu pesan tampil bersamaan.
+   - **Diperbaiki dari uji ini:**
+     - Mode ringkas ditentukan dari layar sentuh dan tinggi layar, bukan `KeyboardEnabled`. Nilai itu bisa berubah di tengah permainan, sehingga bar kabel hilang di Rack.
+     - Alat yang sudah tersambung tetapi berhenti di mixer berstatus `No output`, bukan `Plug in`.
+     - Di HP, pesan muncul di bawah banner, bukan di atas bar kabel, karena di sana ia menutupi colokan mic dan gitar.
+     - Sudut kamera Rack di HP dihitung dari letak bar kabel dan slot sumber, bukan angka tetap.
+     - Gambar Clients dan Shop memendek di layar 360 px supaya tombol Walk tidak tertindih tombol lompat.
+   - **Belum diperiksa:** HP sungguhan, dan tampilan Rack Practice Room di HP (baru dihitung).
+   - **Catatan:** selama sesi berjalan, tutorial masih menulis "Press Start session and let them play!".
