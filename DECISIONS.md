@@ -762,3 +762,16 @@ Rincian diputuskan sesi utama; pemilik boleh membatalkan.
 4. **Klien hanya ditawarkan ke studio yang benar-benar bisa melayaninya** (`clients/Fit`). Sebelumnya cukup alatnya ada. Contoh yang buntu: mixer 4 channel tidak punya colokan untuk gitar akustik kecuali lewat amp, tetapi klien Solo Acoustic tetap bisa diterima, dan klien yang sudah diterima tidak bisa disuruh pulang. Sekarang daftar klien menulis alasannya, misalnya "no input for the Acoustic Guitar", "no speaker", atau "no free socket".
 5. **Simpanan versi 4** berisi staf. Spesialisasi dan quest masuk ke versi yang sama selama game belum dirilis. Simpanan versi 3 tetap utuh.
 6. **Diuji di Studio:** rekrut keduanya, Teknisi menyambung kedua studio dari nol, dua sesi berjalan dan dibayar tanpa disentuh, Pause, dan permintaan tidak sah ditolak. Tampilan panel dan prompt juga dicek di simulator iPhone 7. 242 tes lulus, termasuk 180 sambungan acak yang harus bisa dibereskan Teknisi. **Belum diuji:** HP sungguhan, dan staf setelah keluar lalu masuk lagi (hanya lewat tes simpanan).
+
+## 2026-12-24 — D41. Quest harian dan mingguan (K9), dikerjakan sebelum gelombang B
+
+Rincian diputuskan sesi utama; pemilik boleh membatalkan.
+
+1. **Dimajukan dari gelombang E,** karena tidak bergantung pada playtest atau alat baru. Quest baru muncul setelah pemain punya Practice Room, jadi 15 menit pertama (dan hasil playtest) tidak berubah.
+2. **3 quest harian dan 1 mingguan** dari daftar di `config/quests`. Jenisnya: menyelesaikan sesi, mendapat Cash dari klien, sesi berperingkat "great", dan melayani satu jenis klien. Quest klien hanya meminta klien yang bisa dilayani pemain.
+3. **Berganti pukul 00.00 UTC (07.00 WIB),** mingguan setiap Senin. Quest seorang pemain sama di semua server pada hari yang sama.
+4. **Tidak ada yang hilang.** Quest yang selesai tetapi belum diklaim dibayar otomatis saat berganti.
+5. **Hadiah dan target Cash naik mengikuti studio tertinggi** (× 1, 2, 4, 8, 14). Di tahap Practice Room, satu quest harian memberi 400 Cash dan 3 reputasi, yang mingguan 5.000 Cash dan 15 reputasi.
+6. **Disetel dengan `tools/pace`.** Target awal mingguan selesai dalam 27 menit bermain, jadi dinaikkan. Sesi yang dijalankan staf ikut dihitung.
+7. **Tombol papan klip** di kiri tombol Clients, dengan angka quest yang siap diklaim. Disembunyikan di mode Wire dan di toko.
+8. **Diuji di Studio:** hitungan dari sesi nyata, klaim, ganti hari dengan pembayaran otomatis, dan permintaan tidak sah ditolak. Tampilannya dicek di desktop dan simulator iPhone 7. 256 tes lulus. **Belum diuji:** ganti hari sungguhan (dites dengan memundurkan tanggal simpanan) dan HP sungguhan.

@@ -1,6 +1,6 @@
 # PLAN — Milestone 2: Alpha
 
-Status: **K1–K10 disetujui pemilik 2026-12-24 (D38).** Gelombang A selesai (D39). Staf dari gelombang D sudah dikerjakan lebih dulu (D40). Gelombang B menunggu playtest M1 (K1).
+Status: **K1–K10 disetujui pemilik 2026-12-24 (D38).** Gelombang A selesai (D39). Staf dari gelombang D (D40) dan quest dari gelombang E (D41) sudah dikerjakan lebih dulu. Gelombang B menunggu playtest M1 (K1).
 
 Cabang: `m2-alpha`, dibuat dari `main` setelah `m1-vertical-slice` digabung.
 
@@ -115,7 +115,7 @@ Setiap gelombang berakhir dengan tes, uji di Studio (desktop dan simulator HP), 
 - Uji kelancaran: 6 plot penuh di satu server.
 
 ### Gelombang E — Quest dan penyetelan
-- Quest harian dan mingguan.
+- ~~Quest harian dan mingguan.~~ Selesai lebih awal (D41).
 - Ringkasan telemetri: waktu ke tiap studio, klien yang paling sering ditolak, titik berhenti.
 - Setel harga dan bayaran dari data, lalu playtest internal.
 

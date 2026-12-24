@@ -48,7 +48,7 @@ Kriteria penerimaan:
 ---
 
 ## Milestone 2 — Alpha (± 6–8 minggu)
-Rencana rinci: `PLAN_M2.md` (disetujui, D38). Gelombang A selesai (D39), staf lobi selesai (D40).
+Rencana rinci: `PLAN_M2.md` (disetujui, D38). Gelombang A selesai (D39), staf lobi (D40) dan quest (D41) selesai.
 
 **Tujuan:** isi konten dan sistem pembeda.
 

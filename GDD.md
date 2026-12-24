@@ -265,7 +265,7 @@ Dekorasi, poster, lampu panggung, skin alat, tema ruangan. Tidak memengaruhi gam
 ## 9. Progres dan retensi
 
 - **Tutorial (5 menit pertama):** satu mic, satu kabel, satu klien. Pemain merasakan sambungan benar vs salah.
-- **Quest harian dan mingguan:** "layani 5 klien rock", "capai kepuasan 90%".
+- **Quest harian dan mingguan:** "layani 5 klien rock", "capai kepuasan 90%". Rincian: D41.
 - **Event musiman:** klien khusus, dekorasi tema.
 - **Koleksi:** katalog alat, achievements, lencana.
 - **Leaderboard opsional:** pendapatan mingguan, reputasi tertinggi. Tidak wajib untuk progres.
