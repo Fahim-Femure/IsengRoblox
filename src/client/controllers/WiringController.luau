@@ -29,7 +29,10 @@ local TAP_MAX_MOVE = 12 -- px; more is a drag (of a cable or of the camera), not
 -- px around a port that still count as the port
 local SNAP_MOUSE = 26
 local SNAP_TOUCH = 40
+local SNAP_ON_DEVICE = 16 -- pointing at a device itself, with no cable in hand, opens the device
 local MAX_REACH = 150 -- studs from the camera
+local ARRIVE_DISTANCE = 60 -- studs from the first studio: the character is on its plot
+local ARRIVE_TRIES = 200 -- times 0.1 s; loading a save can take a while
 local FOLLOW_SECONDS = 0.25 -- how often the HUD checks which studio the player is in
 
 -- Rack view, in studs above the studio floor and in front of a slot's centre.
@@ -462,6 +465,27 @@ local function applyView()
 	HudController.setView(if rackView then "Walk" else "Wire") -- the button says what it does
 end
 
+-- The server moves a new character to the plot and turns it to the first studio; the camera would
+-- keep looking the way it did at Roblox's own spawn point. Put it behind the character once.
+local function lookFromBehind(character: Model)
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	if not (root and root:IsA("BasePart")) then
+		return
+	end
+	for _ = 1, ARRIVE_TRIES do
+		task.wait(0.1)
+		local floor = studioFloor("garage_booth")
+		if floor and (root.Position - floor.Position).Magnitude < ARRIVE_DISTANCE then
+			local camera = Workspace.CurrentCamera
+			if camera and not rackView then
+				local at = root.Position + Vector3.new(0, 2, 0)
+				camera.CFrame = CFrame.lookAt(at - root.CFrame.LookVector * 12 + Vector3.new(0, 4, 0), at)
+			end
+			return
+		end
+	end
+end
+
 local function setRackView(on: boolean)
 	rackView = on
 	applyView()
@@ -528,7 +552,9 @@ local function portAt(screenPos: Vector2, snap: number, studio: string?, from: P
 				portId = inst:GetAttribute("PortId") :: string,
 			}
 	end
-	local best, bestStudio, bestDistance = nil :: PortRef?, nil :: string?, snap
+	local item = itemModelOf(inst)
+	local reach = if item and not from then math.min(snap, SNAP_ON_DEVICE) else snap
+	local best, bestStudio, bestDistance = nil :: PortRef?, nil :: string?, reach
 	for _, part in portParts do
 		local p, onScreen = camera:WorldToScreenPoint(part.Position)
 		if onScreen and p.Z < MAX_REACH then
@@ -551,7 +577,6 @@ local function portAt(screenPos: Vector2, snap: number, studio: string?, from: P
 	if best then
 		return bestStudio, best
 	end
-	local item = itemModelOf(inst)
 	if from and studio and item and item:GetAttribute("StudioId") == studio then
 		local deviceId = item:GetAttribute("ItemId") :: string
 		local def = Graph.getDef(mirrorOf(studio), deviceId)
@@ -669,56 +694,56 @@ type Press = {
 local press: Press? = nil
 local pointer: Vector2? = nil -- where the mouse or the dragging finger is
 
-local function bindInput()
-	UserInputService.InputBegan:Connect(function(input, processed)
-		local t = input.UserInputType
-		local isTouch = t == Enum.UserInputType.Touch
-		if processed or press or not (isTouch or t == Enum.UserInputType.MouseButton1) then
-			return
+local function onPressed(input: InputObject, processed: boolean)
+	local t = input.UserInputType
+	local isTouch = t == Enum.UserInputType.Touch
+	if processed or press or not (isTouch or t == Enum.UserInputType.MouseButton1) then
+		return
+	end
+	local pos = Vector2.new(input.Position.X, input.Position.Y)
+	local snap = if isTouch then SNAP_TOUCH else SNAP_MOUSE
+	local studioId, port = portAt(pos, snap, nil, nil)
+	pointer = pos
+	press = { input = input, pos = pos, snap = snap, studioId = studioId, port = port, dragging = false }
+end
+
+local function onMoved(input: InputObject)
+	local current = press
+	local isMouse = input.UserInputType == Enum.UserInputType.MouseMovement
+	if not (isMouse or (current and current.input == input)) then
+		return
+	end
+	local pos = Vector2.new(input.Position.X, input.Position.Y)
+	pointer = pos
+	if current and current.port and not current.dragging then
+		if (pos - current.pos).Magnitude > TAP_MAX_MOVE then
+			current.dragging = true
+			hold(current.studioId :: string, current.port)
 		end
-		local pos = Vector2.new(input.Position.X, input.Position.Y)
-		local snap = if isTouch then SNAP_TOUCH else SNAP_MOUSE
-		local studioId, port = portAt(pos, snap, nil, nil)
-		pointer = pos
-		press = { input = input, pos = pos, snap = snap, studioId = studioId, port = port, dragging = false }
-	end)
-	UserInputService.InputChanged:Connect(function(input)
-		local current = press
-		local isMouse = input.UserInputType == Enum.UserInputType.MouseMovement
-		if not (isMouse or (current and current.input == input)) then
-			return
+	end
+end
+
+local function onReleased(input: InputObject)
+	local current = press
+	if not current or current.input ~= input then
+		return
+	end
+	press = nil
+	local pos = Vector2.new(input.Position.X, input.Position.Y)
+	if current.dragging then
+		local from = current.port :: PortRef
+		local studioId, target = portAt(pos, current.snap, current.studioId, from)
+		if studioId ~= nil and studioId == current.studioId and target and not samePort(from, target) then
+			plug(studioId, from, target)
+		else
+			missed()
 		end
-		local pos = Vector2.new(input.Position.X, input.Position.Y)
-		pointer = pos
-		if current and current.port and not current.dragging then
-			if (pos - current.pos).Magnitude > TAP_MAX_MOVE then
-				current.dragging = true
-				hold(current.studioId :: string, current.port)
-			end
-		end
-	end)
-	UserInputService.InputEnded:Connect(function(input)
-		local current = press
-		if not current or current.input ~= input then
-			return
-		end
-		press = nil
-		local pos = Vector2.new(input.Position.X, input.Position.Y)
-		if current.dragging then
-			local from = current.port :: PortRef
-			local studioId, target = portAt(pos, current.snap, current.studioId, from)
-			if studioId ~= nil and studioId == current.studioId and target and not samePort(from, target) then
-				plug(studioId, from, target)
-			else
-				missed()
-			end
-		elseif (pos - current.pos).Magnitude <= TAP_MAX_MOVE then
-			onTap(pos, current.snap)
-		end
-		if input.UserInputType == Enum.UserInputType.Touch then
-			pointer = nil -- no finger, no cable end to draw
-		end
-	end)
+	elseif (pos - current.pos).Magnitude <= TAP_MAX_MOVE then
+		onTap(pos, current.snap)
+	end
+	if input.UserInputType == Enum.UserInputType.Touch then
+		pointer = nil -- no finger, no cable end to draw
+	end
 end
 
 -- The cable in the player's hand: from the held port to the pointer, or to the port it would go in.
@@ -869,17 +894,23 @@ function WiringController.start()
 			task.defer(applyView)
 		end
 	end)
-	player.CharacterAdded:Connect(function()
+	player.CharacterAdded:Connect(function(character)
+		task.spawn(lookFromBehind, character)
 		task.wait(0.5)
 		applyView()
 	end)
+	if player.Character then
+		task.spawn(lookFromBehind, player.Character)
+	end
 
 	local stateRemote = remotes:WaitForChild("SignalState") :: RemoteEvent
 	stateRemote.OnClientEvent:Connect(applySnapshot)
 	local hintRemote = remotes:WaitForChild("HintResult") :: RemoteEvent
 	hintRemote.OnClientEvent:Connect(onHint)
 
-	bindInput()
+	UserInputService.InputBegan:Connect(onPressed)
+	UserInputService.InputChanged:Connect(onMoved)
+	UserInputService.InputEnded:Connect(onReleased)
 	RunService.RenderStepped:Connect(drawPreview)
 	while true do
 		task.wait(FOLLOW_SECONDS)

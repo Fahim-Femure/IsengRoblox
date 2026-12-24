@@ -682,7 +682,13 @@ function PlotBuilder.build(owner: Player, index: number, data: any, ctx: any, pa
 
 	local sp = plotConfig.zones.spawn
 	local x, z = sp.position[1] + sp.size[1] / 2, sp.position[2] + sp.size[2] / 2
-	local spawnCFrame = CFrame.lookAt(plotPoint(frame, x, 4, z).Position, plotPoint(frame, x, 4, 80).Position)
+	-- Facing the first studio, where every player starts.
+	local first = ctx.studios.garage_booth
+	local corner = plotConfig.studios[first.id].position
+	local spawnCFrame = CFrame.lookAt(
+		plotPoint(frame, x, 4, z).Position,
+		plotPoint(frame, corner[1] + first.size[1] / 2, 4, corner[2] + first.size[2] / 2).Position
+	)
 	return { folder = plot, spawnCFrame = spawnCFrame }
 end
 

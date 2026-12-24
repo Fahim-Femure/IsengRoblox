@@ -32,6 +32,7 @@ Sebelum diuji lewat publish: atur jumlah pemain maksimum per server ke **6**, ka
 
 - Jangan menunjuk atau menjelaskan. Kalau ditanya, jawab: "Menurutmu bagaimana?"
 - Kalau penguji buntu **3 menit**, catat langkah tutorialnya, lalu boleh berkata: "Coba baca kotak biru di atas."
+- Perhatikan khusus: apakah penguji menemukan tombol **Wire**, dan apakah ia menarik kabel atau mengetuk colokan (D34).
 - Setelah 15 menit tanyakan: **"Menurutmu tujuan game ini apa?"** Catat jawabannya persis.
 
 **Tercatat otomatis di Output** (baris `[Playtest]`):

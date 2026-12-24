@@ -607,3 +607,15 @@ Diputuskan sesi utama (kriteria M1 "termasuk kasus gagal simpan"); pemilik boleh
 3. **Pemain diberi tahu** lewat remote `SaveNotice`: memuat lambat, gagal simpan, dan saat pulih. Pesan gagal simpan diulang setiap percobaan yang gagal, karena keluar saat itu yang berisiko menghilangkan progres.
 4. **Masuk lagi ke server yang sama menunggu simpanan terakhir selesai.** Tanpa ini ProfileStore memuat data lama dan membuang simpanan itu.
 5. **Batas:** kalau server mati selama gangguan, perubahan sejak simpanan terakhir yang berhasil tetap hilang.
+
+## 2026-12-24 — D34. Bermain sebagai karakter, kabel ditarik
+
+Dasar: pemilik mencoba sendiri dan melaporkan dua hal: kabel mic dan gitar tidak bisa disambung, dan "saya harusnya bermain sebagai player (bukan pov terbang)". Rincian diputuskan sesi utama; pemilik boleh membatalkan.
+
+1. **Tampilan utama = kamera orang ketiga di belakang karakter.** Pemain muncul di promenade menghadap studio pertama. Kamera rak (GDD 10.2) sekarang hanya close-up untuk menyambung kabel.
+2. **Tombol tampilan menulis apa yang akan terjadi:** `Wire` membuka close-up, `Walk` menutupnya. Berjalan juga menutupnya. (Mengganti D32 poin 5: dulu tombol menulis tampilan yang sedang aktif.)
+3. **Kabel ditarik dari colokan ke colokan,** atau ketuk satu lalu ketuk yang lain. Tidak ada batas waktu tekan; batas lama 0,35 detik membuang ketukan tanpa pesan.
+4. **Toleransi meleset:** ketukan menempel ke colokan terdekat (26 px mouse, 40 px jari, 16 px kalau tepat di badan alat). Saat memegang kabel, hanya colokan yang cocok yang dihitung, dan melepas kabel di atas alat memilih colokan pertama yang cocok.
+5. **Kabel tetap di tangan kalau meleset,** dan terlihat dari colokan ke kursor. Ketuk colokan asalnya untuk melepas.
+6. **HUD mengikuti studio yang dimasuki pemain.**
+7. **Diuji di Studio (24 Des 2026, simpanan tiruan):** 12 kasus ketuk dan tarik (lambat, meleset, salah colokan, terbalik) lewat fungsi input yang sama di desktop, iPhone 7, dan Galaxy S22 Ultra; ditambah ketuk lama, cabut, dan tarik dengan mouse asli di desktop. **Belum diuji:** jari sungguhan di HP.

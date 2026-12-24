@@ -203,6 +203,7 @@ Audit dikerjakan sesi utama dengan daftar periksa `roblox-security`; agen `roblo
   - Dua server memperebutkan pemain yang sama: server kedua mendapat data terbaru, server pertama melepas pemainnya.
 - **Tutorial sampai dibayar dengan klik asli** di HUD baru (toko, pasang alat, terima klien, lima kabel, Start session).
 - **Practice Room di HP:** semua colokan di kedua studio bebas dari HUD di Galaxy S22 Ultra dan iPhone 7 (simulator).
+- **Uji main oleh pemilik (24 Des 2026, D34):** kabel gagal disambung dan tampilan terasa seperti kamera terbang. Keduanya diperbaiki: main sebagai karakter, kabel ditarik, klik lama dan meleset diterima.
 - **Belum diverifikasi:** gangguan DataStore sungguhan di server Roblox, kelancaran di HP sungguhan, dan lebih dari dua pemain.
 - **Belum dibuat:** pajangan band istimewa, isi studio S3–S5.
 
