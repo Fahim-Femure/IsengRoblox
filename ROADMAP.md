@@ -48,6 +48,8 @@ Kriteria penerimaan:
 ---
 
 ## Milestone 2 — Alpha (± 6–8 minggu)
+Rencana rinci (draf, menunggu persetujuan): `PLAN_M2.md`.
+
 **Tujuan:** isi konten dan sistem pembeda.
 
 Lingkup:

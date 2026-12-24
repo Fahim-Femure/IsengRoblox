@@ -207,7 +207,9 @@ Audit dikerjakan sesi utama dengan daftar periksa `roblox-security`; agen `roblo
 - **Awal permainan baru (24 Des 2026, D35):** pilih plot → modal 400 Cash → beli dan pasang 5 alat → klien pertama. Starter kit dihapus. Lobi dan toko dibangun di tahap 2, kabel berbentuk tabung dengan kepala colokan, dan Alt membuka mode kursor saat zoom penuh. Total 157 tes lulus.
 - **Masukan kedua pemilik (24 Des 2026, D36):** sesi 20 detik, klien berjalan dari stasiun dan mengantre, alat ditaruh bebas dan bisa diputar (simpanan versi 3), Practice Room dibangun di lahannya, serta kota dengan pohon dan gedung. Total 196 tes lulus.
 - **Music Store (24 Des 2026, D37):** gedung toko bersama dengan 7 section menggantikan daftar Shop dan toko kecil di plot. Pemain ke sana lewat teleport atau jalan kaki, dan membeli lewat kartu barang atau panel section. `ShopController` diganti `StoreController`; aturan toko ada di `shared/store/Store` dan `config/store`. Total 205 tes lulus.
-- **Belum diverifikasi:** dua pemain berebut plot yang sama, gangguan DataStore sungguhan di server Roblox, kelancaran di HP sungguhan, dan lebih dari dua pemain.
+- **Dua pemain (24 Des 2026):** diuji di server lokal Studio, termasuk rebutan plot, belanja bersamaan, satu pemain keluar, dan 360 panggilan remote dengan isi aneh. Tidak ada error di server dan Cash tidak berubah (D37).
+- **Belum diverifikasi:** gangguan DataStore sungguhan di server Roblox, kelancaran di HP sungguhan, dan lebih dari dua pemain.
+- **Belum dilakukan:** playtest dengan 3–5 orang (`PLAYTEST_M1.md`), yaitu gerbang M0 dan M1.
 - **Belum dibuat:** pajangan band istimewa, isi studio S3–S5.
 
 ## 4. Urutan dan laporan

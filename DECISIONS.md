@@ -685,5 +685,7 @@ Dasar: pemilik menyetujui desain Figma dan meminta tokonya dibangun. Acuan: `art
    - Desktop dengan mouse asli, tanpa kode uji: pilih plot, ke toko, beli kelima alat awal, pulang, pasang satu alat.
    - Dengan simpanan tiruan: pembelian di luar toko ditolak, semua section, kabel premium, pesan saat memegang kabel atau alat, lobi tahap 2, serta klien untuk plot 1 dan plot 4 dari kedua arah.
    - Simulator iPhone 7, iPhone 16, dan iPad Air: HUD, kartu, dan panel section.
+   - Dua pemain di satu server lokal: rebutan plot yang sama (satu menang, yang lain mendapat pesan), jalan kaki dari plot 1 dan plot 4 sampai ke dalam toko (±20 detik), belanja dan teleport bersamaan, lalu satu pemain keluar dan plotnya kosong lagi.
+   - 360 panggilan dengan isi aneh ke 12 remote: tidak ada error di server, Cash dan reputasi tidak berubah.
    - 205 tes lulus.
-   - **Belum diuji:** HP sungguhan, dua pemain sekaligus di toko, dan berjalan kaki dari plot sampai ke toko. Apakah masalah di poin 8 juga terjadi di aplikasi Roblox, bukan hanya di Studio, belum diketahui.
+   - **Belum diuji:** HP sungguhan. Apakah masalah di poin 8 juga terjadi di aplikasi Roblox, bukan hanya di Studio, belum diketahui.

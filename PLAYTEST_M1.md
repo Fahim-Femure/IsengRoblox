@@ -11,6 +11,7 @@ Uji ke **3–5 orang** yang belum pernah melihat game ini. Satu orang per sesi, 
 ## 1. Persiapan (sekali)
 1. Buka terminal di folder proyek, lalu jalankan `rojo serve`.
 2. Buka place **Rent The Studio** di Roblox Studio. Di panel Rojo klik **Connect**, lalu **Accept** kalau diminta.
+   - Kalau panel Rojo menampilkan `WebSocket error`, server Rojo berhenti. Jalankan lagi `rojo serve`, klik **Okay**, lalu **Connect**.
 3. Buka **Window → Output**, lalu klik ikon sapu untuk mengosongkan isinya.
 4. Minimal satu penguji memakai tampilan HP: menu **Test → Device Simulator**, pilih HP, posisi mendatar. Lebih baik lagi HP sungguhan lewat publish privat.
 
