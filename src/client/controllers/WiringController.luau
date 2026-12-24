@@ -355,7 +355,8 @@ local function applyView()
 	local floor = studioFloor(activeStudio)
 	if rackView and floor then
 		local depth = floor.Size.Z
-		local eye = floor.CFrame * Vector3.new(0, 11, -depth / 2 + 1) -- just above the low front wall
+		-- High enough to see the power strip's sockets over a mic stand in the source row.
+		local eye = floor.CFrame * Vector3.new(0, 14.5, -depth / 2 + 3)
 		local target = floor.CFrame * Vector3.new(0, 1.5, depth / 4) -- the rack row
 		camera.CameraType = Enum.CameraType.Scriptable
 		camera.CFrame = CFrame.lookAt(eye, target)

@@ -325,9 +325,19 @@ function Actions.placedDefs(data: any, studioId: string): { string }
 	return list
 end
 
+-- True when every device the client needs has a complete path to the output.
+function Actions.isReady(evaluation: Types.Evaluation): boolean
+	for _, item in evaluation.items do
+		if not (item.path and item.path.complete) then
+			return false
+		end
+	end
+	return #evaluation.items > 0
+end
+
 export type Settlement = {
 	pay: number,
-	reputationDelta: number,
+	reputationDelta: number, -- the change that really happened (reputation stops at 0)
 	satisfaction: number,
 	tier: string,
 	signalFit: number,
@@ -346,14 +356,14 @@ function Actions.settle(
 ): Settlement
 	local r = Satisfaction.evaluate(evaluation, archetype, comfort, ctx.economy)
 	local pay = Economy.payout(archetype.basePay, r.satisfaction, ctx.economy.satisfactionMult)
-	local delta = ctx.economy.reputation[r.tier] or 0
+	local before = data.reputation
 	data.cash += pay
-	data.reputation = math.max(0, data.reputation + delta)
+	data.reputation = math.max(0, before + (ctx.economy.reputation[r.tier] or 0))
 	data.stats.sessions += 1
 	data.stats.revenue += pay
 	return {
 		pay = pay,
-		reputationDelta = delta,
+		reputationDelta = data.reputation - before,
 		satisfaction = r.satisfaction,
 		tier = r.tier,
 		signalFit = r.signalFit,

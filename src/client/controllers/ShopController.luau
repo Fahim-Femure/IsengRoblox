@@ -33,9 +33,28 @@ local function nameOf(entry: any): string
 	return names[entry.refId] or entry.refId
 end
 
+-- What can be bought comes first (cheapest first), then locked items by reputation, then owned.
+local function sorted(shop: { any }): { any }
+	local function rank(entry: any): number
+		if entry.price then
+			return entry.price
+		end
+		return if entry.reason == "ALREADY_OWNED" then 1e9 else 1e6 + entry.minReputation
+	end
+	local list = table.clone(shop)
+	table.sort(list, function(a, b)
+		local ra, rb = rank(a), rank(b)
+		if ra ~= rb then
+			return ra < rb
+		end
+		return a.id < b.id
+	end)
+	return list
+end
+
 local function render(state: any)
 	local rows = {}
-	for _, entry in state.shop do
+	for _, entry in sorted(state.shop) do
 		local affordable = entry.price ~= nil and state.cash >= entry.price
 		local sub: string
 		if entry.price then

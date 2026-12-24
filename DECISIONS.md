@@ -544,3 +544,13 @@ Disetujui pemilik ("Setuju semua"). Rincian dan alasan: `PLAN_M1.md` §1. Coding
 5. **K5 — Telemetri memakai `AnalyticsService`** (`LogOnboardingFunnelStepEvent`, `LogEconomyEvent`, `LogCustomEvent`), ditambah log `[Playtest]`.
 6. **K6 — Peta M1 = greybox plot D25 tahap 1–2**, 6 plot per server. Tahap 3–5 berupa lahan cadangan berpagar.
 7. **K7 — Satu sesi 45 detik** (config), dimulai dengan tombol "Start session". Klien boleh ditolak tanpa penalti di M1.
+
+---
+
+## 2026-12-24 — D29. Pengaman sesi pertama dan playtest gabungan M0 + M1
+
+Diputuskan sesi utama saat audit gelombang D; pemilik boleh membatalkan. (D28 ada di cabang `main`.)
+
+1. **Gitar akustik didahulukan.** Sebelum sesi pertama selesai, pembelian yang menyisakan Cash kurang dari harga gitar ditolak (`economy.firstPurchase`). Alasan: tanpa gitar tidak ada klien yang bisa dilayani, sehingga pemain tidak punya pemasukan dan buntu permanen.
+2. **Sesi pertama hanya bisa dimulai saat semua alat klien sampai ke speaker.** Setelah itu pemain bebas memulai dengan studio yang belum beres, dan dibayar rendah. Alasan: tutorial tidak boleh "tamat" tanpa pernah menyambung kabel.
+3. **Playtest M0 digabung ke `PLAYTEST_M1.md`.** Pertanyaan gerbang M0 (Q3–Q5) dijawab dengan build M1, karena sistem kabelnya sama.

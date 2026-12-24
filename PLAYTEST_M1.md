@@ -1,0 +1,77 @@
+# PLAYTEST M1 — Lembar uji vertical slice
+
+Tujuan (ROADMAP M1): **pemain baru bisa bermain 15 menit tanpa bantuan dan paham tujuannya.**
+
+Build M1 sudah memuat sistem kabel M0, jadi lembar ini sekaligus menjawab gerbang M0 (Q3–Q5 di bawah). Tidak perlu menjalankan `PLAYTEST_M0.md` secara terpisah.
+
+Uji ke **3–5 orang** yang belum pernah melihat game ini. Satu orang per sesi, sekitar 20 menit.
+
+---
+
+## 1. Persiapan (sekali)
+1. Buka terminal di folder proyek, lalu jalankan `rojo serve`.
+2. Buka place **Rent The Studio** di Roblox Studio. Di panel Rojo klik **Connect**, lalu **Accept** kalau diminta.
+3. Buka **Window → Output**, lalu klik ikon sapu untuk mengosongkan isinya.
+4. Minimal satu penguji memakai tampilan HP (Device Emulator di Studio, preset HP, posisi landscape).
+
+### Uji simpan data (dikerjakan pemilik, sekali saja)
+Uji lokal sejauh ini memakai penyimpanan tiruan: data hilang setiap Play dihentikan. Untuk menguji penyimpanan asli:
+1. Di Studio buka pengaturan experience (**File → Experience Settings**, atau **Game Settings** pada versi lama) → **Security**.
+2. Aktifkan **Enable Studio Access to API Services**, lalu simpan. Dengan ini Studio boleh membaca dan menulis data asli experience ini. Matikan lagi setelah selesai uji kalau tidak dibutuhkan.
+3. Tekan Play. Baris `[ProfileStore]: Roblox API services unavailable` seharusnya tidak muncul lagi.
+4. Beli gitar akustik, pasang, sambung satu kabel, lalu Stop.
+5. Tekan Play lagi. Cash, gitar di slot, dan kabelnya harus sama seperti sebelum Stop.
+
+Sebelum diuji lewat publish: atur jumlah pemain maksimum per server ke **6**, karena satu server hanya punya 6 plot.
+
+## 2. Saat sesi berjalan
+**Yang diucapkan ke penguji (persis, jangan ditambah):**
+> "Ini game mengelola studio musik. Main saja seperti biasa selama 15 menit. Bicaralah keras-keras apa yang kamu pikirkan. Saya tidak boleh membantu."
+
+- Jangan menunjuk atau menjelaskan. Kalau ditanya, jawab: "Menurutmu bagaimana?"
+- Kalau penguji buntu **3 menit**, catat langkah tutorialnya, lalu boleh berkata: "Coba baca kotak biru di atas."
+- Setelah 15 menit tanyakan: **"Menurutmu tujuan game ini apa?"** Catat jawabannya persis.
+
+**Tercatat otomatis di Output** (baris `[Playtest]`):
+- `first purchase at N s` — target 30–60 detik.
+- `first connection at N s` dan `all set ... at N s, signal N`.
+- `finished the tutorial`.
+- `SUMMARY ...` saat Play dihentikan.
+
+Klik kanan di Output → Select All → Copy, lalu simpan per penguji sebelum sesi berikutnya.
+
+## 3. Wawancara (skala 1–5, 1 = sangat tidak setuju)
+1. Saya paham apa yang harus saya lakukan.
+2. Saya tahu kenapa bayaran klien bisa besar atau kecil.
+3. Menyambung kabel terasa memuaskan. *(gerbang M0)*
+4. Menyambung kabel terasa seperti pekerjaan yang membosankan. *(gerbang M0)*
+5. Mencolok kabel daya terasa merepotkan. *(keputusan K2)*
+6. Menunggu sesi 45 detik terasa terlalu lama.
+7. Saya ingin membuka studio berikutnya.
+8. Saya mau main lagi besok.
+
+Pertanyaan terbuka: bagian paling membingungkan? Paling seru? Satu hal yang ingin diubah?
+
+## 4. Tabel hasil
+
+| # | Perangkat | Beli pertama (dtk) | Sambungan pertama (dtk) | All set (dtk) | Tutorial tamat (menit) | Cash dan Rep di menit 15 | Buntu di langkah | Tujuan game menurut penguji | Q1 | Q2 | Q3 | Q4 | Q5 | Q6 | Q7 | Q8 | Catatan |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | | | | | | | | | | | | | | | | | |
+| 2 | | | | | | | | | | | | | | | | | |
+| 3 | | | | | | | | | | | | | | | | | |
+| 4 | | | | | | | | | | | | | | | | | |
+| 5 | | | | | | | | | | | | | | | | | |
+
+## 5. Cara membaca hasil
+
+| Hasil | Keputusan |
+|---|---|
+| ≥ 80% tamat tutorial tanpa bantuan dan bisa menyebut tujuan game | Kriteria utama M1 lulus. |
+| ≥ 80% sambungan pertama < 2 menit setelah klien diterima, rata-rata Q3 ≥ 4 dan Q4 ≤ 2 | Gerbang M0 lulus. |
+| Q4 tinggi atau Q3 rendah | Sederhanakan penyambungan sebelum M2. |
+| Rata-rata Q5 ≥ 4 | Ubah `economy.autoPower` menjadi `true` (K2). |
+| Beli pertama di luar 30–60 detik | Setel ulang teks tutorial atau harga awal. |
+| Rata-rata Q6 ≥ 4 | Pendekkan `sessionSeconds` atau beri kegiatan selama sesi. |
+| Banyak yang buntu di langkah yang sama | Perbaiki langkah itu, lalu uji ulang 2 orang. |
+
+Kirim tabel ini (atau fotonya) ke sesi utama. Keputusannya dicatat di `DECISIONS.md`.

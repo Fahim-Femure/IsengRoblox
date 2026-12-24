@@ -28,6 +28,7 @@ local MESSAGES: { [string]: string } = {
 	NOT_SERVABLE = "This studio is missing gear for that client. Check the Shop.",
 	GONE = "That client already left.",
 	BAD_STATE = "Not now.",
+	NOT_READY = "Not everything reaches the speaker yet. Tap Suggest connection.",
 }
 
 local PlacementController = {}

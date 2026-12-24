@@ -254,9 +254,17 @@ return function(T)
 			T.eq(s.tier, "poor")
 			T.eq(s.pay, 20, "40 * 0.5")
 			T.eq(data.reputation, 0)
+			T.eq(s.reputationDelta, 0, "the message must not claim a loss that did not happen")
 			data.reputation = 5
-			Actions.settle(data, ctx, SOLO, evaluation(0, false, false), 0)
+			T.eq(Actions.settle(data, ctx, SOLO, evaluation(0, false, false), 0).reputationDelta, -2)
 			T.eq(data.reputation, 3)
+		end)
+
+		T.it("isReady needs every device to reach the output", function()
+			T.truthy(Actions.isReady(evaluation(60, true, true)))
+			T.falsy(Actions.isReady(evaluation(60, true, false)))
+			T.falsy(Actions.isReady({ signalScore = 0, items = {} }))
+			T.falsy(Actions.isReady({ signalScore = 0, items = { { defId = "mic_dynamic", weight = 1 } } }))
 		end)
 
 		T.it("placedDefs lists what a studio holds", function()

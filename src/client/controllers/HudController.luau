@@ -2,6 +2,7 @@
 -- M0 HUD (PLAN.md step 9): client card with signal score, per-item status, message line,
 -- "Suggest" and cable-tier buttons. Renders state only; it never decides anything.
 local Players = game:GetService("Players")
+local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 
 local FAST = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -90,6 +91,7 @@ end
 
 function HudController.init()
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false) -- it covers the wallet
 
 	gui = Instance.new("ScreenGui")
 	gui.Name = "SignalHud"

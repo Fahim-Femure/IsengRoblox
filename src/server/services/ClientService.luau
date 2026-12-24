@@ -137,7 +137,8 @@ local function spawnNpc(player: Player, studioId: string, npc: any): Model?
 	if root and root:IsA("BasePart") then
 		root.Anchored = true
 	end
-	local pos = floor.CFrame * Vector3.new(0, floor.Size.Y / 2 + 3, -floor.Size.Z / 2 + 6)
+	-- In front of the instruments, low enough in the rack view not to cover any port.
+	local pos = floor.CFrame * Vector3.new(0, floor.Size.Y / 2 + 3, -floor.Size.Z / 2 + 8)
 	model:PivotTo(CFrame.lookAt(pos, pos + floor.CFrame.ZVector))
 	model.Parent = npcFolder
 	return model
@@ -157,6 +158,12 @@ local function clearActive(player: Player)
 	end
 end
 
+-- How well the active client's studio is wired right now.
+local function evaluateActive(data: any, a: Active): any
+	local graph = Actions.buildGraph(data, EconomyService.context(), a.session.studioId)
+	return Score.evaluate(graph, requirementOf(a.archetype))
+end
+
 local function settle(player: Player)
 	local st = states[player]
 	local data = SaveService.get(player)
@@ -166,8 +173,7 @@ local function settle(player: Player)
 	local a = st.active
 	local ctx = EconomyService.context()
 	local studioId = a.session.studioId
-	local graph = Actions.buildGraph(data, ctx, studioId)
-	local evaluation = Score.evaluate(graph, requirementOf(a.archetype))
+	local evaluation = evaluateActive(data, a)
 	local result = Actions.settle(data, ctx, a.archetype, evaluation, Actions.comfort(data, ctx, studioId))
 	EconomyService.logCash(player, false, result.pay, data.cash, "Session", a.archetype.id)
 	result.name = a.npc.name
@@ -294,7 +300,13 @@ local function onStart(player: Player)
 		return
 	end
 	local st = states[player]
-	if not (st and st.active) then
+	local data = SaveService.get(player)
+	if not (st and st.active and data) then
+		return
+	end
+	-- The first session teaches wiring, so it only starts once the studio works.
+	if data.stats.sessions == 0 and not Actions.isReady(evaluateActive(data, st.active)) then
+		Net.remote("ActionResult"):FireClient(player, "start", false, "NOT_READY")
 		return
 	end
 	local ok, err = Session.start(st.active.session, os.clock(), st.active.archetype.sessionSeconds)

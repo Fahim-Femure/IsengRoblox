@@ -17,8 +17,9 @@ local function build()
 	frame = Instance.new("Frame")
 	frame.Name = "Tutorial"
 	frame.AnchorPoint = Vector2.new(0.5, 0)
-	frame.Position = UDim2.fromScale(0.5, 0.13)
-	frame.Size = UDim2.fromScale(0.46, 0.1)
+	-- The free column between the client card (ends at 0.32) and the wallet (starts at 0.74).
+	frame.Position = UDim2.fromScale(0.53, 0.13)
+	frame.Size = UDim2.fromScale(0.38, 0.1)
 	frame.BackgroundColor3 = Color3.fromRGB(0x23, 0x4A, 0x5C)
 	frame.BackgroundTransparency = 0.05
 	frame.Visible = false

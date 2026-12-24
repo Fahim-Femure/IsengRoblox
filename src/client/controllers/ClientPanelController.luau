@@ -136,8 +136,8 @@ local function buildBanner()
 	banner = Instance.new("Frame")
 	banner.Name = "ActiveClient"
 	banner.AnchorPoint = Vector2.new(0.5, 0)
-	banner.Position = UDim2.fromScale(0.5, 0.03)
-	banner.Size = UDim2.fromScale(0.42, 0.08)
+	banner.Position = UDim2.fromScale(0.53, 0.03)
+	banner.Size = UDim2.fromScale(0.38, 0.08)
 	banner.BackgroundColor3 = style.panel
 	banner.BackgroundTransparency = 0.08
 	banner.Visible = false
@@ -180,12 +180,17 @@ local function onClientState(state: any)
 	if typeof(state) ~= "table" then
 		return
 	end
+	-- While a session plays the server sends its time every second; the list only needs a refresh
+	-- when who is waiting or whether we are busy changes.
+	local listChanged = #state.waiting ~= #clientState.waiting
+		or (state.active ~= nil) ~= (clientState.active ~= nil)
 	clientState = state
 	-- Announce new arrivals.
 	local ids = {}
 	for _, w in state.waiting do
 		ids[w.id] = true
 		if not lastWaitingIds[w.id] then
+			listChanged = true
 			local archetype = archetypes[w.archetypeId]
 			HudController.showMessage(
 				string.format(
@@ -203,7 +208,9 @@ local function onClientState(state: any)
 	remainingAt = if a and a.remaining then os.clock() + a.remaining else nil
 	updateBanner()
 	if panelOpen and Panel.isOpen() then
-		render()
+		if listChanged then
+			render()
+		end
 	else
 		panelOpen = false
 	end

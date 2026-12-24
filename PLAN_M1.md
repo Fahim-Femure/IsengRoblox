@@ -161,8 +161,30 @@ Setiap service mengikuti pola M0: modul + `init`/`start`, remote dari satu dafta
   - `TelemetryService`: waktu ke pembelian pertama (`LogCustomEvent`), lama sesi, dan langkah tutorial saat keluar.
   - HUD dan hint mengikuti kebutuhan klien yang aktif (`StudioService.setRequirementProvider`).
 - **Klien:** `ClientPanelController` (tombol Clients (n), daftar Accept/Decline, banner klien aktif dengan Start session dan hitung mundur, hasil sesi) dan `TutorialController` (banner langkah dengan tombol OK).
-- **Belum diuji di Studio:** uji dihentikan karena pemilik sedang memakai komputer. Yang perlu dicek: kemunculan NPC (`Players:CreateHumanoidModelFromDescription`), alur tutorial lengkap, Start session → bayaran, dan tampilan banner.
+- **Uji Studio:** lihat status gelombang D.
 - **Catatan:** wajah NPC masih wajah bawaan Roblox; decal wajah orisinal (D28) menyusul sebagai aset.
+
+## Status gelombang D (2026-12-24)
+Audit dikerjakan sesi utama dengan daftar periksa `roblox-security`; agen `roblox-reviewer` tidak dijalankan.
+
+- **Temuan audit yang diperbaiki:**
+  - Dua Accept bersamaan bisa menerima dua klien, karena pembuatan rig NPC menunggu (yield) sebelum status "sibuk" terisi.
+  - Saat sesi save diambil alih server lain, pembersihan tidak jalan: NPC dan state pemain tertinggal di server.
+  - Data dari versi lebih baru ditolak tanpa melepas session lock.
+  - Pemain bisa buntu permanen: membeli barang lain sebelum gitar membuat Cash < 100 tanpa sumber pemasukan (terjadi nyata di Studio). Aturannya di D29.
+  - Keluar di tengah klien pertama membuat tutorial meloncat ke langkah kabel tanpa klien.
+  - API `CreateHumanoidModelFromDescription` diganti versi `...Async` (dokumentasi Roblox: versi lama sudah digantikan).
+- **Tes baru:** `Security.spec` (Guard, rate limit, 20 × 400 aksi acak: Cash selalu = awal + pendapatan − belanja, barang tidak hilang atau berganda). Total 131 tes lulus.
+- **Diuji di Studio (Play solo, 1 pemain):**
+  - Tutorial 1–6 sampai tamat; NPC muncul dan pergi; Start session → bayaran (52 Cash, Rep +1) dan jalur "poor" (20 Cash).
+  - Spam remote dari klien: sekitar 3.300 permintaan sampah tidak mengubah apa pun; 200 pembelian beruntun hanya berhasil satu; dua Accept bersamaan menghasilkan satu klien dan satu `BUSY`.
+  - Practice Room: beli dua kali hanya terpotong sekali, lahan tahap 2 terbangun, alat bisa dipasang, Rack view pindah ke ruang itu. Diuji dengan modal dan syarat reputasi yang diubah sementara.
+- **Perbaikan tampilan dari uji itu:** kamera Rack view dinaikkan (gitar menutupi colokan daya), banner tidak lagi menimpa kartu klien, daftar pemain bawaan disembunyikan karena menutupi dompet, toko diurutkan dari yang bisa dibeli, panel tidak berkedip saat diperbarui, pesan reputasi memakai perubahan sebenarnya.
+- **Belum diverifikasi:**
+  - Penyimpanan asli (keluar-masuk) dan kasus gagal simpan. Place sudah ada di cloud, tetapi akses API Studio belum aktif. Langkahnya di `PLAYTEST_M1.md` §1.
+  - Perbaikan session lock hanya diperiksa lewat kode, karena butuh DataStore asli dan dua server.
+  - Lebih dari satu pemain dalam satu server, dan tampilan HP.
+  - Playtest 15 menit ke 3–5 orang (`PLAYTEST_M1.md`), yang sekaligus menjawab gerbang M0.
 
 ## 4. Urutan dan laporan
 | Gelombang | Langkah | Hasil yang dilaporkan ke pemilik |

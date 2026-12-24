@@ -89,14 +89,7 @@ local function snapshot(player: Player, data: any, studioId: string, result: any
 	end
 	return {
 		clientName = if isClient then requirement.displayName else requirement.displayName .. " (preview)",
-		ready = #items > 0 and (function()
-			for _, it in items do
-				if not it.complete then
-					return false
-				end
-			end
-			return true
-		end)(),
+		ready = Actions.isReady(evaluation),
 		devices = devices,
 		connections = graph.connections,
 		signalScore = evaluation.signalScore,

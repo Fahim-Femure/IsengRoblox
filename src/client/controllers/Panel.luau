@@ -20,11 +20,15 @@ local OPEN = TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 local Panel = {}
 
 local current: Frame? = nil
+local currentTitle: string? = nil
+local currentList: ScrollingFrame? = nil
 
 function Panel.close()
 	if current then
 		current:Destroy()
 		current = nil
+		currentTitle = nil
+		currentList = nil
 	end
 end
 
@@ -45,7 +49,10 @@ local function text(parent: Instance, value: string, size: UDim2, maxText: numbe
 	return t
 end
 
+-- Opening the panel that is already open refreshes it in place: no animation, same scroll.
 function Panel.open(title: string, rows: { Row })
+	local refresh = current ~= nil and currentTitle == title
+	local scroll = if refresh and currentList then currentList.CanvasPosition else Vector2.zero
 	Panel.close()
 	local style = HudController.style()
 	local frame = Instance.new("Frame")
@@ -61,7 +68,7 @@ function Panel.open(title: string, rows: { Row })
 	size.MaxSize = Vector2.new(620, 560)
 	size.Parent = frame
 	local scale = Instance.new("UIScale")
-	scale.Scale = 0.85
+	scale.Scale = if refresh then 1 else 0.85
 	scale.Parent = frame
 
 	text(frame, title, UDim2.new(1, -90, 0, 40), 24, style.cream).Position = UDim2.fromOffset(16, 10)
@@ -102,10 +109,12 @@ function Panel.open(title: string, rows: { Row })
 		r.Parent = list
 		local main = text(r, row.text, UDim2.new(1, -150, 0, 28), 18, style.cream)
 		main.Position = UDim2.fromOffset(12, 6)
+		local sub: TextLabel? = nil
 		if row.sub then
-			local sub = text(r, row.sub, UDim2.new(1, -150, 0, 20), 14, Color3.fromRGB(0xC9, 0xC0, 0xB4))
-			sub.Position = UDim2.fromOffset(12, 36)
-			sub.Font = Enum.Font.Gotham
+			local label = text(r, row.sub, UDim2.new(1, -150, 0, 20), 14, Color3.fromRGB(0xC9, 0xC0, 0xB4))
+			label.Position = UDim2.fromOffset(12, 36)
+			label.Font = Enum.Font.Gotham
+			sub = label
 		end
 		local b = Instance.new("TextButton")
 		b.AnchorPoint = Vector2.new(1, 0.5)
@@ -149,6 +158,12 @@ function Panel.open(title: string, rows: { Row })
 			pad2.Parent = b2
 			b2.Parent = r
 			main.Size = UDim2.new(1, -260, 0, 28)
+			if sub then
+				-- Less room next to two buttons: wrap onto a second line.
+				sub.Position = UDim2.fromOffset(12, 30)
+				sub.Size = UDim2.new(1, -260, 0, 30)
+				sub.TextWrapped = true
+			end
 			b2.Activated:Connect(function()
 				style.pop(b2)
 				onSecond()
@@ -157,8 +172,14 @@ function Panel.open(title: string, rows: { Row })
 	end
 
 	frame.Parent = HudController.gui()
-	TweenService:Create(scale, OPEN, { Scale = 1 }):Play()
+	if refresh then
+		list.CanvasPosition = scroll
+	else
+		TweenService:Create(scale, OPEN, { Scale = 1 }):Play()
+	end
 	current = frame
+	currentTitle = title
+	currentList = list
 end
 
 function Panel.isOpen(): boolean
