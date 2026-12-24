@@ -119,3 +119,12 @@ Halaman Figma: **Plot melebar (D24)**.
 | Kamera & POV: potongan samping, pembingkaian HP, aturan POV (R1) | `map/expand/plot_expand_pov.svg` | disetujui pemilik (R1) |
 | Denah server baru: 6 plot 260 × 88 + area bersama (R2) | `map/expand/server_plan_expand.svg` | disetujui (D25) |
 | Tampak malam tahap 5 + fasad studio per tier (R2) | `map/expand/plot_expand_night_facades.svg` | disetujui (D25) |
+
+## Music Store (`HANDOFF_MUSIC_STORE.md`, D36)
+
+Halaman Figma: **Music Store**. Sumber: `STORE*` dan `store*` di `_tools/gen.mjs`.
+
+| Lembar | File | Status |
+|---|---|---|
+| Denah lahan 64 × 64 dan toko, letak di server (S1) | `music-store/store_plan.svg` | menunggu pemilik |
+| Tampak luar 3/4 siang (S1) | `music-store/store_exterior.svg` | menunggu pemilik |
