@@ -21,7 +21,7 @@ Pass dan produk hanya bisa dibuat untuk game yang sudah diterbitkan. Game baru h
 |---|---|---|---|
 | `cash2x` | 2x Cash | Every client pays double, in every city. | 249 |
 | `autopatch` | Auto-Patch | All cables are plugged in for you. Works after your first session. | 149 |
-| `slot` | Extra Client Spot | One more client waits in your line. | 79 |
+| `slot` | Extra Client Spot | One more client can wait, on a sofa of their own. | 79 |
 | `vip` | VIP Studio | Gold trim on your plot and a VIP sign over your head. Looks only. | 99 |
 
 ## 3. Buat 5 produk

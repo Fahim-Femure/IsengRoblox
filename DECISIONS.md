@@ -1059,3 +1059,23 @@ Permintaan pemilik setelah mencoba sendiri: tutorialnya kurang menjelaskan. Log 
 6. **Di ponsel** pesan sukses tidak ditampilkan selama tutorial, karena tempatnya sama dengan kotak tutorial. Peringatan dan kesalahan tetap tampil.
 7. **Diuji di Studio** dengan mouse sungguhan: tutorial penuh di desktop dan di simulator iPhone 7, dari memilih plot sampai klien membayar. Setelah perbaikan terakhir, putaran penuh diulang di ponsel; di desktop diulang sampai bagian toko. **Belum diuji:** HP sungguhan, dan pemain yang belum pernah melihat game ini. Yang terakhir yang paling menentukan.
 8. **Hanya ada di `m3-prestige`.** Playtest M2 di `m2-alpha` masih memakai tutorial lama.
+
+## 2026-12-25 — D53. Revisi 1: peta, ikon, admin, dan ruang tunggu
+
+Daftar permintaan pemilik ada di `REVISI_1.md`. Rincian diputuskan sesi utama; pemilik boleh membatalkan. Atas permintaan pemilik, **tidak ada yang dicoba di Studio**.
+
+1. **Colokan:** kotak garis di sekelilingnya dihapus. Saat kabel dipegang, colokan yang cocok menyala hijau dan yang dipegang jingga. Pelat di belakangnya abu-abu logam supaya colokan hitam tetap terlihat.
+2. **Practice Room** 400 Cash tanpa syarat reputasi (tadinya 1.200 dan 10).
+3. **Teks:** tidak ada titik di tengah kalimat atau tanda pisah panjang di `src`; dijaga `tests/Texts`.
+4. **Bayaran klien** tampil di plat emas (`clients/Quote`): bayaran sesi yang bagus, sudah termasuk bonus kota, pass, dan booster. Semua daftar memakai gaya HUD.
+5. **Lari:** Shift, 27 stud per detik (jalan 16). Di HP, tahan stik di tepi. Shift Lock dimatikan karena memakai tombol yang sama.
+6. **Admin** (`shared/admin`, `AdminService`): pemilik game, id di `config/admin`, dan siapa pun di Studio. Server memeriksa setiap permintaan. Cash tak terbatas tidak pernah tersimpan. Band yang dipanggil admin tidak mengubah peluang di `clients/Encore`.
+7. **Ikon** digambar sendiri (`shared/ui/IconArt`), menggantikan garis Lucide.
+8. **Green Room** menggantikan antrean berdiri: dek di samping lobi, tiap tempat satu sofa, meja, dan dua bangku drum. Klien memakai tempat kosong pertama dan tidak bergeser. Kecepatan jalan klien 14 menjadi 15.
+9. **Gedung:** 24 parodi bangunan terkenal dari alat musik (`lib/Landmarks`), satu dari tiap jenis, tanpa nama atau logo nyata.
+10. **Tepi peta:** pagar berbentuk paranada, dinding tak terlihat setinggi lebih dari 100 stud, dan terowongan di ujung jalan (`lib/Fence`).
+11. **Lahan kosong:** celah di belakang stasiun ternyata tidak punya tanah sama sekali; sekarang jadi taman (`lib/Park`). Plot yang belum disewa jadi taman bertema, lahan yang belum dimiliki jadi padang bunga, dan empat sudut kota terisi.
+12. **Perpindahan** ke Music Store dan kota lain berupa naik kereta (`ui/Curtain`).
+13. **Tambahan:** tombol interaksi "E" dan huruf papan memakai gaya game (`world/Prompts`).
+14. **Diperiksa tanpa Studio:** `tests/lib/Offline` menjalankan pembangun peta dan skrip klien dengan tipe Roblox dari Lune. `tests/Map` mencari lubang di tanah dan benda di jalur klien; `tests/Client` memuat semua skrip serta membuka HUD, daftar, dan kereta. `tools/look`, `tools/screen`, dan `tools/icons` menggambarnya.
+15. **Belum diuji:** semuanya di Studio dan di HP. Paling perlu dilihat: terbang, lari, klien duduk dengan model asli, ketukan pada tombol interaksi di layar sentuh, dan kelancaran di HP, karena jumlah bagian peta bertambah banyak.

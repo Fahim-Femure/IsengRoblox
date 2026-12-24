@@ -109,7 +109,9 @@ Revisi pemilik atas D23. Gedung 5 lantai dibatalkan karena plotnya terasa sempit
 | Spawn pemilik | 8 × 8 | 128, 28 |
 | Plot penuh | 260 × 88 | — |
 | Music Store bersama (D37) | lahan 64 × 64, di luar plot | ujung barat jalan, di antara plot 1 dan 4 |
-| Antrean klien (D36) | 3 tempat, 5 stud terpisah | 139–149, 40 |
+| Green Room, ruang tunggu klien (D53) | 14,8 × 33,4; 5 tempat | 160,8, 45,6 |
+| Taman di celah plot (D53) | 16 × 88, di belakang stasiun | di antara plot |
+| Tepi kota (D53) | pagar dan dinding tak terlihat | 109 stud dari tengah jalan |
 | Stasiun klien (D36) | 13 × 10, di celah kiri dan kanan plot | −8 dan 268, 7 |
 | Lingkaran bangun ruangan berikutnya (D36) | radius 3,6 | 8 stud di depan ruangan |
 

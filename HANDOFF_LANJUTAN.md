@@ -39,6 +39,7 @@ Semua alat dan ruangan sejak Band Room masih berbentuk balok (`src/shared/ui/Sto
 4. **Yang bisa dikerjakan tanpa menunggu playtest:**
    - Perintah desain ART2D untuk alat gelombang C dan D. Id, colokan, dan ukurannya ada di `config/devices.luau` dan `config/deviceVisuals.luau`.
 5. **M3** di cabang `m3-prestige`: rencana disetujui (D47), gelombang A (band istimewa, D48), B (koleksi dan pajangan, D49), dan C (pindah kota, D50) selesai. Kode gelombang D (monetisasi, D51) siap, sudah diuji di Studio, dan tersembunyi selama id di `config/robux` masih 0. Berikutnya: pemilik menerbitkan game dan membuat pass serta produk dengan `PANDUAN_ROBUX.md`. Perbaikan dari pengujian masuk ke `m2-alpha`, lalu digabung ke `m3-prestige`.
+   - **Revisi 1 (D53, `REVISI_1.md`) selesai dikodekan di `m3-prestige`, belum dicoba di Studio.** Untuk revisi, pemilik meminta tanpa uji coba di Studio. Berikutnya: pemilik mencoba dengan menu admin (tombol mahkota), lalu memperbaiki yang ditemukan.
 6. Gabungkan `m2-alpha` ke `main` setelah playtest dan persetujuan pemilik.
 
 **Sesi desain ART2D** (di akun lama) mengerjakan cabang `art-2d-concepts`. Gambar drum kit dan bass menunggu persetujuan pemilik; keyboard, mixer 8ch, power strip 6, dan ruangan Band Room belum digambar. Perintahnya: `HANDOFF_ART2D_M2.md`. Alat gelombang C dan D belum punya perintah desain.
@@ -52,6 +53,7 @@ Di Git Bash, jalankan dulu `export PATH="$HOME/.rokit/bin:$PATH"`.
 | Tes | `lune run tests/run` atau `lune run tests/run Bands` untuk satu berkas |
 | Format dan lint | `stylua src tests tools` dan `selene src tests tools` |
 | Cek build | `rojo build -o /tmp/x.rbxl` |
+| Gambar tanpa Studio | peta: `lune run tools/look town.json` lalu Blender dengan `tools/look.py`; layar: `lune run tools/screen <folder>`; ikon: `lune run tools/icons icons.html` |
 | Hasil playtest | `lune run tools/report`, atau `lune run tools/report 3` untuk 3 hari terakhir |
 | Simulator ekonomi | `lune run tools/pace 90 staff podcast/electronic/rock` (penjelasan di awal berkasnya); beberapa kota: `lune run tools/pace 400 staff cities` |
 
@@ -91,6 +93,8 @@ Modul di `src/shared` adalah logika murni tanpa Instance, kecuali `ui/StoreProps
 - Tombol di Studio 0.750 kadang tergambar tetapi tidak bisa diketuk. `client/ui/Taps.luau` memperbaikinya; jangan dihapus.
 - Baris Luau yang dimulai dengan `(` sesudah pemanggilan fungsi dianggap lanjutan pemanggilan itu.
 - `ProximityPrompt.UIOffset` positif bergerak ke atas.
+- Terrain hanya diisi di tempat yang disebut `Scenery.buildGround`. Lahan baru butuh tanahnya sendiri; `tests/Map` mencari lubangnya.
+- `rojo serve` 7.7.1 bisa crash (`change_processor.rs`) saat banyak berkas ditulis ulang cepat. Jalankan lagi, lalu **Connect**.
 - Jumlah channel saja tidak cukup untuk mengecek mixer. Hitung per jenis colokan (XLR, TS, TRS) untuk setiap band.
 - Log Studio memotong baris di 1.023 karakter. Data yang dicetak untuk dibaca alat harus dipecah (`SessionReport.lines`).
 - Skrip berisi backslash jangan dikirim lewat heredoc Bash di laptop ini; tulis dulu ke berkas.

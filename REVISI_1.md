@@ -16,5 +16,5 @@ Tandai `[x]` begitu poinnya di-commit. Kalau pekerjaan terputus, lanjutkan dari 
 - [x] 10. Pembatas di sisi luar peta.
 - [x] 11. Isi dataran kosong di area City Station di tengah peta.
 - [x] 12. Transisi ke Music Store dan kembali yang lebih halus dan cocok dengan peta.
-- [ ] 13. Poles tambahan yang membuang kesan asal jadi.
-- [ ] 14. Catat keputusan (D53), perbarui HANDOFF, laporan penutup.
+- [x] 13. Poles tambahan yang membuang kesan asal jadi.
+- [x] 14. Catat keputusan (D53), perbarui HANDOFF, laporan penutup.

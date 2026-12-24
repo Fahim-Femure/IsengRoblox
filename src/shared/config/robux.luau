@@ -44,7 +44,7 @@ local passes: { Pass } = {
 		key = "slot",
 		id = 0,
 		name = "Extra Client Spot",
-		about = "One more client waits in your line.",
+		about = "One more client can wait, on a sofa of their own.",
 		places = 1,
 	},
 	{
