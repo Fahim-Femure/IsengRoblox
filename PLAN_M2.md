@@ -1,6 +1,6 @@
 # PLAN — Milestone 2: Alpha
 
-Status: **K1–K10 disetujui pemilik 2026-12-24 (D38).** Gelombang A selesai (D39). Gelombang B menunggu playtest M1 (K1).
+Status: **K1–K10 disetujui pemilik 2026-12-24 (D38).** Gelombang A selesai (D39). Staf dari gelombang D sudah dikerjakan lebih dulu (D40). Gelombang B menunggu playtest M1 (K1).
 
 Cabang: `m2-alpha`, dibuat dari `main` setelah `m1-vertical-slice` digabung.
 
@@ -111,7 +111,7 @@ Setiap gelombang berakhir dengan tes, uji di Studio (desktop dan simulator HP), 
 
 ### Gelombang D — Studio 4 dan 5, staf
 - Recording Studio dan Pro Studio dengan ruang kontrol, perawatan akustik, alat sisanya, Pop Group.
-- Teknisi dan Resepsionis di lobi.
+- ~~Teknisi dan Resepsionis di lobi.~~ Selesai lebih awal (D40). Di gelombang ini tinggal tingkatan staf untuk 3–5 studio.
 - Uji kelancaran: 6 plot penuh di satu server.
 
 ### Gelombang E — Quest dan penyetelan

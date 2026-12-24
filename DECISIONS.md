@@ -740,3 +740,25 @@ Rincian diputuskan sesi utama saat mengerjakan; pemilik boleh membatalkan.
 7. **Daftar klien dan alat lebih lebar di HP kecil.** Di iPhone 7 teks kebutuhan klien sebelumnya terpotong.
 8. **Yang perlu disetel di gelombang B:** reputasi pemain di simulator mencapai ratusan dalam satu jam, padahal syarat tertinggi sekarang 12. Syarat studio dan klien baru harus memakai skala itu.
 9. **Diuji di Studio:** desktop dengan mouse asli dan simulator iPhone 7. Dua sesi berjalan bersamaan dan masing-masing dibayar satu kali, pindah studio saat berjalan dan dari mode Wire, permintaan yang tidak sah ditolak, dan pemain baru dengan satu studio melihat HUD seperti semula. 221 tes lulus. **Belum diuji:** HP sungguhan dan lebih dari dua studio.
+
+## 2026-12-24 — D40. Staf lobi (K7), dikerjakan sebelum gelombang B
+
+Rincian diputuskan sesi utama; pemilik boleh membatalkan.
+
+1. **Staf dimajukan dari gelombang D.** Gelombang B masih menunggu playtest (K1), sedangkan staf tidak bergantung pada band atau alat baru, dan lobi sudah ada sejak Practice Room. Pemain baru tidak bertemu staf dalam 15 menit pertama, jadi hasil playtest tidak terpengaruh.
+2. **Direkrut di meja lobi,** dibayar sekali. Sesudahnya bisa di-**Pause** dan di-**Resume**. Yang sedang bekerja berdiri di lobi.
+   - **Omar, Teknisi, 1.800 Cash:** memasang kabel untuk setiap klien yang diterima, 2 kabel per detik, satu studio dalam satu waktu. Ia hanya mencabut kabel yang menghalangi atau yang kalah bagus dari kabel premium milik pemain. Kabel yang sudah benar tidak disentuh.
+   - **Clara, Resepsionis, 3.000 Cash:** menerima klien yang sudah sampai di antrean dan memulai sesi kalau sinyalnya mencapai target. Satu tindakan tiap 15 detik.
+   - Omar dan Clara sebelumnya NPC klien (`c10`, `c05`, D28). Mereka tidak datang sebagai klien lagi.
+3. **Main sendiri harus tetap paling untung** (GDD 7.4). Versi pertama Resepsionis menghasilkan lebih banyak tanpa pemain daripada main aktif, jadi temponya diperlambat. Hasil `tools/pace`, dua studio, 15 menit terakhir dari 90 menit:
+
+   | | Cash per menit |
+   |---|---|
+   | Staf bekerja, pemain pergi | 150 |
+   | Main aktif tanpa staf | 235 |
+   | Main aktif dengan staf | 258 |
+
+   Dengan 3–5 studio, satu Resepsionis tidak akan cukup. Tingkatan staf diputuskan di gelombang D.
+4. **Klien hanya ditawarkan ke studio yang benar-benar bisa melayaninya** (`clients/Fit`). Sebelumnya cukup alatnya ada. Contoh yang buntu: mixer 4 channel tidak punya colokan untuk gitar akustik kecuali lewat amp, tetapi klien Solo Acoustic tetap bisa diterima, dan klien yang sudah diterima tidak bisa disuruh pulang. Sekarang daftar klien menulis alasannya, misalnya "no input for the Acoustic Guitar", "no speaker", atau "no free socket".
+5. **Simpanan versi 4** berisi staf. Spesialisasi dan quest masuk ke versi yang sama selama game belum dirilis. Simpanan versi 3 tetap utuh.
+6. **Diuji di Studio:** rekrut keduanya, Teknisi menyambung kedua studio dari nol, dua sesi berjalan dan dibayar tanpa disentuh, Pause, dan permintaan tidak sah ditolak. Tampilan panel dan prompt juga dicek di simulator iPhone 7. 242 tes lulus, termasuk 180 sambungan acak yang harus bisa dibereskan Teknisi. **Belum diuji:** HP sungguhan, dan staf setelah keluar lalu masuk lagi (hanya lewat tes simpanan).

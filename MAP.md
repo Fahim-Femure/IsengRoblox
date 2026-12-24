@@ -22,7 +22,7 @@ Semua angka di bawah adalah **nilai awal**. Denah boleh mengubahnya, asal alasan
 |---|---|---|
 | Fasad depan | papan nama studio, pintu masuk klien, tier fasad mengikuti studio tertinggi | lebar plot |
 | **Area pajangan** | 6 slot `SM_Display_Pedestal` menghadap jalan, ditambah satu slot khusus Mythical (pajangan "Kolam Pasang", D18) | ±40 × 16 |
-| Lobi / resepsionis | antrean klien, papan kebutuhan klien | ±24 × 16 |
+| Lobi / resepsionis | antrean klien, meja untuk merekrut staf (D40) | ±24 × 16 |
 | Studio 1–5 | Garage Booth → Pro Studio (GDD 5.2); studio terbuka bertahap, ukurannya membesar per tahap | 16×16 (S1) sampai 32×28 (S5) |
 | Gudang / toko | dihapus dari plot; alat dibeli di Music Store bersama (D37) | — |
 | Spawn pemilik | titik spawn pemain di plotnya | — |

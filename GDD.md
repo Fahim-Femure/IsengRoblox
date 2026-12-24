@@ -140,6 +140,7 @@ satisfaction = 0.5 * signalFit        -- studioSignalScore terhadap target klien
 - `0.60 – 0.85`: bayaran normal.
 - `< 0.60`: bayaran dipotong, reputasi turun.
 - Klien yang tidak bisa dilayani (alat kurang) pergi tanpa bayar dan tidak menghukum berat, supaya tidak frustrasi.
+- "Bisa dilayani" berarti semua alat wajib ada dan masing-masing bisa disambung sampai speaker, termasuk dayanya (D40).
 
 ### 4.3 Jadwal dan antrean
 - Antrean klien berdasarkan reputasi dan spesialisasi studio. Minimal satu klien di antrean bisa dilayani studio yang kosong (D39).
