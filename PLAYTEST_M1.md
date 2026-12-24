@@ -14,13 +14,15 @@ Uji ke **3–5 orang** yang belum pernah melihat game ini. Satu orang per sesi, 
 3. Buka **Window → Output**, lalu klik ikon sapu untuk mengosongkan isinya.
 4. Minimal satu penguji memakai tampilan HP: menu **Test → Device Simulator**, pilih HP, posisi mendatar. Lebih baik lagi HP sungguhan lewat publish privat.
 
-### Uji simpan data (dikerjakan pemilik, sekali saja)
-Uji lokal sejauh ini memakai penyimpanan tiruan: data hilang setiap Play dihentikan. Untuk menguji penyimpanan asli:
-1. Di Studio buka pengaturan experience (**File → Experience Settings**, atau **Game Settings** pada versi lama) → **Security**.
-2. Aktifkan **Enable Studio Access to API Services**, lalu simpan. Dengan ini Studio boleh membaca dan menulis data asli experience ini. Matikan lagi setelah selesai uji kalau tidak dibutuhkan.
-3. Tekan Play. Baris `[ProfileStore]: Roblox API services unavailable` seharusnya tidak muncul lagi.
-4. Beli gitar akustik, pasang, sambung satu kabel, lalu Stop.
-5. Tekan Play lagi. Cash, gitar di slot, dan kabelnya harus sama seperti sebelum Stop.
+### Simpan data: matikan dulu sebelum menguji orang
+Penyimpanan asli sudah diuji dan lulus (24 Des 2026, lihat `PLAN_M1.md`).
+
+Selama **Enable Studio Access to API Services** aktif, progres tersimpan ke akun Roblox yang sedang dipakai di Studio. Penguji kedua akan melanjutkan permainan penguji pertama, dan tutorialnya tidak muncul lagi. Jadi sebelum playtest di Studio:
+1. Buka **File → Experience Settings → Security**.
+2. Matikan **Enable Studio Access to API Services**, lalu **Save**.
+3. Tekan Play. Baris `[ProfileStore]: Roblox API services unavailable` harus muncul, dan Cash mulai dari 150.
+
+Dengan begitu setiap Play mulai dari nol. Jangan tekan Stop di tengah sesi, karena progres penguji itu hilang.
 
 Sebelum diuji lewat publish: atur jumlah pemain maksimum per server ke **6**, karena satu server hanya punya 6 plot.
 

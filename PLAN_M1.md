@@ -181,7 +181,7 @@ Audit dikerjakan sesi utama dengan daftar periksa `roblox-security`; agen `roblo
   - Practice Room: beli dua kali hanya terpotong sekali, lahan tahap 2 terbangun, alat bisa dipasang, Rack view pindah ke ruang itu. Diuji dengan modal dan syarat reputasi yang diubah sementara.
 - **Perbaikan tampilan dari uji itu:** kamera Rack view dinaikkan (gitar menutupi colokan daya), banner tidak lagi menimpa kartu klien, daftar pemain bawaan disembunyikan karena menutupi dompet, toko diurutkan dari yang bisa dibeli, panel tidak berkedip saat diperbarui, pesan reputasi memakai perubahan sebenarnya.
 - **Belum diverifikasi:**
-  - Penyimpanan asli (keluar-masuk) dan kasus gagal simpan. Place sudah ada di cloud, tetapi akses API Studio belum aktif. Langkahnya di `PLAYTEST_M1.md` §1.
+  - Penyimpanan asli (keluar-masuk) dan kasus gagal simpan. *(Keluar-masuk sudah lulus kemudian, lihat di bawah.)*
   - Perbaikan session lock hanya diperiksa lewat kode, karena butuh DataStore asli dan dua server.
   - Lebih dari satu pemain dalam satu server, dan tampilan HP.
   - Playtest 15 menit ke 3–5 orang (`PLAYTEST_M1.md`), yang sekaligus menjawab gerbang M0.
@@ -193,7 +193,11 @@ Audit dikerjakan sesi utama dengan daftar periksa `roblox-security`; agen `roblo
 - **NPC hidup (`NpcController`):** masuk lewat pintu, diam, ikut bermain selama sesi, lalu keluar. Gerakannya dihitung di klien; server hanya memberi tanda `Playing` dan `Leaving`.
 - **Tampilan HP** (Device Simulator, iPhone XR mendatar): banner bersusun dan tidak menimpa, kontrol sentuh disembunyikan di Rack view, tombol kabel disembunyikan di Free view supaya tidak tertindih tombol lompat, kamera rak sedikit didongakkan di layar pendek, panel toko lebih tinggi.
 - **Dua pemain dalam satu server:** plot sisi utara dan selatan bermain bersamaan sampai dibayar; satu pemain keluar, yang lain tetap lanjut tanpa error.
-- **Belum diverifikasi:** kelancaran di HP sungguhan, dan lebih dari dua pemain.
+- **Penyimpanan asli (24 Des 2026, DataStore sungguhan di Studio, nama store khusus uji):**
+  - Keluar lalu masuk lagi: cash, reputasi, 5 alat beserta slotnya, 5 kabel, skor sinyal, dan status tutorial kembali sama persis.
+  - Data dari versi lebih baru: pemain dikeluarkan dengan pesan, datanya tidak berubah, dan bisa langsung dibuka lagi di sesi berikutnya.
+  - Store asli `PlayerData_v1` memuat pemain baru tanpa error.
+- **Belum diverifikasi:** gagal simpan (DataStore mati di tengah sesi), perebutan session lock antara dua server, kelancaran di HP sungguhan, dan lebih dari dua pemain.
 - **Belum dibuat:** pajangan band istimewa, isi studio S3–S5.
 
 ## 4. Urutan dan laporan
