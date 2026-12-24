@@ -70,7 +70,7 @@ Kriteria penerimaan:
 ---
 
 ## Milestone 3 — Prestige dan monetisasi (± 4–6 minggu)
-Rencana rinci: `PLAN_M3.md` (disetujui, D47). Gelombang A (D48), B (D49), dan C (D50) selesai.
+Rencana rinci: `PLAN_M3.md` (disetujui, D47). Gelombang A (D48), B (D49), dan C (D50) selesai; kode gelombang D siap (D51) dan menunggu pass serta produk dari pemilik.
 
 **Tujuan:** menyelesaikan loop jangka panjang dan pendapatan.
 

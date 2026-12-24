@@ -106,12 +106,13 @@ Setiap gelombang berakhir dengan tes, uji di Studio (desktop dan simulator iPhon
 - Toko Robux di HUD. Paket Cash juga ditawarkan saat Cash kurang untuk alat band.
 - Tanpa id produk, tombolnya tersembunyi dan game berjalan seperti biasa.
 - Peninjauan ulang kebijakan Roblox dan cek nama band dengan pencarian merek dagang resmi (D26).
+- **Kode selesai 25 Des 2026 (D51).** Yang tersisa: uji tampilan di Studio, lalu pass dan produk dari pemilik (`PANDUAN_ROBUX.md`), pembelian sungguhan, nomor seri di DataStore sungguhan, 6 plot penuh pajangan, dan cek merek dagang.
 
 ## 5. Yang Anda (pemilik) lakukan
 
 1. ~~Setujui atau ubah K1–K10.~~ Selesai.
 2. Tidak ada lagi sampai gelombang D.
-3. Di gelombang D: publikasikan game, lalu buat 4 pass dan 5 produk di Creator Hub. Saya pandu satu per satu. Harga Robux Anda yang tentukan.
+3. Di gelombang D: publikasikan game, lalu buat 4 pass dan 5 produk di Creator Hub, dengan `PANDUAN_ROBUX.md`. Harga Robux Anda yang tentukan.
 
 ## 6. Kriteria selesai (ROADMAP)
 

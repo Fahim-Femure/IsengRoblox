@@ -38,7 +38,7 @@ Semua alat dan ruangan sejak Band Room masih berbentuk balok (`src/shared/ui/Sto
 3. **Setel angka:** isi `HANDS` di `tools/pace.luau` dengan waktu dari laporan, jalankan simulator, lalu ubah harga di `config/shop.luau` dan `config/studios.luau` atau bayaran di `config/archetypes.luau`. Catat sebagai keputusan baru.
 4. **Yang bisa dikerjakan tanpa menunggu playtest:**
    - Perintah desain ART2D untuk alat gelombang C dan D. Id, colokan, dan ukurannya ada di `config/devices.luau` dan `config/deviceVisuals.luau`.
-5. **M3** di cabang `m3-prestige`: rencana disetujui (D47), gelombang A (band istimewa, D48), B (koleksi dan pajangan, D49), dan C (pindah kota, D50) selesai. Berikutnya gelombang D (monetisasi) di `PLAN_M3.md`; gelombang itu butuh pemilik untuk menerbitkan versi Private dan membuat pass serta produk. Perbaikan dari pengujian masuk ke `m2-alpha`, lalu digabung ke `m3-prestige`.
+5. **M3** di cabang `m3-prestige`: rencana disetujui (D47), gelombang A (band istimewa, D48), B (koleksi dan pajangan, D49), dan C (pindah kota, D50) selesai. Kode gelombang D (monetisasi, D51) siap dan tersembunyi selama id di `config/robux` masih 0. Berikutnya: uji tampilannya di Studio, lalu pemilik menerbitkan game dan membuat pass serta produk dengan `PANDUAN_ROBUX.md`. Perbaikan dari pengujian masuk ke `m2-alpha`, lalu digabung ke `m3-prestige`.
 6. Gabungkan `m2-alpha` ke `main` setelah playtest dan persetujuan pemilik.
 
 **Sesi desain ART2D** (di akun lama) mengerjakan cabang `art-2d-concepts`. Gambar drum kit dan bass menunggu persetujuan pemilik; keyboard, mixer 8ch, power strip 6, dan ruangan Band Room belum digambar. Perintahnya: `HANDOFF_ART2D_M2.md`. Alat gelombang C dan D belum punya perintah desain.
@@ -68,6 +68,7 @@ Sebelum commit: tes lulus, `stylua --check`, `selene`, dan `rojo build` bersih, 
 | `src/shared/game/Actions.luau` | Satu-satunya tempat yang mengubah data pemain |
 | `src/shared/collection/` | Alat khas band yang dimiliki (`Collection`) dan transaksinya (`Deal`); nomor seri di `src/server/lib/SerialBook` |
 | `src/shared/city/` | Kota, syarat pindah, Brand Equity, dan bonus (`City`); kalimatnya (`CityText`); angkanya di `config/cities` |
+| `src/shared/robux/` | Pass, produk, dan booster (`Robux`), dan pembayaran struk tepat satu kali (`Receipts`); daftarnya di `config/robux`, layanannya `PassService` dan `PurchaseService` |
 | `src/shared/save/Schema.luau` | Simpanan versi 5 dan pemindahan dari versi lama |
 | `src/server/services/` | Remote dan keadaan server; setiap remote divalidasi dengan `Guard` dan `RateLimit` |
 | `src/server/lib/` | Pembangun plot dan toko, NPC (`ClientFigures`, `ClientGroup`), model (`AssetLibrary`) |

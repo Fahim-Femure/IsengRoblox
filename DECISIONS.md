@@ -1011,3 +1011,27 @@ Rincian diputuskan sesi utama di dalam K6–K8; pemilik boleh membatalkan.
 10. **Pembukaan di kota baru:** tanpa tutorial. Alat klien pertama tetap dilindungi (Cash untuk alat itu tidak bisa habis untuk hal lain), dan daftar Gear menawarkan "Set up everything". Klien datang begitu ada studio yang bisa melayani seseorang, apa pun alatnya.
 11. **Simpanan versi 5** berisi kota, sesi dan pendapatan di kota itu, jumlah pindah, Brand Equity, dan bonus. Simpanan versi 4 dianggap berada di Rock City, dan seluruh sesi dan pendapatannya dihitung di sana. Perpindahan di server tidak pernah berhenti di tengah jalan, dan langsung disimpan.
 12. **Diuji di Studio:** desktop dan simulator iPhone 7. Rock ke Jazz dan Electro ke Pop; pindah saat klien sedang bermain; klik ganda; kesembilan jenis permintaan ngawur ditolak; pindah lagi langsung sesudahnya ditolak; membeli bonus; harga diskon di toko; Omar dan Clara bekerja tanpa lobi; dan memilih bebas di kota keempat. 377 tes lulus, dan 16 dari 17 aturan yang sengaja dirusak ketahuan oleh tes; yang ke-17 ternyata baris yang tidak berguna dan sudah dihapus. **Belum diuji:** HP sungguhan, warna kota dilihat pemain kedua, simpanan sungguhan setelah pindah (menunggu versi Private di gelombang D), dan orang lain yang memainkan satu kota sampai selesai.
+
+## 2026-12-25 — D51. Pass dan produk Robux (M3 gelombang D, bagian kode)
+
+Rincian diputuskan sesi utama di dalam K9 dan D13; pemilik boleh membatalkan. Id, harga, dan pembuatan pass dikerjakan pemilik dengan `PANDUAN_ROBUX.md`.
+
+1. **Semua ada di `config/robux`.** Id 0 berarti belum dibuat: tidak ditampilkan dan tidak pernah ditanyakan ke Roblox. Tanpa satu id pun, tombol toko tidak ada.
+2. **Batas yang dijaga tes:** yang dibeli dengan Robux tidak mengubah band mana yang datang atau seberapa sering, tidak menjual alat band, dan **tidak menambah reputasi atau Brand Equity**. Brand Equity dihitung dari bayaran tanpa 2x Cash dan booster; kalau tidak, mata uang permanen bisa dibeli.
+3. **Pass**
+
+   | Pass | Yang dilakukan |
+   |---|---|
+   | 2x Cash | bayaran klien dua kali lipat |
+   | Auto-Patch | kabel dipasang 8 per detik, seperti Omar tingkat 3; mulai setelah sesi pertama, supaya tutorial tetap mengajarkan kabel |
+   | Extra Client Spot | satu tempat lagi di antrean klien biasa |
+   | VIP Studio | hiasan emas di gerbang, lobi, dan tali antrean, dan tanda VIP di atas kepala |
+
+   Pass tidak pernah disimpan. Roblox ditanya saat pemain masuk, setelah jendela pembelian ditutup, dan setiap 30 detik, jadi free trial dan refund berakhir dengan benar. Kalau Roblox tidak menjawab, keadaan terakhir dipakai sampai pertanyaan berikutnya.
+4. **Produk:** tiga paket Cash (5.000, 25.000, dan 120.000), **Hit song** (bayaran + 50% selama 30 menit), dan **Rush hour** (klien dua kali lebih cepat selama 15 menit, dan yang berikutnya langsung datang). Waktu booster hanya berjalan selama pemain bermain, ikut tersimpan, dan bertambah kalau dibeli lagi. "Skip antrean" dari K9 menjadi Rush hour.
+5. **Struk (`shared/robux/Receipts`):** nomor pembelian ditulis ke simpanan bersama barangnya. Roblox baru diberi tahu "selesai" setelah simpanan itu benar-benar ada di DataStore. Simpanan yang punya nomor itu tidak pernah dibayar dua kali. Simpanan yang kehilangan nomornya juga kehilangan barangnya, jadi dibayar lagi. Yang diingat 100 nomor terakhir.
+6. **Toko** adalah tombol tas di bawah tombol Quests, baru muncul setelah tutorial selesai. Harga diambil dari Roblox di layar pemain, karena harga tiap pemain bisa berbeda. Kartu alat band menampilkan **Get Cash** kalau Cash kurang; toko lalu menaruh paket yang cukup di urutan teratas, dan kartunya kembali setelah pembelian.
+7. **Simpanan versi 5** mendapat sisa booster dan nomor pembelian. Keduanya ikut saat pindah kota. Cash dari paket hilang saat pindah, seperti Cash lain, dan layar pindah menulis jumlahnya.
+8. **Dicek dengan `tools/pace`** (kata `robux=...`): 2x Cash membuka Pro Studio di menit ke-127, bukan 200. Rush hour dan Extra Client Spot hanya mempercepat 3–4%. Saran harganya mengikuti ini.
+9. **Diuji tanpa Studio:** layanan aslinya dijalankan di atas ProfileStore asli dengan Roblox tiruan. Kasusnya: struk datang dua kali, datang sebelum data dimuat, DataStore mati, pemain keluar di tengah jalan, pindah server, pass berakhir, dan Roblox tidak menjawab.
+10. **Belum diuji:** tampilan toko, hiasan VIP, dan tempat antre kelima di Studio; pembelian sungguhan; HP sungguhan. Semua menunggu sebelum gelombang D selesai.
