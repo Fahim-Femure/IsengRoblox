@@ -108,6 +108,31 @@ return function(T)
 		end)
 	end)
 
+	T.describe("The landmarks", function()
+		T.it("are all different, none is in anybody's way, and none is too much for a phone", function()
+			local Landmarks = env.require("server/lib/Landmarks")
+			local world = folder()
+			Landmarks.build(-400, 400, 170, world)
+			local seen, total = {}, 0
+			for _, landmark in world:GetChildren() do
+				local parts = Offline.parts(landmark)
+				T.truthy(#parts >= 15 and #parts <= 110, landmark.Name .. ": " .. #parts .. " parts")
+				total += #parts
+				T.falsy(seen[landmark.Name], landmark.Name)
+				seen[landmark.Name] = true
+				local top = 0
+				for _, p in parts do
+					T.falsy(p.solid, landmark.Name)
+					top = math.max(top, p.at[2] + p.size[2] / 2)
+				end
+				T.truthy(top > 20, landmark.Name .. " can be seen over the trees")
+			end
+			T.eq(#world:GetChildren(), Landmarks.COUNT)
+			T.truthy(Landmarks.COUNT >= 24)
+			T.truthy(total < 1400, total .. " parts")
+		end)
+	end)
+
 	T.describe("Building the town", function()
 		T.it("works, store included", function()
 			local world = folder()

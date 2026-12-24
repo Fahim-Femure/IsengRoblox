@@ -126,6 +126,17 @@ function Offline.new(fakes, services)
 	fakes = fakes or {}
 	local workspaceFolder = roblox.Instance.new("Folder")
 	workspaceFolder.Name = "Workspace"
+	-- Terrain is kept as the shapes it was filled with; what is taken out again is only noted.
+	env.terrain = {}
+	local terrain = yes("Terrain")
+	function terrain:FillBlock(cf, size, material)
+		table.insert(env.terrain, { shape = "Block", cf = cf, size = size, material = material.Name })
+	end
+	function terrain:FillBall(at, radius, material)
+		local size = roblox.Vector3.new(2 * radius, 2 * radius, 2 * radius)
+		local cf = roblox.CFrame.new(at)
+		table.insert(env.terrain, { shape = "Ball", cf = cf, size = size, material = material.Name })
+	end
 	local standard = {
 		ReplicatedStorage = setmetatable({}, {
 			__index = function(_, key)
@@ -137,7 +148,7 @@ function Offline.new(fakes, services)
 				return nil
 			end,
 		}),
-		Workspace = setmetatable({ Terrain = yes("Terrain") }, {
+		Workspace = setmetatable({ Terrain = terrain }, {
 			__index = function(_, key)
 				if key == "FindFirstChild" then
 					return function(_, name)

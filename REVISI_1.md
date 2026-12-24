@@ -12,7 +12,7 @@ Tandai `[x]` begitu poinnya di-commit. Kalau pekerjaan terputus, lanjutkan dari 
 - [x] 6. Akun pemilik jadi admin: terbang, uang tak terbatas, dan fitur untuk mencoba semuanya.
 - [x] 7. Ikon buatan sendiri yang lebih matang (Cash, rumah, dan lainnya), satu tema dengan game.
 - [x] 8. WAIT HERE jadi ruang tunggu dengan sofa dan kursi; klien duduk.
-- [ ] 9. Gedung latar jadi parodi gedung dunia nyata, masing-masing unik.
+- [x] 9. Gedung latar jadi parodi gedung dunia nyata, masing-masing unik.
 - [ ] 10. Pembatas di sisi luar peta.
 - [ ] 11. Isi dataran kosong di area City Station di tengah peta.
 - [ ] 12. Transisi ke Music Store dan kembali yang lebih halus dan cocok dengan peta.

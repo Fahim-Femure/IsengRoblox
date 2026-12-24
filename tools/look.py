@@ -145,12 +145,7 @@ for (color, kind, clear), (v, f) in groups.items():
     mesh.materials.append(material(color, kind, clear))
     scene.collection.objects.link(bpy.data.objects.new(kind, mesh))
 
-# Grass under everything that has no part, a sun and a sky.
-ground = bpy.data.meshes.new("ground")
-r = 1400
-ground.from_pydata([(-r, -r, -0.05), (r, -r, -0.05), (r, r, -0.05), (-r, r, -0.05)], [], [(0, 1, 2, 3)])
-ground.materials.append(material((0.42, 0.6, 0.33), "Grass", 0))
-scene.collection.objects.link(bpy.data.objects.new("ground", ground))
+# Nothing lies under the parts: a hole in the ground shows the sky.
 sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
 sun.data.energy = 3.2
 sun.data.angle = 0.03

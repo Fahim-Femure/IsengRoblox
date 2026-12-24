@@ -1,6 +1,6 @@
 --!strict
--- The town around the plots (D36): grass and hills, trees, a street with sidewalks and lamps, houses in
--- the distance, and the stations clients come out of. Built once per server from plain parts and
+-- The town around the plots (D36): grass and hills, trees, a street with sidewalks and lamps, landmarks in
+-- the distance (Landmarks), and the stations clients come out of. Built once per server from plain parts and
 -- terrain, so it needs no imported models. Only looks: nothing here is in anybody's way.
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,13 +11,12 @@ local Store = require(Shared:WaitForChild("store"):WaitForChild("Store") :: Modu
 local plotConfig = require(Shared:WaitForChild("config"):WaitForChild("plot") :: ModuleScript) :: any
 local storeConfig = require(Shared:WaitForChild("config"):WaitForChild("store") :: ModuleScript) :: any
 
+local Landmarks = require(script.Parent:WaitForChild("Landmarks") :: ModuleScript) :: any
 local PlotBuilder = require(script.Parent:WaitForChild("PlotBuilder") :: ModuleScript) :: any
 local Trees = require(script.Parent:WaitForChild("Trees") :: ModuleScript) :: any
 
 local hex = Color3.fromHex
-local WALLS =
-	{ hex("#D8C09C"), hex("#C98E6B"), hex("#A55642"), hex("#BDB8B1"), hex("#8FA6A8"), hex("#E3D3B6") }
-local ROOF, GLASS, LIT = hex("#45434A"), hex("#7FA7B5"), hex("#FFE3B0")
+local ROOF, LIT = hex("#45434A"), hex("#FFE3B0")
 local CHARCOAL, CHALK, STONE = hex("#2B2A2E"), hex("#FAF6EF"), hex("#B9B3AA")
 local LAWN = hex("#6F9A4F")
 local ASPHALT, TEAL, OAK = hex("#4A4850"), hex("#2E8C86"), hex("#B9844F")
@@ -39,10 +38,6 @@ local Scenery = {}
 
 local random = Random.new(36) -- the same town on every server
 local folder: Folder
-
-local function pick<T>(list: { T }): T
-	return list[random:NextInteger(1, #list)]
-end
 
 local function part(name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material): Part
 	local p = Instance.new("Part")
@@ -393,65 +388,6 @@ local function buildStations()
 	station(CFrame.lookAlong(from + out * depth, out))
 end
 
--- Houses ---------------------------------------------------------------------------
-
-local function house(x: number, side: number)
-	local w, d = random:NextNumber(26, 38), random:NextNumber(20, 28)
-	local floors = random:NextInteger(3, 7)
-	local h = floors * 7.5
-	local z = side * (BACK + random:NextNumber(58, 74))
-	local color = pick(WALLS)
-	local at = CFrame.new(x, 0, z) * CFrame.Angles(0, if side > 0 then 0 else math.pi, 0)
-	deco("House", Vector3.new(w, h, d), at * CFrame.new(0, h / 2, 0), color, Enum.Material.Plaster)
-	deco(
-		"HouseRoof",
-		Vector3.new(w + 1.4, 1.2, d + 1.4),
-		at * CFrame.new(0, h + 0.6, 0),
-		ROOF,
-		Enum.Material.Slate
-	)
-	if random:NextNumber() < 0.5 then
-		deco(
-			"HouseTank",
-			Vector3.new(6, 4, 6),
-			at * CFrame.new(w * 0.2, h + 3, 2),
-			STONE,
-			Enum.Material.Concrete
-		)
-	end
-	-- One band of glass per floor with dark mullions, and a few lit rooms: reads as windows from the
-	-- plots for a handful of parts.
-	for floor = 1, floors do
-		local y = (floor - 0.45) * 7.5
-		deco(
-			"Windows",
-			Vector3.new(w - 4, 3.4, 0.3),
-			at * CFrame.new(0, y, -d / 2 - 0.05),
-			GLASS,
-			Enum.Material.Glass
-		)
-		if random:NextNumber() < 0.6 then
-			local lit = deco(
-				"LitWindow",
-				Vector3.new(4, 3.4, 0.3),
-				at * CFrame.new(random:NextNumber(-w / 2 + 5, w / 2 - 5), y, -d / 2 - 0.1),
-				LIT,
-				Enum.Material.SmoothPlastic
-			)
-			lit.CastShadow = false
-		end
-	end
-	for i = 1, 3 do
-		deco(
-			"Mullion",
-			Vector3.new(1.2, h - 2, 0.35),
-			at * CFrame.new(-w / 2 + 2 + (w - 4) * i / 4, h / 2, -d / 2 - 0.12),
-			color,
-			Enum.Material.Plaster
-		)
-	end
-end
-
 -- Everything together ------------------------------------------------------------------
 
 local function plant()
@@ -519,9 +455,6 @@ local function plant()
 		end
 	end
 	for _, side in { -1, 1 } do
-		for x = -HALF_ROW - 30, HALF_ROW + 30, 52 do
-			house(x + random:NextNumber(-7, 7), side)
-		end
 		bench(HALF_ROW + 34, side)
 	end
 end
@@ -570,6 +503,7 @@ function Scenery.build(parent: Instance)
 	buildGround()
 	buildStreet()
 	buildStations()
+	Landmarks.build(-HALF_ROW - 24, HALF_ROW + 24, BACK + 68, folder)
 	plant()
 	buildSky()
 	folder.Parent = parent
