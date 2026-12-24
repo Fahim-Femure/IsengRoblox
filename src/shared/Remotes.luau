@@ -5,10 +5,10 @@
 --   RequestDisconnect(studioId, device, port)
 --   RequestHint(studioId)
 --   RequestBuy(shopItemId)            in the Music Store, except rooms
---   RequestTravel(where)              "store" or "home"
+--   RequestTravel(where)              "store", "home" or the id of an own studio
 --   RequestPlace(itemId, studioId, x, z, turn)   also moves an item that is placed already
 --   RequestUnplace(itemId)
---   RequestAccept(clientId, studioId), RequestDecline(clientId), RequestStartSession()
+--   RequestAccept(clientId, studioId), RequestDecline(clientId), RequestStartSession(studioId)
 --   RequestTutorialAck(stepId)
 --   RequestClaimPlot(plotIndex)       0-based; only while the player has no plot
 -- Server -> client:
@@ -16,7 +16,7 @@
 --   HintResult(studioId, hint)
 --   PlayerState(state)                cash, reputation, inventory, cables, studios, shop prices
 --   ActionResult(action, ok, errorCode?)   a bought room answers "build", other purchases "buy"
---   ClientState(state)                waiting clients + the active session
+--   ClientState(state)                waiting clients + the one in each studio (active, a list)
 --   SessionResult(result)             pay, reputation change, tier of a finished session
 --   TutorialState(step?)              current tutorial step, nil when done
 --   PlotState(state)                  choosing = pick a plot; granted = starting Cash just received

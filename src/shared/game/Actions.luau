@@ -423,6 +423,31 @@ function Actions.settle(
 	}
 end
 
+-- The archetypes a free studio of the player has the gear for, or any studio if all are taken.
+-- `busy`: the studios with a client in them, by id.
+function Actions.servable(
+	data: any,
+	archetypes: { Types.Archetype },
+	busy: { [string]: any }
+): { [string]: boolean }
+	local set = {}
+	local anyFree = false
+	for studioId, studio in data.studios do
+		anyFree = anyFree or (studio.unlocked and not busy[studioId])
+	end
+	for studioId, studio in data.studios do
+		if studio.unlocked and not (anyFree and busy[studioId]) then
+			local defIds = Actions.placedDefs(data, studioId)
+			for _, archetype in archetypes do
+				if Satisfaction.canServe(defIds, archetype.items) then
+					set[archetype.id] = true
+				end
+			end
+		end
+	end
+	return set
+end
+
 -- Comfort points of the decor placed in a studio (GDD 4.2 environmentFit).
 function Actions.comfort(data: any, ctx: Context, studioId: string): number
 	local total = 0

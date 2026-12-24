@@ -1,19 +1,21 @@
 --!strict
--- Clients UI (GDD 10.1): the waiting list (accept / decline), a banner for the active client with
--- "Start session" and a countdown, and the result of each session. Display only.
+-- Clients UI (GDD 10.1, M2 K2): the waiting list (accept / decline), the keys of the studios with what
+-- goes on in each, a banner for the client in the studio on screen with "Start session" and a countdown,
+-- and the result of each session. Display only.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catalog = require(Shared:WaitForChild("signal"):WaitForChild("Catalog") :: ModuleScript) :: any
-local Satisfaction =
-	require(Shared:WaitForChild("clients"):WaitForChild("Satisfaction") :: ModuleScript) :: any
+local Assign = require(Shared:WaitForChild("clients"):WaitForChild("Assign") :: ModuleScript) :: any
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 local archetypeList = require(Shared:WaitForChild("config"):WaitForChild("archetypes") :: ModuleScript) :: any
+local studioList = require(Shared:WaitForChild("config"):WaitForChild("studios") :: ModuleScript) :: any
 
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
+local WiringController = require(script.Parent:WaitForChild("WiringController") :: ModuleScript) :: any
 
 local TIER_TEXT = { bonus = "Great session!", normal = "Good session", poor = "Rough session" }
 
@@ -21,11 +23,11 @@ local ClientPanelController = {}
 
 local catalog: any
 local archetypes: { [string]: any } = {}
-local clientState: any = { waiting = {}, active = nil }
+local clientState: any = { waiting = {}, active = {} }
 local panelOpen = false
 local lastWaitingIds: { [number]: boolean } = {}
 
-local remainingAt: number? = nil -- local clock time the active session ends
+local endsAt: { [string]: number } = {} -- local clock time the session in a studio ends
 
 local function remote(name: string): RemoteEvent
 	return ReplicatedStorage:WaitForChild("Remotes"):WaitForChild(name) :: RemoteEvent
@@ -48,48 +50,92 @@ local function needsText(archetype: any): string
 	return table.concat(parts, ", ")
 end
 
--- The first unlocked studio whose placed devices can serve this archetype (server re-checks).
-local function studioFor(archetype: any): (string?, boolean)
-	local state = StateController.get()
-	if not state then
-		return nil, false
+-- The client in a studio, if there is one.
+local function clientIn(studioId: string?): any?
+	for _, a in clientState.active do
+		if a.studioId == studioId then
+			return a
+		end
 	end
-	for _, studioId in state.studios do
-		local defs = {}
-		for _, item in state.items do
-			if item.spot and item.spot.studio == studioId then
-				table.insert(defs, item.defId)
+	return nil
+end
+
+-- The player's studios in the order of the plot (config/studios entries).
+local function ownStudios(): { any }
+	local state = StateController.get()
+	local list = {}
+	for _, studio in studioList do
+		if state and table.find(state.studios, studio.id) then
+			table.insert(list, studio)
+		end
+	end
+	return list
+end
+
+-- The studio to offer a client, as Assign sees it (the server checks again).
+local function studioFor(archetype: any): (string?, string)
+	local rooms = {}
+	for _, studio in ownStudios() do
+		local defIds = {}
+		for _, item in StateController.get().items do
+			if item.spot and item.spot.studio == studio.id then
+				table.insert(defIds, item.defId)
 			end
 		end
-		if Satisfaction.canServe(defs, archetype.items) then
-			return studioId, true
+		table.insert(rooms, { id = studio.id, defIds = defIds, busy = clientIn(studio.id) ~= nil })
+	end
+	return Assign.choose(rooms, archetype.items, HudController.currentStudio())
+end
+
+local function shortName(studioId: string): string
+	for _, studio in studioList do
+		if studio.id == studioId then
+			return studio.short
 		end
 	end
-	return state.studios[1], false
+	return studioId
+end
+
+local function clock(seconds: number): string
+	local whole = math.ceil(seconds)
+	return string.format("%d:%02d", whole // 60, whole % 60)
+end
+
+-- Seconds left of the session in a studio and the part that is over, or nil if nobody plays there.
+local function playingIn(a: any): (number?, number)
+	local ends, archetype = endsAt[a.studioId], archetypes[a.archetypeId]
+	if a.state ~= "playing" or not ends then
+		return nil, 0
+	end
+	local left = math.max(0, ends - os.clock())
+	return left, if archetype then 1 - left / archetype.sessionSeconds else 0
 end
 
 local function render()
 	local rows = {}
-	local busy = clientState.active ~= nil
+	local several = #ownStudios() > 1
 	for _, w in clientState.waiting do
 		local archetype = archetypes[w.archetypeId]
 		if archetype then
-			local studioId, servable = studioFor(archetype)
+			local studioId, verdict = studioFor(archetype)
 			local leaves = math.floor(w.leavesIn)
 			table.insert(rows, {
 				text = string.format("%s · %s", w.name, archetype.displayName),
 				sub = string.format(
-					"Needs %s · ~%d Cash · %s%s",
+					"%s\n~%d Cash · %s%s",
 					needsText(archetype),
 					archetype.basePay,
 					if w.walking
 						then "on the way"
 						else string.format("leaves in %d:%02d", leaves // 60, leaves % 60),
-					if servable then "" else " · missing gear"
+					if verdict == "GEAR"
+						then " · missing gear"
+						elseif verdict == "OK" and several then " · to " .. shortName(studioId)
+						else ""
 				),
 				model = UiModels.npc(w.name, w.archetypeId),
-				button = if busy then "Busy" else "Accept",
-				enabled = not busy and studioId ~= nil,
+				button = if verdict == "BUSY" then "Busy" else "Accept",
+				enabled = verdict ~= "BUSY" and studioId ~= nil,
 				onClick = function()
 					Panel.close()
 					panelOpen = false
@@ -106,19 +152,17 @@ local function render()
 end
 
 local function updateBanner()
-	local a = clientState.active
+	local a = clientIn(HudController.currentStudio())
 	if not a then
 		HudController.setClientBanner(nil)
 		return
 	end
-	local archetype = archetypes[a.archetypeId]
-	if a.state == "playing" and remainingAt then
-		local left = math.max(0, remainingAt - os.clock())
-		local seconds = math.ceil(left)
+	local left, progress = playingIn(a)
+	if left then
 		HudController.setClientBanner({
 			title = a.name .. " is playing",
-			progress = if archetype then 1 - left / archetype.sessionSeconds else 0,
-			timeLeft = string.format("%d:%02d", seconds // 60, seconds % 60),
+			progress = progress,
+			timeLeft = clock(left),
 		})
 		return
 	end
@@ -139,40 +183,80 @@ local function updateBanner()
 	})
 end
 
+local function updateStudios()
+	local list = {}
+	for _, studio in ownStudios() do
+		local key: any = { id = studio.id, name = studio.short, stage = studio.stage, status = "free" }
+		local a = clientIn(studio.id)
+		local left, progress = nil, 0
+		if a then
+			left, progress = playingIn(a)
+		end
+		if left then
+			key.status, key.progress, key.timeLeft = "playing", progress, clock(left)
+		elseif a and a.state == "waiting" then
+			key.status = "walking"
+		elseif a then
+			local score, goal = WiringController.signalOf(studio.id)
+			key.status = if score >= goal then "ready" else "setup"
+		end
+		table.insert(list, key)
+	end
+	HudController.setStudios(list)
+end
+
+local function update()
+	updateBanner()
+	updateStudios()
+end
+
+-- Who is where, to see whether the open list is still right.
+local function placesOf(state: any): string
+	local words = {}
+	for _, a in state.active do
+		table.insert(words, a.studioId .. a.id)
+	end
+	return table.concat(words, " ")
+end
+
 local function onClientState(state: any)
 	if typeof(state) ~= "table" then
 		return
 	end
 	-- While a session plays the server sends its time every second; the list only needs a refresh
 	-- when who is waiting or whether we are busy changes.
-	local listChanged = #state.waiting ~= #clientState.waiting
-		or (state.active ~= nil) ~= (clientState.active ~= nil)
+	local listChanged = #state.waiting ~= #clientState.waiting or placesOf(state) ~= placesOf(clientState)
 	clientState = state
-	-- Announce new arrivals.
+	local isFree = #state.active < #ownStudios()
+	-- Announce new arrivals, unless every studio is taken: then there is nothing to do about them yet.
 	local ids = {}
 	for _, w in state.waiting do
 		ids[w.id] = true
 		if not lastWaitingIds[w.id] then
 			listChanged = true
 			local archetype = archetypes[w.archetypeId]
-			HudController.showMessage(
-				string.format(
-					"%s is on the way (%s). Tap Clients.",
-					w.name,
-					if archetype then archetype.displayName else "?"
-				),
-				"info"
-			)
+			if isFree then
+				HudController.showMessage(
+					string.format(
+						"%s is on the way (%s). Tap Clients.",
+						w.name,
+						if archetype then archetype.displayName else "?"
+					),
+					"info"
+				)
+			end
 		end
 	end
 	lastWaitingIds = ids
 	HudController.setClientsCount(#state.waiting)
-	local a = state.active
-	remainingAt = if a and a.remaining then os.clock() + a.remaining else nil
-	HudController.setClient(
-		if a then { name = a.name, archetypeId = a.archetypeId, studioId = a.studioId } else nil
-	)
-	updateBanner()
+	local clients = {}
+	endsAt = {}
+	for _, a in state.active do
+		endsAt[a.studioId] = if a.remaining then os.clock() + a.remaining else nil
+		clients[a.studioId] = { name = a.name, archetypeId = a.archetypeId, studioId = a.studioId }
+	end
+	HudController.setClients(clients)
+	update()
 	if panelOpen and Panel.isOpen() then
 		if listChanged then
 			render()
@@ -209,9 +293,11 @@ end
 
 function ClientPanelController.start()
 	HudController.onStartSession(function()
-		remote("RequestStartSession"):FireServer()
+		remote("RequestStartSession"):FireServer(HudController.currentStudio())
 	end)
+	HudController.onStudio(WiringController.visit)
 	HudController.onSignal(updateBanner)
+	StateController.onChanged(updateStudios)
 	HudController.onClients(function()
 		panelOpen = true
 		render()
@@ -219,8 +305,8 @@ function ClientPanelController.start()
 	remote("ClientState").OnClientEvent:Connect(onClientState)
 	remote("SessionResult").OnClientEvent:Connect(onSessionResult)
 	RunService.Heartbeat:Connect(function()
-		if remainingAt then
-			updateBanner()
+		if next(endsAt) then
+			update()
 		end
 	end)
 end

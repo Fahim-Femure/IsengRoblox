@@ -25,7 +25,8 @@ local economy = {
 	queue = {
 		maxSize = 3,
 		firstArrivalSeconds = 2, -- then they still have to walk here (config/plot visitors)
-		arrivalSeconds = 25, -- gap between arrivals while the queue has room
+		arrivalSeconds = 25, -- gap between arrivals while the queue has room, divided by the studios
+		minArrivalSeconds = 6,
 		patienceSeconds = 120, -- an untaken client leaves after this
 	},
 

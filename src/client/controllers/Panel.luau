@@ -18,6 +18,9 @@ export type Row = {
 	onSecond: (() -> ())?,
 }
 
+local MIN_WIDTH = 490 -- px, so that a row has room for its text on a small phone
+local BUTTON_W, SECOND_W = 106, 84
+local GAP = 8
 local OPEN = TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
 local Panel = {}
@@ -68,7 +71,7 @@ function Panel.open(title: string, rows: { Row }, onClosed: (() -> ())?)
 	frame.BackgroundTransparency = 0.05
 	style.corner(frame, 16)
 	local size = Instance.new("UISizeConstraint")
-	size.MinSize = Vector2.new(300, 260)
+	size.MinSize = Vector2.new(math.min(MIN_WIDTH, HudController.gui().AbsoluteSize.X - 24), 260)
 	size.MaxSize = Vector2.new(660, 560)
 	size.Parent = frame
 	local scale = Instance.new("UIScale")
@@ -128,20 +131,20 @@ function Panel.open(title: string, rows: { Row }, onClosed: (() -> ())?)
 			ModelThumb.new(picture, row.model)
 			left = 68
 		end
-		local main = text(r, row.text, UDim2.new(1, -138 - left, 0, 28), 18, style.cream)
+		local buttons = 10 + BUTTON_W + GAP + (if row.secondButton then SECOND_W + GAP else 0)
+		local main = text(r, row.text, UDim2.new(1, -buttons - left, 0, 26), 18, style.cream)
 		main.Position = UDim2.fromOffset(left, 6)
-		local sub: TextLabel? = nil
 		if row.sub then
 			local label =
-				text(r, row.sub, UDim2.new(1, -138 - left, 0, 20), 14, Color3.fromRGB(0xC9, 0xC0, 0xB4))
-			label.Position = UDim2.fromOffset(left, 36)
+				text(r, row.sub, UDim2.new(1, -buttons - left, 0, 30), 14, Color3.fromRGB(0xC9, 0xC0, 0xB4))
+			label.Position = UDim2.fromOffset(left, 32)
 			label.Font = Enum.Font.Gotham
-			sub = label
+			label.TextWrapped = true
 		end
 		local b = Instance.new("TextButton")
 		b.AnchorPoint = Vector2.new(1, 0.5)
 		b.Position = UDim2.new(1, -10, 0.5, 0)
-		b.Size = UDim2.fromOffset(124, 46)
+		b.Size = UDim2.fromOffset(BUTTON_W, 46)
 		b.Text = row.button
 		b.Font = Enum.Font.GothamBold
 		b.TextScaled = true
@@ -166,8 +169,8 @@ function Panel.open(title: string, rows: { Row }, onClosed: (() -> ())?)
 		if second and onSecond then
 			local b2 = Instance.new("TextButton")
 			b2.AnchorPoint = Vector2.new(1, 0.5)
-			b2.Position = UDim2.new(1, -142, 0.5, 0)
-			b2.Size = UDim2.fromOffset(100, 46)
+			b2.Position = UDim2.new(1, -10 - BUTTON_W - GAP, 0.5, 0)
+			b2.Size = UDim2.fromOffset(SECOND_W, 46)
 			b2.Text = second
 			b2.Font = Enum.Font.GothamBold
 			b2.TextScaled = true
@@ -179,13 +182,6 @@ function Panel.open(title: string, rows: { Row }, onClosed: (() -> ())?)
 			pad2.PaddingRight = UDim.new(0, 8)
 			pad2.Parent = b2
 			b2.Parent = r
-			main.Size = UDim2.new(1, -248 - left, 0, 28)
-			if sub then
-				-- Less room next to two buttons: wrap onto a second line.
-				sub.Position = UDim2.fromOffset(left, 31)
-				sub.Size = UDim2.new(1, -248 - left, 0, 30)
-				sub.TextWrapped = true
-			end
 			b2.Activated:Connect(function()
 				style.pop(b2)
 				onSecond()

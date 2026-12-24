@@ -1,6 +1,6 @@
 --!strict
--- The shared Music Store (D37): builds it once per server, brings players there and back, and tells the
--- shop who is in it. Moving is a request like any other: the server picks the place and does the move.
+-- The shared Music Store (D37): builds it once per server, brings players there, back, and from one of
+-- their studios to another (M2), and tells the shop who is in it. Moving is a request like any other: the server picks the place and does the move.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Store = require(Shared:WaitForChild("store"):WaitForChild("Store") :: ModuleScript) :: any
 
 local lib = script.Parent.Parent:WaitForChild("lib")
+local Guard = require(lib:WaitForChild("Guard") :: ModuleScript) :: any
 local Net = require(lib:WaitForChild("Net") :: ModuleScript) :: any
 local RateLimit = require(lib:WaitForChild("RateLimit") :: ModuleScript) :: any
 local StoreBuilder = require(lib:WaitForChild("StoreBuilder") :: ModuleScript) :: any
@@ -41,20 +42,24 @@ function StoreService.isInside(player: Player): boolean
 end
 
 local function onTravel(player: Player, where: unknown)
-	if not RateLimit.allow(player, "RequestTravel", 0.7, 2) then
+	if not RateLimit.allow(player, "RequestTravel", 1, 3) then
 		return
 	end
 	local home = PlotService.arrivalOf(player)
 	if home == nil or not rootOf(player) then
 		return
 	end
-	local target: CFrame
+	local target: CFrame?
 	if where == "store" then
 		arrivals += 1
 		target = StoreBuilder.arrival(arrivals)
 	elseif where == "home" then
 		target = home
 	else
+		local studioId = Guard.id(where)
+		target = if studioId then PlotService.doorOf(player, studioId) else nil
+	end
+	if not target then
 		return
 	end
 	-- Load the place first; without streaming this returns at once.

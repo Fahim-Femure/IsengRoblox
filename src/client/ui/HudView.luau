@@ -33,6 +33,10 @@ local CARD_W, TILE_W, TILE_H, KEY_H, BAR_W, GAP =
 
 local TILE_MIN_H = 60
 
+-- The studios of the player as a row of keys above the client card (M2 K2).
+HudView.STUDIOS_H = 48
+local NARROW = 60 -- narrower keys carry the number of the studio and a shorter text
+
 export type ItemStatus = "live" | "plug" | "power" | "output" | "place" | "missing"
 export type ItemLine = { defId: string, name: string, status: ItemStatus, connector: string? }
 export type CardState = {
@@ -44,6 +48,15 @@ export type CardState = {
 	lines: { ItemLine },
 }
 export type Client = { name: string, archetypeId: string, studioId: string }
+export type StudioStatus = "free" | "walking" | "setup" | "ready" | "playing"
+export type StudioKey = {
+	id: string,
+	name: string,
+	stage: number,
+	status: StudioStatus,
+	progress: number?, -- 0..1 while playing
+	timeLeft: string?,
+}
 export type ClientBanner = {
 	title: string,
 	hint: string?,
@@ -485,6 +498,80 @@ end
 -- Banners --------------------------------------------------------------------------
 
 HudView.BANNER_H = 62
+
+local STUDIO_TEXT: { [string]: { wide: string, narrow: string } } = {
+	free = { wide = "Free", narrow = "Free" },
+	walking = { wide = "Coming in", narrow = "···" },
+	setup = { wide = "Low signal", narrow = "Low" },
+	ready = { wide = "Ready", narrow = "Ready" },
+}
+local STUDIO_COLOR: { [string]: Color3 } = {
+	free = color.textMuted,
+	walking = color.textMuted,
+	setup = color.warn,
+	ready = color.accent,
+	playing = color.good,
+}
+-- The same on the cream key of the studio on screen.
+local STUDIO_INK: { [string]: Color3 } = {
+	free = color.inkMuted,
+	walking = color.inkMuted,
+	setup = color.badInk,
+	ready = color.goodInk,
+	playing = color.goodInk,
+}
+
+-- Keys side by side, as wide as the card. The returned function shows new statuses of the same studios.
+function HudView.studios(
+	parent: Instance,
+	list: { StudioKey },
+	current: string?,
+	pick: (studioId: string) -> ()
+): (list: { StudioKey }) -> ()
+	local gap = 4
+	local w = (CARD_W - (#list - 1) * gap) / #list
+	local h = HudView.STUDIOS_H
+	local narrow = w < NARROW
+	local rows: { { status: TextLabel, bar: Frame } } = {}
+	for i, studio in list do
+		local on = studio.id == current
+		local b, face = Theme.key(
+			parent,
+			studio.id,
+			if on then color.face else color.panel,
+			if on then color.faceLine else color.well,
+			10
+		)
+		b.Position = UDim2.fromOffset(px((i - 1) * (w + gap)), 0)
+		b.Size = UDim2.fromOffset(px(w), px(h))
+		face.ClipsDescendants = true
+		Theme.stroke(b, color.line)
+		local title = if narrow then tostring(studio.stage) else studio.name
+		local name = Theme.textAt(face, title, "name", if on then color.ink else color.text, 0, 4, w, 18)
+		name.TextXAlignment = Enum.TextXAlignment.Center
+		Theme.fit(name, "name", w - 8)
+		local status = Theme.textAt(face, "", "small", color.textMuted, 0, 22, w, 16)
+		status.TextXAlignment = Enum.TextXAlignment.Center
+		local bar = Theme.box(face, "Progress", 0, h - 6, w, 3, STUDIO_COLOR.playing)
+		b.Activated:Connect(function()
+			Theme.pop(b)
+			pick(studio.id)
+		end)
+		rows[i] = { status = status, bar = bar }
+	end
+	local function set(now: { StudioKey })
+		for i, row in rows do
+			local studio = now[i]
+			local text = STUDIO_TEXT[studio.status]
+			row.status.Text = studio.timeLeft or (if narrow then text.narrow else text.wide)
+			row.status.TextColor3 = (if studio.id == current then STUDIO_INK else STUDIO_COLOR)[studio.status]
+			row.bar.Visible = studio.progress ~= nil
+			row.bar.Size = UDim2.new(math.clamp(studio.progress or 0, 0, 1), 0, 0, px(3))
+		end
+	end
+	set(list)
+	return set
+end
 
 function HudView.bannerKind(b: ClientBanner): string
 	return if b.progress then "playing" elseif b.walking then "walking" elseif b.ready then "ready" else "setup"

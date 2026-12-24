@@ -1,7 +1,7 @@
 --!strict
--- Clients (GDD 4, D27 K7, D36): they walk up to the plot and wait in line, the player accepts or
--- declines, one at a time goes into a studio and plays, and Actions.settle pays when the session ends.
--- Queue and session live in memory (not saved): leaving ends them without pay.
+-- Clients (GDD 4, D27 K7, D36, M2 K2): they walk up to the plot and wait in line, the player accepts or
+-- declines, each studio takes one at a time, they play, and Actions.settle pays when the session ends.
+-- Queue and sessions live in memory (not saved): leaving ends them without pay.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -14,9 +14,11 @@ local Satisfaction =
 	require(Shared:WaitForChild("clients"):WaitForChild("Satisfaction") :: ModuleScript) :: any
 local Score = require(Shared:WaitForChild("signal"):WaitForChild("Score") :: ModuleScript) :: any
 local Session = require(Shared:WaitForChild("clients"):WaitForChild("Session") :: ModuleScript) :: any
+local Sessions = require(Shared:WaitForChild("clients"):WaitForChild("Sessions") :: ModuleScript) :: any
 local archetypeList = require(config:WaitForChild("archetypes") :: ModuleScript) :: any
 local economy = require(config:WaitForChild("economy") :: ModuleScript) :: any
 local npcList = require(config:WaitForChild("npcs") :: ModuleScript) :: any
+local studioList = require(config:WaitForChild("studios") :: ModuleScript) :: any
 
 local lib = script.Parent.Parent:WaitForChild("lib")
 local ClientFigures = require(lib:WaitForChild("ClientFigures") :: ModuleScript) :: any
@@ -34,7 +36,7 @@ local TUTORIAL_ARCHETYPE = "solo_acoustic"
 -- `figure` is what walks around in the world (ClientFigures).
 type Guest = { npc: any, figure: any, place: number } -- place in the waiting line
 type Active = { session: any, archetype: any, npc: any, figure: any }
-type PlayerClients = { queue: any, guests: { [number]: Guest }, active: Active? }
+type PlayerClients = { queue: any, guests: { [number]: Guest }, active: { [string]: Active } } -- by studio
 
 local ClientService = {}
 
@@ -58,24 +60,21 @@ function ClientService.onSettled(callback: (player: Player, result: any) -> ())
 	table.insert(settledCallbacks, callback)
 end
 
--- The active client's needs, if that client is in this studio.
+-- The needs of the client in this studio, if there is one.
 function ClientService.requirementFor(player: Player, studioId: string): any?
 	local st = states[player]
-	local active = st and st.active
-	if active and active.session.studioId == studioId then
-		return requirementOf(active.archetype)
-	end
-	return nil
+	local active = st and st.active[studioId]
+	return if active then requirementOf(active.archetype) else nil
 end
 
 function ClientService.hasActive(player: Player): boolean
 	local st = states[player]
-	return st ~= nil and st.active ~= nil
+	return st ~= nil and next(st.active) ~= nil
 end
 
 function ClientService.isPlaying(player: Player): boolean
 	local st = states[player]
-	return st ~= nil and st.active ~= nil and st.active.session.state == "playing"
+	return st ~= nil and Sessions.isPlaying(st.active)
 end
 
 -- Seconds until a figure is where it is going.
@@ -100,17 +99,19 @@ local function push(player: Player)
 			leavesIn = math.max(0, economy.queue.patienceSeconds - math.max(0, now - w.arrivedAt)),
 		})
 	end
-	local active = nil
-	if st.active then
-		local a = st.active
-		active = {
-			id = a.session.clientId,
-			name = a.npc.name,
-			archetypeId = a.archetype.id,
-			studioId = a.session.studioId,
-			state = a.session.state, -- "waiting" = walking in
-			remaining = Session.remaining(a.session, now),
-		}
+	local active = {}
+	for _, studio in studioList do
+		local a = st.active[studio.id]
+		if a then
+			table.insert(active, {
+				id = a.session.clientId,
+				name = a.npc.name,
+				archetypeId = a.archetype.id,
+				studioId = studio.id,
+				state = a.session.state, -- "waiting" = walking in
+				remaining = Session.remaining(a.session, now),
+			})
+		end
 	end
 	Net.remote("ClientState"):FireClient(player, { waiting = waiting, active = active })
 end
@@ -148,8 +149,8 @@ local function sendAway(st: PlayerClients, id: number)
 	end
 end
 
--- The active client walks to its place in the studio, or to a better one if the gear moved, and is
--- seated once it gets there.
+-- A client walks to its place in the studio, or to a better one if the gear moved, and is seated once it
+-- gets there.
 local function walkIn(player: Player, st: PlayerClients, active: Active)
 	local data = SaveService.get(player)
 	local studioId = active.session.studioId
@@ -160,7 +161,7 @@ local function walkIn(player: Player, st: PlayerClients, active: Active)
 	ClientFigures.toStudio(active.figure, studio, gearIn(data, studioId))
 	if active.session.state == "waiting" then
 		task.delay(comingIn(active.figure), function()
-			if states[player] == st and st.active == active and comingIn(active.figure) < 0.05 then
+			if states[player] == st and st.active[studioId] == active and comingIn(active.figure) < 0.05 then
 				if Session.seat(active.session) then
 					push(player)
 				end
@@ -169,33 +170,25 @@ local function walkIn(player: Player, st: PlayerClients, active: Active)
 	end
 end
 
--- Drops the active client, who walks home.
-local function clearActive(player: Player)
+-- The client in this studio walks home.
+local function clearActive(player: Player, studioId: string)
 	local st = states[player]
-	local active = st and st.active
+	local active = st and Sessions.close(st.active, studioId)
 	if not active then
 		return
 	end
-	st.active = nil
 	local data = SaveService.get(player)
-	local studioId = active.session.studioId
 	local studio = EconomyService.context().studios[studioId]
 	ClientFigures.leave(active.figure, studio, if data then gearIn(data, studioId) else nil)
 end
 
--- How well the active client's studio is wired right now.
+-- How well a client's studio is wired right now.
 local function evaluateActive(data: any, a: Active): any
 	local graph = Actions.buildGraph(data, EconomyService.context(), a.session.studioId)
 	return Score.evaluate(graph, requirementOf(a.archetype))
 end
 
-local function settle(player: Player)
-	local st = states[player]
-	local data = SaveService.get(player)
-	if not (st and st.active and data) then
-		return
-	end
-	local a = st.active
+local function settle(player: Player, data: any, a: Active)
 	local ctx = EconomyService.context()
 	local studioId = a.session.studioId
 	local evaluation = evaluateActive(data, a)
@@ -203,14 +196,23 @@ local function settle(player: Player)
 	EconomyService.logCash(player, false, result.pay, data.cash, "Session", a.archetype.id)
 	result.name = a.npc.name
 	result.archetypeId = a.archetype.id
+	result.studioId = studioId
 	Net.remote("SessionResult"):FireClient(player, result)
-	clearActive(player)
+	clearActive(player, studioId)
 	StudioService.push(player, studioId, nil)
 	EconomyService.push(player)
 	push(player)
 	for _, callback in settledCallbacks do
 		task.spawn(callback, player, result)
 	end
+end
+
+local function studiosOf(data: any): number
+	local n = 0
+	for _, studio in data.studios do
+		n += if studio.unlocked then 1 else 0
+	end
+	return n
 end
 
 local function tickPlayer(player: Player, st: PlayerClients, now: number)
@@ -235,7 +237,9 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 	-- Until the first finished session (also after leaving halfway through it).
 	local force = if inTutorial then TUTORIAL_ARCHETYPE else nil
 	local changed = false
-	local r = Queue.tick(st.queue, now, data.reputation, archetypeList, force)
+	local gap = Queue.gap(economy.queue, studiosOf(data))
+	local servable = Actions.servable(data, archetypeList, st.active)
+	local r = Queue.tick(st.queue, now, data.reputation, archetypeList, force, gap, servable)
 	local plotIndex = PlotService.indexOf(player)
 	for _, w in r.arrived do
 		local npc = pickNpc(w.archetypeId, w.id)
@@ -255,11 +259,10 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 	if #r.left > 0 then
 		closeRanks(st)
 	end
-	if st.active and Session.finish(st.active.session, now) then
-		settle(player)
-		return
+	for _, a in Sessions.finished(st.active, now) do
+		settle(player, data, a)
 	end
-	if changed or (st.active and st.active.session.state == "playing") then
+	if changed or Sessions.isPlaying(st.active) then
 		push(player)
 	end
 end
@@ -278,7 +281,7 @@ local function onAccept(player: Player, clientId: unknown, studio: unknown)
 	local function fail(err: string)
 		Net.remote("ActionResult"):FireClient(player, "accept", false, err)
 	end
-	if st.active then
+	if st.active[studioId] then
 		return fail("BUSY")
 	end
 	if not (data.studios[studioId] and data.studios[studioId].unlocked) then
@@ -309,7 +312,7 @@ local function onAccept(player: Player, clientId: unknown, studio: unknown)
 		npc = guest.npc,
 		figure = guest.figure,
 	}
-	st.active = active
+	Sessions.open(st.active, active)
 	data.stats.accepted += 1
 	walkIn(player, st, active)
 	closeRanks(st)
@@ -335,27 +338,29 @@ local function onDecline(player: Player, clientId: unknown)
 	end
 end
 
-local function onStart(player: Player)
-	if not RateLimit.allow(player, "RequestStartSession", 2, 4) then
+local function onStart(player: Player, studio: unknown)
+	if not RateLimit.allow(player, "RequestStartSession", 3, 6) then
 		return
 	end
 	local st = states[player]
 	local data = SaveService.get(player)
-	if not (st and st.active and data) then
+	local studioId = Guard.id(studio)
+	local active = st and studioId and st.active[studioId]
+	if not (active and data) then
 		return
 	end
-	if st.active.session.state == "waiting" then
+	if active.session.state == "waiting" then
 		Net.remote("ActionResult"):FireClient(player, "start", false, "NOT_HERE")
 		return
 	end
 	-- The first session teaches wiring, so it only starts once the studio works.
-	if data.stats.sessions == 0 and not Actions.isReady(evaluateActive(data, st.active)) then
+	if data.stats.sessions == 0 and not Actions.isReady(evaluateActive(data, active)) then
 		Net.remote("ActionResult"):FireClient(player, "start", false, "NOT_READY")
 		return
 	end
-	local ok, err = Session.start(st.active.session, os.clock(), st.active.archetype.sessionSeconds)
+	local ok, err = Session.start(active.session, os.clock(), active.archetype.sessionSeconds)
 	if ok then
-		ClientFigures.setPlaying(st.active.figure, true)
+		ClientFigures.setPlaying(active.figure, true)
 	end
 	Net.remote("ActionResult"):FireClient(player, "start", ok, err)
 	push(player)
@@ -377,13 +382,18 @@ function ClientService.init()
 	ClientFigures.init()
 	StudioService.setRequirementProvider(ClientService.requirementFor)
 	SaveService.onLoaded(function(player)
-		states[player] =
-			{ queue = Queue.new(economy.queue, os.clock(), player.UserId), guests = {}, active = nil }
+		states[player] = {
+			queue = Queue.new(economy.queue, os.clock(), player.UserId),
+			guests = {},
+			active = Sessions.new(),
+		}
 		push(player)
 	end)
 	SaveService.onRemoving(function(player)
-		clearActive(player)
 		local st = states[player]
+		for _, studio in studioList do
+			clearActive(player, studio.id)
+		end
 		states[player] = nil
 		if st then
 			for id in st.guests do
@@ -391,11 +401,11 @@ function ClientService.init()
 			end
 		end
 	end)
-	-- Gear that moved may stand where the client was.
+	-- Gear that moved may stand where a client was.
 	PlotService.onRebuilt(function(player)
 		local st = states[player]
-		if st and st.active then
-			walkIn(player, st, st.active)
+		for _, active in if st then st.active else {} do
+			walkIn(player, st, active)
 		end
 	end)
 end

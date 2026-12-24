@@ -1,5 +1,6 @@
 local Actions = require("../src/shared/game/Actions")
 local Inventory = require("../src/shared/studio/Inventory")
+local Schema = require("../src/shared/save/Schema")
 local Score = require("../src/shared/signal/Score")
 local Starter = require("./lib/Starter")
 
@@ -327,6 +328,52 @@ return function(T)
 			local defs = Actions.placedDefs(data, "garage_booth")
 			table.sort(defs)
 			T.eq(table.concat(defs, ","), "mic_dynamic,mixer_2ch,power_strip_4,speaker_small")
+		end)
+	end)
+
+	T.describe("Actions.servable", function()
+		local archetypes = require("../src/shared/config/archetypes")
+
+		local function names(set)
+			local list = {}
+			for id in set do
+				table.insert(list, id)
+			end
+			table.sort(list)
+			return table.concat(list, ",")
+		end
+
+		-- Garage: a mic and an acoustic guitar. Practice Room: a mic, an electric guitar.
+		local function twoStudios()
+			local data = fresh()
+			data.cash, data.reputation = 1e5, 100
+			T.truthy(Actions.buy(data, ctx, "unlock_practice_room"))
+			local gear = {
+				{ "buy_guitar_acoustic", "garage_booth", 12 },
+				{ "buy_mic_dynamic", "practice_room", 6 },
+				{ "buy_guitar_basic", "practice_room", 14 },
+			}
+			for _, entry in gear do
+				local r = Actions.buy(data, ctx, entry[1])
+				T.truthy(Actions.place(data, ctx, r.itemId, entry[2], entry[3], 14, 0))
+			end
+			return data
+		end
+
+		T.it("what the free studios can take", function()
+			local data = twoStudios()
+			T.eq(names(Actions.servable(data, archetypes, {})), "garage_duo,solo_acoustic")
+			T.eq(names(Actions.servable(data, archetypes, { practice_room = true })), "solo_acoustic")
+			T.eq(names(Actions.servable(data, archetypes, { garage_booth = true })), "garage_duo")
+		end)
+
+		T.it("any studio, if all of them are taken", function()
+			local all = { garage_booth = true, practice_room = true }
+			T.eq(names(Actions.servable(twoStudios(), archetypes, all)), "garage_duo,solo_acoustic")
+		end)
+
+		T.it("nothing without gear", function()
+			T.eq(names(Actions.servable(Schema.template(), archetypes, {})), "")
 		end)
 	end)
 

@@ -763,6 +763,17 @@ local function buildStudio(frame: CFrame, studio: any, data: any, ctx: any, pare
 	end
 end
 
+-- Just inside a studio's door, looking in. The floor there is always free (studio/Layout).
+function PlotBuilder.doorway(index: number, studio: any): CFrame
+	local frame = PlotBuilder.plotFrame(index)
+	local corner = plotConfig.studios[studio.id].position
+	local x = corner[1] + studio.size[1] / 2
+	return CFrame.lookAt(
+		plotPoint(frame, x, 4, corner[2] + Layout.DOOR_DEPTH / 2).Position,
+		plotPoint(frame, x, 4, corner[2] + studio.size[2] / 2).Position
+	)
+end
+
 export type Built = {
 	folder: Folder,
 	spawnCFrame: CFrame,

@@ -18,7 +18,8 @@ Baca berurutan: `HANDOFF.md` → `GDD.md` → `ROADMAP.md`. Aset 3D: `ART.md`. P
 ## Perintah (toolchain lewat Rokit, lihat DECISIONS.md D6; aktif setelah PLAN.md langkah 1)
 - Sinkron ke Studio: `rojo serve`
 - Tes: `lune run tests/run`
-- Format: `stylua src tests` (cek: `stylua --check src tests`)
-- Lint: `selene src tests`
+- Format: `stylua src tests tools` (cek: `stylua --check src tests tools`)
+- Lint: `selene src tests tools`
+- Simulator ekonomi: `lune run tools/pace` (jalankan setiap kali angka balance berubah)
 
 Pemilik mulai dari nol: jelaskan langkah Studio satu per satu.

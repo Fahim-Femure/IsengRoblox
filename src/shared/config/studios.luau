@@ -7,6 +7,7 @@ local studios: { Types.StudioDef } = {
 	{
 		id = "garage_booth",
 		displayName = "Garage Booth",
+		short = "Garage",
 		stage = 1,
 		price = 0,
 		minReputation = 0,
@@ -15,6 +16,7 @@ local studios: { Types.StudioDef } = {
 	{
 		id = "practice_room",
 		displayName = "Practice Room",
+		short = "Practice",
 		stage = 2,
 		price = 1200,
 		minReputation = 10,

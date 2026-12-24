@@ -154,6 +154,7 @@ export type Archetype = {
 export type StudioDef = {
 	id: string,
 	displayName: string,
+	short: string, -- on the studio keys of the HUD
 	stage: number, -- plot stage that builds this studio (D24)
 	price: number,
 	minReputation: number,

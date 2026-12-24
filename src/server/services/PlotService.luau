@@ -52,6 +52,17 @@ function PlotService.arrivalOf(player: Player): CFrame?
 	return spawnOf[player]
 end
 
+-- Inside the door of one of the player's studios, or nil if it is not theirs.
+function PlotService.doorOf(player: Player, studioId: string): CFrame?
+	local index, data = indexOf[player], SaveService.get(player)
+	local studio = EconomyService.context().studios[studioId]
+	local saved = data and data.studios[studioId]
+	if index == nil or not (studio and saved and saved.unlocked) then
+		return nil
+	end
+	return PlotBuilder.doorway(index, studio)
+end
+
 -- Called once per visit, when the player has their plot.
 function PlotService.onClaimed(callback: (player: Player) -> ())
 	table.insert(claimedCallbacks, callback)

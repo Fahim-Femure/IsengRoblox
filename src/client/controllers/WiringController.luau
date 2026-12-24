@@ -45,6 +45,7 @@ local MAX_REACH = 150 -- studs from the camera
 local ARRIVE_DISTANCE = 60 -- studs from the first studio: the character is on its plot
 local ARRIVE_TRIES = 200 -- times 0.1 s; loading a save can take a while
 local ARRIVE_SECONDS = 0.4 -- for the server's move to reach this client
+local VISIT_SECONDS = 3 -- how long a trip to another studio may take
 local FOLLOW_SECONDS = 0.25 -- how often the HUD checks which studio the player is in
 
 local PORT_ROOM = 1.6 -- studs above a port that the close-up also keeps in view
@@ -970,6 +971,20 @@ local function drawHand()
 end
 
 -- The HUD follows the studio the player walks into, and walking ends the close-up.
+-- The player's studio at this place.
+local function studioAt(position: Vector3): string?
+	for _, studio in studioList do
+		local floor = studioFloor(studio.id)
+		if floor then
+			local p = floor.CFrame:PointToObjectSpace(position)
+			if math.abs(p.X) <= floor.Size.X / 2 and math.abs(p.Z) <= floor.Size.Z / 2 then
+				return studio.id
+			end
+		end
+	end
+	return nil
+end
+
 local function followPlayer()
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -983,16 +998,58 @@ local function followPlayer()
 		end
 		return
 	end
-	for _, studio in studioList do
-		local floor = studioFloor(studio.id)
-		if floor then
-			local p = floor.CFrame:PointToObjectSpace(root.Position)
-			if math.abs(p.X) <= floor.Size.X / 2 and math.abs(p.Z) <= floor.Size.Z / 2 then
-				setActive(studio.id)
-				return
-			end
+	local studioId = studioAt(root.Position)
+	if studioId then
+		setActive(studioId)
+	end
+end
+
+-- Signal score of a studio and the goal of whoever plays there; 0 and 100 before anything is known.
+function WiringController.signalOf(studioId: string): (number, number)
+	local snap = snaps[studioId]
+	local archetype = snap and archetypes[snap.archetypeId]
+	if not archetype then
+		return 0, 100
+	end
+	return snap.signalScore, archetype.targetSignal
+end
+
+-- Brings the player to one of their studios, inside its door. The close-up stays open and moves along.
+local visiting = false
+function WiringController.visit(studioId: string)
+	local function root(): BasePart?
+		local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		return if r and r:IsA("BasePart") then r else nil
+	end
+	local function isThere(): boolean
+		local r = root()
+		return r ~= nil and studioAt(r.Position) == studioId
+	end
+	if visiting or (studioId == activeStudio and isThere()) then
+		return
+	elseif selected then
+		HudController.showMessage("Finish or drop the cable first.", "info")
+		return
+	elseif PlacementController.isPlacing() then
+		HudController.showMessage("Put that down first.", "info")
+		return
+	end
+	visiting = true
+	local travel = remotes:WaitForChild("RequestTravel") :: RemoteEvent
+	travel:FireServer(studioId)
+	local deadline = os.clock() + VISIT_SECONDS
+	while os.clock() < deadline and not isThere() do
+		task.wait(0.05)
+	end
+	local there = root()
+	if there and isThere() then
+		setActive(studioId)
+		if not closeUp then
+			task.wait(0.1) -- let the move settle, then look the way the character does
+			CameraAim.behind(there, 4)
 		end
 	end
+	visiting = false
 end
 
 -- The player has a cable in hand.

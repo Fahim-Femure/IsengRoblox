@@ -8,7 +8,8 @@ export type Waiting = { id: number, archetypeId: string, arrivedAt: number }
 export type QueueConfig = {
 	maxSize: number,
 	firstArrivalSeconds: number,
-	arrivalSeconds: number,
+	arrivalSeconds: number, -- with one studio
+	minArrivalSeconds: number?, -- however many studios
 	patienceSeconds: number,
 }
 
@@ -57,15 +58,46 @@ function Queue.eligible(archetypes: { Types.Archetype }, reputation: number): { 
 	return list
 end
 
+-- Who may come next: everyone, or only those the player can serve if there is none of them in the line.
+function Queue.choices(
+	waiting: { Waiting },
+	pool: { Types.Archetype },
+	servable: { [string]: boolean }
+): { Types.Archetype }
+	for _, w in waiting do
+		if servable[w.archetypeId] then
+			return pool
+		end
+	end
+	local list = {}
+	for _, archetype in pool do
+		if servable[archetype.id] then
+			table.insert(list, archetype)
+		end
+	end
+	return if #list > 0 then list else pool
+end
+
+-- Seconds between two arrivals with this many studios: twice the studios, twice the clients.
+function Queue.gap(config: QueueConfig, studios: number): number
+	return math.max(config.minArrivalSeconds or 0, config.arrivalSeconds / math.max(1, studios))
+end
+
 -- Advance time: clients past their patience leave, new clients arrive while there is room.
--- `force` (optional) picks the archetype of the next arrival, e.g. for the tutorial.
+-- `force` (optional) picks the archetype of the next arrival, e.g. for the tutorial. `gap` (optional):
+-- seconds from one arrival to the next, instead of the one for a single studio. `servable` (optional):
+-- the archetypes the player has the gear for. The line is never full of clients who have to be sent
+-- away: if nobody in it can be served, the next one can.
 function Queue.tick(
 	q: Queue,
 	now: number,
 	reputation: number,
 	archetypes: { Types.Archetype },
-	force: string?
+	force: string?,
+	gap: number?,
+	servable: { [string]: boolean }?
 ): TickResult
+	local wait = gap or q.config.arrivalSeconds
 	local left: { Waiting } = {}
 	for index = #q.waiting, 1, -1 do
 		local w = q.waiting[index]
@@ -83,18 +115,19 @@ function Queue.tick(
 			archetypeId = force
 			force = nil
 		else
-			local pick = math.floor(nextRandom(q) * #pool) + 1
-			archetypeId = pool[math.min(pick, #pool)].id
+			local from = if servable then Queue.choices(q.waiting, pool, servable) else pool
+			local pick = math.floor(nextRandom(q) * #from) + 1
+			archetypeId = from[math.min(pick, #from)].id
 		end
 		local w = { id = q.nextId, archetypeId = archetypeId, arrivedAt = q.nextArrival }
 		q.nextId += 1
 		table.insert(q.waiting, w)
 		table.insert(arrived, w)
-		q.nextArrival += q.config.arrivalSeconds
+		q.nextArrival += wait
 	end
 	-- A full queue does not bank arrivals: the next one comes a full gap after room appears.
 	if #q.waiting >= q.config.maxSize and q.nextArrival < now then
-		q.nextArrival = now + q.config.arrivalSeconds
+		q.nextArrival = now + wait
 	end
 	return { arrived = arrived, left = left }
 end

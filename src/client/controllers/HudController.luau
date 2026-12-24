@@ -58,7 +58,8 @@ local hud: any = {
 	premium = false,
 	premiumOwned = false,
 	card = nil, -- HudView.CardState
-	client = nil, -- HudView.Client
+	clients = {}, -- HudView.Client by studio
+	studios = {}, -- HudView.StudioKey, in the order of the plot
 	banner = nil, -- HudView.ClientBanner
 	tutorial = nil, -- HudView.TutorialStep
 	goal = nil, -- HudView.Goal, shown once the tutorial is over
@@ -109,7 +110,7 @@ local function renderCard()
 	if not card then
 		return
 	end
-	local client = if hud.client and hud.client.studioId == card.studioId then hud.client else nil
+	local client = hud.clients[card.studioId]
 	local words = { card.archetypeId, if client then client.name else "" }
 	for _, line in card.lines do
 		table.insert(words, line.defId .. ":" .. line.status)
@@ -127,6 +128,31 @@ local function renderCard()
 	end
 	parts.setMeter(card.score, card.goal, true)
 	parts.lastScore = card.score
+end
+
+-- The keys of the studios, once there is a choice.
+local function renderStudios()
+	if not parts then
+		return
+	end
+	local list, current = hud.studios, hud.card and hud.card.studioId
+	parts.studioHolder.Visible = #list > 1 and hud.placing == nil and not hud.inStore
+	if #list < 2 then
+		return
+	end
+	local key = tostring(current)
+	for _, studio in list do
+		key ..= "|" .. studio.id
+	end
+	if key ~= parts.studioKey then
+		parts.studioKey = key
+		parts.studioHolder:ClearAllChildren()
+		parts.setStudios = HudView.studios(parts.studioHolder, list, current, function(studioId: string)
+			press("Studio", studioId)
+		end)
+	else
+		parts.setStudios(list)
+	end
 end
 
 local function renderClientBanner()
@@ -230,8 +256,15 @@ local function build()
 	keys.AnchorPoint = Vector2.new(1, 0)
 	keys.Position = UDim2.new(1, -margin, 0, keysY)
 
+	local cardY = topbar + gap
+	p.studioHolder = Theme.box(root, "Studios", 0, 0, HudView.CARD_W, HudView.STUDIOS_H)
+	p.studioHolder.Position = UDim2.fromOffset(margin, cardY)
+	p.hasStudios = #hud.studios > 1
+	if p.hasStudios then
+		cardY += px(HudView.STUDIOS_H) + gap
+	end
 	p.cardHolder = Theme.box(root, "ClientCard", 0, 0, HudView.CARD_W, 0)
-	p.cardHolder.Position = UDim2.fromOffset(margin, topbar + gap)
+	p.cardHolder.Position = UDim2.fromOffset(margin, cardY)
 
 	-- Banners, wiring bar and messages stay as close to the screen centre as the free column between
 	-- the card and the right side allows.
@@ -323,6 +356,7 @@ local function build()
 
 	parts = p
 	renderCard()
+	renderStudios()
 	renderClientBanner()
 	renderTutorial()
 end
@@ -412,6 +446,10 @@ function HudController.onStartSession(callback: () -> ())
 end
 
 -- Buttons of the plot picker: "Previous", "Next" or "Build".
+function HudController.onStudio(callback: (studioId: string) -> ())
+	callbacks.Studio = callback
+end
+
 function HudController.onPick(callback: (action: string) -> ())
 	callbacks.Pick = callback
 end
@@ -545,15 +583,31 @@ end
 function HudController.setCard(card: any)
 	hud.card = card
 	renderCard()
+	renderStudios()
 	for _, callback in signalListeners do
 		task.spawn(callback)
 	end
 end
 
--- The accepted client (HudView.Client) or nil. Name and face go on the card of the studio it is in.
-function HudController.setClient(client: any)
-	hud.client = client
+-- The accepted clients (HudView.Client) by studio. Name and face go on the card of their studio.
+function HudController.setClients(clients: any)
+	hud.clients = clients
 	renderCard()
+end
+
+-- The player's studios and what goes on in them (HudView.StudioKey).
+function HudController.setStudios(list: { any })
+	hud.studios = list
+	if parts and parts.hasStudios ~= (#list > 1) then
+		queueBuild()
+	else
+		renderStudios()
+	end
+end
+
+-- The studio on the card, nil before the first one is known.
+function HudController.currentStudio(): string?
+	return hud.card and hud.card.studioId
 end
 
 -- Signal score and goal of the studio on screen; `onSignal` fires when they change.
