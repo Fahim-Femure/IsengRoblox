@@ -68,10 +68,16 @@ local function centered(parent: Instance, value: string, style: string, tint: Co
 	return label
 end
 
--- Wrapped text with the design's 17 px line step (the font's own step is wider).
-local function wrap(label: TextLabel)
+-- Wrapped text with the design's 17 px line step (the font's own step is wider). Roblox drops lines
+-- that do not fit at the font's own step, before LineHeight applies, so the box grows around its
+-- centre until `lines` of them fit.
+local function wrap(label: TextLabel, lines: number)
 	label.TextWrapped = true
 	label.LineHeight = math.clamp(17 * Theme.scale() / label.TextSize, 0.75, 1)
+	local h = label.Size.Y.Offset
+	local extra = math.max(0, lines * label.TextSize + 2 - h)
+	label.Size += UDim2.fromOffset(0, extra)
+	label.Position -= UDim2.fromOffset(0, math.floor(extra / 2))
 end
 
 -- How many lines a text takes in a column, breaking between words as TextWrapped does.
@@ -378,13 +384,13 @@ end
 -- The current tutorial step; returns its height.
 function HudView.tutorial(parent: Instance, step: TutorialStep, w: number, ack: (string) -> ()): number
 	local textW = w - 24 - (if step.needsAck then 66 else 0)
-	-- A little higher than its lines, or the last one is cut.
-	local textH = lineCount(step.text, "body", textW) * 17 + 4
+	local lines = lineCount(step.text, "body", textW)
+	local textH = lines * 17 + 4
 	local rowH = if step.needsAck then math.max(textH, KEY_H) else textH
 	local h = rowH + 29
 	local frame = Theme.box(parent, "Step", 0, 0, w, h, color.face, 14)
 	Theme.stroke(frame, color.faceLine)
-	wrap(Theme.textAt(frame, step.text, "body", color.ink, 12, 8, textW, rowH))
+	wrap(Theme.textAt(frame, step.text, "body", color.ink, 12, 8, textW, rowH), lines)
 	if step.needsAck then
 		local ok, face = Theme.key(frame, "Ok", color.accent, color.accentShade, 10)
 		ok.Position = UDim2.fromOffset(px(w - 64), px(8))
@@ -412,7 +418,7 @@ function HudView.message(parent: Instance): (Frame, (value: string, tint: Color3
 	Theme.stroke(frame, color.line)
 	local dot = Theme.box(frame, "Dot", 14, 18, 8, 8, color.accent, 4)
 	local label = Theme.textAt(frame, "", "body", color.text, 32, 2, BAR_W - 44, 40)
-	wrap(label)
+	wrap(label, 2)
 	return frame,
 		function(value: string, tint: Color3)
 			dot.BackgroundColor3 = tint
