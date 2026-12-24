@@ -2,6 +2,7 @@
 -- Which imported models the client needs itself: the small pictures in the HUD, the gear the player is
 -- placing, and the plugs on cables. The server copies exactly these to ReplicatedStorage.UiModels (UiModelService); the HUD draws
 -- them in ViewportFrames, so it needs no uploaded images. A missing model only leaves an empty picture.
+local Bands = require("../clients/Bands")
 local archetypes = require("../config/archetypes")
 local cables = require("../config/cables")
 local npcs = require("../config/npcs")
@@ -80,6 +81,11 @@ function UiModels.npc(name: string, archetypeId: string): string?
 			return "CH_" .. npc.id .. "_" .. npc.name
 		end
 	end
+	for _, npc in Bands.npcs do
+		if npc.name == name and npc.archetypeId == archetypeId then
+			return npc.model
+		end
+	end
 	return nil
 end
 
@@ -137,6 +143,13 @@ function UiModels.all(): { string }
 	add(UiModels.DESK)
 	for _, npc in npcs do
 		add(UiModels.npc(npc.name, npc.archetypeId))
+	end
+	local spoken: { [string]: boolean } = {}
+	for _, npc in Bands.npcs do -- the first of each band speaks for it
+		if not spoken[npc.archetypeId] then
+			spoken[npc.archetypeId] = true
+			add(npc.model)
+		end
 	end
 	for _, person in staff do
 		add(UiModels.staff(person.id))

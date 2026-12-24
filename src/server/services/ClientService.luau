@@ -2,6 +2,7 @@
 -- Clients (GDD 4, D27 K7, D36, M2 K2): they walk up to the plot and wait in line, the player accepts or
 -- declines, each studio takes one at a time, they play, and Actions.settle pays when the session ends.
 -- Hired staff (config/staff) does the wiring, and the accepting and starting, once per tick.
+-- Special bands (clients/Encore, M3) join the line by a clock of their own.
 -- Queue and sessions live in memory (not saved): leaving ends them without pay.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -13,11 +14,14 @@ local Actions = require(Shared:WaitForChild("game"):WaitForChild("Actions") :: M
 local Queue = require(Shared:WaitForChild("clients"):WaitForChild("Queue") :: ModuleScript) :: any
 local Assign = require(Shared:WaitForChild("clients"):WaitForChild("Assign") :: ModuleScript) :: any
 local AutoPatch = require(Shared:WaitForChild("signal"):WaitForChild("AutoPatch") :: ModuleScript) :: any
+local Bands = require(Shared:WaitForChild("clients"):WaitForChild("Bands") :: ModuleScript) :: any
+local Encore = require(Shared:WaitForChild("clients"):WaitForChild("Encore") :: ModuleScript) :: any
 local Fit = require(Shared:WaitForChild("clients"):WaitForChild("Fit") :: ModuleScript) :: any
 local Session = require(Shared:WaitForChild("clients"):WaitForChild("Session") :: ModuleScript) :: any
 local Style = require(Shared:WaitForChild("clients"):WaitForChild("Style") :: ModuleScript) :: any
 local Sessions = require(Shared:WaitForChild("clients"):WaitForChild("Sessions") :: ModuleScript) :: any
 local archetypeList = require(config:WaitForChild("archetypes") :: ModuleScript) :: any
+local bandConfig = require(config:WaitForChild("bands") :: ModuleScript) :: any
 local economy = require(config:WaitForChild("economy") :: ModuleScript) :: any
 local npcList = require(config:WaitForChild("npcs") :: ModuleScript) :: any
 local studioList = require(config:WaitForChild("studios") :: ModuleScript) :: any
@@ -64,7 +68,8 @@ type PlayerClients = {
 
 local ClientService = {}
 
-local archetypes: { [string]: any } = {}
+local archetypes: { [string]: any } = Bands.directory
+local chance = Random.new()
 local npcsByArchetype: { [string]: { any } } = {}
 local npcById: { [string]: any } = {}
 local states: { [Player]: PlayerClients } = {}
@@ -127,7 +132,11 @@ local function push(player: Player)
 			archetypeId = w.archetypeId,
 			name = if guest then guest.npc.name else "Client",
 			walking = now < w.arrivedAt, -- not in the line yet
-			leavesIn = math.max(0, economy.queue.patienceSeconds - math.max(0, now - w.arrivedAt)),
+			leavesIn = math.max(
+				0,
+				(w.patience or economy.queue.patienceSeconds) - math.max(0, now - w.arrivedAt)
+			),
+			special = w.special == true,
 		})
 	end
 	local active = {}
@@ -256,8 +265,9 @@ local function settle(player: Player, data: any, a: Active)
 	local evaluation = evaluateActive(data, a)
 	local result = Actions.settle(data, ctx, a.archetype, evaluation, Actions.comfort(data, ctx, studioId))
 	EconomyService.logCash(player, false, result.pay, data.cash, "Session", a.archetype.id)
-	result.name = a.npc.name
+	result.name = if Bands.gradeOf(a.archetype.id) then a.archetype.displayName else a.npc.name
 	result.archetypeId = a.archetype.id
+	result.kind = Bands.kindOf(a.archetype) -- for the quests
 	result.studioId = studioId
 	TelemetryService.note(player, "settled", result)
 	Net.remote("SessionResult"):FireClient(player, result)
@@ -426,6 +436,47 @@ local function studiosOf(data: any): number
 	return n
 end
 
+-- The people of a new client come out of the station and walk to the line.
+local function welcome(player: Player, st: PlayerClients, w: any, plotIndex: number, now: number)
+	local people = peopleOf(st, w.archetypeId, w.id)
+	local grade = Bands.gradeOf(w.archetypeId)
+	local show = if grade then { grade = grade, name = archetypes[w.archetypeId].displayName } else nil
+	local group = ClientGroup.new(plotIndex, people, w.id % 2 + 1, show)
+	local place = table.find(st.queue.waiting, w) or 1
+	ClientGroup.toQueue(group, place)
+	st.guests[w.id] = { npc = people[1].npc, group = group, place = place }
+	w.arrivedAt = now + comingIn(group) -- patience starts in the line
+	TelemetryService.note(player, "came", w.archetypeId)
+end
+
+-- A special band is in the line or in a studio.
+local function bandIsHere(st: PlayerClients): boolean
+	for _, w in st.queue.waiting do
+		if w.special then
+			return true
+		end
+	end
+	for _, active in st.active do
+		if Bands.gradeOf(active.archetype.id) then
+			return true
+		end
+	end
+	return false
+end
+
+-- What Encore gets to know about a player. Keep everything that Robux can buy out of this (D13).
+local function worldOf(st: PlayerClients, data: any): any
+	return {
+		stage = Actions.stageOf(data, EconomyService.context()),
+		city = bandConfig.firstCity,
+		prestiged = false,
+		here = bandIsHere(st),
+		servable = function()
+			return Actions.servable(data, Bands.list, st.active)
+		end,
+	}
+end
+
 local function tickPlayer(player: Player, st: PlayerClients, now: number)
 	local data = SaveService.get(player)
 	if not data then
@@ -459,15 +510,19 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 	local plotIndex = PlotService.indexOf(player)
 	for _, w in r.arrived do
 		if plotIndex then
-			local people = peopleOf(st, w.archetypeId, w.id)
-			local group = ClientGroup.new(plotIndex, people, w.id % 2 + 1)
-			local place = table.find(st.queue.waiting, w) or 1
-			ClientGroup.toQueue(group, place)
-			st.guests[w.id] = { npc = people[1].npc, group = group, place = place }
-			w.arrivedAt = now + comingIn(group) -- patience starts in the line
-			TelemetryService.note(player, "came", w.archetypeId)
+			welcome(player, st, w, plotIndex, now)
 		end
 		changed = true
+	end
+	if plotIndex then
+		local bandId = Encore.tick(data.bands, TICK_SECONDS, worldOf(st, data), function()
+			return chance:NextNumber()
+		end)
+		if bandId then
+			welcome(player, st, Queue.join(st.queue, bandId, now, bandConfig.patienceSeconds), plotIndex, now)
+			EconomyService.push(player) -- who has been here
+			changed = true
+		end
 	end
 	for _, w in r.left do
 		sendAway(st, w.id)
@@ -570,8 +625,8 @@ local function onStart(player: Player, studio: unknown)
 end
 
 function ClientService.init()
-	for _, a in archetypeList do
-		archetypes[a.id] = a
+	for _, n in Bands.npcs do
+		npcById[n.id] = n
 	end
 	for _, n in npcList do
 		npcById[n.id] = n

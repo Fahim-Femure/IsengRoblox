@@ -184,9 +184,14 @@ local function setGhost(f: Figure, ghost: boolean)
 		f.ghost = ghost
 		for _, part in f.parts do
 			part.LocalTransparencyModifier = if ghost then GHOST else 0
-			local tag = part:FindFirstChild("NameTag")
-			if tag and tag:IsA("BillboardGui") then
-				tag.Enabled = not ghost
+			-- A special band's light would tint the ports, which are told apart by colour (D17).
+			for _, extra in part:GetChildren() do
+				if extra:IsA("BillboardGui") or extra:IsA("Light") then
+					extra.Enabled = not ghost
+				end
+			end
+			if string.find(part.Name, "_Beam$") or string.find(part.Name, "_Ring$") then
+				part.LocalTransparencyModifier = if ghost then 1 else 0
 			end
 		end
 	end

@@ -62,7 +62,8 @@ export type CardState = {
 	room: number?, -- what the room does for the signal, 1 = nothing
 	lines: { ItemLine },
 }
-export type Client = { name: string, archetypeId: string, studioId: string }
+-- title, sub: what the card says instead of their name and kind (special bands).
+export type Client = { name: string, archetypeId: string, studioId: string, title: string?, sub: string? }
 export type StudioStatus = "free" | "walking" | "setup" | "ready" | "playing"
 export type StudioKey = {
 	id: string,
@@ -561,9 +562,9 @@ function HudView.card(
 		local last = card.lines[#card.lines]
 		ModelThumb.new(portrait, last and UiModels.device(last.defId))
 	end
-	tape(frame, if client then client.name else card.archetypeName, 61, 11, CARD_W - 67)
+	tape(frame, if client then client.title or client.name else card.archetypeName, 61, 11, CARD_W - 67)
 	local sub = if client
-		then card.archetypeName
+		then client.sub or card.archetypeName
 		elseif card.styleName then card.styleName .. " studio"
 		else "No client yet"
 	Theme.textAt(frame, sub, "small", color.textMuted, 62, 39, CARD_W - 72, 17)
@@ -813,8 +814,14 @@ end
 
 -- Message --------------------------------------------------------------------------
 
--- As high as its text needs. Returns a function that fills it in.
-function HudView.message(parent: Instance, w: number): (Frame, (value: string, tint: Color3) -> ())
+-- For news that should not be missed: the whole message in this colour.
+export type Paint = { face: Color3, ink: Color3 }
+
+-- As high as its text needs. Returns a function that fills it in; `tint` is the colour of its dot.
+function HudView.message(
+	parent: Instance,
+	w: number
+): (Frame, (value: string, tint: Color3, paint: Paint?) -> ())
 	local frame = Theme.box(parent, "Message", 0, 0, w, 44, color.panel, 10)
 	frame.Visible = false
 	frame.ZIndex = 10
@@ -822,12 +829,14 @@ function HudView.message(parent: Instance, w: number): (Frame, (value: string, t
 	local dot = Theme.box(frame, "Dot", 14, 18, 8, 8, color.accent, 4)
 	local label = Theme.textAt(frame, "", "body", color.text, 32, 2, w - 44, 40)
 	return frame,
-		function(value: string, tint: Color3)
+		function(value: string, tint: Color3, paint: Paint?)
 			local lines = lineCount(value, "body", w - 44)
 			local h = math.max(44, lines * 17 + 10)
 			frame.Size = UDim2.fromOffset(px(w), px(h))
 			dot.Position = UDim2.fromOffset(px(14), px((h - 8) / 2))
-			dot.BackgroundColor3 = tint
+			dot.BackgroundColor3 = if paint then paint.ink else tint
+			frame.BackgroundColor3 = if paint then paint.face else color.panel
+			label.TextColor3 = if paint then paint.ink else color.text
 			label.Position = UDim2.fromOffset(px(32), px(2))
 			label.Size = UDim2.fromOffset(px(w - 44), px(h - 4))
 			wrap(label, lines)

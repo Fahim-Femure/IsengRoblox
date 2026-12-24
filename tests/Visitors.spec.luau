@@ -79,7 +79,7 @@ return function(T)
 			for side = 1, 2 do
 				local station = Route.approach(1, side)
 				local out = station[1]
-				for i = 1, economy.queue.maxSize do
+				for i = 1, #plot.visitors.queue do
 					check(out, Route.toQueue(out, i, station), "to place " .. i)
 					check(Route.queue(i), Route.home(Route.queue(i), station), "home from place " .. i)
 				end

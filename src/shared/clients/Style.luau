@@ -28,7 +28,7 @@ end
 
 -- `studioId`: where; without it only the style counts.
 function Style.apply(archetype: Types.Archetype, styleId: string?, studioId: string?): Types.Archetype
-	local style = if Style.isLiked(styleId, archetype.id) then Style.get(styleId) else nil
+	local style = if Style.isLiked(styleId, archetype.base or archetype.id) then Style.get(styleId) else nil
 	local pay = if studioId then payOf[studioId] or 1 else 1
 	if not style and pay == 1 then
 		return archetype

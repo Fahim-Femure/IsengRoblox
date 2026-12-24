@@ -377,7 +377,7 @@ local function build()
 	-- A message that is up survives the rebuild.
 	local message = hud.message
 	if message and os.clock() < message.untilTime then
-		p.setMessage(message.value, MESSAGE_COLOR[message.kind :: MessageKind])
+		p.setMessage(message.value, MESSAGE_COLOR[message.kind :: MessageKind], message.paint)
 		p.message.Visible = true
 	end
 
@@ -723,15 +723,16 @@ function HudController.setPremiumOwned(owned: boolean)
 	end
 end
 
-function HudController.showMessage(value: string, kind: MessageKind, seconds: number?)
+-- `paint` (HudView.Paint): for news that should not be missed.
+function HudController.showMessage(value: string, kind: MessageKind, seconds: number?, paint: any?)
 	if not parts then
 		return
 	end
 	messageToken += 1
 	local token = messageToken
 	local shownFor = seconds or MESSAGE_SECONDS
-	hud.message = { value = value, kind = kind, untilTime = os.clock() + shownFor }
-	parts.setMessage(value, MESSAGE_COLOR[kind])
+	hud.message = { value = value, kind = kind, untilTime = os.clock() + shownFor, paint = paint }
+	parts.setMessage(value, MESSAGE_COLOR[kind], paint)
 	local function show(visible: boolean)
 		parts.message.Visible = visible
 		parts.tutorialHolder.Visible = parts.hasTutorial and not messageCovers()

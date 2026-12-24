@@ -36,6 +36,9 @@ export type Figure = {
 	playing: boolean,
 }
 
+-- How a special band is set apart (M3): its grade (config/bands) and its name.
+export type Show = { grade: any, name: string }
+
 local ClientFigures = {}
 
 local folder: Folder
@@ -73,10 +76,85 @@ local function nameTag(figure: Model, name: string)
 	gui.Parent = figure:FindFirstChild(figure.Name .. "_UpperTorso") or figure
 end
 
+-- A flat or tall cylinder that stands on the ground under the figure and goes with it (NpcController moves
+-- every part of the model).
+local function glow(
+	figure: Model,
+	name: string,
+	height: number,
+	width: number,
+	transparency: number,
+	tint: Color3
+)
+	local part = Instance.new("Part")
+	part.Name = figure.Name .. "_" .. name
+	part.Shape = Enum.PartType.Cylinder
+	part.Size = Vector3.new(height, width, width)
+	part.CFrame = figure:GetPivot() * CFrame.new(0, height / 2, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	part.Material = Enum.Material.Neon
+	part.Color = tint
+	part.Transparency = transparency
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Parent = figure
+end
+
+-- A light on the ground for everyone in a special band; over the one who speaks for it also a spotlight and
+-- a plate with the grade, as colour and as a word (D17), and the band's name.
+local function decorate(figure: Model, show: Show, leads: boolean)
+	local tint = Color3.fromHex(show.grade.color)
+	glow(figure, "Ring", 0.12, 3.6, 0.35, tint)
+	if not leads then
+		return
+	end
+	glow(figure, "Beam", 11, 3, 0.86, tint)
+	local head = figure:FindFirstChild(figure.Name .. "_Head") or figure:FindFirstChildWhichIsA("BasePart")
+	local light = Instance.new("PointLight")
+	light.Color = tint
+	light.Range = 14
+	light.Brightness = 1.6
+	light.Shadows = false
+	light.Parent = head
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "BandTag"
+	gui.Size = UDim2.fromScale(7, 2)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 4.4, 0)
+	gui.MaxDistance = 160
+	gui.LightInfluence = 0
+	local pill = Instance.new("TextLabel")
+	pill.AnchorPoint = Vector2.new(0.5, 0)
+	pill.Position = UDim2.fromScale(0.5, 0)
+	pill.Size = UDim2.fromScale(0.56, 0.42)
+	pill.BackgroundColor3 = tint
+	pill.Font = Enum.Font.GothamBold
+	pill.TextScaled = true
+	pill.TextColor3 = Color3.fromHex(show.grade.ink)
+	pill.Text = show.grade.displayName
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = pill
+	pill.Parent = gui
+	local name = Instance.new("TextLabel")
+	name.Position = UDim2.fromScale(0, 0.46)
+	name.Size = UDim2.fromScale(1, 0.54)
+	name.BackgroundTransparency = 1
+	name.Font = Enum.Font.GothamBold
+	name.TextScaled = true
+	name.TextColor3 = Color3.fromRGB(0xFA, 0xF6, 0xEF)
+	name.TextStrokeTransparency = 0.3
+	name.Text = show.name
+	name.Parent = gui
+	gui.Parent = head
+end
+
 -- The figure of an NPC, not in the world yet. May yield while Roblox builds a plain rig.
 local function build(npc: any): Model?
 	local holder = Instance.new("Folder")
-	local figure = AssetLibrary.clone("CH_" .. npc.id .. "_" .. npc.name, CFrame.identity, nil, holder)
+	local asset = npc.model or "CH_" .. npc.id .. "_" .. npc.name
+	local figure = AssetLibrary.clone(asset, CFrame.identity, nil, holder)
 	if figure then
 		nameTag(figure, npc.name)
 	else
@@ -165,11 +243,14 @@ local function go(f: Figure, way: { any }, look: any, delay: number?)
 end
 
 -- Builds the model and puts it in the world, unless the figure is gone by then.
-local function appear(f: Figure, npc: any, plays: string?)
+local function appear(f: Figure, npc: any, plays: string?, show: Show?, leads: boolean?)
 	task.spawn(function()
 		local model = build(npc)
 		if not model then
 			return
+		end
+		if show then
+			decorate(model, show, leads == true)
 		end
 		model:SetAttribute("Plays", plays)
 		model:SetAttribute("Playing", f.playing)
@@ -184,8 +265,16 @@ local function appear(f: Figure, npc: any, plays: string?)
 end
 
 -- A client comes out of the station on one side of the plot (1 = left, 2 = right). Walks nowhere until
--- it is told to. `plays`: the device it plays in a band, for its moves.
-function ClientFigures.new(plotIndex: number, npc: any, side: number, plays: string?): Figure
+-- it is told to. `plays`: the device it plays in a band, for its moves. `show`: it is in a special band;
+-- `leads`: and speaks for it.
+function ClientFigures.new(
+	plotIndex: number,
+	npc: any,
+	side: number,
+	plays: string?,
+	show: Show?,
+	leads: boolean?
+): Figure
 	local way = Route.approach(plotIndex, side)
 	local start = withHeight(way[1], false)
 	local f: Figure = {
@@ -200,7 +289,7 @@ function ClientFigures.new(plotIndex: number, npc: any, side: number, plays: str
 		gone = false,
 		playing = false,
 	}
-	appear(f, npc, plays)
+	appear(f, npc, plays, show, leads)
 	return f
 end
 

@@ -1,7 +1,8 @@
 --!strict
--- Player save data, version 4 (GDD 12.3, D35, D36, D38). `template()` is a fresh player; `migrate(raw)` turns
+-- Player save data, version 5 (GDD 12.3, D35, D36, D38, D47). `template()` is a fresh player; `migrate(raw)` turns
 -- whatever the data store returned into valid current data, or refuses data from a newer version
 -- so an older server never overwrites it.
+local Encore = require("../clients/Encore")
 local Inventory = require("../studio/Inventory")
 local Layout = require("../studio/Layout")
 local Quests = require("../quests/Quests")
@@ -32,9 +33,10 @@ export type Data = {
 	funded: boolean, -- the starting Cash was handed out
 	staff: { [string]: { on: boolean, level: number } }, -- who is hired; on = not on a break (version 4)
 	quests: Quests.State, -- (version 4)
+	bands: Encore.State, -- when special bands come, and who has been here (version 5)
 }
 
-local CURRENT_VERSION = 4
+local CURRENT_VERSION = 5
 local MAX_CASH = 1e12 -- far above any legitimate balance; a guard against corrupted values
 
 local Schema = {}
@@ -60,6 +62,7 @@ function Schema.template(): Data
 		funded = false,
 		staff = {},
 		quests = Quests.new(),
+		bands = Encore.new(),
 	}
 end
 
@@ -162,6 +165,7 @@ function Schema.migrate(raw: any): (Data?, string?)
 		funded = false,
 		staff = fresh.staff,
 		quests = Quests.restore(raw.quests),
+		bands = Encore.restore(raw.bands),
 	}
 
 	if isMap(raw.studios) then

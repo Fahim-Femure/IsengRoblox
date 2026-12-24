@@ -17,11 +17,12 @@ export type Group = { figures: { any }, plays: { string }, ids: { string } } -- 
 
 local ClientGroup = {}
 
--- They come out of the station on this side of the plot, the first of `people` in front.
-function ClientGroup.new(plotIndex: number, people: { Person }, side: number): Group
+-- They come out of the station on this side of the plot, the first of `people` in front. `show`: they are a
+-- special band, and look it (ClientFigures.Show).
+function ClientGroup.new(plotIndex: number, people: { Person }, side: number, show: any?): Group
 	local group: Group = { figures = {}, plays = {}, ids = {} }
-	for _, person in people do
-		table.insert(group.figures, ClientFigures.new(plotIndex, person.npc, side, person.at))
+	for i, person in people do
+		table.insert(group.figures, ClientFigures.new(plotIndex, person.npc, side, person.at, show, i == 1))
 		table.insert(group.plays, person.at or ALONE)
 		table.insert(group.ids, person.npc.id)
 	end

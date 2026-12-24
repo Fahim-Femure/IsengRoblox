@@ -113,6 +113,7 @@ local function snapshot(data: any): any
 		shop = shop,
 		staff = staff,
 		quests = Quests.view(data, os.time()), -- empty before they begin
+		bandsMet = data.bands.met, -- times each special band came
 	}
 end
 

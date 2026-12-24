@@ -68,6 +68,7 @@ function Assign.choose(rooms: { Room }, archetype: Types.Archetype, current: str
 end
 
 -- The best paying client in the line that a free studio can serve, and that studio. Nil if there is none.
+-- For the receptionist: a special band is for the player to welcome (M3 K4).
 function Assign.best(
 	waiting: { any }, -- clients/Queue.Waiting
 	rooms: { Room },
@@ -77,7 +78,7 @@ function Assign.best(
 	for _, w in waiting do
 		local archetype = archetypes[w.archetypeId]
 		local studioId, verdict = Assign.choose(rooms, archetype, nil)
-		if verdict == "OK" and studioId then
+		if verdict == "OK" and studioId and not w.special then
 			local pay = Assign.payIn(rooms, archetype, studioId)
 			if pay > bestPay then
 				best, bestStudio, bestPay = w, studioId, pay

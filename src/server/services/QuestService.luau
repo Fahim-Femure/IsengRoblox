@@ -62,7 +62,7 @@ function QuestService.init()
 	ClientService.onSettled(function(player, result)
 		local data = SaveService.get(player)
 		if data and #data.quests.daily > 0 then
-			Quests.record(data, { pay = result.pay, tier = result.tier, archetypeId = result.archetypeId })
+			Quests.record(data, { pay = result.pay, tier = result.tier, archetypeId = result.kind })
 			EconomyService.push(player)
 		end
 	end)

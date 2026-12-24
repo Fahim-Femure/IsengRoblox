@@ -11,9 +11,10 @@ export type Row = {
 	text: string,
 	sub: string?,
 	model: string?, -- picture on the left (UiModels name)
-	button: string,
-	enabled: boolean,
-	onClick: () -> (),
+	tag: { text: string, color: Color3, ink: Color3 }?, -- a pill before the text
+	button: string?, -- without one the row only tells something
+	enabled: boolean?,
+	onClick: (() -> ())?,
 	secondButton: string?,
 	onSecond: (() -> ())?,
 }
@@ -131,15 +132,33 @@ function Panel.open(title: string, rows: { Row }, onClosed: (() -> ())?)
 			ModelThumb.new(picture, row.model)
 			left = 68
 		end
-		local buttons = 10 + BUTTON_W + GAP + (if row.secondButton then SECOND_W + GAP else 0)
-		local main = text(r, row.text, UDim2.new(1, -buttons - left, 0, 26), 18, style.cream)
-		main.Position = UDim2.fromOffset(left, 6)
+		local buttons = 10
+			+ (if row.button then BUTTON_W + GAP else 0)
+			+ (if row.secondButton then SECOND_W + GAP else 0)
+		local at = left
+		local tag = row.tag
+		if tag then
+			local w = 9 * #tag.text + 18
+			local pill = text(r, tag.text, UDim2.fromOffset(w, 20), 13, tag.ink)
+			pill.Name = "Tag"
+			pill.TextXAlignment = Enum.TextXAlignment.Center
+			pill.Position = UDim2.fromOffset(at, 9)
+			pill.BackgroundTransparency = 0
+			pill.BackgroundColor3 = tag.color
+			style.corner(pill, 10)
+			at += w + 8
+		end
+		local main = text(r, row.text, UDim2.new(1, -buttons - at, 0, 26), 18, style.cream)
+		main.Position = UDim2.fromOffset(at, 6)
 		if row.sub then
 			local label =
 				text(r, row.sub, UDim2.new(1, -buttons - left, 0, 30), 14, Color3.fromRGB(0xC9, 0xC0, 0xB4))
 			label.Position = UDim2.fromOffset(left, 32)
 			label.Font = Enum.Font.Gotham
 			label.TextWrapped = true
+		end
+		if not row.button then
+			continue
 		end
 		local b = Instance.new("TextButton")
 		b.AnchorPoint = Vector2.new(1, 0.5)
@@ -157,10 +176,11 @@ function Panel.open(title: string, rows: { Row }, onClosed: (() -> ())?)
 		pad.PaddingRight = UDim.new(0, 8)
 		pad.Parent = b
 		b.Parent = r
-		if row.enabled then
+		local onClick = row.onClick
+		if row.enabled and onClick then
 			b.Activated:Connect(function()
 				style.pop(b)
-				row.onClick()
+				onClick()
 			end)
 		end
 		-- Optional secondary action (e.g. Decline), always enabled, to the left of the main one.

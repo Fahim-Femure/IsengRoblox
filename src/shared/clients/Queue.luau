@@ -3,7 +3,14 @@
 -- from a seeded generator, so the same inputs always give the same queue.
 local Types = require("../types")
 
-export type Waiting = { id: number, archetypeId: string, arrivedAt: number }
+-- `special`: a special band (Queue.join), who waits `patience` seconds.
+export type Waiting = {
+	id: number,
+	archetypeId: string,
+	arrivedAt: number,
+	special: boolean?,
+	patience: number?,
+}
 
 export type QueueConfig = {
 	maxSize: number,
@@ -58,6 +65,32 @@ function Queue.new(config: QueueConfig, now: number, seed: number): Queue
 		nextId = 1,
 		seed = s,
 	}
+end
+
+-- A special band joins the line, however long it is. It takes no place away from the ordinary clients and
+-- changes nothing about when they come.
+function Queue.join(q: Queue, archetypeId: string, now: number, patience: number): Waiting
+	local w = {
+		id = q.nextId,
+		archetypeId = archetypeId,
+		arrivedAt = now,
+		special = true,
+		patience = patience,
+	}
+	q.nextId += 1
+	table.insert(q.waiting, w)
+	return w
+end
+
+-- The line without special bands.
+local function ordinary(q: Queue): { Waiting }
+	local list = {}
+	for _, w in q.waiting do
+		if not w.special then
+			table.insert(list, w)
+		end
+	end
+	return list
 end
 
 -- Archetypes the studio's reputation allows.
@@ -145,7 +178,7 @@ function Queue.tick(
 	local left: { Waiting } = {}
 	for index = #q.waiting, 1, -1 do
 		local w = q.waiting[index]
-		if now - w.arrivedAt >= q.config.patienceSeconds then
+		if now - w.arrivedAt >= (w.patience or q.config.patienceSeconds) then
 			table.remove(q.waiting, index)
 			table.insert(left, 1, w)
 		end
@@ -153,25 +186,27 @@ function Queue.tick(
 
 	local arrived: { Waiting } = {}
 	local pool = Queue.eligible(archetypes, reputation)
-	while now >= q.nextArrival and #q.waiting < q.config.maxSize and #pool > 0 do
+	local line = ordinary(q)
+	while now >= q.nextArrival and #line < q.config.maxSize and #pool > 0 do
 		local archetypeId: string
 		if force then
 			archetypeId = force
 			force = nil
 		else
-			local from = if servable then Queue.choices(q.waiting, pool, servable) else pool
-			from = tickets(Queue.others(q.waiting, from, o.playing or {}), o.drawn or {}, o.draw or 1)
+			local from = if servable then Queue.choices(line, pool, servable) else pool
+			from = tickets(Queue.others(line, from, o.playing or {}), o.drawn or {}, o.draw or 1)
 			local pick = math.floor(nextRandom(q) * #from) + 1
 			archetypeId = from[math.min(pick, #from)].id
 		end
-		local w = { id = q.nextId, archetypeId = archetypeId, arrivedAt = q.nextArrival }
+		local w: Waiting = { id = q.nextId, archetypeId = archetypeId, arrivedAt = q.nextArrival }
 		q.nextId += 1
 		table.insert(q.waiting, w)
+		table.insert(line, w)
 		table.insert(arrived, w)
 		q.nextArrival += wait
 	end
 	-- A full queue does not bank arrivals: the next one comes a full gap after room appears.
-	if #q.waiting >= q.config.maxSize and q.nextArrival < now then
+	if #line >= q.config.maxSize and q.nextArrival < now then
 		q.nextArrival = now + wait
 	end
 	return { arrived = arrived, left = left }

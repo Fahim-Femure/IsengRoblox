@@ -21,7 +21,7 @@ local Catalog = require(signal:WaitForChild("Catalog") :: ModuleScript) :: any
 local Graph = require(signal:WaitForChild("Graph") :: ModuleScript) :: any
 local Style = require(Shared:WaitForChild("clients"):WaitForChild("Style") :: ModuleScript) :: any
 local Rules = require(signal:WaitForChild("Rules") :: ModuleScript) :: any
-local archetypeList = require(config:WaitForChild("archetypes") :: ModuleScript) :: any
+local Bands = require(Shared:WaitForChild("clients"):WaitForChild("Bands") :: ModuleScript) :: any
 local messages = require(config:WaitForChild("messages") :: ModuleScript) :: any
 local portStyles = require(config:WaitForChild("portStyles") :: ModuleScript) :: any
 local studioList = require(config:WaitForChild("studios") :: ModuleScript) :: any
@@ -65,7 +65,7 @@ local WiringController = {}
 
 local player = Players.LocalPlayer
 local catalog: any
-local archetypes: { [string]: any } = {}
+local archetypes: { [string]: any } = Bands.directory
 local remotes: Folder
 local plotFolder: Folder?
 local cableFolder: Folder
@@ -1114,9 +1114,6 @@ end
 
 function WiringController.init()
 	catalog = Catalog.default()
-	for _, archetype in archetypeList do
-		archetypes[archetype.id] = archetype
-	end
 	cableFolder = Instance.new("Folder")
 	cableFolder.Name = "LocalCables"
 	cableFolder.Parent = Workspace

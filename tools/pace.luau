@@ -7,6 +7,7 @@
 --   polite        never sends a client away
 --   staff         hires and trains the staff along the way (HIRE)
 --   away          the same, and leaves the keyboard at the end of the route: what the staff earns alone
+--   nobands       without the special bands, to compare
 --   stage3        stops the route at the studio of this stage, and plays on
 --   rock/acoustic/podcast   styles for the studios in their order, once they open ("none" for one without)
 --
@@ -18,6 +19,8 @@ local process = require("@lune/process")
 local Actions = require("../src/shared/game/Actions")
 local Assign = require("../src/shared/clients/Assign")
 local AutoPatch = require("../src/shared/signal/AutoPatch")
+local Bands = require("../src/shared/clients/Bands")
+local Encore = require("../src/shared/clients/Encore")
 local Queue = require("../src/shared/clients/Queue")
 local Quests = require("../src/shared/quests/Quests")
 local Route = require("../src/shared/clients/Route")
@@ -27,6 +30,7 @@ local Sessions = require("../src/shared/clients/Sessions")
 local Walk = require("../src/shared/clients/Walk")
 local Style = require("../src/shared/clients/Style")
 local archetypes = require("../src/shared/config/archetypes")
+local bandConfig = require("../src/shared/config/bands")
 local economy = require("../src/shared/config/economy")
 local plot = require("../src/shared/config/plot")
 local studios = require("../src/shared/config/studios")
@@ -209,10 +213,7 @@ local HIRE = {
 }
 
 local ctx = Actions.context()
-local archetypeById, shopFor = {}, {}
-for _, a in archetypes do
-	archetypeById[a.id] = a
-end
+local archetypeById, shopFor = Bands.directory, {}
 for id, item in ctx.shop do
 	shopFor[item.refId] = id
 end
@@ -342,6 +343,12 @@ local function play(seed: number, minutes: number, words, route)
 	local reached, income = {}, {}
 	local declined = 0
 	local quested, questTimes = 0, {} -- Cash from quests, and when each was done
+	local bands = { came = {}, played = 0, cash = 0, first = nil :: number? }
+	local chance = seed
+	local function roll(): number
+		chance = (chance * 48271) % 2147483647
+		return chance / 2147483647
+	end
 	local deskFree, techFree = 0, 0 -- when the receptionist and the technician have time again
 
 	for now = 1, minutes * 60 do
@@ -367,6 +374,30 @@ local function play(seed: number, minutes: number, words, route)
 			drawn = Actions.drawn(data, archetypes),
 			draw = styles.draw,
 		})
+		if not words.nobands then
+			local here = false
+			for _, w in queue.waiting do
+				here = here or w.special == true
+			end
+			for _, entry in active do
+				here = here or Bands.gradeOf(entry.archetype.id) ~= nil
+			end
+			local bandId = Encore.tick(data.bands, 1, {
+				stage = Actions.stageOf(data, ctx),
+				city = bandConfig.firstCity,
+				prestiged = false,
+				here = here,
+				servable = function()
+					return Actions.servable(data, Bands.list, active)
+				end,
+			}, roll)
+			if bandId then
+				table.insert(result.arrived, Queue.join(queue, bandId, now, bandConfig.patienceSeconds))
+				local grade = (Bands.gradeOf(bandId) :: any).id
+				bands.came[grade] = (bands.came[grade] or 0) + 1
+				bands.first = bands.first or now
+			end
+		end
 		for _, w in result.arrived do
 			w.arrivedAt = now + walkToQueue(w.id % 2 + 1, table.find(queue.waiting, w) or 1)
 		end
@@ -387,7 +418,12 @@ local function play(seed: number, minutes: number, words, route)
 			)
 			local minute = now // 60 + 1
 			income[minute] = (income[minute] or 0) + data.cash - before
-			Quests.record(data, { pay = paid.pay, tier = paid.tier, archetypeId = entry.archetype.id })
+			if Bands.gradeOf(entry.archetype.id) then
+				bands.played += 1
+				bands.cash += paid.pay
+			end
+			local kind = Bands.kindOf(entry.archetype)
+			Quests.record(data, { pay = paid.pay, tier = paid.tier, archetypeId = kind })
 			for _, span in { "daily", "weekly" } do
 				for index = 1, #data.quests[span] do
 					local cash = Quests.claim(data, span, index)
@@ -519,6 +555,7 @@ local function play(seed: number, minutes: number, words, route)
 		declined = declined,
 		quested = quested,
 		questTimes = questTimes,
+		bands = bands,
 	}
 end
 
@@ -617,3 +654,27 @@ for _, d in done do
 	table.insert(times, string.format("%.0f (%d of %d runs)", d.total / d.n / 60, d.n, SEEDS))
 end
 print(string.format("  quests: %.0f Cash, done at minute %s", quested / SEEDS, table.concat(times, ", ")))
+if not words.nobands then
+	local parts, played, earned, first = {}, 0, 0, 0
+	for _, grade in bandConfig.grades do
+		local n = 0
+		for _, run in runs do
+			n += run.bands.came[grade.id] or 0
+		end
+		table.insert(parts, string.format("%.1f %s", n / SEEDS, grade.id))
+	end
+	for _, run in runs do
+		played += run.bands.played
+		earned += run.bands.cash
+		first += (run.bands.first or 0) / 60
+	end
+	print(
+		string.format(
+			"  special bands: %s; %.1f played for %.0f Cash, the first at minute %.0f",
+			table.concat(parts, ", "),
+			played / SEEDS,
+			earned / SEEDS,
+			first / SEEDS
+		)
+	)
+end

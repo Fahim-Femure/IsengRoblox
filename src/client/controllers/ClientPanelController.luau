@@ -9,9 +9,10 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catalog = require(Shared:WaitForChild("signal"):WaitForChild("Catalog") :: ModuleScript) :: any
 local Fit = require(Shared:WaitForChild("clients"):WaitForChild("Fit") :: ModuleScript) :: any
 local Assign = require(Shared:WaitForChild("clients"):WaitForChild("Assign") :: ModuleScript) :: any
+local Bands = require(Shared:WaitForChild("clients"):WaitForChild("Bands") :: ModuleScript) :: any
 local Style = require(Shared:WaitForChild("clients"):WaitForChild("Style") :: ModuleScript) :: any
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
-local archetypeList = require(Shared:WaitForChild("config"):WaitForChild("archetypes") :: ModuleScript) :: any
+local bandConfig = require(Shared:WaitForChild("config"):WaitForChild("bands") :: ModuleScript) :: any
 local studioList = require(Shared:WaitForChild("config"):WaitForChild("studios") :: ModuleScript) :: any
 
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
@@ -20,17 +21,19 @@ local StaffController = require(script.Parent:WaitForChild("StaffController") ::
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
 local WiringController = require(script.Parent:WaitForChild("WiringController") :: ModuleScript) :: any
 
-local TITLE = "Clients waiting"
+local TITLE, BANDS_TITLE = "Clients waiting", "Special bands"
+local BAND_SECONDS = 8 -- how long the news of a special band stays up
 local TIER_TEXT = { bonus = "Great session!", normal = "Good session", poor = "Rough session" }
 
 local ClientPanelController = {}
 
 local catalog: any
-local archetypes: { [string]: any } = {}
+local archetypes: { [string]: any } = Bands.directory
 local clientState: any = { waiting = {}, active = {} }
 local panelOpen = false
 local lastWaitingIds: { [number]: boolean } = {}
 
+local newsUntil = 0 -- local clock time until which the news of a special band has the message to itself
 local endsAt: { [string]: number } = {} -- local clock time the session in a studio ends
 
 local function remote(name: string): RemoteEvent
@@ -147,10 +150,49 @@ local function playingIn(a: any): (number?, number)
 	return left, 1 - left / Style.apply(archetype, styleOf(a.studioId), a.studioId).sessionSeconds
 end
 
+local function tagOf(grade: any): any
+	return {
+		text = grade.displayName,
+		color = Color3.fromHex(grade.color),
+		ink = Color3.fromHex(grade.ink),
+	}
+end
+
+-- What special bands there are and how likely they are to come. The chances are the ones Encore uses.
+local function showBands()
+	local state = StateController.get()
+	local met = if state then state.bandsMet or {} else {}
+	local rows: { any } = {
+		{
+			text = string.format("Every %d minutes one may visit", bandConfig.everySeconds // 60),
+			sub = "If your studios have the gear for it. Nothing you can buy changes the chances.",
+		},
+	}
+	for _, grade in bandConfig.grades do
+		local all, seen = 0, 0
+		for _, band in bandConfig.list do
+			if band.grade == grade.id then
+				all += 1
+				seen += if met[band.id] then 1 else 0
+			end
+		end
+		table.insert(rows, {
+			tag = tagOf(grade),
+			text = string.format("%g%% chance", grade.chance * 100),
+			sub = string.format("%s. Met %d of %d.", grade.when, seen, all),
+		})
+	end
+	Panel.open(BANDS_TITLE, rows)
+end
+
 local function render()
-	local rows = {}
+	local rows: { any } = {}
 	local several = #ownStudios() > 1
-	for _, w in clientState.waiting do
+	local waiting = table.clone(clientState.waiting)
+	table.sort(waiting, function(a, b) -- a special band first, then as they stand in line
+		return if a.special ~= b.special then a.special else a.id < b.id
+	end)
+	for _, w in waiting do
 		local archetype = archetypes[w.archetypeId]
 		if archetype then
 			local studioId, verdict, why = studioFor(archetype)
@@ -161,8 +203,12 @@ local function render()
 				then " (" .. Style.get(style).displayName .. ")"
 				else ""
 			local leaves = math.floor(w.leavesIn)
+			local grade = Bands.gradeOf(archetype.id)
 			table.insert(rows, {
-				text = string.format("%s · %s", w.name, archetype.displayName),
+				tag = if grade then tagOf(grade) else nil,
+				text = if grade
+					then archetype.displayName
+					else string.format("%s · %s", w.name, archetype.displayName),
 				sub = string.format(
 					"%s\n~%d Cash · %s%s",
 					needsText(archetype),
@@ -183,12 +229,25 @@ local function render()
 					panelOpen = false
 					remote("RequestAccept"):FireServer(w.id, studioId)
 				end,
-				secondButton = "Decline",
+				-- Too easy to hit by mistake for somebody who may not come back; they leave by themselves.
+				secondButton = if grade then nil else "Decline",
 				onSecond = function()
 					remote("RequestDecline"):FireServer(w.id)
 				end,
 			})
 		end
+	end
+	if several then -- the bands come from the second studio on
+		table.insert(rows, {
+			text = BANDS_TITLE,
+			sub = "Rare visitors who pay more",
+			button = "Info",
+			enabled = true,
+			onClick = function()
+				panelOpen = false
+				showBands()
+			end,
+		})
 	end
 	Panel.open(TITLE, rows)
 end
@@ -285,7 +344,20 @@ local function onClientState(state: any)
 		if not lastWaitingIds[w.id] then
 			listChanged = true
 			local archetype = archetypes[w.archetypeId]
-			if announce then
+			local grade = Bands.gradeOf(w.archetypeId)
+			if grade then
+				HudController.showMessage(
+					string.format(
+						"%s band on the way: %s! Tap Clients.",
+						grade.displayName,
+						archetype.displayName
+					),
+					"info",
+					BAND_SECONDS,
+					{ face = Color3.fromHex(grade.color), ink = Color3.fromHex(grade.ink) }
+				)
+				newsUntil = os.clock() + BAND_SECONDS
+			elseif announce and os.clock() > newsUntil then
 				HudController.showMessage(
 					string.format(
 						"%s is on the way (%s). Tap Clients.",
@@ -303,7 +375,14 @@ local function onClientState(state: any)
 	endsAt = {}
 	for _, a in state.active do
 		endsAt[a.studioId] = if a.remaining then os.clock() + a.remaining else nil
-		clients[a.studioId] = { name = a.name, archetypeId = a.archetypeId, studioId = a.studioId }
+		local grade = Bands.gradeOf(a.archetypeId)
+		clients[a.studioId] = {
+			name = a.name,
+			archetypeId = a.archetypeId,
+			studioId = a.studioId,
+			title = if grade then archetypes[a.archetypeId].displayName else nil,
+			sub = if grade then grade.displayName .. " band" else nil,
+		}
 	end
 	HudController.setClients(clients)
 	update()
@@ -336,9 +415,6 @@ end
 
 function ClientPanelController.init()
 	catalog = Catalog.default()
-	for _, a in archetypeList do
-		archetypes[a.id] = a
-	end
 end
 
 function ClientPanelController.start()
