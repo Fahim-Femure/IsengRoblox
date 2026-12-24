@@ -44,6 +44,13 @@ function PlaytestLog.begin(player: Player)
 	log(player, "started")
 end
 
+function PlaytestLog.claimed(player: Player, plotIndex: number)
+	local m = metrics[player]
+	if m then
+		log(player, string.format("has plot %d at %.1f s", plotIndex + 1, elapsed(m)))
+	end
+end
+
 function PlaytestLog.connect(player: Player, result: any)
 	local m = metrics[player]
 	if not m then

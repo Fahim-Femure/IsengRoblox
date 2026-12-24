@@ -1,11 +1,14 @@
 --!strict
 -- M1 economy (GDD 7, D27). Starting values: measure, don't trust (GDD 7.3).
 local economy = {
-	startingCash = 150,
+	-- Handed out once, when the player claims their first plot (Actions.claim). Covers one of each
+	-- `firstGear` with a little left over.
+	startingCash = 400,
 
-	-- The purchase the first client depends on. Until the player owns it, a purchase that would
-	-- leave too little Cash for it is refused: without it there is no way to earn (Actions.buy).
-	firstPurchase = "buy_guitar_acoustic",
+	-- The gear the first client needs; the studio starts empty (D35). Until all of it is owned, a
+	-- purchase that would leave too little Cash for the rest is refused: without this gear there is
+	-- no way to earn (Actions.buy).
+	firstGear = { "mic_dynamic", "guitar_acoustic", "mixer_2ch", "speaker_small", "power_strip_4" },
 
 	-- satisfaction 0..1 maps linearly onto this payout multiplier (GDD 7.2).
 	satisfactionMult = { min = 0.5, max = 1.5 },
@@ -30,13 +33,6 @@ local economy = {
 	-- M0 playtest answers Q5; flip to true if players find plugging power a chore (Q5 >= 4).
 	autoPower = false,
 
-	-- Given at the first join and placed in the Garage Booth (D27 K3).
-	starterKit = {
-		{ defId = "mic_dynamic", studioId = "garage_booth", slotId = "src1" },
-		{ defId = "mixer_2ch", studioId = "garage_booth", slotId = "rack1" },
-		{ defId = "speaker_small", studioId = "garage_booth", slotId = "out1" },
-		{ defId = "power_strip_4", studioId = "garage_booth", slotId = "pwr1" },
-	},
 	-- Cables unlocked from the start (D27 K1: one purchase unlocks a type).
 	starterCables = { "xlr_basic", "ts_basic", "trs_basic", "power_cord" },
 }

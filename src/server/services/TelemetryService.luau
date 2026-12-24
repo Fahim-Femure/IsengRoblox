@@ -1,14 +1,16 @@
 --!strict
--- Basic telemetry (ROADMAP M1, D27 K5) through AnalyticsService: tutorial funnel steps, time to the
--- first purchase, and where players stop (session length + tutorial step when they leave).
+-- Basic telemetry (ROADMAP M1, D27 K5) through AnalyticsService: tutorial funnel steps, time from
+-- getting a plot to the first purchase, and where players stop (session length + tutorial step when they leave).
 -- Every call is wrapped so analytics can never break gameplay.
 local AnalyticsService = game:GetService("AnalyticsService")
 
+local PlotService = require(script.Parent:WaitForChild("PlotService") :: ModuleScript) :: any
 local SaveService = require(script.Parent:WaitForChild("SaveService") :: ModuleScript) :: any
 
 local TelemetryService = {}
 
 local joinedAt: { [Player]: number } = {}
+local claimedAt: { [Player]: number } = {}
 local tutorialStepOf: { [Player]: number } = {}
 
 local function safe(fn: () -> ())
@@ -30,10 +32,10 @@ function TelemetryService.purchase(player: Player, totalPurchases: number)
 	if totalPurchases ~= 1 then
 		return
 	end
-	local started = joinedAt[player]
+	local started = claimedAt[player]
 	if started then
 		local seconds = math.floor(os.clock() - started)
-		print(string.format("[Playtest] %s first purchase at %d s", player.Name, seconds))
+		print(string.format("[Playtest] %s first purchase %d s after getting the plot", player.Name, seconds))
 		safe(function()
 			AnalyticsService:LogCustomEvent(player, "FirstPurchaseSeconds", seconds)
 		end)
@@ -44,9 +46,13 @@ function TelemetryService.init()
 	SaveService.onLoaded(function(player)
 		joinedAt[player] = os.clock()
 	end)
+	PlotService.onClaimed(function(player)
+		claimedAt[player] = os.clock()
+	end)
 	SaveService.onRemoving(function(player)
 		local started = joinedAt[player]
 		joinedAt[player] = nil
+		claimedAt[player] = nil
 		local step = tutorialStepOf[player] or 0
 		tutorialStepOf[player] = nil
 		if started then

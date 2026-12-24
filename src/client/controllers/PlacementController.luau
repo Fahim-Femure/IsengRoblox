@@ -14,7 +14,8 @@ local StateController = require(script.Parent:WaitForChild("StateController") ::
 
 local MESSAGES: { [string]: string } = {
 	NOT_ENOUGH_CASH = "Not enough Cash.",
-	SAVE_FOR_FIRST_CLIENT = "Buy the Acoustic Guitar first. Your first client needs it.",
+	SAVE_FOR_FIRST_CLIENT = "Buy the gear for your first client first.",
+	PLOT_TAKEN = "Someone just took that plot. Pick another one.",
 	LOCKED = "You need more reputation for that.",
 	ALREADY_OWNED = "You already own that.",
 	NEEDS_PREVIOUS_STUDIO = "Open the previous studio first.",
@@ -29,6 +30,14 @@ local MESSAGES: { [string]: string } = {
 	GONE = "That client already left.",
 	BAD_STATE = "Not now.",
 	NOT_READY = "Not everything reaches the speaker yet. Tap Suggest connection.",
+}
+
+local SLOT_TITLE: { [string]: string } = {
+	source = "Place a mic or instrument",
+	rack = "Place a mixer",
+	output = "Place a speaker",
+	power = "Place a power strip",
+	decor = "Place decor",
 }
 
 local PlacementController = {}
@@ -77,12 +86,9 @@ function PlacementController.onSlotTapped(studioId: string, slotId: string, slot
 			})
 		end
 	end
-	Panel.open(string.format("Place in %s slot", slotKind), rows)
+	Panel.open(SLOT_TITLE[slotKind] or "Place", rows)
 	if #rows == 0 then
-		HudController.showMessage(
-			"No " .. slotKind .. " item in your inventory. Buy one in the Shop.",
-			"info"
-		)
+		HudController.showMessage("Nothing in your inventory fits here. Buy it in the Shop.", "info")
 	end
 end
 

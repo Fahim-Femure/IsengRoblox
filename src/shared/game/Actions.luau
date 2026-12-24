@@ -108,18 +108,48 @@ function Actions.price(data: any, ctx: Context, shopItemId: string): (number?, A
 	return Economy.itemCost(item.baseCost, item.growth, owned), nil
 end
 
--- True if spending `cost` would make the tutorial purchase unaffordable before the first session.
--- Nothing earns Cash until then, so allowing it would leave the player stuck for good.
-local function breaksFirstPurchase(data: any, ctx: Context, shopItemId: string, cost: number): boolean
-	local first = ctx.shop[ctx.economy.firstPurchase]
-	if data.stats.sessions > 0 or not first or shopItemId == first.id then
+-- Shop ids of the gear the first client needs and the player does not own yet. Empty once a session
+-- has been played.
+function Actions.neededGear(data: any, ctx: Context): { [string]: boolean }
+	local needed = {}
+	if data.stats.sessions > 0 then
+		return needed
+	end
+	for _, defId in ctx.economy.firstGear do
+		if Inventory.count(data.inventory, defId) == 0 then
+			for shopId, item in ctx.shop do
+				if item.kind == "device" and item.refId == defId then
+					needed[shopId] = true
+				end
+			end
+		end
+	end
+	return needed
+end
+
+-- True if spending `cost` on something else would leave too little for the first gear. Nothing earns
+-- Cash before the first session, so allowing it would leave the player stuck for good.
+local function breaksFirstGear(data: any, ctx: Context, shopItemId: string, cost: number): boolean
+	local needed = Actions.neededGear(data, ctx)
+	if needed[shopItemId] then
 		return false
 	end
-	if Inventory.count(data.inventory, first.refId) > 0 then
-		return false
+	local total = 0
+	for shopId in needed do
+		total += Economy.itemCost(ctx.shop[shopId].baseCost, ctx.shop[shopId].growth, 0)
 	end
-	local needed = Economy.itemCost(first.baseCost, first.growth, 0)
-	return data.cash >= needed and data.cash - cost < needed
+	return data.cash >= total and data.cash - cost < total
+end
+
+-- The player takes a plot. The first time this also hands out the starting Cash (returned).
+function Actions.claim(data: any, ctx: Context, plotIndex: number): number
+	data.plot = plotIndex
+	if data.funded then
+		return 0
+	end
+	data.funded = true
+	data.cash += ctx.economy.startingCash
+	return ctx.economy.startingCash
 end
 
 export type BuyResult = { cost: number, itemId: string? }
@@ -132,7 +162,7 @@ function Actions.buy(data: any, ctx: Context, shopItemId: string): (BuyResult?, 
 	if not Economy.canAfford(data.cash, cost) then
 		return nil, "NOT_ENOUGH_CASH"
 	end
-	if breaksFirstPurchase(data, ctx, shopItemId, cost) then
+	if breaksFirstGear(data, ctx, shopItemId, cost) then
 		return nil, "SAVE_FOR_FIRST_CLIENT"
 	end
 	local item = ctx.shop[shopItemId]
@@ -323,6 +353,20 @@ function Actions.placedDefs(data: any, studioId: string): { string }
 		table.insert(list, placed.defId)
 	end
 	return list
+end
+
+-- True once every piece of the first gear stands in a slot: the studio can take its first client.
+function Actions.firstGearPlaced(data: any, ctx: Context): boolean
+	for _, defId in ctx.economy.firstGear do
+		local found = false
+		for _, item in data.inventory.items do
+			found = found or (item.defId == defId and item.slot ~= nil)
+		end
+		if not found then
+			return false
+		end
+	end
+	return true
 end
 
 -- True when every device the client needs has a complete path to the output.

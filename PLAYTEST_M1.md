@@ -20,7 +20,7 @@ Penyimpanan asli sudah diuji dan lulus (24 Des 2026, lihat `PLAN_M1.md`).
 Selama **Enable Studio Access to API Services** aktif, progres tersimpan ke akun Roblox yang sedang dipakai di Studio. Penguji kedua akan melanjutkan permainan penguji pertama, dan tutorialnya tidak muncul lagi. Jadi sebelum playtest di Studio:
 1. Buka **File → Experience Settings → Security**.
 2. Matikan **Enable Studio Access to API Services**, lalu **Save**.
-3. Tekan Play. Baris `[ProfileStore]: Roblox API services unavailable` harus muncul, dan Cash mulai dari 150.
+3. Tekan Play. Baris `[ProfileStore]: Roblox API services unavailable` harus muncul, dan permainan mulai dari memilih plot.
 
 Dengan begitu setiap Play mulai dari nol. Jangan tekan Stop di tengah sesi, karena progres penguji itu hilang.
 
@@ -33,10 +33,12 @@ Sebelum diuji lewat publish: atur jumlah pemain maksimum per server ke **6**, ka
 - Jangan menunjuk atau menjelaskan. Kalau ditanya, jawab: "Menurutmu bagaimana?"
 - Kalau penguji buntu **3 menit**, catat langkah tutorialnya, lalu boleh berkata: "Coba baca kotak biru di atas."
 - Perhatikan khusus: apakah penguji menemukan tombol **Wire**, dan apakah ia menarik kabel atau mengetuk colokan (D34).
+- Perhatikan juga: apakah memilih plot terasa jelas, dan apakah membeli serta memasang 5 alat terasa seru atau terlalu panjang (D35).
 - Setelah 15 menit tanyakan: **"Menurutmu tujuan game ini apa?"** Catat jawabannya persis.
 
 **Tercatat otomatis di Output** (baris `[Playtest]`):
-- `first purchase at N s` — target 30–60 detik.
+- `has plot N at N s` — berapa lama penguji memilih plot.
+- `first purchase N s after getting the plot` — target 30–60 detik.
 - `first connection at N s` dan `all set ... at N s, signal N`.
 - `finished the tutorial`.
 - `SUMMARY ...` saat Play dihentikan.

@@ -1,6 +1,7 @@
 --!strict
--- Builds one player's plot from config (MAP.md §7, D24-D25, D27 K6): land per stage, lobby and
--- front yard, unlocked studios with their slots and placed items, and the lot of the next studio.
+-- Builds one player's plot from config (MAP.md §7, D24-D25, D27 K6, D35): land per stage, front yard,
+-- lobby from stage 2, unlocked studios with their slots and placed items, and the empty lot of the
+-- next studio. Also the empty plots nobody has claimed.
 -- Blocks carry collision, taps and reach; the imported models are laid over them (D31). Without
 -- the Assets folder the blocks stay visible as a greybox.
 --
@@ -9,6 +10,7 @@
 -- Attributes for the client: ports carry StudioId/DeviceId/PortId, slot pads StudioId/SlotId/SlotKind,
 -- placed items StudioId/SlotId/ItemId; the plot folder carries OwnerUserId and Stage.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local config = Shared:WaitForChild("config")
@@ -191,7 +193,6 @@ end
 local hex = Color3.fromHex
 local CHALK, SAND, CONCRETE = hex("#FAF6EF"), hex("#D8C09C"), hex("#9A948C")
 local WALNUT, OAK, TEAL, CHARCOAL = hex("#6F4429"), hex("#B9844F"), hex("#2E8C86"), hex("#2B2A2E")
-local AQUA = hex("#4FE3E0")
 
 -- World frame of plot `index` (0-based): 3 plots north of the street facing south, 3 south facing north.
 function PlotBuilder.plotFrame(index: number): CFrame
@@ -216,6 +217,18 @@ function PlotBuilder.buildStreet(parent: Instance)
 		Color3.fromRGB(0x4A, 0x48, 0x50),
 		parent
 	)
+	-- New players arrive on the street: keep the place's spawn point, but not its big plate.
+	for _, inst in Workspace:GetDescendants() do
+		if inst:IsA("SpawnLocation") then
+			inst.Transparency = 1
+			inst.CanCollide = false
+			for _, face in inst:GetChildren() do
+				if face:IsA("Decal") then
+					face.Transparency = 1
+				end
+			end
+		end
+	end
 end
 
 local function ownedStage(data: any, ctx: any): number
@@ -345,36 +358,6 @@ local function buildFrontYard(frame: CFrame, ownerName: string, folder: Folder)
 	disc(frame, sx, g + 0.1, sz, 3.4, CHALK, folder)
 end
 
--- Neon outline of the studio that comes next (D24).
-local function buildHologram(frame: CFrame, studio: any, folder: Folder)
-	local place = plotConfig.studios[studio.id]
-	if not place then
-		return
-	end
-	local x0, z0 = place.position[1], place.position[2]
-	local x1, z1 = x0 + studio.size[1], z0 + studio.size[2]
-	local y0, y1, t = GROUND + 0.1, GROUND + WALL_HEIGHT, 0.09
-	local function beam(ax: number, ay: number, az: number, bx: number, by: number, bz: number)
-		local p = plotBox(frame, "Hologram", ax - t, ay - t, az - t, bx + t, by + t, bz + t, AQUA, folder)
-		p.Material = Enum.Material.Neon
-		p.Transparency = 0.35
-		p.CanCollide = false
-		p.CanQuery = false
-		p.CastShadow = false
-	end
-	for _, y in { y0, y1 } do
-		beam(x0, y, z0, x1, y, z0)
-		beam(x0, y, z1, x1, y, z1)
-		beam(x0, y, z0, x0, y, z1)
-		beam(x1, y, z0, x1, y, z1)
-	end
-	for _, x in { x0, x1 } do
-		for _, z in { z0, z1 } do
-			beam(x, y0, z, x, y1, z)
-		end
-	end
-end
-
 local function buildSaleSign(frame: CFrame, parcel: any, studio: any, folder: Folder)
 	local cx = parcel.x + parcel.width / 2
 	local g = GROUND
@@ -417,13 +400,58 @@ local function buildLand(frame: CFrame, stage: number, nextStudio: any?, ownerNa
 			hideIf(AssetLibrary.clone("SM_Parcel_" .. index .. suffix, at, nil, folder), { ground })
 		end
 	end
-	buildLobby(frame, folder)
+	if stage >= plotConfig.lobbyStage then
+		buildLobby(frame, folder)
+	else
+		local lot = plotConfig.emptyLot
+		local x, z = lot.position[1], lot.position[2]
+		plotBox(
+			frame,
+			"EmptyLot",
+			x,
+			GROUND,
+			z,
+			x + lot.size[1],
+			GROUND + 0.05,
+			z + lot.size[2],
+			SAND,
+			folder
+		)
+	end
 	buildFrontYard(frame, ownerName, folder)
 	if nextStudio then
-		buildHologram(frame, nextStudio, folder)
 		buildSaleSign(frame, plotConfig.parcels[stage + 1], nextStudio, folder)
 	end
 	folder.Parent = parent
+end
+
+-- A plot nobody owns yet: bare sand behind a low fence, with a sign (D35). The folder's attributes
+-- tell the client's plot picker where it is; parts far away may not have streamed in.
+function PlotBuilder.buildVacant(index: number, parent: Instance): Folder
+	local frame = PlotBuilder.plotFrame(index)
+	local w, depth = plotConfig.size[1], plotConfig.size[2]
+	local g = GROUND
+	local folder = Instance.new("Folder")
+	folder.Name = "Vacant_" .. index
+	folder:SetAttribute("Index", index)
+	folder:SetAttribute("Center", frame * CFrame.new(w / 2, g, depth / 2))
+	folder:SetAttribute("Size", Vector3.new(w, 0, depth))
+	plotBox(frame, "VacantLand", 0, 0, 0, w, g, depth, SAND, folder)
+	local middle = w / 2
+	for _, span in { { 0, middle - 14 }, { middle + 14, w } } do
+		plotBox(frame, "FenceRail", span[1], g + 1.5, 1, span[2], g + 1.8, 1.3, OAK, folder)
+		for x = span[1], span[2], (span[2] - span[1]) / 12 do
+			local left = math.clamp(x, span[1], span[2] - 0.5)
+			plotBox(frame, "FencePost", left, g, 0.9, left + 0.5, g + 2.2, 1.4, OAK, folder)
+		end
+	end
+	for _, x in { middle - 6.5, middle + 6 } do
+		plotBox(frame, "SignPost", x, g, 12.2, x + 0.5, g + 9, 12.7, WALNUT, folder)
+	end
+	local board = plotBox(frame, "Sign", middle - 8, g + 4.5, 11.8, middle + 8, g + 9.5, 12.2, CHALK, folder)
+	boardText(board, "FREE PLOT\n" .. index + 1)
+	folder.Parent = parent
+	return folder
 end
 
 -- Studios -----------------------------------------------------------------------
@@ -583,6 +611,14 @@ local function buildItem(sframe: CFrame, studio: any, slot: any, placed: any, de
 	end
 end
 
+local PAD_TEXT = {
+	source = "+ Mic / instrument",
+	rack = "+ Mixer",
+	output = "+ Speaker",
+	power = "+ Power strip",
+	decor = "+ Decor",
+}
+
 local function buildSlotPad(sframe: CFrame, studio: any, slot: any, folder: Instance)
 	local x, z = studio.size[1] - slot.position[1], slot.position[2]
 	local pad = boxIn(
@@ -602,7 +638,7 @@ local function buildSlotPad(sframe: CFrame, studio: any, slot: any, folder: Inst
 	pad:SetAttribute("StudioId", studio.id)
 	pad:SetAttribute("SlotId", slot.id)
 	pad:SetAttribute("SlotKind", slot.kind)
-	label(pad, "+ " .. slot.kind, 1.2, 0.6, 30)
+	label(pad, PAD_TEXT[slot.kind] or "+", 1.2, 0.9, 60)
 end
 
 local function buildStudio(frame: CFrame, studio: any, data: any, ctx: any, parent: Instance)

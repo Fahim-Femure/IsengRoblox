@@ -619,3 +619,17 @@ Dasar: pemilik mencoba sendiri dan melaporkan dua hal: kabel mic dan gitar tidak
 5. **Kabel tetap di tangan kalau meleset,** dan terlihat dari colokan ke kursor. Ketuk colokan asalnya untuk melepas.
 6. **HUD mengikuti studio yang dimasuki pemain.**
 7. **Diuji di Studio (24 Des 2026, simpanan tiruan):** 12 kasus ketuk dan tarik (lambat, meleset, salah colokan, terbalik) lewat fungsi input yang sama di desktop, iPhone 7, dan Galaxy S22 Ultra; ditambah ketuk lama, cabut, dan tarik dengan mouse asli di desktop. **Belum diuji:** jari sungguhan di HP.
+
+## 2026-12-24 — D35. Awal permainan, kabel, dan kursor
+
+Dasar: empat masukan pemilik setelah main sendiri: (1) tahap awal terlalu cepat, pemain harus memilih lokasi plot dulu, baru diberi modal untuk pembelian pertama; (2) kabel harus berbentuk kabel; (3) saat zoom penuh kursor terkunci, Alt harus membuka mode kursor; (4) bangunan di sebelah studio pertama belum boleh ada. Rincian diputuskan sesi utama; pemilik boleh membatalkan.
+
+1. **Memilih plot.** Pemain baru muncul di jalan di antara 6 lahan kosong. Ia berjalan atau memakai panah untuk pindah, lalu `Build here`. Server yang membagi plot. Pemain lama langsung ke plot yang dipilihnya dulu; kalau plot itu dipakai orang lain di server itu, ia mendapat plot kosong lain.
+2. **Modal awal 400 Cash,** diberikan sekali saat plot pertama diklaim. Garage Booth kosong: `starterKit` (D27 K3) dihapus, dan pemain membeli mic, gitar, mixer, speaker, dan power strip sendiri (total 360). Selama kelimanya belum lengkap, pembelian lain yang membuat modal tidak cukup ditolak.
+3. **Klien pertama datang setelah kelima alat terpasang,** bukan 5 detik setelah masuk.
+4. **Tutorial menjadi 7 langkah.** Langkah beli dan pasang menampilkan hitungan, misalnya (2/5).
+5. **Lobi dan toko dibangun bersama Practice Room (tahap 2).** Sebelumnya tempat itu lahan kosong. Hologram studio berikutnya dihapus; papan DIJUAL tetap ada. (Mengubah D24 dan D25: di tahap 1 lahannya sama, bangunannya belum ada.)
+6. **Kabel berupa tabung padat** dengan kepala colokan 3D (`SM_Plug_*`): keluar dari colokan, jatuh ke lantai, memutari alat, lalu naik ke colokan tujuan. Warna mengikuti jenis colokan; kabel premium lebih tebal. Bentuknya dihitung `shared/signal/CablePath`.
+7. **Mode kursor.** Saat zoom penuh, Alt membebaskan kursor dan Alt lagi menguncinya. Kursor juga bebas selama toko, daftar klien, pemilih plot, atau close-up kabel terbuka. Tombol Windows/Command diterima juga, karena keyboard yang ditukar (misalnya lewat PowerToys, seperti di laptop pemilik) mengirim Alt sebagai tombol itu.
+8. **Simpanan versi 2.** Simpanan versi 1 yang sudah pernah menyelesaikan satu sesi tetap utuh dan tidak mendapat modal lagi. Yang belum pernah, mulai dari awal dengan pembukaan baru.
+9. **Diuji di Studio (24 Des 2026, simpanan tiruan):** desktop dan Galaxy S22 Ultra (simulator), termasuk plot di seberang jalan, permintaan klaim yang tidak sah, 12 kasus kabel, pembelian Practice Room, dan pemain lama yang kembali. Mode kursor diukur lewat Windows: terkunci = kursor dikurung 1 × 1 piksel, setelah Alt = bebas. **Belum diuji:** dua pemain berebut plot yang sama, dan HP sungguhan.

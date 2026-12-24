@@ -204,7 +204,8 @@ Audit dikerjakan sesi utama dengan daftar periksa `roblox-security`; agen `roblo
 - **Tutorial sampai dibayar dengan klik asli** di HUD baru (toko, pasang alat, terima klien, lima kabel, Start session).
 - **Practice Room di HP:** semua colokan di kedua studio bebas dari HUD di Galaxy S22 Ultra dan iPhone 7 (simulator).
 - **Uji main oleh pemilik (24 Des 2026, D34):** kabel gagal disambung dan tampilan terasa seperti kamera terbang. Keduanya diperbaiki: main sebagai karakter, kabel ditarik, klik lama dan meleset diterima.
-- **Belum diverifikasi:** gangguan DataStore sungguhan di server Roblox, kelancaran di HP sungguhan, dan lebih dari dua pemain.
+- **Awal permainan baru (24 Des 2026, D35):** pilih plot → modal 400 Cash → beli dan pasang 5 alat → klien pertama. Starter kit dihapus. Lobi dan toko dibangun di tahap 2, kabel berbentuk tabung dengan kepala colokan, dan Alt membuka mode kursor saat zoom penuh. Total 157 tes lulus.
+- **Belum diverifikasi:** dua pemain berebut plot yang sama, gangguan DataStore sungguhan di server Roblox, kelancaran di HP sungguhan, dan lebih dari dua pemain.
 - **Belum dibuat:** pajangan band istimewa, isi studio S3–S5.
 
 ## 4. Urutan dan laporan

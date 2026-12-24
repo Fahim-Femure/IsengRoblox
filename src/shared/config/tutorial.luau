@@ -1,27 +1,36 @@
 --!strict
--- M1 first-5-minutes tutorial (GDD 9). A step is done once its condition holds; the current step
--- is the first one not done. Text is English (GDD 10.3).
+-- M1 first-5-minutes tutorial (GDD 9, D35). A step is done once its condition holds; the current step
+-- is the first one not done. Text is English (GDD 10.3). Steps that count things show "(2/5)".
 local Types = require("../types")
+local economy = require("./economy")
 
 local steps: { Types.TutorialStep } = {
 	{
+		id = "claim_plot",
+		text = "Welcome! Look around and pick a free plot for your studio.",
+		condition = { kind = "claimed" },
+	},
+	{
 		id = "welcome",
-		text = "Welcome to your Garage Booth! Bands rent it to play. Let's get it ready.",
+		text = string.format(
+			"This plot is yours! You have %d Cash to furnish your Garage Booth.",
+			economy.startingCash
+		),
 		condition = { kind = "ack" },
 	},
 	{
-		id = "buy_guitar",
-		text = "Your first client plays acoustic guitar. Buy an Acoustic Guitar in the Shop.",
-		condition = { kind = "owns", defId = "guitar_acoustic", min = 1 },
+		id = "buy_gear",
+		text = "Open the Shop. Buy a mic, guitar, mixer, speaker and power strip.",
+		condition = { kind = "ownsAll", defIds = economy.firstGear },
 	},
 	{
-		id = "place_guitar",
-		text = "Tap an empty instrument slot in the Garage Booth and place the guitar.",
-		condition = { kind = "placed", defId = "guitar_acoustic", min = 1 },
+		id = "place_gear",
+		text = "Go into the booth and tap each + pad to place your gear.",
+		condition = { kind = "placedAll", defIds = economy.firstGear },
 	},
 	{
 		id = "accept_client",
-		text = "A client is waiting. Open the queue and accept them.",
+		text = "Your first client is on the way. Open Clients and accept them.",
 		condition = { kind = "accepted", min = 1 },
 	},
 	{

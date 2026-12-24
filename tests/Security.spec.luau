@@ -5,6 +5,7 @@ local Guard = require("../src/server/lib/Guard")
 local Inventory = require("../src/shared/studio/Inventory")
 local Schema = require("../src/shared/save/Schema")
 local Session = require("../src/shared/clients/Session")
+local Starter = require("./lib/Starter")
 local TokenBucket = require("../src/server/lib/TokenBucket")
 local archetypes = require("../src/shared/config/archetypes")
 
@@ -70,25 +71,60 @@ return function(T)
 		end)
 	end)
 
-	T.describe("First purchase", function()
-		T.it("purchases that would block the tutorial guitar are refused", function()
-			local data = Schema.template() -- 150 Cash, the guitar costs 100
-			local _, err = Actions.buy(data, ctx, "buy_mic_dynamic") -- 63
-			T.eq(err, "SAVE_FOR_FIRST_CLIENT")
-			T.eq(data.cash, 150)
-			T.truthy(Actions.buy(data, ctx, "buy_poster_band"), "30 still leaves enough")
-			T.eq(select(2, Actions.buy(data, ctx, "buy_poster_band")), "SAVE_FOR_FIRST_CLIENT")
-			T.truthy(Actions.buy(data, ctx, "buy_guitar_acoustic"))
+	T.describe("Starting Cash", function()
+		T.it("is handed out once, however often a plot is claimed", function()
+			local data = Schema.template()
+			T.eq(Actions.claim(data, ctx, 2), ctx.economy.startingCash)
+			T.eq(data.plot, 2)
+			T.eq(Actions.claim(data, ctx, 4), 0)
+			T.eq(data.plot, 4)
+			T.eq(data.cash, ctx.economy.startingCash)
+			T.eq(Actions.claim(Schema.migrate(data), ctx, 1), 0, "nor after a reload")
 		end)
 
-		T.it("the rule ends once the guitar is owned or a session is done", function()
-			local owned = Schema.template()
-			owned.cash = 200
-			T.truthy(Actions.buy(owned, ctx, "buy_guitar_acoustic"))
+		T.it("buys all of the first gear", function()
+			local data = Starter.furnished(ctx)
+			T.truthy(data.cash >= 0)
+			T.eq(next(Actions.neededGear(data, ctx)), nil)
+			T.truthy(Actions.firstGearPlaced(data, ctx))
+		end)
+	end)
+
+	T.describe("First gear", function()
+		local function claimed()
+			local data = Schema.template()
+			Actions.claim(data, ctx, 0)
+			return data
+		end
+
+		T.it("purchases that would leave too little for the first gear are refused", function()
+			local data = claimed()
+			T.truthy(Actions.buy(data, ctx, "buy_mic_dynamic"))
+			local before = data.cash
+			local _, err = Actions.buy(data, ctx, "buy_mic_dynamic") -- a second mic
+			T.eq(err, "SAVE_FOR_FIRST_CLIENT")
+			T.eq(data.cash, before)
+			T.truthy(Actions.buy(data, ctx, "buy_poster_band"), "a poster still leaves enough")
+			T.eq(select(2, Actions.buy(data, ctx, "buy_poster_band")), "SAVE_FOR_FIRST_CLIENT")
+			for _, id in { "buy_mixer_2ch", "buy_guitar_acoustic", "buy_speaker_small", "buy_power_strip_4" } do
+				T.truthy(Actions.buy(data, ctx, id), id .. " can always be bought")
+			end
+		end)
+
+		T.it("the rule ends once the gear is owned or a session is done", function()
+			local owned = Starter.furnished(ctx)
+			owned.cash = 70
 			T.truthy(Actions.buy(owned, ctx, "buy_mic_dynamic"))
-			local played = Schema.template()
+			local played = claimed()
 			played.stats.sessions = 1
+			played.cash = 60
 			T.truthy(Actions.buy(played, ctx, "buy_mic_dynamic"))
+		end)
+
+		T.it("gear in the inventory does not count as placed", function()
+			local data = Starter.furnished(ctx)
+			Actions.unplace(data, ctx, "garage_booth", "src2")
+			T.falsy(Actions.firstGearPlaced(data, ctx))
 		end)
 	end)
 
@@ -122,7 +158,7 @@ return function(T)
 			local slotIds = { "src1", "src2", "rack1", "rack2", "out1", "pwr1", "dec1", "dec2", "nope" }
 			local portIds = { "out", "in", "in1", "in2", "main_out", "power", "s1", "s2", "nope" }
 			local cableIds = { "xlr_basic", "ts_basic", "trs_basic", "power_cord", "xlr_premium", "nope" }
-			-- Starter kit: i1 mic, i2 mixer, i3 speaker, i4 power strip.
+			-- Starter.furnished: i1 mic, i2 mixer, i3 speaker, i4 power strip.
 			local realCables = {
 				{ "i1", "out", "i2", "in1", "xlr_basic" },
 				{ "i2", "main_out", "i3", "in", "trs_basic" },
@@ -136,7 +172,7 @@ return function(T)
 					state = (state * 48271) % 2147483647
 					return list[state % #list + 1]
 				end
-				local data = Schema.template()
+				local data = Starter.furnished(ctx)
 				data.cash, data.reputation = 3000, 20
 				local start, spent, bought = data.cash, 0, 0
 				for _ = 1, 400 do
@@ -186,7 +222,7 @@ return function(T)
 				for _ in data.inventory.items do
 					count += 1
 				end
-				T.eq(count, 4 + bought, "starter kit + purchases, nothing duplicated or lost")
+				T.eq(count, Starter.ITEMS + bought, "first gear + purchases, nothing duplicated or lost")
 				T.eq(Inventory.repair(data.inventory), 0, "slots and items agree")
 				T.eq(Schema.migrate(data).cash, data.cash, "the save survives a reload")
 			end

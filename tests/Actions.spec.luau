@@ -1,13 +1,17 @@
 local Actions = require("../src/shared/game/Actions")
 local Inventory = require("../src/shared/studio/Inventory")
-local Schema = require("../src/shared/save/Schema")
 local Score = require("../src/shared/signal/Score")
+local Starter = require("./lib/Starter")
 
 local ctx = Actions.context()
 
--- Starter data: starter kit placed in the Garage Booth (mic src1, mixer_2ch rack1, speaker out1, strip pwr1).
+-- A furnished Garage Booth without the guitar: mic src1, mixer_2ch rack1, speaker out1, strip pwr1,
+-- and 150 Cash.
 local function fresh()
-	return Schema.template()
+	local data = Starter.furnished(ctx)
+	data.inventory.items[Actions.unplace(data, ctx, "garage_booth", "src2")] = nil
+	data.cash, data.stats.purchases = 150, 0
+	return data
 end
 
 local function placedId(data, studioId, slotId)
@@ -23,7 +27,7 @@ return function(T)
 		T.it("device: pays the growing price and adds an item", function()
 			local data = fresh()
 			data.cash = 1000
-			local r1 = Actions.buy(data, ctx, "buy_mic_dynamic") -- starter kit already owns 1 mic
+			local r1 = Actions.buy(data, ctx, "buy_mic_dynamic") -- one mic is owned already
 			T.eq(r1.cost, 63, "second mic = 50 * 1.25")
 			T.truthy(data.inventory.items[r1.itemId])
 			local r2 = Actions.buy(data, ctx, "buy_mic_dynamic")
@@ -90,7 +94,7 @@ return function(T)
 			T.eq(
 				select(2, Actions.place(data, ctx, r.itemId, "garage_booth", "src1")),
 				"SLOT_TAKEN",
-				"starter mic is there"
+				"the mic is there"
 			)
 		end)
 

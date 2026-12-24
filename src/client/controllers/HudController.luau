@@ -52,6 +52,8 @@ local hud: any = {
 	client = nil, -- HudView.Client
 	banner = nil, -- HudView.ClientBanner
 	tutorial = nil, -- HudView.TutorialStep
+	picker = nil, -- HudView.PickerState while the player chooses a plot
+	message = nil, -- { value, kind, untilTime } while a message is up
 }
 
 -- The built parts. Replaced as a whole by build().
@@ -220,7 +222,19 @@ local function build()
 
 	local barX = center(px(HudView.BAR_W), margin + px(HudView.TILE_W) + gap)
 	local bottom = margin
-	if not p.compact then
+	if hud.picker then
+		-- No plot yet: nothing to buy, wire or accept, only a place to choose.
+		p.wallet.Visible = false
+		keys.Visible = false
+		local bar: Frame
+		bar, p.setPicker = HudView.pickerBar(root, function(action: string)
+			press("Pick", action)
+		end)
+		bar.AnchorPoint = Vector2.new(0.5, 1)
+		bar.Position = UDim2.new(0.5, 0, 1, -margin)
+		p.setPicker(hud.picker)
+		bottom += bar.Size.Y.Offset + gap
+	elseif not p.compact then
 		local bar: Frame
 		bar, p.setPremium = HudView.wiringBar(root, hud.premiumOwned, function(premium: boolean)
 			press("Cable", premium)
@@ -240,6 +254,13 @@ local function build()
 		p.message, p.setMessage = HudView.message(root, HudView.BAR_W)
 		p.message.AnchorPoint = Vector2.new(0.5, 1)
 		p.message.Position = UDim2.new(0, barX, 1, -bottom)
+	end
+
+	-- A message that is up survives the rebuild.
+	local message = hud.message
+	if message and os.clock() < message.untilTime then
+		p.setMessage(message.value, MESSAGE_COLOR[message.kind :: MessageKind])
+		p.message.Visible = true
 	end
 
 	parts = p
@@ -320,6 +341,11 @@ function HudController.onStartSession(callback: () -> ())
 	callbacks.Start = callback
 end
 
+-- Buttons of the plot picker: "Previous", "Next" or "Build".
+function HudController.onPick(callback: (action: string) -> ())
+	callbacks.Pick = callback
+end
+
 function HudController.onTutorialAck(callback: (stepId: string) -> ())
 	callbacks.Ack = callback
 end
@@ -359,6 +385,22 @@ function HudController.setTutorial(step: any)
 	if isNew and parts then
 		Theme.pop(parts.tutorialHolder)
 	end
+end
+
+-- Shows the plot picker instead of the shop, clients and wiring; nil brings those back.
+function HudController.setPicker(picker: any)
+	local changed = (hud.picker ~= nil) ~= (picker ~= nil)
+	hud.picker = picker
+	if changed then
+		queueBuild()
+	elseif parts and parts.setPicker and picker then
+		parts.setPicker(picker)
+	end
+end
+
+-- True while something is open that needs the mouse (CursorController).
+function HudController.needsCursor(): boolean
+	return hud.picker ~= nil or hud.rack or panels:FindFirstChild("Panel") ~= nil
 end
 
 -- The signal of the studio on screen (HudView.CardState).
@@ -436,10 +478,12 @@ function HudController.showMessage(value: string, kind: MessageKind, seconds: nu
 	end
 	messageToken += 1
 	local token = messageToken
+	local shownFor = seconds or MESSAGE_SECONDS
+	hud.message = { value = value, kind = kind, untilTime = os.clock() + shownFor }
 	parts.setMessage(value, MESSAGE_COLOR[kind])
 	parts.message.Visible = true
 	Theme.pop(parts.message)
-	task.delay(seconds or MESSAGE_SECONDS, function()
+	task.delay(shownFor, function()
 		if messageToken == token and parts then
 			parts.message.Visible = false
 		end

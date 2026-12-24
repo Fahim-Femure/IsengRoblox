@@ -68,7 +68,7 @@ Revisi pemilik atas D23. Gedung 5 lantai dibatalkan karena plotnya terasa sempit
 
 ### 7.1 Konsep
 - **Satu tahap = satu lahan baru.** Membeli studio berikutnya membuka satu lahan di samping lahan yang sudah dimiliki, lalu studionya dibangun di lahan itu.
-  - Tahap 1: lahan awal 80 (lobi, toko, S1 Garage Booth, halaman pajangan, spawn).
+  - Tahap 1: lahan awal 80 (S1 Garage Booth, halaman pajangan, spawn; tempat lobi dan toko masih kosong, dibangun di tahap 2, D35).
   - Tahap 2 kanan (S2), tahap 3 kiri (S3), tahap 4 kanan (S4), tahap 5 kiri (S5). Urutan selang-seling ini menjaga spawn tetap di tengah.
   - Lahan dimiliki per tahap: 80 → 116 → 156 → 204 → 260 (kedalaman tetap 88).
 - **Lahan dicadangkan penuh di server sejak awal** (260 × 88), jadi plot tetangga tidak pernah tumpang tindih. Yang berubah hanya lahan yang dimiliki pemain.

@@ -48,6 +48,7 @@ local function snapshot(data: any): any
 	end
 	table.sort(studios)
 	local shop = {}
+	local needed = Actions.neededGear(data, ctx)
 	for shopId, item in ctx.shop do
 		local price, reason = Actions.price(data, ctx, shopId)
 		table.insert(shop, {
@@ -57,6 +58,7 @@ local function snapshot(data: any): any
 			price = price,
 			reason = reason,
 			minReputation = item.minReputation,
+			needed = needed[shopId] == true,
 		})
 	end
 	table.sort(shop, function(a, b)

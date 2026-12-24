@@ -24,6 +24,7 @@ local ShopController = {}
 local catalog: any
 local names: { [string]: string } = {}
 local isOpen = false
+local stillNeeded = 0 -- gear for the first client not bought yet
 
 local function nameOf(entry: any): string
 	if entry.kind == "cable" then
@@ -33,10 +34,13 @@ local function nameOf(entry: any): string
 	return names[entry.refId] or entry.refId
 end
 
--- What can be bought comes first (cheapest first), then locked items by reputation, then owned.
+-- The first client's gear comes first, then what can be bought (cheapest first), then locked items by
+-- reputation, then owned.
 local function sorted(shop: { any }): { any }
 	local function rank(entry: any): number
-		if entry.price then
+		if entry.needed and entry.price then
+			return entry.price - 1e6
+		elseif entry.price then
 			return entry.price
 		end
 		return if entry.reason == "ALREADY_OWNED" then 1e9 else 1e6 + entry.minReputation
@@ -58,7 +62,10 @@ local function render(state: any)
 		local affordable = entry.price ~= nil and state.cash >= entry.price
 		local sub: string
 		if entry.price then
-			sub = string.format("%d Cash", entry.price)
+			sub = string.format(
+				if entry.needed then "%d Cash · for your first client" else "%d Cash",
+				entry.price
+			)
 		else
 			sub = string.format(REASONS[entry.reason] or "Unavailable", entry.minReputation)
 		end
@@ -100,7 +107,16 @@ function ShopController.start()
 	end)
 	StateController.onChanged(function(state)
 		HudController.setWallet(state.cash, state.reputation)
-		if isOpen and Panel.isOpen() then
+		local needed = 0
+		for _, entry in state.shop do
+			needed += if entry.needed then 1 else 0
+		end
+		local complete = stillNeeded > 0 and needed == 0
+		stillNeeded = needed
+		if complete and isOpen and Panel.isOpen() then
+			Panel.close() -- everything for the first client is bought: on to placing it
+			isOpen = false
+		elseif isOpen and Panel.isOpen() then
 			render(state) -- refresh prices after a purchase
 		else
 			isOpen = false

@@ -265,6 +265,41 @@ function HudView.wiringBar(
 		end
 end
 
+-- Plot picker (D35): from one free plot to the next, and build on this one --------------
+
+export type PickerState = { label: string, free: boolean }
+
+function HudView.pickerBar(parent: Instance, press: (action: string) -> ()): (Frame, (PickerState) -> ())
+	local bar = Theme.box(parent, "PlotPicker", 0, 0, BAR_W, HudView.BAR_H, color.panel, 14)
+	Theme.stroke(bar, color.line)
+	local function key(name: string, text: string, x: number, w: number, main: boolean): TextButton
+		local b, face = Theme.key(
+			bar,
+			name,
+			if main then color.accent else color.raised,
+			if main then color.accentShade else color.well,
+			10
+		)
+		b.Position = UDim2.fromOffset(px(x), px(6))
+		b.Size = UDim2.fromOffset(px(w), px(KEY_H))
+		centered(face, text, if main then "item" else "number", if main then color.ink else color.text)
+		b.Activated:Connect(function()
+			Theme.pop(b)
+			press(name)
+		end)
+		return b
+	end
+	key("Previous", "<", 6, 48, false)
+	local label = Theme.textAt(bar, "", "item", color.text, 58, 6, 122, KEY_H)
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	key("Next", ">", 184, 48, false)
+	local build = key("Build", "Build here", 240, BAR_W - 246, true)
+	return bar, function(state: PickerState)
+		label.Text = state.label
+		build.Visible = state.free
+	end
+end
+
 -- Client card ----------------------------------------------------------------------
 
 -- A name in marker on a strip of tape, like the labels on a mixer.

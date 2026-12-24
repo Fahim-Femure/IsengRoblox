@@ -1,17 +1,17 @@
 -- End-to-end check of the M1 pure modules together: a fresh save, the tutorial purchase, wiring by
 -- hints, then satisfaction and payout for the tutorial client. Guards the balance of the first loop.
+local Actions = require("../src/shared/game/Actions")
 local Catalog = require("../src/shared/signal/Catalog")
 local Economy = require("../src/shared/economy/Economy")
 local Graph = require("../src/shared/signal/Graph")
 local Hints = require("../src/shared/signal/Hints")
 local Inventory = require("../src/shared/studio/Inventory")
 local Satisfaction = require("../src/shared/clients/Satisfaction")
-local Schema = require("../src/shared/save/Schema")
 local Score = require("../src/shared/signal/Score")
 local Wiring = require("../src/shared/signal/Wiring")
 local archetypes = require("../src/shared/config/archetypes")
 local economy = require("../src/shared/config/economy")
-local shop = require("../src/shared/config/shop")
+local Starter = require("./lib/Starter")
 
 local function archetype(id)
 	for _, a in archetypes do
@@ -20,15 +20,6 @@ local function archetype(id)
 		end
 	end
 	error("no archetype " .. id)
-end
-
-local function shopItem(refId)
-	for _, item in shop do
-		if item.refId == refId then
-			return item
-		end
-	end
-	error("no shop item " .. refId)
 end
 
 -- Build the studio graph from what is placed (device ids = inventory item ids).
@@ -51,30 +42,9 @@ end
 return function(T)
 	T.describe("M1 first loop", function()
 		T.it("tutorial client is servable, wired by hints, and pays", function()
-			local data = Schema.template()
+			-- Claim a plot, buy and place the first gear (tutorial steps 1-4).
+			local data = Starter.furnished(Actions.context())
 			local solo = archetype("solo_acoustic")
-			local catalog = Catalog.default()
-
-			-- Buy and place the acoustic guitar (tutorial steps 2-3).
-			local item = shopItem("guitar_acoustic")
-			local cost = Economy.itemCost(
-				item.baseCost,
-				item.growth,
-				Inventory.count(data.inventory, "guitar_acoustic")
-			)
-			T.truthy(Economy.canAfford(data.cash, cost))
-			data.cash -= cost
-			local guitar = Inventory.add(data.inventory, "guitar_acoustic")
-			T.truthy(
-				Inventory.place(
-					data.inventory,
-					guitar,
-					"garage_booth",
-					"src2",
-					"source",
-					catalog.devices.guitar_acoustic.kind
-				)
-			)
 
 			local placedDefs = {}
 			for _, p in Inventory.placedIn(data.inventory, "garage_booth") do

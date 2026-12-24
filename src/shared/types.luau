@@ -179,8 +179,8 @@ export type ShopItem = {
 }
 
 export type TutorialCondition = {
-	kind: "ack" | "owns" | "placed" | "accepted" | "ready" | "sessions",
-	defId: string?,
+	kind: "claimed" | "ack" | "ownsAll" | "placedAll" | "accepted" | "ready" | "sessions",
+	defIds: { string }?, -- ownsAll, placedAll
 	min: number?,
 }
 

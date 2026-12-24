@@ -243,6 +243,13 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 			w.arrivedAt = now
 		end
 	end
+	-- Nobody comes before there is a plot, nor to a studio that cannot take its first client yet.
+	if
+		not PlotService.hasPlot(player)
+		or (inTutorial and not Actions.firstGearPlaced(data, EconomyService.context()))
+	then
+		st.queue.nextArrival = now + economy.queue.firstArrivalSeconds
+	end
 	-- Until the first finished session (also after leaving halfway through it).
 	local force = if inTutorial then TUTORIAL_ARCHETYPE else nil
 	local changed = false

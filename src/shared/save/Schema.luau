@@ -1,5 +1,5 @@
 --!strict
--- Player save data, version 1 (GDD 12.3). `template()` is a fresh player; `migrate(raw)` turns
+-- Player save data, version 2 (GDD 12.3, D35). `template()` is a fresh player; `migrate(raw)` turns
 -- whatever the data store returned into valid current data, or refuses data from a newer version
 -- so an older server never overwrites it.
 local Inventory = require("../studio/Inventory")
@@ -16,36 +16,34 @@ export type Data = {
 	cables: { [string]: boolean },
 	tutorial: { acks: { [string]: boolean }, done: boolean },
 	stats: { sessions: number, revenue: number, purchases: number, accepted: number },
+	plot: number?, -- the plot the player chose last (0-based); nil = has not chosen yet
+	funded: boolean, -- the starting Cash was handed out
 }
 
-local CURRENT_VERSION = 1
+local CURRENT_VERSION = 2
 local MAX_CASH = 1e12 -- far above any legitimate balance; a guard against corrupted values
 
 local Schema = {}
 Schema.CURRENT_VERSION = CURRENT_VERSION
 
 function Schema.template(): Data
-	local inventory = Inventory.new()
+	-- The Garage Booth comes with the plot; the gear in it is the player's first purchase.
 	local studios: { [string]: StudioSave } = { garage_booth = { unlocked = true, connections = {} } }
-	for _, entry in economy.starterKit do
-		local id = Inventory.add(inventory, entry.defId)
-		local key = Inventory.slotKey(entry.studioId, entry.slotId)
-		inventory.slots[key] = id
-		inventory.items[id].slot = key
-	end
 	local cables: { [string]: boolean } = {}
 	for _, cableId in economy.starterCables do
 		cables[cableId] = true
 	end
 	return {
 		version = CURRENT_VERSION,
-		cash = economy.startingCash,
+		cash = 0,
 		reputation = 0,
 		studios = studios,
-		inventory = inventory,
+		inventory = Inventory.new(),
 		cables = cables,
 		tutorial = { acks = {}, done = false },
 		stats = { sessions = 0, revenue = 0, purchases = 0, accepted = 0 },
+		plot = nil,
+		funded = false,
 	}
 end
 
@@ -62,7 +60,14 @@ end
 
 -- Version 0 = an early draft shape: { money = n, rep = n } (kept so migration has a tested path).
 local function from0(raw: any): any
-	return { version = 1, cash = raw.money, reputation = raw.rep }
+	return { version = 1, cash = raw.money, reputation = raw.rep, tutorial = { done = true } }
+end
+
+-- Version 1 gave every new player a furnished studio. Someone who never finished a session starts
+-- over with the new opening; everyone else keeps what they have.
+local function playedInV1(raw: any): boolean
+	local tutorialDone = isMap(raw.tutorial) and raw.tutorial.done == true
+	return tutorialDone or (isMap(raw.stats) and number(raw.stats.sessions, 0, 0, 1e12) > 0)
 end
 
 -- Returns (data, nil) or (nil, "FUTURE_VERSION").
@@ -77,6 +82,9 @@ function Schema.migrate(raw: any): (Data?, string?)
 	if version < 1 then
 		raw = from0(raw)
 	end
+	if version < 2 and not playedInV1(raw) then
+		return Schema.template(), nil
+	end
 
 	local fresh = Schema.template()
 	local data: Data = {
@@ -88,6 +96,8 @@ function Schema.migrate(raw: any): (Data?, string?)
 		cables = fresh.cables,
 		tutorial = fresh.tutorial,
 		stats = fresh.stats,
+		plot = nil,
+		funded = false,
 	}
 
 	if isMap(raw.studios) then
@@ -134,6 +144,8 @@ function Schema.migrate(raw: any): (Data?, string?)
 		end
 		Inventory.repair(loaded)
 		data.inventory = loaded
+		-- A save whose gear was lost gets the starting Cash again, or it could never earn.
+		data.funded = version < 2 or raw.funded == true
 	end
 
 	if isMap(raw.cables) then
@@ -160,6 +172,11 @@ function Schema.migrate(raw: any): (Data?, string?)
 		data.stats.revenue = math.floor(number(raw.stats.revenue, 0, 0, MAX_CASH))
 		data.stats.purchases = math.floor(number(raw.stats.purchases, 0, 0, 1e12))
 		data.stats.accepted = math.floor(number(raw.stats.accepted, 0, 0, 1e12))
+	end
+
+	local plot = number(raw.plot, -1, -1, 1000)
+	if plot >= 0 then
+		data.plot = math.floor(plot)
 	end
 
 	return data, nil

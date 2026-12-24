@@ -13,6 +13,7 @@ local Net = require(lib:WaitForChild("Net") :: ModuleScript) :: any
 local RateLimit = require(lib:WaitForChild("RateLimit") :: ModuleScript) :: any
 local ClientService = require(script.Parent:WaitForChild("ClientService") :: ModuleScript) :: any
 local EconomyService = require(script.Parent:WaitForChild("EconomyService") :: ModuleScript) :: any
+local PlotService = require(script.Parent:WaitForChild("PlotService") :: ModuleScript) :: any
 local SaveService = require(script.Parent:WaitForChild("SaveService") :: ModuleScript) :: any
 local StudioService = require(script.Parent:WaitForChild("StudioService") :: ModuleScript) :: any
 local TelemetryService = require(script.Parent:WaitForChild("TelemetryService") :: ModuleScript) :: any
@@ -31,6 +32,7 @@ local function progressOf(player: Player, data: any): any
 		end
 	end
 	return {
+		claimed = PlotService.hasPlot(player),
 		acks = data.tutorial.acks,
 		owned = owned,
 		placed = placed,
@@ -52,7 +54,8 @@ function TutorialService.refresh(player: Player)
 		Net.remote("TutorialState"):FireClient(player, nil)
 		return
 	end
-	local step, index = Tutorial.current(steps, progressOf(player, data))
+	local progress = progressOf(player, data)
+	local step, index = Tutorial.current(steps, progress)
 	local previous = lastIndex[player]
 	if previous == nil then
 		lastIndex[player] = index -- first look after joining: do not re-log earlier steps
@@ -70,7 +73,7 @@ function TutorialService.refresh(player: Player)
 	end
 	Net.remote("TutorialState"):FireClient(player, {
 		id = step.id,
-		text = Tutorial.textOf(step, ClientService.isPlaying(player)),
+		text = Tutorial.textOf(step, ClientService.isPlaying(player), progress),
 		index = index,
 		total = #steps,
 		needsAck = step.condition.kind == "ack",

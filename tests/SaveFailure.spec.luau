@@ -25,7 +25,7 @@ return function(T)
 			world.down = true
 			server.leave(player)
 			SaveWorld.wait(20)
-			T.eq(world.data(USER).cash, 150, "nothing saved while it is down")
+			T.eq(world.data(USER).cash, 0, "nothing saved while it is down")
 			world.down = false
 			T.truthy(SaveWorld.waitFor(function()
 				return world.data(USER).cash == 321
@@ -86,7 +86,7 @@ return function(T)
 			local world = SaveWorld.new()
 			world.failNext = 1
 			local server = world.server("a")
-			T.eq(server.load(server.join(USER), 60).cash, 150)
+			T.eq(server.load(server.join(USER), 60).cash, 0)
 			T.eq(server.noticesOf(USER), "")
 		end)
 

@@ -64,11 +64,8 @@ return function(T)
 			T.truthy(open)
 		end)
 
-		T.it("every device an archetype needs can be obtained (starter kit or shop)", function()
+		T.it("every device an archetype needs can be bought", function()
 			local obtainable = {}
-			for _, entry in economy.starterKit do
-				obtainable[entry.defId] = true
-			end
 			for _, item in shop do
 				if item.kind == "device" then
 					obtainable[item.refId] = true
@@ -123,19 +120,17 @@ return function(T)
 			end
 		end)
 
-		T.it("economy: starter kit fits its slots, cables exist, numbers ordered", function()
-			for _, entry in economy.starterKit do
-				local def = catalog.devices[entry.defId]
-				T.truthy(def, "starter device " .. entry.defId)
-				local studio = studiosById[entry.studioId]
-				T.truthy(studio, "starter studio " .. entry.studioId)
-				local slotKind
-				for _, slot in studio.slots do
-					if slot.id == entry.slotId then
-						slotKind = slot.kind
-					end
-				end
-				T.eq(slotKind, Inventory.slotKindFor(def.kind), "starter " .. entry.defId .. " slot kind")
+		T.it("economy: the first gear fits the Garage Booth, cables exist, numbers ordered", function()
+			local free: { [string]: number } = {}
+			for _, slot in studiosById.garage_booth.slots do
+				free[slot.kind] = (free[slot.kind] or 0) + 1
+			end
+			for _, defId in economy.firstGear do
+				local def = catalog.devices[defId]
+				T.truthy(def, "first gear " .. defId)
+				local slotKind = Inventory.slotKindFor(def.kind)
+				free[slotKind] = (free[slotKind] or 0) - 1
+				T.truthy(free[slotKind] >= 0, "no slot left for " .. defId)
 			end
 			for _, id in economy.starterCables do
 				T.truthy(catalog.cables[id], "starter cable " .. id)
@@ -147,14 +142,20 @@ return function(T)
 			T.truthy(economy.startingCash >= 0)
 		end)
 
-		T.it("the first tutorial purchase is affordable with the starting cash", function()
-			local cost
-			for _, item in shop do
-				if item.refId == "guitar_acoustic" then
-					cost = item.baseCost
+		T.it("the starting Cash covers the first gear, open to everyone", function()
+			local total = 0
+			for _, defId in economy.firstGear do
+				local found
+				for _, item in shop do
+					if item.kind == "device" and item.refId == defId then
+						found = item
+					end
 				end
+				T.truthy(found, defId .. " is sold")
+				T.eq(found.minReputation, 0, defId .. " needs no reputation")
+				total += found.baseCost
 			end
-			T.truthy(cost and cost <= economy.startingCash)
+			T.truthy(total <= economy.startingCash, "costs " .. total)
 		end)
 
 		T.it("npcs: unique ids, real archetypes, every M1 archetype has NPCs, colours are hex", function()
