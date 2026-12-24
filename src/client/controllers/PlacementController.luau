@@ -36,9 +36,10 @@ local MESSAGES: { [string]: string } = {
 	BLOCKS_DOOR = "Keep the doorway free.",
 	OVERLAP = "Something else stands there.",
 	NOT_PLACED = "That item isn't placed.",
-	CABLE_LOCKED = "Unlock that cable in the Shop first.",
+	CABLE_LOCKED = "Buy that cable in the Music Store first.",
+	NOT_IN_STORE = "Go to the Music Store to buy that.",
 	BUSY = "Finish the current client first.",
-	NOT_SERVABLE = "This studio is missing gear for that client. Check the Shop.",
+	NOT_SERVABLE = "This studio is missing gear for that client. Try the Music Store.",
 	GONE = "That client already left.",
 	BAD_STATE = "Not now.",
 	NOT_HERE = "Your client is still walking in.",
@@ -390,7 +391,7 @@ function PlacementController.openList(closeUpBefore: boolean?)
 		end
 	end)
 	if #rows == 0 then
-		HudController.showMessage("You have no gear yet. Buy some in the Shop.", "info")
+		HudController.showMessage("You have no gear yet. Buy some in the Music Store.", "info")
 	end
 end
 
@@ -483,9 +484,10 @@ function PlacementController.start()
 				placing.waiting = nil
 			end
 		end
-		if ok then
+		if ok and (action == "buy" or action == "travel") then
+			return -- StoreController says what was bought
+		elseif ok then
 			local done = {
-				buy = "Bought!",
 				build = "Your new room is ready! Walk in and place your gear.",
 				place = "Placed!",
 				unplace = "Back in your gear.",

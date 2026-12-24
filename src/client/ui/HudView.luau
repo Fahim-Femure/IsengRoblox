@@ -11,6 +11,8 @@ local Theme = require(script.Parent:WaitForChild("Theme") :: ModuleScript) :: an
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
+local Store = require(Shared:WaitForChild("store"):WaitForChild("Store") :: ModuleScript) :: any
+local StoreProps = require(Shared:WaitForChild("ui"):WaitForChild("StoreProps") :: ModuleScript) :: any
 local portStyles = require(Shared:WaitForChild("config"):WaitForChild("portStyles") :: ModuleScript) :: any
 
 local color = Theme.color
@@ -101,14 +103,7 @@ end
 
 -- Wallet -------------------------------------------------------------------------
 
-function HudView.withCommas(n: number): string
-	local text = tostring(math.floor(n))
-	local count = 1
-	while count > 0 do
-		text, count = string.gsub(text, "^(%d+)(%d%d%d)", "%1,%2")
-	end
-	return text
-end
+HudView.withCommas = Store.withCommas
 
 -- Fills `frame` and makes it as wide as the numbers need.
 function HudView.wallet(frame: Frame, cash: number, reputation: number)
@@ -137,17 +132,30 @@ function HudView.wallet(frame: Frame, cash: number, reputation: number)
 	frame.Size = UDim2.fromOffset(px(x + 14), px(44))
 end
 
--- Right column: Clients, Shop, Gear, view -------------------------------------------
+-- Right column: Clients, Music Store, Gear, view; in the store only Clients and the way back ---------
 
-export type Keys = { setWaiting: (number) -> (), setGear: (number) -> (), setView: (string) -> () }
+export type KeysState = {
+	view: string,
+	waiting: number,
+	gear: number,
+	inStore: boolean,
+	hot: boolean, -- the store key is the next step (tutorial)
+}
+export type Keys = {
+	setWaiting: (number) -> (),
+	setGear: (number) -> (),
+	setView: (string) -> (),
+	setHot: (boolean) -> (),
+}
 
 -- A key with a picture: above the name, or beside it when there is little height.
 local function tile(
 	parent: Instance,
 	name: string,
+	text: string,
 	y: number,
 	h: number,
-	modelName: string?,
+	draw: (picture: Frame) -> (),
 	press: (string) -> ()
 ): TextButton
 	local b, face = Theme.key(parent, name, color.panel, color.well, 14)
@@ -155,21 +163,40 @@ local function tile(
 	b.Size = UDim2.fromOffset(px(TILE_W), px(h))
 	Theme.stroke(b, color.line)
 	if h >= TILE_MIN_H then
-		local picture = Theme.box(face, "PictureBox", GAP, 7, TILE_W - 2 * GAP, h - 34, color.faceShade, 8)
-		ModelThumb.new(picture, modelName)
-		local label = Theme.textAt(face, name, "item", color.text, 0, h - 26, TILE_W, 21)
+		draw(Theme.box(face, "PictureBox", GAP, 7, TILE_W - 2 * GAP, h - 34, color.faceShade, 8))
+		local label = Theme.textAt(face, text, "item", color.text, 0, h - 26, TILE_W, 21)
 		label.TextXAlignment = Enum.TextXAlignment.Center
+		Theme.fit(label, "item", TILE_W - 6)
 	else
 		local side = h - 17
-		local picture = Theme.box(face, "PictureBox", 6, 7, side, side, color.faceShade, 7)
-		ModelThumb.new(picture, modelName)
-		Theme.textAt(face, name, "body", color.text, side + 10, 0, TILE_W - side - 11, h - 3)
+		draw(Theme.box(face, "PictureBox", 6, 7, side, side, color.faceShade, 7))
+		local label = Theme.textAt(face, text, "small", color.text, side + 9, 0, TILE_W - side - 11, h - 3)
+		label.TextWrapped = true
+		label.LineHeight = 0.8
+		label.FontFace = Theme.font.bold
 	end
 	b.Activated:Connect(function()
 		Theme.pop(b)
 		press(name)
 	end)
 	return b
+end
+
+local function photo(modelName: string?): (Frame) -> ()
+	return function(picture: Frame)
+		ModelThumb.new(picture, modelName)
+	end
+end
+
+local function storePicture(picture: Frame)
+	picture.BackgroundColor3 = Color3.fromHex("#BFD3D8")
+	ModelThumb.show(picture, StoreProps.build("store"), false)
+end
+
+local function homePicture(picture: Frame)
+	local w, h = picture.Size.X.Offset / Theme.scale(), picture.Size.Y.Offset / Theme.scale()
+	local size = math.min(w, h) - 6
+	Icons.line(picture, "home", (w - size) / 2, (h - size) / 2, size, color.ink, 2)
 end
 
 -- A number on the corner of a key; 0 hides it.
@@ -184,46 +211,57 @@ local function badge(key: GuiObject): (number) -> ()
 end
 
 -- `room` is the height there is for the column; the pictures shrink to fit it.
-function HudView.keys(
-	parent: Instance,
-	view: string,
-	waiting: number,
-	gear: number,
-	room: number,
-	press: (string) -> ()
-): (Frame, Keys)
+function HudView.keys(parent: Instance, state: KeysState, room: number, press: (string) -> ()): (Frame, Keys)
 	local tileH = math.min(TILE_H, math.floor((room - KEY_H) / 3 - GAP))
-	if tileH < TILE_MIN_H then
+	if state.inStore then
+		tileH = math.min(TILE_H, math.floor((room - GAP) / 2))
+	elseif tileH < TILE_MIN_H then
 		tileH = math.clamp(math.floor((room - 3 * GAP) / 4), 44, KEY_H)
 	end
+	local step = tileH + GAP
 	local keyH = math.min(KEY_H, tileH)
-	local keys = Theme.box(parent, "Keys", 0, 0, TILE_W, 3 * (tileH + GAP) + keyH)
-	local clients = tile(keys, "Clients", 0, tileH, UiModels.npc("Owen", "podcast_duo"), press)
-	tile(keys, "Shop", tileH + GAP, tileH, UiModels.device("guitar_acoustic"), press)
-	local gearKey = tile(keys, "Gear", 2 * (tileH + GAP), tileH, UiModels.device("mixer_2ch"), press)
-	local setWaiting, setGear = badge(clients), badge(gearKey)
-	setWaiting(waiting)
-	setGear(gear)
+	local keys =
+		Theme.box(parent, "Keys", 0, 0, TILE_W, if state.inStore then step + tileH else 3 * step + keyH)
+	local clients =
+		tile(keys, "Clients", "Clients", 0, tileH, photo(UiModels.npc("Owen", "podcast_duo")), press)
+	local travel = if state.inStore
+		then tile(keys, "Travel", "Back to studio", step, tileH, homePicture, press)
+		else tile(keys, "Travel", "Music Store", step, tileH, storePicture, press)
+	local rim = travel:FindFirstChildOfClass("UIStroke") :: UIStroke
+	local function setHot(hot: boolean)
+		rim.Color = if hot then color.accent else color.line
+		rim.Thickness = if hot then 2.5 else 1
+	end
+	setHot(state.hot)
+	local setWaiting = badge(clients)
+	setWaiting(state.waiting)
+	local result: Keys = {
+		setWaiting = setWaiting,
+		setGear = function() end,
+		setView = function() end,
+		setHot = setHot,
+	}
+	if state.inStore then
+		return keys, result
+	end
 
+	local gearKey = tile(keys, "Gear", "Gear", 2 * step, tileH, photo(UiModels.device("mixer_2ch")), press)
+	result.setGear = badge(gearKey)
+	result.setGear(state.gear)
 	local b, face = Theme.key(keys, "View", color.panel, color.well, 14)
-	b.Position = UDim2.fromOffset(0, px(3 * (tileH + GAP)))
+	b.Position = UDim2.fromOffset(0, px(3 * step))
 	b.Size = UDim2.fromOffset(px(TILE_W), px(keyH))
 	Theme.stroke(b, color.line)
 	Icons.line(face, "eye", 13, (keyH - 20) / 2, 17, color.textMuted, 2.2)
-	local viewLabel = Theme.textAt(face, view, "item", color.text, 37, 0, TILE_W - 39, keyH - 3)
+	local viewLabel = Theme.textAt(face, state.view, "item", color.text, 37, 0, TILE_W - 39, keyH - 3)
 	b.Activated:Connect(function()
 		Theme.pop(b)
 		press("View")
 	end)
-
-	return keys,
-		{
-			setWaiting = setWaiting,
-			setGear = setGear,
-			setView = function(value: string)
-				viewLabel.Text = value
-			end,
-		}
+	result.setView = function(value: string)
+		viewLabel.Text = value
+	end
+	return keys, result
 end
 
 -- Wiring bar: cable quality and Suggest ----------------------------------------------

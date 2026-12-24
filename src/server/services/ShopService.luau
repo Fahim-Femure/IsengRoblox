@@ -1,5 +1,5 @@
 --!strict
--- Buy, place, move and unplace (D27 K1, D36). Prices, balances and ownership are checked on the server by
+-- Buy in the Music Store (D37); place, move and unplace gear anywhere (D27 K1, D36). Prices, balances and ownership are checked on the server by
 -- Actions; the client only names what it wants. Every change is saved (ProfileStore) and pushed.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -14,6 +14,7 @@ local RateLimit = require(lib:WaitForChild("RateLimit") :: ModuleScript) :: any
 local EconomyService = require(script.Parent:WaitForChild("EconomyService") :: ModuleScript) :: any
 local PlotService = require(script.Parent:WaitForChild("PlotService") :: ModuleScript) :: any
 local SaveService = require(script.Parent:WaitForChild("SaveService") :: ModuleScript) :: any
+local StoreService = require(script.Parent:WaitForChild("StoreService") :: ModuleScript) :: any
 local TelemetryService = require(script.Parent:WaitForChild("TelemetryService") :: ModuleScript) :: any
 
 local MAX_ROOM = 100 -- studs; larger than any studio
@@ -34,6 +35,12 @@ local function onBuy(player: Player, shopItem: unknown)
 		return
 	end
 	local ctx = EconomyService.context()
+	local wanted = ctx.shop[id]
+	-- Rooms are bought on their own lot, everything else over the counter.
+	if wanted and wanted.kind ~= "studio" and not StoreService.isInside(player) then
+		reply(player, "buy", false, "NOT_IN_STORE")
+		return
+	end
 	local result, err = Actions.buy(data, ctx, id)
 	if not result then
 		reply(player, "buy", false, err)

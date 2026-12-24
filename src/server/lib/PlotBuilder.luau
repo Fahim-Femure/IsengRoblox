@@ -197,7 +197,7 @@ end
 
 local hex = Color3.fromHex
 local CHALK, SAND, CONCRETE = hex("#FAF6EF"), hex("#D8C09C"), hex("#9A948C")
-local LAWN = hex("#6F9A4F")
+local LAWN, CREAM_WALL = hex("#6F9A4F"), hex("#F3E7D1")
 local GLOW, TOMATO = hex("#4FE3E0"), hex("#DE5A3E")
 local WALNUT, OAK, TEAL, CHARCOAL = hex("#6F4429"), hex("#B9844F"), hex("#2E8C86"), hex("#2B2A2E")
 
@@ -262,28 +262,30 @@ local function disc(
 	p.CanCollide = false
 end
 
+-- Built from blocks: the imported lobby has the old corner shop in the same mesh (D37).
 local function buildLobby(frame: CFrame, folder: Folder)
 	local g = GROUND
-	local wall, wood = hex("#F3E7D1"), OAK
-	local blocks = {
-		plotBox(frame, "LobbyFloor", 132, g, 44, 172, g + 0.3, 56, CHALK, folder),
-		plotBox(frame, "LobbyFloorBack", 132, g, 56, 160, g + 0.3, 64, CHALK, folder),
-		plotBox(frame, "LobbyBack", 132, g, 63.4, 160, g + 9, 64, wall, folder),
-		plotBox(frame, "LobbyLeft", 132, g, 44, 132.6, g + 9, 63.4, wall, folder),
-		plotBox(frame, "LobbyRight", 160, g, 56, 160.6, g + 9, 64, wall, folder),
-		plotBox(frame, "LobbyLow", 132.6, g, 44, 140, g + 3, 44.6, wall, folder),
-		plotBox(frame, "LobbyLow", 148, g, 44, 160, g + 3, 44.6, wall, folder),
-		plotBox(frame, "Reception", 138, g, 56, 152, g + 3, 58, wood, folder),
-		plotBox(frame, "ShopBack", 160, g, 55.4, 172, g + 9, 56, wood, folder),
-		plotBox(frame, "ShopRight", 171.4, g, 44, 172, g + 9, 55.4, wood, folder),
-		plotBox(frame, "ShopCounter", 161, g, 44.8, 169, g + 2.8, 46.2, wood, folder),
-		plotBox(frame, "ShopShelf", 162, g, 47.4, 170, g + 4.6, 48.6, wood, folder),
-		plotBox(frame, "ShopShelf", 162, g, 51.4, 170, g + 4.6, 52.6, wood, folder),
-	}
-	local lobby = plotConfig.lobbyAsset
-	hideIf(AssetLibrary.clone(lobby.name, plotPoint(frame, lobby.x, g, 44), nil, folder), blocks)
-	label(blocks[3], "Lobby", 6, 1.2, 120)
-	label(blocks[9], "Shop", 6, 1.2, 120)
+	local wall = CREAM_WALL
+	plotBox(frame, "LobbyFloor", 132, g, 44, 160, g + 0.25, 64, CHALK, folder)
+	plotBox(frame, "LobbyRug", 137, g + 0.25, 47, 155, g + 0.3, 55, TEAL, folder).CanCollide = false
+	local back = plotBox(frame, "LobbyBack", 132, g, 63.4, 160, g + 9, 64, wall, folder)
+	plotBox(frame, "LobbyLeft", 132, g, 44, 132.6, g + 9, 63.4, wall, folder)
+	plotBox(frame, "LobbyRight", 159.4, g, 44, 160, g + 9, 63.4, wall, folder)
+	for _, x in { { 132.6, 140 }, { 152, 159.4 } } do
+		plotBox(frame, "LobbyLow", x[1], g, 44, x[2], g + 3, 44.6, wall, folder)
+		plotBox(frame, "LobbySill", x[1], g + 3, 43.9, x[2], g + 3.25, 44.7, TEAL, folder)
+	end
+	plotBox(frame, "LobbyTrim", 132, g + 9, 63.2, 160, g + 9.4, 64.1, TEAL, folder)
+	plotBox(frame, "LobbyTrim", 131.9, g + 9, 44, 132.8, g + 9.4, 63.2, TEAL, folder)
+	plotBox(frame, "LobbyTrim", 159.2, g + 9, 44, 160.1, g + 9.4, 63.2, TEAL, folder)
+	plotBox(frame, "Reception", 138, g, 57, 154, g + 2.9, 59, OAK, folder)
+	plotBox(frame, "ReceptionTop", 137.6, g + 2.9, 56.7, 154.4, g + 3.2, 59.3, WALNUT, folder)
+	plotBox(frame, "LobbyBoard", 139, g + 4.6, 63.1, 153, g + 7.8, 63.4, TEAL, folder)
+	for _, x in { 134.4, 157.6 } do
+		plotBox(frame, "LobbyPlanter", x - 1.2, g, 60.4, x + 1.2, g + 1.6, 62.8, WALNUT, folder)
+		Trees.bush(plotPoint(frame, x, g + 1.7, 61.6).Position, 0.7, Random.new(3), folder)
+	end
+	label(back, "Lobby", 6, 1.2, 120)
 end
 
 -- Text on the street side of a board.

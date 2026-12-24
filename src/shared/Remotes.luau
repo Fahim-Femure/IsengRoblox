@@ -4,7 +4,8 @@
 --   RequestConnect(studioId, aDevice, aPort, bDevice, bPort, cableId)
 --   RequestDisconnect(studioId, device, port)
 --   RequestHint(studioId)
---   RequestBuy(shopItemId)
+--   RequestBuy(shopItemId)            in the Music Store, except rooms
+--   RequestTravel(where)              "store" or "home"
 --   RequestPlace(itemId, studioId, x, z, turn)   also moves an item that is placed already
 --   RequestUnplace(itemId)
 --   RequestAccept(clientId, studioId), RequestDecline(clientId), RequestStartSession()
@@ -41,6 +42,7 @@ export type RemoteName =
 	| "SaveNotice"
 	| "RequestClaimPlot"
 	| "PlotState"
+	| "RequestTravel"
 
 local NAMES: { RemoteName } = {
 	"RequestConnect",
@@ -63,6 +65,7 @@ local NAMES: { RemoteName } = {
 	"SaveNotice",
 	"RequestClaimPlot",
 	"PlotState",
+	"RequestTravel",
 }
 
 return NAMES

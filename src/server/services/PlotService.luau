@@ -42,10 +42,14 @@ function PlotService.hasPlot(player: Player): boolean
 	return indexOf[player] ~= nil
 end
 
--- The frame of the player's plot (PlotBuilder), or nil without one.
-function PlotService.frameOf(player: Player): CFrame?
-	local index = indexOf[player]
-	return if index ~= nil then PlotBuilder.plotFrame(index) else nil
+-- The number of the player's plot (0-based), or nil without one.
+function PlotService.indexOf(player: Player): number?
+	return indexOf[player]
+end
+
+-- Where the player arrives on their plot, or nil without one.
+function PlotService.arrivalOf(player: Player): CFrame?
+	return spawnOf[player]
 end
 
 -- Called once per visit, when the player has their plot.

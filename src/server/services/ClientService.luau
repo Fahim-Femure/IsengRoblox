@@ -236,11 +236,11 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 	local force = if inTutorial then TUTORIAL_ARCHETYPE else nil
 	local changed = false
 	local r = Queue.tick(st.queue, now, data.reputation, archetypeList, force)
-	local frame = PlotService.frameOf(player)
+	local plotIndex = PlotService.indexOf(player)
 	for _, w in r.arrived do
 		local npc = pickNpc(w.archetypeId, w.id)
-		if frame then
-			local figure = ClientFigures.new(frame, npc, w.id % 2 + 1)
+		if plotIndex then
+			local figure = ClientFigures.new(plotIndex, npc, w.id % 2 + 1)
 			local place = table.find(st.queue.waiting, w) or 1
 			ClientFigures.toQueue(figure, place)
 			st.guests[w.id] = { npc = npc, figure = figure, place = place }

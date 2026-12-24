@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local ui = script.Parent.Parent:WaitForChild("ui")
 local HudView = require(ui:WaitForChild("HudView") :: ModuleScript) :: any
+local Taps = require(ui:WaitForChild("Taps") :: ModuleScript) :: any
 local Theme = require(ui:WaitForChild("Theme") :: ModuleScript) :: any
 
 local color = Theme.color
@@ -24,6 +25,8 @@ local WALLET_H = 44
 local WALLET_ROOM = 160 -- kept free for the wallet beside the banners, or more if it is wider
 local BANNER_W = 300
 local PHONE_HEIGHT = 500 -- screen pixels; shorter screens use the phone scale
+local KEYS_ROOM = 104 -- kept free on the right for the keys beside an open section of the store
+local SECTION_W = 440 -- the narrowest an open section may get before the keys make way for it
 local JUMP_ROOM = 90 -- screen pixels Roblox's jump button takes at the bottom of a phone screen
 local MIN_WIDTH = 660 -- card, banner and wallet side by side
 local MESSAGE_SECONDS = 4
@@ -48,6 +51,10 @@ local hud: any = {
 	gear = 0, -- items not placed yet
 	view = "Wire", -- what the view button does next
 	rack = false,
+	inStore = false, -- in the Music Store: no studio tools
+	storeHot = false, -- its key is the next step
+	storePanel = false, -- a section of the store is open
+	keysCovered = false, -- and it needs the width of the keys
 	premium = false,
 	premiumOwned = false,
 	card = nil, -- HudView.CardState
@@ -98,7 +105,7 @@ local function renderCard()
 		return
 	end
 	local card = hud.card
-	parts.cardHolder.Visible = card ~= nil and hud.placing == nil
+	parts.cardHolder.Visible = card ~= nil and hud.placing == nil and not hud.inStore
 	if not card then
 		return
 	end
@@ -149,7 +156,7 @@ local function renderTutorial()
 	end
 	local step, goal = hud.tutorial, hud.goal
 	local holder = parts.tutorialHolder
-	local showGoal = step == nil and goal ~= nil and hud.picker == nil
+	local showGoal = step == nil and goal ~= nil and hud.picker == nil and not hud.inStore
 	parts.hasTutorial = (step ~= nil or showGoal) and hud.placing == nil
 	holder.Visible = parts.hasTutorial and not messageCovers()
 	holder:ClearAllChildren()
@@ -173,6 +180,14 @@ local function scaleFor(size: Vector2): number
 		then math.clamp(size.Y / 390, 0.92, 1.1)
 		else math.clamp(size.Y / 600, 1, 1.6)
 	return math.max(0.6, math.min(k, size.X / MIN_WIDTH))
+end
+
+-- The column a section of the store may use on a phone, in design pixels from the left and right edge:
+-- right of Roblox's own buttons, and left of the keys unless the screen is too narrow for both.
+function HudController.sectionRoom(): (number, number)
+	local left = math.max(8, GuiService.TopbarInset.Min.X / Theme.scale() + 6)
+	local tight = gui.AbsoluteSize.X / Theme.scale() - left - KEYS_ROOM < SECTION_W
+	return left, if tight then 8 else KEYS_ROOM
 end
 
 local function build()
@@ -200,9 +215,13 @@ local function build()
 	local keys: Frame
 	keys, p.keys = HudView.keys(
 		root,
-		hud.view,
-		hud.waiting,
-		hud.gear,
+		{
+			view = hud.view,
+			waiting = hud.waiting,
+			gear = hud.gear,
+			inStore = hud.inStore,
+			hot = hud.storeHot,
+		},
 		(size.Y - keysY - below) / Theme.scale(),
 		function(name: string)
 			press(name, nil)
@@ -262,7 +281,7 @@ local function build()
 		bar.Position = UDim2.new(0, barX, 1, -margin)
 		p.setPlacing(hud.placing)
 		bottom += bar.Size.Y.Offset + gap
-	elseif not p.compact then
+	elseif not p.compact and not hud.inStore then
 		local bar: Frame
 		bar, p.setPremium = HudView.wiringBar(root, hud.premiumOwned, function(premium: boolean)
 			press("Cable", premium)
@@ -284,6 +303,15 @@ local function build()
 		p.message, p.setMessage = HudView.message(root, HudView.BAR_W)
 		p.message.AnchorPoint = Vector2.new(0.5, 1)
 		p.message.Position = UDim2.new(0, barX, 1, -bottom)
+	end
+
+	-- On a phone an open section covers the top of the screen and shows the wallet itself.
+	if hud.storePanel and size.Y < PHONE_HEIGHT then
+		p.wallet.Visible = false
+		column.Visible = false
+	end
+	if hud.keysCovered then
+		keys.Visible = false
 	end
 
 	-- A message that is up survives the rebuild.
@@ -334,6 +362,8 @@ function HudController.init()
 
 	gui.Parent = playerGui
 	panels.Parent = playerGui
+	Taps.watch(gui)
+	Taps.watch(panels)
 	build()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(queueBuild)
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(queueBuild)
@@ -363,8 +393,9 @@ function HudController.onClients(callback: () -> ())
 	callbacks.Clients = callback
 end
 
-function HudController.onShop(callback: () -> ())
-	callbacks.Shop = callback
+-- The Music Store key, which is "Back to studio" while in the store.
+function HudController.onTravel(callback: () -> ())
+	callbacks.Travel = callback
 end
 
 function HudController.onGear(callback: () -> ())
@@ -456,6 +487,44 @@ function HudController.setPicker(picker: any)
 	end
 end
 
+function HudController.setInStore(on: boolean)
+	if hud.inStore ~= on then
+		hud.inStore = on
+		queueBuild()
+	end
+end
+
+-- Marks the Music Store key (or the way back) as the next step.
+function HudController.setStoreHot(on: boolean)
+	hud.storeHot = on
+	if parts then
+		parts.keys.setHot(on)
+	end
+end
+
+-- `panel`: the section on screen, nil without one. Keys it would cover make way for it.
+function HudController.setStorePanel(panel: GuiObject?)
+	local open, covered = panel ~= nil, false
+	if panel then
+		local edge = panel.Position.X.Offset + panel.Size.X.Offset
+		covered = edge > gui.AbsoluteSize.X - px(KEYS_ROOM - 8)
+	end
+	if hud.storePanel ~= open or hud.keysCovered ~= covered then
+		hud.storePanel = open
+		hud.keysCovered = covered
+		queueBuild()
+	end
+end
+
+function HudController.isPicking(): boolean
+	return hud.picker ~= nil
+end
+
+-- Phone-sized screens get the store's flat card and upright tabs.
+function HudController.isShort(): boolean
+	return gui.AbsoluteSize.Y < PHONE_HEIGHT
+end
+
 -- Shows the buttons for placing an item instead of the wiring bar; nil brings that back.
 function HudController.setPlacing(state: any)
 	local changed = (hud.placing ~= nil) ~= (state ~= nil)
@@ -469,7 +538,7 @@ end
 
 -- True while something is open that needs the mouse (CursorController).
 function HudController.needsCursor(): boolean
-	return hud.picker ~= nil or hud.rack or panels:FindFirstChild("Panel") ~= nil
+	return hud.picker ~= nil or hud.rack or hud.storePanel or panels:FindFirstChild("Panel") ~= nil
 end
 
 -- The signal of the studio on screen (HudView.CardState).

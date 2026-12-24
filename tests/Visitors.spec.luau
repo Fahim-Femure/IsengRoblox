@@ -3,6 +3,7 @@ local FloorRoute = require("../src/shared/studio/FloorRoute")
 local Layout = require("../src/shared/studio/Layout")
 local Route = require("../src/shared/clients/Route")
 local Stage = require("../src/shared/clients/Stage")
+local Store = require("../src/shared/store/Store")
 local Walk = require("../src/shared/clients/Walk")
 local economy = require("../src/shared/config/economy")
 local plot = require("../src/shared/config/plot")
@@ -49,13 +50,15 @@ end
 return function(T)
 	T.describe("Route", function()
 		T.it("station to line: along the sidewalk and through the gate", function()
-			for side = 1, 2 do
-				local here = Route.station(side)
-				local list = Route.toQueue(here, 1)
-				T.eq(#list, 4)
-				T.truthy(list[1].z < 0 and list[2].z < 0, "on the sidewalk")
-				same(T, last(list), Route.queue(1))
-				checkWalls(T, here, list, "side " .. side)
+			for index = 0, plot.plotsPerServer - 1 do
+				for side = 1, 2 do
+					local way = Route.approach(index, side)
+					local list = Route.toQueue(way[1], 1, way)
+					T.eq(#list, #way + 2)
+					T.truthy(list[#way - 1].z < 0 and list[#way].z < 0, "on the sidewalk")
+					same(T, last(list), Route.queue(1))
+					checkWalls(T, way[1], list, "plot " .. index .. " side " .. side)
+				end
 			end
 		end)
 
@@ -74,49 +77,96 @@ return function(T)
 				end
 			end
 			for side = 1, 2 do
-				local out = Route.station(side)
+				local station = Route.approach(1, side)
+				local out = station[1]
 				for i = 1, economy.queue.maxSize do
-					check(out, Route.toQueue(out, i), "to place " .. i)
-					check(Route.queue(i), Route.home(Route.queue(i), side), "home from place " .. i)
+					check(out, Route.toQueue(out, i, station), "to place " .. i)
+					check(Route.queue(i), Route.home(Route.queue(i), station), "home from place " .. i)
 				end
 				for _, studio in studios do
 					local way = { Route.inStudio(studio.id, { x = studio.size[1] / 2, z = 12 }) }
-					check(out, Route.toStudio(out, studio.id, studio.size[1], way), "to " .. studio.id)
+					check(
+						out,
+						Route.toStudio(out, studio.id, studio.size[1], way, station),
+						"to " .. studio.id
+					)
 					check(
 						Route.queue(1),
-						Route.toStudio(Route.queue(1), studio.id, studio.size[1], way),
+						Route.toStudio(Route.queue(1), studio.id, studio.size[1], way, station),
 						"line to " .. studio.id
 					)
 					local from = { studioId = studio.id, width = studio.size[1], way = {} }
-					check(way[1], Route.home(way[1], side, from), "home from " .. studio.id)
+					check(way[1], Route.home(way[1], station, from), "home from " .. studio.id)
 				end
 			end
 		end)
 
 		T.it("from anywhere on the way it goes on, never back", function()
 			local gate = plot.visitors.gates[1]
-			T.eq(#Route.toQueue({ x = 60, z = plot.visitors.sidewalk }, 2), 3, "on the sidewalk")
-			T.eq(#Route.toQueue({ x = gate, z = 10 }, 2), 2, "in the gate")
-			T.eq(#Route.toQueue(Route.queue(3), 2), 1, "in the line")
+			local way = Route.approach(1, 1)
+			T.eq(#Route.toQueue({ x = -8, z = 5 }, 2, way), 4, "in front of the station")
+			T.eq(#Route.toQueue({ x = -8, z = plot.visitors.sidewalk }, 2, way), 3, "just on the sidewalk")
+			T.eq(#Route.toQueue({ x = 60, z = plot.visitors.sidewalk }, 2, way), 3, "on the sidewalk")
+			T.eq(#Route.toQueue({ x = gate, z = 10 }, 2, way), 2, "in the gate")
+			T.eq(#Route.toQueue(Route.queue(3), 2, way), 1, "in the line")
 		end)
 
 		T.it("into each studio by its door, and home again", function()
 			for _, studio in studios do
 				local way = { Route.inStudio(studio.id, { x = 6, z = 15 }) }
-				local list = Route.toStudio(Route.queue(1), studio.id, studio.size[1], way)
+				local station = Route.approach(2, 2)
+				local list = Route.toStudio(Route.queue(1), studio.id, studio.size[1], way, station)
 				same(T, last(list), way[1])
 				checkWalls(T, Route.queue(1), list, "into " .. studio.id)
-				local back = Route.home(way[1], 2, { studioId = studio.id, width = studio.size[1], way = {} })
-				same(T, last(back), Route.station(2))
+				local back =
+					Route.home(way[1], station, { studioId = studio.id, width = studio.size[1], way = {} })
+				same(T, last(back), station[1])
 				checkWalls(T, way[1], back, "out of " .. studio.id)
 			end
 		end)
 
 		T.it("turning round half-way takes the short way home", function()
-			local home = Route.home({ x = 40, z = plot.visitors.sidewalk }, 1)
+			local way = Route.approach(0, 1)
+			T.eq(#Route.home({ x = 40, z = plot.visitors.sidewalk }, way), 2)
+			T.eq(#Route.home({ x = -8, z = 5 }, way), 1)
+			T.eq(#Route.home(Route.queue(2), way), 4)
+			-- Half-way out of the station behind the Music Store.
+			local long = Route.approach(3, 1)
+			local home = Route.home({ x = long[2].x, z = long[2].z - 5 }, long)
 			T.eq(#home, 2)
-			T.eq(#Route.home(Route.station(1), 1), 1)
-			T.eq(#Route.home(Route.queue(2), 1), 4)
+			same(T, home[2], long[1])
+		end)
+
+		T.it("plots 1 and 4 share one station behind the Music Store", function()
+			-- World position of a point on a plot (PlotBuilder.plotFrame).
+			local w = plot.size[1]
+			local halfRow = (3 * w + 2 * plot.plotGap) / 2
+			local function world(index, p)
+				if index < 3 then
+					return -halfRow + (w - p.x), 12 + p.z
+				end
+				return -halfRow + w - (w - p.x), -12 - p.z
+			end
+			local ax, az = world(0, Route.approach(0, 2)[1])
+			local bx, bz = world(3, Route.approach(3, 1)[1])
+			T.near(ax, bx)
+			T.near(az, bz)
+			local lotX, lotZ = Store.toLot(ax, az)
+			T.falsy(Store.contains(lotX, lotZ, 6), "outside the store's lot")
+			for _, case in { { 0, 2 }, { 3, 1 } } do
+				local before = nil
+				for _, p in Route.approach(case[1], case[2]) do
+					local x, z = world(case[1], p)
+					if before then
+						for t = 0, 1, 0.05 do
+							local lx, lz =
+								Store.toLot(before[1] + (x - before[1]) * t, before[2] + (z - before[2]) * t)
+							T.falsy(Store.contains(lx, lz, 1.5), "keeps off the store's lot")
+						end
+					end
+					before = { x, z }
+				end
+			end
 		end)
 
 		T.it("the line has a place for everyone, off the door and the spawn point", function()
@@ -216,15 +266,17 @@ return function(T)
 	end)
 
 	T.describe("Pace", function()
-		T.it("a client is at the line within 16 seconds", function()
-			for side = 1, 2 do
-				local here = Route.station(side)
-				local points = { { x = here.x, y = 0, z = here.z } }
-				for _, p in Route.toQueue(here, 1) do
-					table.insert(points, { x = p.x, y = 0, z = p.z })
+		T.it("a client is at the line within 18 seconds", function()
+			for index = 0, plot.plotsPerServer - 1 do
+				for side = 1, 2 do
+					local way = Route.approach(index, side)
+					local points = { { x = way[1].x, y = 0, z = way[1].z } }
+					for _, p in Route.toQueue(way[1], 1, way) do
+						table.insert(points, { x = p.x, y = 0, z = p.z })
+					end
+					local seconds = Walk.new(points).length / plot.visitors.speed
+					T.truthy(seconds < 18, string.format("plot %d side %d: %.1f", index, side, seconds))
 				end
-				local seconds = Walk.new(points).length / plot.visitors.speed
-				T.truthy(seconds < 16, "side " .. side .. ": " .. seconds)
 			end
 		end)
 	end)

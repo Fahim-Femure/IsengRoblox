@@ -34,7 +34,18 @@ Theme.color = {
 }
 
 -- Font sizes in design pixels.
-Theme.size = { small = 12, body = 13, item = 15, tape = 17, number = 18, big = 30 }
+Theme.size = {
+	small = 12,
+	body = 13,
+	item = 15,
+	tape = 17,
+	number = 18,
+	big = 30,
+	badge = 11,
+	note = 11.5,
+	name = 13.5,
+	banner = 34, -- on tape
+}
 
 local UI_FAMILY = "rbxasset://fonts/families/TitilliumWeb.json"
 local TAPE_FAMILY = "rbxasset://fonts/families/PermanentMarker.json"
@@ -122,10 +133,17 @@ function Theme.box(
 	return f
 end
 
-type TextStyle = "small" | "body" | "item" | "tape" | "number" | "big"
+type TextStyle = "small" | "body" | "item" | "tape" | "number" | "big" | "badge" | "note" | "name" | "banner"
+
+local ON_TAPE = { tape = true, banner = true }
+local LIGHT = { small = true, body = true, note = true }
+
+local function kindOf(style: TextStyle): string
+	return if (ON_TAPE :: any)[style] then "tape" else "ui"
+end
 
 function Theme.textSize(style: TextStyle): number
-	local kind = if style == "tape" then "tape" else "ui"
+	local kind = kindOf(style)
 	return math.floor((Theme.size :: any)[style] * scale * ratioOf(kind) + 0.5)
 end
 
@@ -134,7 +152,7 @@ end
 local WIDER = { ui = 1.05, tape = 1 }
 
 function Theme.textWidth(value: string, style: TextStyle): number
-	local kind = if style == "tape" then "tape" else "ui"
+	local kind = kindOf(style)
 	local font = if kind == "tape" then Enum.Font.PermanentMarker else Enum.Font.TitilliumWeb
 	local width = TextService:GetTextSize(value, Theme.textSize(style), font, Vector2.new(10000, 1000)).X
 	return math.ceil(width * (WIDER :: any)[kind]) + 2
@@ -145,9 +163,9 @@ function Theme.text(parent: Instance?, value: string, style: TextStyle, color: C
 	t.Name = "Text"
 	t.BackgroundTransparency = 1
 	t.Size = UDim2.fromScale(1, 1)
-	t.FontFace = if style == "tape"
+	t.FontFace = if (ON_TAPE :: any)[style]
 		then Theme.font.tape
-		elseif style == "small" or style == "body" then Theme.font.semibold
+		elseif (LIGHT :: any)[style] then Theme.font.semibold
 		else Theme.font.bold
 	t.TextSize = Theme.textSize(style)
 	t.TextColor3 = color
@@ -174,6 +192,14 @@ function Theme.textAt(
 	t.Position = UDim2.fromOffset(px(x), px(y))
 	t.Size = UDim2.fromOffset(px(w), px(h))
 	return t
+end
+
+-- Makes one line of text smaller until it fits `w` design pixels.
+function Theme.fit(label: TextLabel, style: TextStyle, w: number)
+	local room, wide = px(w), Theme.textWidth(label.Text, style)
+	if wide > room then
+		label.TextSize = math.max(8, math.floor(label.TextSize * room / wide))
+	end
 end
 
 -- A hardware-style key: a face on a darker lip. The face sinks while it is held.

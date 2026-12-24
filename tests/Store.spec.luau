@@ -1,0 +1,159 @@
+-- The Music Store (D37): its layout, and that cards say the same as the purchase.
+local Actions = require("../src/shared/game/Actions")
+local Starter = require("./lib/Starter")
+local Schema = require("../src/shared/save/Schema")
+local Store = require("../src/shared/store/Store")
+local plot = require("../src/shared/config/plot")
+local shop = require("../src/shared/config/shop")
+local store = require("../src/shared/config/store")
+
+local ctx = Actions.context()
+
+local function eachItem()
+	local list = {}
+	for _, section in store.sections do
+		for _, item in section.items do
+			table.insert(list, { item = item, section = section })
+		end
+	end
+	return list
+end
+
+local function find(id)
+	for _, entry in eachItem() do
+		if entry.item.id == id then
+			return entry.item
+		end
+	end
+	error("no item " .. id)
+end
+
+-- What EconomyService sends about a save.
+local function playerOf(data)
+	local needed = Actions.neededGear(data, ctx)
+	local items, cables, list = {}, {}, {}
+	for _, item in data.inventory.items do
+		table.insert(items, { defId = item.defId })
+	end
+	for id in data.cables do
+		table.insert(cables, id)
+	end
+	for id in ctx.shop do
+		table.insert(list, { id = id, needed = needed[id] == true })
+	end
+	return { cash = data.cash, reputation = data.reputation, items = items, cables = cables, shop = list }
+end
+
+return function(T)
+	T.describe("Store layout", function()
+		T.it("sells everything in the shop except rooms, each once", function()
+			local sold = {}
+			for _, entry in eachItem() do
+				local id = entry.item.shop
+				if id then
+					T.falsy(sold[id], "twice: " .. id)
+					sold[id] = true
+					T.eq(ctx.shop[id].refId, entry.item.ref, id)
+				end
+			end
+			for _, entry in shop do
+				T.eq(sold[entry.id] == true, entry.kind ~= "studio", entry.id)
+			end
+		end)
+
+		T.it("items stand in the building, in the zone of their section or right beside it", function()
+			local b = store.building
+			for _, entry in eachItem() do
+				local x, z = entry.item.at[1], entry.item.at[3]
+				T.truthy(x > b.x0 and x < b.x1 and z > b.z0 and z < b.z1, entry.item.id)
+				local zone = entry.section.zone
+				T.truthy(
+					x >= zone[1] and x <= zone[1] + zone[3] and z >= zone[2] and z <= zone[2] + zone[4],
+					entry.item.id .. " in " .. entry.section.id
+				)
+				T.eq(Store.sectionAt(x, z).id, entry.section.id)
+				T.eq(Store.sectionOf(entry.item.id).id, entry.section.id)
+				T.eq(Store.nearest(x, z).id, entry.item.id)
+			end
+		end)
+
+		T.it("the lot lies past the plots and turns the way the street runs", function()
+			local halfRow = (3 * plot.size[1] + 2 * plot.plotGap) / 2
+			T.truthy(Store.FRONT < -halfRow)
+			for _, p in { { 0, 0 }, { 32, 6 }, { 64, 64 } } do
+				local wx, wz = Store.toWorld(p[1], p[2])
+				T.truthy(wx <= Store.FRONT, "behind its front")
+				local x, z = Store.toLot(wx, wz)
+				T.near(x, p[1])
+				T.near(z, p[2])
+			end
+			local _, middle = Store.toWorld(32, 0)
+			T.eq(middle, 0, "centred on the street")
+		end)
+
+		T.it("contains: the lot and its margin, not the street", function()
+			T.truthy(Store.contains(store.arrive[1], store.arrive[2], 0))
+			T.truthy(Store.contains(-3, 10, 4))
+			T.falsy(Store.contains(32, -5, 4))
+			T.eq(Store.sectionAt(32, 26), nil, "the aisle belongs to nobody")
+		end)
+	end)
+
+	T.describe("Store.stateOf", function()
+		T.it("can be bought exactly when the purchase goes through", function()
+			for _, cash in { 0, 60, 119, 400, 5000 } do
+				for _, reputation in { 0, 3, 8, 20 } do
+					for _, entry in eachItem() do
+						local item = entry.item
+						if item.shop then
+							local data = Starter.furnished(ctx)
+							data.stats.sessions = 1
+							data.cash, data.reputation = cash, reputation
+							local state = Store.stateOf(item, playerOf(data))
+							local price = Store.price(item, playerOf(data))
+							local result = Actions.buy(data, ctx, item.shop)
+							T.eq(state == "buy" or state == "needed", result ~= nil, item.id .. " " .. state)
+							if result then
+								T.eq(result.cost, price, item.id)
+							end
+						end
+					end
+				end
+			end
+		end)
+
+		T.it("the first gear is marked until it is bought", function()
+			local data = Schema.template()
+			Actions.claim(data, ctx, 0)
+			local mic = find("mic_dynamic")
+			T.eq(Store.stateOf(mic, playerOf(data)), "needed")
+			T.eq(Store.note(mic, playerOf(data), "needed"), "For your first client")
+			Actions.buy(data, ctx, mic.shop)
+			T.eq(Store.stateOf(mic, playerOf(data), "mic_dynamic"), "bought")
+			T.eq(Store.note(mic, playerOf(data), "bought"), "You own 1")
+			T.truthy(Store.stateOf(mic, playerOf(data)) ~= "needed")
+		end)
+
+		T.it("premium cables are bought once, some things not at all yet", function()
+			local data = Starter.furnished(ctx)
+			data.cash, data.reputation, data.stats.sessions = 500, 5, 1
+			local cable = find("xlr_premium")
+			T.eq(Store.stateOf(cable, playerOf(data)), "buy")
+			T.eq(Store.note(cable, playerOf(data), "buy"), "You own 0")
+			Actions.buy(data, ctx, cable.shop)
+			T.eq(Store.stateOf(cable, playerOf(data)), "owned")
+			T.eq(Store.note(cable, playerOf(data), "owned"), "Used on every cable")
+			T.eq(Store.stateOf(find("drums"), playerOf(data)), "soon")
+			T.eq(Store.price(find("drums"), playerOf(data)), 0)
+		end)
+
+		T.it("locked items still show their price", function()
+			local data = Starter.furnished(ctx)
+			local mixer = find("mixer_4ch")
+			T.eq(Store.stateOf(mixer, playerOf(data)), "locked")
+			T.eq(Store.note(mixer, playerOf(data), "locked"), "Price 400")
+			T.eq(Store.minReputation(mixer), 8)
+			T.eq(Store.withCommas(1234567), "1,234,567")
+		end)
+	end)
+end

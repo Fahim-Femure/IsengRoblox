@@ -20,12 +20,12 @@ local steps: { Types.TutorialStep } = {
 	},
 	{
 		id = "buy_gear",
-		text = "Open the Shop. Buy a mic, guitar, mixer, speaker and power strip.",
+		text = "Go to the Music Store. Buy a mic, guitar, mixer, speaker and power strip.",
 		condition = { kind = "ownsAll", defIds = economy.firstGear },
 	},
 	{
 		id = "place_gear",
-		text = "Tap Gear and place everything in your booth, wherever you like.",
+		text = "Back in your studio, tap Gear and place everything wherever you like.",
 		condition = { kind = "placedAll", defIds = economy.firstGear },
 	},
 	{

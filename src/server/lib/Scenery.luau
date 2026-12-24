@@ -6,9 +6,10 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
-local plotConfig = require(
-	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("config"):WaitForChild("plot") :: ModuleScript
-) :: any
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Store = require(Shared:WaitForChild("store"):WaitForChild("Store") :: ModuleScript) :: any
+local plotConfig = require(Shared:WaitForChild("config"):WaitForChild("plot") :: ModuleScript) :: any
+local storeConfig = require(Shared:WaitForChild("config"):WaitForChild("store") :: ModuleScript) :: any
 
 local PlotBuilder = require(script.Parent:WaitForChild("PlotBuilder") :: ModuleScript) :: any
 local Trees = require(script.Parent:WaitForChild("Trees") :: ModuleScript) :: any
@@ -18,11 +19,14 @@ local WALLS =
 	{ hex("#D8C09C"), hex("#C98E6B"), hex("#A55642"), hex("#BDB8B1"), hex("#8FA6A8"), hex("#E3D3B6") }
 local ROOF, GLASS, LIT = hex("#45434A"), hex("#7FA7B5"), hex("#FFE3B0")
 local CHARCOAL, CHALK, STONE = hex("#2B2A2E"), hex("#FAF6EF"), hex("#B9B3AA")
+local LAWN = hex("#6F9A4F")
 local ASPHALT, TEAL, OAK = hex("#4A4850"), hex("#2E8C86"), hex("#B9844F")
 
 local W, DEPTH, GAP = plotConfig.size[1], plotConfig.size[2], plotConfig.plotGap
 local HALF_ROW = (3 * W + 2 * GAP) / 2 -- the plots reach from -HALF_ROW to HALF_ROW
 local STREET_HALF = 12
+-- The street runs from the Music Store's lot (D37) to the far end of the town.
+local STREET_START = Store.FRONT
 local STREET_END = HALF_ROW + 60
 local SIDEWALK = 5
 local BACK = STREET_HALF + DEPTH -- where the plots end, away from the street
@@ -63,11 +67,21 @@ local function deco(name: string, size: Vector3, cf: CFrame, color: Color3, mate
 	return p
 end
 
+-- Land around the Music Store and the station behind it that stays clear of plants.
+local KEEP = { x0 = Store.FRONT - storeConfig.size[2] - 9, x1 = Store.FRONT + 9, z0 = -54, z1 = 40 }
+
+local function kept(x: number, z: number): boolean
+	return x > KEEP.x0 and x < KEEP.x1 and z > KEEP.z0 and z < KEEP.z1
+end
+
 local function round(x: number, y: number, z: number, scale: number)
 	Trees.round(Vector3.new(x, y, z), scale, random, folder)
 end
 
 local function anyTree(x: number, y: number, z: number, scale: number)
+	if kept(x, z) then
+		return
+	end
 	Trees.any(Vector3.new(x, y, z), scale, random, folder)
 end
 
@@ -115,6 +129,34 @@ local function buildGround()
 			)
 		end
 	end
+	-- No grass on the store's lot, nor on the way to the station beside it.
+	local depth, half = storeConfig.size[2], storeConfig.size[1] / 2
+	terrain:FillBlock(
+		CFrame.new(Store.FRONT - depth / 2 + 4, 0, -8),
+		Vector3.new(depth + 8, 16, half * 2 + 24),
+		Enum.Material.Air
+	)
+	part(
+		"StoreSide",
+		Vector3.new(storeConfig.gap, GROUND, half * 2 + 24),
+		CFrame.new(Store.FRONT + storeConfig.gap / 2, GROUND / 2, -8),
+		STONE,
+		Enum.Material.Pavement
+	)
+	part(
+		"StoreSide",
+		Vector3.new(depth, GROUND, 20),
+		CFrame.new(Store.FRONT - depth / 2, GROUND / 2, -half - 10),
+		LAWN,
+		Enum.Material.Grass
+	)
+	part(
+		"StoreSide",
+		Vector3.new(depth, GROUND, 4),
+		CFrame.new(Store.FRONT - depth / 2, GROUND / 2, half + 2),
+		LAWN,
+		Enum.Material.Grass
+	)
 	local function hill(x: number, z: number, radius: number, top: number)
 		table.insert(hills, { x = x, z = z, radius = radius, top = top })
 		terrain:FillBall(Vector3.new(x, top - radius, z), radius, grass)
@@ -132,12 +174,13 @@ local function buildGround()
 end
 
 local function buildStreet()
-	local length = STREET_END * 2
+	local length = STREET_END - STREET_START
+	local middle = (STREET_END + STREET_START) / 2
 	local flat = Enum.Material.SmoothPlastic
 	part(
 		"Street",
 		Vector3.new(length, 0.2, STREET_HALF * 2),
-		CFrame.new(0, 0.1, 0),
+		CFrame.new(middle, 0.1, 0),
 		ASPHALT,
 		Enum.Material.Asphalt
 	)
@@ -146,19 +189,19 @@ local function buildStreet()
 		part(
 			"Sidewalk",
 			Vector3.new(length, GROUND, SIDEWALK),
-			CFrame.new(0, GROUND / 2, side * (STREET_HALF - SIDEWALK / 2)),
+			CFrame.new(middle, GROUND / 2, side * (STREET_HALF - SIDEWALK / 2)),
 			STONE,
 			Enum.Material.Pavement
 		)
 		part(
 			"Curb",
 			Vector3.new(length, GROUND + 0.04, 0.4),
-			CFrame.new(0, (GROUND + 0.04) / 2, side * (STREET_HALF - SIDEWALK - 0.2)),
+			CFrame.new(middle, (GROUND + 0.04) / 2, side * (STREET_HALF - SIDEWALK - 0.2)),
 			CHALK,
 			Enum.Material.Concrete
 		)
 	end
-	for x = -STREET_END + 8, STREET_END - 8, 20 do
+	for x = STREET_START + 8, STREET_END - 8, 20 do
 		deco("Lane", Vector3.new(7, 0.04, 0.5), CFrame.new(x, 0.22, 0), CHALK, flat)
 	end
 	-- A crossing at every gate.
@@ -226,7 +269,7 @@ end
 -- A small station in the gap beside a plot. Clients start behind the dark doorway, where nobody sees
 -- them, and come out of it (config/plot visitors).
 local function station(at: CFrame)
-	local inside = plotConfig.visitors.stationInside
+	local inside = plotConfig.visitors.approaches[1][1][2]
 	local width, front, back, height = 13, 7, inside + 4, 10.5
 	local middle = (front + back) / 2
 	local brick, smooth = Enum.Material.Brick, Enum.Material.SmoothPlastic
@@ -328,16 +371,26 @@ end
 local function buildStations()
 	local seen: { [string]: boolean } = {}
 	for index = 0, plotConfig.plotsPerServer - 1 do
-		local frame = PlotBuilder.plotFrame(index)
-		for _, x in plotConfig.visitors.stations do
-			local at = frame * CFrame.new(W - x, 0, 0)
-			local key = string.format("%d %d", math.round(at.X), math.round(at.Z))
-			if not seen[key] then
-				seen[key] = true
-				station(at)
+		local special = plotConfig.visitors.besideStore[index]
+		for side, way in plotConfig.visitors.approaches do
+			if not (special and special.side == side) then
+				local at = PlotBuilder.plotFrame(index) * CFrame.new(W - way[1][1], 0, 0)
+				local key = string.format("%d %d", math.round(at.X), math.round(at.Z))
+				if not seen[key] then
+					seen[key] = true
+					station(at)
+				end
 			end
 		end
 	end
+	-- The one behind the Music Store, with its door to the gap beside the lot.
+	local special = plotConfig.visitors.besideStore[3]
+	local inside, corner = special.way[1], special.way[2]
+	local frame = PlotBuilder.plotFrame(3)
+	local depth = plotConfig.visitors.approaches[1][1][2]
+	local from = frame * Vector3.new(W - inside[1], 0, inside[2])
+	local out = frame:VectorToWorldSpace(Vector3.new(-(corner[1] - inside[1]), 0, 0)).Unit
+	station(CFrame.lookAlong(from + out * depth, out))
 end
 
 -- Houses ---------------------------------------------------------------------------
@@ -469,9 +522,7 @@ local function plant()
 		for x = -HALF_ROW - 30, HALF_ROW + 30, 52 do
 			house(x + random:NextNumber(-7, 7), side)
 		end
-		for _, x in { -HALF_ROW - 34, HALF_ROW + 34 } do
-			bench(x, side)
-		end
+		bench(HALF_ROW + 34, side)
 	end
 end
 

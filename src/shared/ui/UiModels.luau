@@ -3,6 +3,7 @@
 -- placing, and the plugs on cables. The server copies exactly these to ReplicatedStorage.UiModels (UiModelService); the HUD draws
 -- them in ViewportFrames, so it needs no uploaded images. A missing model only leaves an empty picture.
 local archetypes = require("../config/archetypes")
+local cables = require("../config/cables")
 local npcs = require("../config/npcs")
 local shop = require("../config/shop")
 local visuals = require("../config/deviceVisuals")
@@ -19,13 +20,24 @@ UiModels.plugs = {
 	POWER = "SM_Plug_Power",
 } :: { [string]: string }
 
--- Model name of a device, in the look of the first studio (tier 1).
-function UiModels.device(defId: string): string?
+-- Model name of a device in the look of a studio stage (D8). Without `tier`: the first studio's. The
+-- Music Store sells everything new, in the look of the second.
+function UiModels.device(defId: string, tier: number?): string?
 	local v = (visuals :: any)[defId]
 	if not v then
 		return nil
 	end
-	return if v.tiered then v.asset .. "_T1" else v.asset
+	return if v.tiered then v.asset .. "_T" .. (tier or 1) else v.asset
+end
+
+-- Model name of the plug on a cable.
+function UiModels.plugOf(cableId: string): string?
+	for _, cable in cables do
+		if cable.id == cableId then
+			return UiModels.plugs[cable.connectorA]
+		end
+	end
+	return nil
 end
 
 -- Model name of the stand below a device (a mic's), in the same look.
@@ -70,6 +82,7 @@ function UiModels.all(): { string }
 	for _, item in shop do
 		if item.kind == "device" or item.kind == "decor" then
 			add(UiModels.device(item.refId))
+			add(UiModels.device(item.refId, 2))
 			add(UiModels.stand(item.refId))
 		end
 	end

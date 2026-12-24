@@ -26,7 +26,7 @@ local FALLBACK_HIP = 3 -- height of a plain Roblox rig's root above its feet
 export type Figure = {
 	model: Model?, -- nil until it is built, and after it left
 	frame: CFrame, -- the plot's
-	side: number, -- station it came from
+	way: any, -- Route.Way from its station
 	walk: any, -- Walk, in plot coordinates (y = height)
 	startedAt: number, -- server time
 	studioId: string?, -- the studio it is in or going to
@@ -162,13 +162,15 @@ local function go(f: Figure, way: { any }, look: any)
 	send(f)
 end
 
--- A client comes out of a station beside the plot. Walks nowhere until it is told to.
-function ClientFigures.new(plotFrame: CFrame, npc: any, side: number): Figure
-	local start = withHeight(Route.station(side), false)
+-- A client comes out of the station on one side of the plot (1 = left, 2 = right). Walks nowhere until
+-- it is told to.
+function ClientFigures.new(plotIndex: number, npc: any, side: number): Figure
+	local way = Route.approach(plotIndex, side)
+	local start = withHeight(way[1], false)
 	local f: Figure = {
 		model = nil,
-		frame = plotFrame,
-		side = side,
+		frame = PlotBuilder.plotFrame(plotIndex),
+		way = way,
 		walk = Walk.new({ start }),
 		startedAt = now(),
 		studioId = nil,
@@ -198,7 +200,7 @@ function ClientFigures.arrivesAt(f: Figure): number
 end
 
 function ClientFigures.toQueue(f: Figure, index: number)
-	go(f, Route.toQueue(here(f), index), { x = -1, z = 0 }) -- looking along the line
+	go(f, Route.toQueue(here(f), index, f.way), { x = -1, z = 0 }) -- looking along the line
 end
 
 -- To its place in a studio. `items`: the gear there (Layout.Placed). Called again when the gear moved.
@@ -218,7 +220,11 @@ function ClientFigures.toStudio(f: Figure, studio: any, items: { any })
 	if inside and math.abs(last.x - finish.x) + math.abs(last.z - finish.z) < 0.1 then
 		return -- still the right place
 	end
-	go(f, if inside then way else Route.toStudio(from, studio.id, studio.size[1], way), Layout.facing(spot.r))
+	go(
+		f,
+		if inside then way else Route.toStudio(from, studio.id, studio.size[1], way, f.way),
+		Layout.facing(spot.r)
+	)
 end
 
 function ClientFigures.setPlaying(f: Figure, playing: boolean)
@@ -248,7 +254,7 @@ function ClientFigures.leave(f: Figure, studio: any?, items: { any }?)
 			inStudio = { studioId = studio.id, width = studio.size[1], way = way }
 		end
 	end
-	go(f, Route.home(from, f.side, inStudio), { x = 0, z = 1 })
+	go(f, Route.home(from, f.way, inStudio), { x = 0, z = 1 })
 	if f.model then
 		Debris:AddItem(f.model, f.walk.length / SPEED + 0.5)
 	end

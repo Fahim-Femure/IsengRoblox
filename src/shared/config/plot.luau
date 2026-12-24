@@ -27,17 +27,15 @@ local plot = {
 		mythicSlot = { position = { 130, 4 }, size = { 12, 12 } },
 		spawn = { position = { 128, 28 }, size = { 8, 8 } },
 		lobby = { position = { 132, 44 }, size = { 28, 20 } },
-		shop = { position = { 160, 44 }, size = { 12, 12 } },
 	},
 	-- Front yard furniture (D25): paths = x range from street to promenade; pylons = x range.
 	paths = { { 122, 130 }, { 142, 150 } },
 	pylons = { { 118, 121 }, { 151, 154 } },
 	pedestals = { x = { 102, 109.2, 116.4, 155.6, 162.8, 170 }, z = 10, asset = "SM_Display_Pedestal" },
 	planters = { x = { 98.6, 173.4 }, z = 17 }, -- a small tree at each end of the front yard
-	lobbyAsset = { name = "SM_Plot_Lobby", x = 146 }, -- x of the model's pivot
-	-- Lobby and shop are built with this studio stage; until then their place is an empty lot (D35).
+	-- The lobby is built with this studio stage; until then its place is an empty lot (D35).
 	lobbyStage = 2,
-	emptyLot = { position = { 132, 44 }, size = { 40, 20 } },
+	emptyLot = { position = { 132, 44 }, size = { 28, 20 } },
 	-- Where each studio sits on the plot (D25) and its materials (D10, D25). `panels` = acoustic
 	-- panels on the back wall.
 	studios = {
@@ -63,8 +61,18 @@ local plot = {
 	-- Clients on foot (D36, clients/Route), in plot coordinates; the street has z below 0. They come out
 	-- of a station in the gap on either side of the plot and go back there.
 	visitors = {
-		stations = { -8, 268 }, -- x of the two stations
-		stationInside = 13, -- z where clients appear, behind the station's dark doorway
+		-- The ways from inside the stations on the left and the right of the plot, where nobody sees
+		-- clients appear, to the sidewalk.
+		approaches = {
+			{ { -8, 13 }, { -8, -2.5 } },
+			{ { 268, 13 }, { 268, -2.5 } },
+		},
+		-- Plots 1 and 4 (index 0 and 3) have the Music Store where a station would be. Both use the one
+		-- behind it, on plot 4's side (D37).
+		besideStore = {
+			[0] = { side = 2, way = { { 275, -54 }, { 264, -54 }, { 264, -2.5 } } },
+			[3] = { side = 1, way = { { -15, 30 }, { -4, 30 }, { -4, -2.5 } } },
+		},
 		sidewalk = -2.5, -- z they walk on beside the street
 		gates = { 126, 146 }, -- x of the two paths into the plot; clients take the one nearer to their goal
 		yard = 27, -- z where a path ends and the ways part; past the owner's spawn point on either side

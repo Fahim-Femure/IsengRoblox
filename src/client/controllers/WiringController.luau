@@ -429,7 +429,9 @@ local function hintText(studioId: string, hint: any): (string, PortRef?, PortRef
 			hint.to
 	elseif hint.kind == "MISSING_DEVICE" then
 		local def = catalog.devices[hint.defId]
-		return "You need a " .. (if def then def.displayName else hint.defId) .. ". Buy it in the Shop.",
+		return "You need a "
+			.. (if def then def.displayName else hint.defId)
+			.. ". Buy it in the Music Store.",
 			nil,
 			nil
 	elseif hint.kind == "NO_TARGET" then
@@ -993,6 +995,15 @@ local function followPlayer()
 	end
 end
 
+-- The player has a cable in hand.
+function WiringController.isHolding(): boolean
+	return selected ~= nil
+end
+
+function WiringController.leaveCloseUp()
+	setCloseUp(false)
+end
+
 function WiringController.init()
 	catalog = Catalog.default()
 	for _, archetype in archetypeList do
@@ -1023,7 +1034,7 @@ function WiringController.start()
 	end)
 	HudController.onCablePick(function(wantPremium: boolean)
 		if wantPremium and not ownsPremium() then
-			HudController.showMessage("Premium cables are sold in the Shop.", "info")
+			HudController.showMessage("Premium cables are sold in the Music Store.", "info")
 			return
 		end
 		premium = wantPremium
