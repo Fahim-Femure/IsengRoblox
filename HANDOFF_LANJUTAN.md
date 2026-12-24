@@ -1,0 +1,91 @@
+# HANDOFF LANJUTAN — pindah ke sesi atau akun Claude lain
+
+Ditulis 24 Des 2026. Berkas ini memberi sesi baru semua konteks yang tidak bisa dibaca dari kode. Status terakhir ada di §3.
+
+## 1. Pesan pertama untuk sesi baru
+
+Pemilik: buka Claude Code di folder `D:\Game_Roblox`, lalu tempel ini.
+
+> Lanjutkan proyek game Roblox "Rent the Studio" di folder ini. Percakapan sebelumnya ada di akun lain dan tidak bisa kamu baca. Baca berurutan: `HANDOFF_LANJUTAN.md`, `CLAUDE.md`, `PLAN_M2.md`, lalu `DECISIONS.md` D35 sampai yang terakhir. Cek `git status`, `git log -5`, dan jalankan tesnya. Setelah itu beri tahu saya status proyek dan langkah berikutnya. Balas dalam bahasa Indonesia.
+
+## 2. Pemilik dan cara kerja
+- Pemula di Luau dan Roblox Studio, bekerja sendiri. Claude mengerjakan kode, pengujian di Studio, git, dan dokumen. Balas dalam bahasa Indonesia; kode dan identifier dalam bahasa Inggris. Jelaskan langkah Studio satu per satu.
+- Pemilik menyerahkan keputusan teknis dan hal yang ambigu ke Claude. Putuskan, catat di `DECISIONS.md` dengan nomor berikutnya, lalu laporkan.
+- **Push hanya kalau diminta.** Pola yang biasa: kerjakan, uji, commit, laporkan, tanya "Push?", baru push setelah dijawab ya. Jangan force-push.
+- Unduhan, pengaturan keamanan, dan penghapusan permanen: minta izin dulu. Jangan meminta kredensial Roblox. **Enable Studio Access to API Services** diatur pemilik sendiri; sekarang mati, jadi setiap Play mulai dari nol dan tidak menyimpan.
+- Jangan memakai nama band, logo, atau musik nyata. Jangan mengarang API Roblox: cek `https://create.roblox.com/docs/...md` (tambahkan `.md` di akhir alamat).
+- Pemilik memakai dua monitor. YouTube di Chrome ada di monitor utama dan **tidak boleh hilang**; Studio ada di monitor kedua. Pakai mouse hanya saat menguji di Studio, lalu lepaskan kendali layar.
+- Tombol Alt dan Windows di laptop ini ditukar lewat PowerToys. Alt sampai ke game sebagai `LeftMeta`.
+
+## 3. Status
+
+| Bagian | Keadaan |
+|---|---|
+| M0, M1 | Selesai, di `main` |
+| M2 gelombang A–D | Selesai di `m2-alpha`: beberapa studio sekaligus (D39), staf (D40), quest (D41), Band Room dan band (D42), gaya studio (D43), studio 4–5 dan Pop Group (D44) |
+| M2 gelombang E | **Sedang dikerjakan:** ringkasan telemetri dan panduan playtest (§4) |
+| Cabang aktif | `m2-alpha`. Belum digabung ke `main` |
+
+Semua alat dan ruangan sejak Band Room masih berbentuk balok (`src/shared/ui/StoreProps.luau`). Model yang diimpor ke folder `Assets` di place dengan nama yang ada di `config/deviceVisuals.luau` menggantikannya sendiri; `scale` di berkas itu perlu disetel saat itu.
+
+**Belum pernah diuji:** HP sungguhan, beberapa pemain sungguhan sekaligus dengan isi M2, dan orang selain pemilik. Playtest M1 dilewati atas keputusan pemilik (D42).
+
+## 4. Pekerjaan berikutnya
+1. **Gelombang E, bagian kode** — ringkasan satu sesi main per pemain:
+   - `src/server/lib/SessionReport.luau`: modul murni (waktu dioper sebagai angka) dengan tes. Mencatat waktu ke tiap langkah dan studio, klien per jenis (datang, diterima, ditolak, pergi), sambungan kabel, uang, jeda terpanjang, dan kegiatan terakhir sebelum keluar.
+   - `TelemetryService` mencetak baris `[PlaytestData] {json}` ke Output dan mengirim ringkasannya lewat `AnalyticsService`. Analitik Roblox hanya menerima data dari game yang sudah dipublikasikan, bukan dari Studio.
+   - `tools/report.luau`: membaca log Studio di `%LOCALAPPDATA%\Roblox\logs` dan mencetak tabel hasil playtest.
+   - `PLAYTEST_M2.md`: lembar uji baru yang menggantikan `PLAYTEST_M1.md`.
+   Cek `git log` dan `ls tools` untuk melihat bagian mana yang sudah ada.
+2. **Pemilik** menjalankan playtest dengan 3–5 orang, minimal satu di HP sungguhan.
+3. **Setel angka** dari hasilnya: `HANDS` di `tools/pace.luau`, harga di `config/shop.luau` dan `config/studios.luau`, bayaran di `config/archetypes.luau`.
+4. Gabungkan `m2-alpha` ke `main` setelah pemilik setuju, lalu buat `PLAN_M3.md` (prestige dan monetisasi, lihat `ROADMAP.md`).
+
+**Sesi desain ART2D** (di akun lama) mengerjakan cabang `art-2d-concepts`. Gambar drum kit dan bass menunggu persetujuan pemilik; keyboard, mixer 8ch, power strip 6, dan ruangan Band Room belum digambar. Perintahnya: `HANDOFF_ART2D_M2.md`. Alat gelombang C dan D belum punya perintah desain. Commit terakhir cabang itu (`b71637a`) hanya ada di laptop ini, belum di-push.
+
+## 5. Perintah
+Di Git Bash, jalankan dulu `export PATH="$HOME/.rokit/bin:$PATH"`.
+
+| Untuk | Perintah |
+|---|---|
+| Sinkron ke Studio | `rojo serve` (port 34872), lalu **Connect** di panel Rojo |
+| Tes | `lune run tests/run` atau `lune run tests/run Bands` untuk satu berkas |
+| Format dan lint | `stylua src tests tools` dan `selene src tests tools` |
+| Cek build | `rojo build -o /tmp/x.rbxl` |
+| Simulator ekonomi | `lune run tools/pace 90 staff podcast/electronic/rock` (penjelasan di awal berkasnya) |
+
+Sebelum commit: tes lulus, `stylua --check`, `selene`, dan `rojo build` bersih, serta tidak ada berkas sementara.
+
+## 6. Peta kode
+
+| Tempat | Isi |
+|---|---|
+| `src/shared/config/` | Semua angka dan daftar: alat, klien, harga, studio, gaya, staf, quest, tata letak plot dan toko |
+| `src/shared/signal/` | Aturan kabel, skor, petunjuk (`Hints`), penyambung otomatis (`AutoPatch`) |
+| `src/shared/clients/` | Antrean, sesi, tempat berdiri, pilihan studio (`Assign`), kecocokan alat (`Fit`), gaya (`Style`) |
+| `src/shared/studio/` | Penempatan bebas (`Layout`), jalan di lantai (`FloorRoute`), akustik |
+| `src/shared/game/Actions.luau` | Satu-satunya tempat yang mengubah data pemain |
+| `src/shared/save/Schema.luau` | Simpanan versi 4 dan pemindahan dari versi lama |
+| `src/server/services/` | Remote dan keadaan server; setiap remote divalidasi dengan `Guard` dan `RateLimit` |
+| `src/server/lib/` | Pembangun plot dan toko, NPC (`ClientFigures`, `ClientGroup`), model (`AssetLibrary`) |
+| `src/client/controllers/`, `ui/`, `world/` | Tampilan saja; server yang memutuskan |
+
+Modul di `src/shared` adalah logika murni tanpa Instance, kecuali `ui/StoreProps`.
+
+## 7. Menguji di Studio
+- Place: **Rent The Studio** (di cloud, belum dipublikasikan). Folder `Assets` ada di place, bukan di git.
+- Pola yang dipakai: buat dua berkas sementara yang ikut tersinkron lewat Rojo, lalu hapus sebelum commit.
+  - `src/server/services/TempGrant.luau`: memakai `PlotService.onClaimed` untuk memberi Cash, reputasi, studio, dan alat lewat `Actions`.
+  - `src/client/controllers/TempAuto.luau`: mengambil plot dengan `RequestClaimPlot:FireServer(1)` dan mencetak hasil dengan awalan `TEMPAUTO`.
+- Hasil cetak juga ada di log terbaru di `%LOCALAPPDATA%\Roblox\logs`. Abaikan peringatan Assistant dan `rbxassetid://203785492`.
+- Uji tampilan HP: **Test → Device Simulator**, iPhone 7 mendatar.
+- Kalau panel Rojo menampilkan `WebSocket error`: jalankan lagi `rojo serve`, klik **Okay**, lalu **Connect**.
+- Jangan mencentang dialog "I trust this code" di Studio atas nama pemilik.
+
+## 8. Hal yang pernah menjebak
+- Tombol di Studio 0.750 kadang tergambar tetapi tidak bisa diketuk. `client/ui/Taps.luau` memperbaikinya; jangan dihapus.
+- Baris Luau yang dimulai dengan `(` sesudah pemanggilan fungsi dianggap lanjutan pemanggilan itu.
+- `ProximityPrompt.UIOffset` positif bergerak ke atas.
+- Jumlah channel saja tidak cukup untuk mengecek mixer. Hitung per jenis colokan (XLR, TS, TRS) untuk setiap band.
+- Skrip berisi backslash jangan dikirim lewat heredoc Bash di laptop ini; tulis dulu ke berkas.
+- Jangan `cd` ke `.claude/worktrees/...`; pakai `git show <cabang>:<berkas>`.
