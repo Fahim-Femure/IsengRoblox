@@ -489,6 +489,7 @@ function orderPrims(prims, t, sep = (A, B) => separation(A, B, t), depth = prims
   return out;
 }
 
+let ORDER_BY_SCREEN = false;
 // Gambar model. place = {S, ox, oy}: layar = ox + x*S, oy + y*S.
 function drawModel(prims, cam, { S, ox, oy }, { silhouette = false, stroke = true } = {}) {
   if (silhouette) {
@@ -502,7 +503,12 @@ function drawModel(prims, cam, { S, ox, oy }, { silhouette = false, stroke = tru
       }
     return `<path d="${d}" fill="#000000" fill-rule="nonzero" stroke="#000000" stroke-width="0.6" stroke-linejoin="round"/>`;
   }
-  const ordered = orderPrims(prims, cam.t);
+  // M2: bagian yang tidak bertumpuk di layar tidak perlu diurutkan (mencegah siklus palsu)
+  let ordered;
+  if (ORDER_BY_SCREEN) {
+    const bb = new Map(prims.map((p) => [p, bounds([p], cam)]));
+    ordered = orderPrims(prims, cam.t, (A, B) => { const a = bb.get(A), b = bb.get(B); return a.x1 <= b.x0 || b.x1 <= a.x0 || a.y1 <= b.y0 || b.y1 <= a.y0 ? 0 : separation(A, B, cam.t); });
+  } else ordered = orderPrims(prims, cam.t);
   let s = "";
   for (const p of ordered) {
     let halo = "";
@@ -5313,7 +5319,7 @@ const flightCase = () => [
   box("Rangka koper", C.P03, [-1.3, 0, -0.8], [1.3, 0.16, 0.8]), box("Koper", C.P00, [-1.25, 0.16, -0.75], [1.25, 1.1, 0.75]), box("Rangka koper", C.P03, [-1.3, 1.1, -0.8], [1.3, 1.24, 0.8]), box("Tutup koper", C.P00, [-1.25, 1.24, -0.75], [1.25, 1.75, 0.75]), box("Rangka koper", C.P03, [-1.3, 1.75, -0.8], [1.3, 1.9, 0.8]),
   box("Kunci koper", C.P08, [-0.8, 0.95, 0.8], [-0.5, 1.4, 0.9]), box("Kunci koper", C.P08, [0.5, 0.95, 0.8], [0.8, 1.4, 0.9]),
 ];
-const drumKit = (c) => [cyl("Bass drum", c, { axis: "z", base: [0, 1.3, -0.7], len: 1.4, r0: 1.25, seg: 12 }), cyl("Tom", c, { base: [-0.8, 2.7, -0.2], len: 0.8, r0: 0.6, seg: 10 }), cyl("Tom", c, { base: [0.8, 2.7, -0.2], len: 0.8, r0: 0.6, seg: 10 }), cyl("Snare", c, { base: [-1.9, 1.3, 0.3], len: 0.6, r0: 0.7, seg: 10 }), cyl("Floor tom", c, { base: [2, 0.3, 0.1], len: 1.6, r0: 0.8, seg: 10 }),
+const storeDrumShape = (c) => [cyl("Bass drum", c, { axis: "z", base: [0, 1.3, -0.7], len: 1.4, r0: 1.25, seg: 12 }), cyl("Tom", c, { base: [-0.8, 2.7, -0.2], len: 0.8, r0: 0.6, seg: 10 }), cyl("Tom", c, { base: [0.8, 2.7, -0.2], len: 0.8, r0: 0.6, seg: 10 }), cyl("Snare", c, { base: [-1.9, 1.3, 0.3], len: 0.6, r0: 0.7, seg: 10 }), cyl("Floor tom", c, { base: [2, 0.3, 0.1], len: 1.6, r0: 0.8, seg: 10 }),
   cyl("Tiang simbal", c, { base: [-2.3, 0, -0.8], len: 4, r0: 0.07, seg: 5 }), cyl("Simbal", c, { base: [-2.3, 4, -0.8], len: 0.1, r0: 1, seg: 12 }), cyl("Tiang simbal", c, { base: [2.4, 0, -1.1], len: 4.3, r0: 0.07, seg: 5 }), cyl("Simbal", c, { base: [2.4, 4.3, -1.1], len: 0.1, r0: 1, seg: 12 })];
 const keysRig = (c) => [beam("Kaki keyboard", c, [-1.4, 0, 0], [1.4, 2.5, 0], 0.16), beam("Kaki keyboard", c, [1.4, 0, 0.18], [-1.4, 2.5, 0.18], 0.16), box("Keyboard", c, [-2.2, 2.55, -0.6], [2.2, 2.95, 0.7])];
 const ITEMS = [
@@ -5330,7 +5336,7 @@ const ITEMS = [
   { id: "poster_band", sec: 6, name: "Band Poster", use: "Adds 1 comfort to a studio.", price: 30, rep: 0, mesh: "SM_Decor_Poster", m: posterDecor },
   { id: "rug_round", sec: 6, name: "Round Rug", use: "Adds 2 comfort to a studio.", price: 60, rep: 2, mesh: "SM_Decor_Rug", m: rugDecor },
   { id: "lamp_floor", sec: 6, name: "Floor Lamp", use: "Adds 1 comfort to a studio.", price: 45, rep: 2, mesh: "SM_Decor_FloorLamp", m: lampDecor },
-  { id: "drums", sec: 7, name: "Drums", soon: true, m: () => drumKit(C.P01) }, { id: "keys", sec: 7, name: "Keys", soon: true, m: () => keysRig(C.P01) },
+  { id: "drums", sec: 7, name: "Drums", soon: true, m: () => storeDrumShape(C.P01) }, { id: "keys", sec: 7, name: "Keys", soon: true, m: () => keysRig(C.P01) },
 ];
 const itemOf = (id) => ITEMS.find((q) => q.id === id);
 const itemModel = (q) => (q.m ?? flightCase)();
@@ -5396,7 +5402,7 @@ function storeInterior() {
   // dekorasi
   const D = [["poster_band", wpos(8, 3.3, 58.68)], ["rug_round", wpos(11, 0.5, 50)], ["lamp_floor", wpos(14, 0.5, 57.4)]];
   for (const [id, at] of D) { add1(id, itemOf(id).m(), at); STORE_LABEL.push([id, [at[0], at[1] + { poster_band: 2.6, rug_round: 0.8, lamp_floor: 4 }[id], at[2]]]); }
-  add1("drums", drumKit(C.P01), wpos(53.2, 0.5, 54.5)); add1("keys", keysRig(C.P01), wpos(53.8, 0.5, 48.4));
+  add1("drums", storeDrumShape(C.P01), wpos(53.2, 0.5, 54.5)); add1("keys", keysRig(C.P01), wpos(53.8, 0.5, 48.4));
   STORE_LABEL.push(["drums", wpos(53.2, 5.9, 54.5)], ["keys", wpos(53.8, 4.2, 48.4)]);
   // pajangan jendela menghadap jalan
   add1("w", acousticTier(2), wpos(42, 1.7, 20.2)); add1("w", ampTier(2), wpos(45.6, 1.7, 20.4));
@@ -5854,6 +5860,163 @@ function storeUiWrite() {
     for (const [n, s] of Object.entries(scr)) write(`music-store/ui/${size}_${slug(n)}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${s}</svg>`);
   }
   for (const [f, r] of [["store_ui_states", storeStatesSheet()], ["store_flow", storeFlowSheet(phone)]]) write(`music-store/${f}.svg`, composeSheet(r.N, 1920, r.H));
+}
+
+// ================================================================ M2 — Band Room (HANDOFF_ART2D_M2.md, gelombang B). Gerbang 1: SM_DrumKit dan SM_Bass
+// Tier alat M2 mulai dari T3 (D11). Lembar orthografik memakai T3. Titik port sama di semua tier.
+const rotXAt = (prims, deg, o) => {
+  const c = Math.cos(rad(deg)), s = Math.sin(rad(deg)), rv = (v) => [v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c], tr = (v) => add(rv(sub(v, o)), o);
+  return prims.map((p) => { const faces = p.faces.map((f) => ({ n: rv(f.n), pts: f.pts.map(tr) })); return { ...p, c: tr(p.c), faces, sepFaces: p.sepFaces ? p.sepFaces.map((sf) => faces[p.faces.indexOf(sf)]) : undefined }; });
+};
+// ---------------------------------------------------------------- drum kit
+// Muka depan (+Z) = sisi penonton. Pemain duduk di belakang (−Z) menghadap +Z, jadi hi-hat ada di +X dan floor tom di −X.
+const DK_Z = 0.52; // geser supaya pivot tepat di tengah tapak
+const DRUM_PORTS = [
+  { id: "kick", connector: "XLR", signal: "MIC", p: [0.44, 0.42, 1.2 + DK_Z], n: [0, 0, 1] },
+  { id: "snare", connector: "XLR", signal: "MIC", p: [1.5, 1.7, -0.36 + DK_Z], n: [1, 0, 0] },
+  { id: "overhead", connector: "XLR", signal: "MIC", p: [-0.3, 3.56, -0.35 + DK_Z], n: [0, 1, 0] },
+];
+function drumKit(t = 3) {
+  const T5 = t === 5, seg = T5 ? 6 : 12, sh = T5 ? C.P00 : C.P14, hoop = C.P03, head = T5 ? C.P01 : C.P15, cym = T5 ? C.P03 : C.P08, metal = T5 ? C.P03 : C.P02, p = [], ph = T5 ? 0 : 0.5;
+  const drum = (name, [x, y, z], r, h) => [
+    cyl(`${name}: ring bawah`, hoop, { base: [x, y, z], len: 0.07, r0: r + 0.035, seg, phase: ph }), cyl(`${name}: tabung`, sh, { base: [x, y + 0.07, z], len: h - 0.14, r0: r, seg, phase: ph }),
+    cyl(`${name}: ring atas`, hoop, { base: [x, y + h - 0.07, z], len: 0.07, r0: r + 0.035, seg, phase: ph }), cyl(`${name}: kulit`, head, { base: [x, y + h, z], len: 0.02, r0: r - 0.03, seg, phase: ph }),
+  ];
+  const band2 = (name, [x, y, z], r, g) => Array.from({ length: seg }, (_, i) => { const q = (k) => { const a = ((k + ph) / seg) * 2 * Math.PI; return [x + (r + 0.05) * Math.cos(a), y, z + (r + 0.05) * Math.sin(a)]; }; return glowBeam(name, g, q(i), q(i + 1), 0.045); });
+  const stand = (name, [x, z], top, spread = 0.42, turn = 90) => [
+    cyl(`${name}: tiang`, metal, { base: [x, 0.36, z], len: top - 0.36, r0: 0.04, seg: 6 }),
+    ...[0, 120, 240].map((d) => beam(`${name}: kaki`, metal, [x, 0.42, z], [x + spread * Math.cos(rad(d + turn)), 0.02, z + spread * Math.sin(rad(d + turn))], 0.05)),
+  ];
+  const cymbal = (name, [x, y, z], r) => [cyl(name, cym, { base: [x, y, z], len: 0.06, r0: r, r1: r * 0.3, seg: T5 ? 8 : 14 }), cyl(`${name}: bel`, cym, { base: [x, y + 0.06, z], len: 0.05, r0: r * 0.22, r1: r * 0.12, seg: 6 })];
+  const mic = (name, tail, tip, arm) => [beam(`Mic ${name}: badan`, C.P01, tail, add(tail, mul(sub(tip, tail), 0.62)), 0.1), beam(`Mic ${name}: kepala`, C.P03, add(tail, mul(sub(tip, tail), 0.62)), tip, 0.13), beam(`Mic ${name}: lengan`, metal, arm[0], arm[1], 0.04)];
+
+  // bass drum
+  p.push(cyl("Bass drum: ring belakang", hoop, { axis: "z", base: [0, 0.9, -0.2], len: 0.09, r0: 0.9, seg, phase: ph }), cyl("Bass drum: tabung", sh, { axis: "z", base: [0, 0.9, -0.11], len: 0.88, r0: 0.85, seg, phase: ph }), cyl("Bass drum: ring depan", hoop, { axis: "z", base: [0, 0.9, 0.77], len: 0.09, r0: 0.9, seg, phase: ph }), cyl("Bass drum: kulit depan", head, { axis: "z", base: [0, 0.9, 0.86], len: 0.02, r0: 0.8, seg, phase: ph }));
+  if (!T5) p.push(cyl("Bass drum: lingkaran aksen", sh, { axis: "z", base: [0, 0.9, 0.88], len: 0.012, r0: 0.34, seg: 12 }), cyl("Bass drum: lingkaran dalam", head, { axis: "z", base: [0, 0.9, 0.892], len: 0.012, r0: 0.25, seg: 12 }));
+  for (const s of [-1, 1]) p.push(beam("Bass drum: kaki", metal, [s * 0.66, 0.42, 0.55], [s * 1.0, 0.02, 0.82], 0.06));
+  p.push(box("Pedal kick", metal, [-0.16, 0, -0.72], [0.16, 0.07, -0.24]), beam("Tiang pedal", metal, [0, 0.07, -0.28], [0, 0.5, -0.28], 0.07));
+  // tom kecil di atas bass drum, miring ke pemain
+  p.push(beam("Dudukan tom", metal, [0.36, 1.72, 0.2], [0.36, 2.02, 0.12], 0.1), ...rotXAt(drum("Tom", [0.36, 1.94, 0.08], 0.44, 0.46), -20, [0.36, 1.94, 0.08]));
+  // floor tom
+  const F = [-1.3, 0.34, -0.55];
+  p.push(...drum("Floor tom", F, 0.56, 0.92), ...[30, 150, 270].map((d) => beam("Kaki floor tom", metal, [F[0] + 0.62 * Math.cos(rad(d)), 0.0, F[2] + 0.62 * Math.sin(rad(d))], [F[0] + 0.62 * Math.cos(rad(d)), 0.8, F[2] + 0.62 * Math.sin(rad(d))], 0.05)));
+  // snare
+  p.push(...stand("Stand snare", [0.86, -0.72], 1.14, 0.38, 30), ...drum("Snare", [0.86, 1.14, -0.72], 0.48, 0.3));
+  // hi-hat
+  p.push(...stand("Stand hi-hat", [1.72, -0.42], 2.1, 0.4, 0), cyl("Hi-hat bawah", cym, { base: [1.72, 1.76, -0.42], len: 0.05, r0: 0.16, r1: 0.5, seg: T5 ? 8 : 14 }), ...cymbal("Hi-hat atas", [1.72, 1.86, -0.42], 0.5));
+  // crash
+  p.push(...stand("Stand crash", [-1.42, 0.42], 2.82, 0.42, 60), ...rotXAt(cymbal("Crash", [-1.42, 2.8, 0.42], 0.74), -14, [-1.42, 2.8, 0.42]), cyl("Tiang mic atas", metal, { base: [-1.42, 2.95, 0.4], len: 0.42, r0: 0.03, seg: 6 }));
+  // bangku
+  p.push(...stand("Bangku", [0, -1.72], 1.16, 0.44, 90), cyl("Dudukan bangku", T5 ? C.P14 : C.P07, { base: [0, 1.16, -1.72], len: 0.2, r0: 0.46, r1: 0.42, seg: T5 ? 6 : 10 }));
+  // mic menempel di kit
+  p.push(...mic("kick", [0.44, 0.42, 1.2], [0.44, 0.42, 0.92], [[0.62, 0.24, 0.84], [0.44, 0.38, 1.1]]), ...mic("snare", [1.5, 1.7, -0.36], [1.22, 1.55, -0.52], [[1.34, 1.4, -0.52], [1.4, 1.62, -0.42]]), ...mic("overhead", [-0.3, 3.56, -0.35], [-0.3, 3.2, -0.35], [[-1.42, 3.36, 0.4], [-0.3, 3.5, -0.35]]));
+  // efek per tier
+  const led = (at, n = [0, 0, 1]) => glow(n[2] ? cyl("LED indikator (_Glow)", G.G00, { axis: "z", base: at, len: 0.02, r0: 0.045, seg: 6 }) : cyl("LED indikator (_Glow)", G.G00, { base: at, len: 0.02, r0: 0.045, seg: 6 }));
+  if (t < 5) p.push(led([0, 1.6, 0.88]), led([-1.3, 0.8, 0.0]), led([0.86, 1.29, -0.24]));
+  if (t === 4) p.push(...ringGlow("Cincin LED bass drum (_Glow2)", G.G01, [0, 0.9, 0.905], 0.74, 12, 0.045), ...band2("Cincin LED floor tom (_Glow2)", [F[0], 0.8, F[2]], 0.56, G.G01), ...band2("Cincin LED snare (_Glow2)", [0.86, 1.2, -0.72], 0.48, G.G01));
+  if (T5) {
+    // bentuk berubah: tabung segi enam, muka bass drum bilah krom, sirip samping, simbal krom bertepi neon
+    for (const d of [90, 210, 330]) p.push(beam("Bilah krom bass drum", C.P03, [0.19 * Math.cos(rad(d)), 0.9 + 0.19 * Math.sin(rad(d)), 0.93], [0.6 * Math.cos(rad(d)), 0.9 + 0.6 * Math.sin(rad(d)), 0.93], 0.07));
+    for (const s of [-1, 1]) p.push({ ...prism("Sirip krom", C.P03, [[s * 0.8, 1.3], [s * 1.12, 1.62], [s * 0.86, 0.86]], 0.28, 0.4), sepFaces: undefined });
+    p.push(glow(cyl("Inti neon bass drum (_Glow)", G.G01, { axis: "z", base: [0, 0.9, 0.88], len: 0.03, r0: 0.17, seg: 6, phase: 0 })), ...ringGlow("Cincin neon bass drum (_Glow2)", G.G02, [0, 0.9, 0.895], 0.76, 6, 0.05));
+    p.push(...band2("Cincin neon floor tom (_Glow2)", [F[0], 0.78, F[2]], 0.56, G.G02), ...band2("Cincin neon snare (_Glow2)", [0.86, 1.27, -0.72], 0.48, G.G02), ...rotXAt(band2("Cincin neon tom (_Glow2)", [0.36, 2.15, 0.08], 0.44, G.G02), -20, [0.36, 1.94, 0.08]));
+    p.push(...rotXAt([glow(cyl("Tepi neon crash (_Glow)", G.G01, { base: [-1.42, 2.765, 0.42], len: 0.035, r0: 0.77, seg: 8 }))], -14, [-1.42, 2.8, 0.42]), glow(cyl("Tepi neon hi-hat (_Glow)", G.G01, { base: [1.72, 1.82, -0.42], len: 0.035, r0: 0.53, seg: 8 })), glow(cyl("Cincin neon bangku (_Glow)", G.G01, { base: [0, 1.12, -1.72], len: 0.035, r0: 0.48, seg: 6 })));
+  }
+  return translate(p, [0, 0, DK_Z]);
+}
+// ---------------------------------------------------------------- bass
+// Siluet sendiri: badan lebih besar dengan tanduk atas panjang, leher lebih panjang, headstock bertangga dengan 4 pasak besar di satu sisi.
+const BASS_PORTS = [{ id: "out", connector: "TS_QUARTER", signal: "INSTRUMENT", p: [0.05, 0, 0], n: [0, -1, 0] }];
+const BASS_BODY = [[-0.16, 0], [0.22, 0.02], [0.5, 0.13], [0.66, 0.38], [0.63, 0.66], [0.5, 0.86], [0.46, 1.02], [0.55, 1.2], [0.52, 1.36], [0.4, 1.38], [0.27, 1.24], [0.13, 1.14],
+  [-0.13, 1.16], [-0.21, 1.34], [-0.31, 1.62], [-0.45, 1.78], [-0.58, 1.7], [-0.6, 1.42], [-0.5, 1.12], [-0.52, 0.9], [-0.66, 0.64], [-0.68, 0.34], [-0.5, 0.1]];
+const BASS_HEAD = [[-0.08, 3.16], [0.09, 3.16], [0.14, 3.32], [0.1, 3.88], [-0.01, 3.96], [-0.08, 3.88], [-0.08, 3.74], [-0.125, 3.72], [-0.125, 3.58], [-0.17, 3.56], [-0.17, 3.42], [-0.215, 3.4], [-0.215, 3.27], [-0.13, 3.22]];
+const BASS_PEGS = [[-0.215, 3.335], [-0.17, 3.49], [-0.125, 3.65], [-0.08, 3.81]];
+function bassGuitar(t = 3) {
+  const T5 = t === 5, zf = 0.085, body = T5 ? C.P00 : C.P12, neck = T5 ? C.P14 : C.P05, metal = C.P03;
+  const guard = [[-0.5, 0.52], [-0.1, 0.44], [0.2, 0.24], [0.46, 0.3], [0.5, 0.6], [0.36, 0.86], [0.12, 1.08], [-0.12, 1.1], [-0.36, 0.98], [-0.42, 0.78]];
+  const p = [
+    prism("Badan", body, BASS_BODY, -0.085, zf), prism("Pickguard", T5 ? C.P01 : C.P04, guard, zf, zf + 0.012),
+    ...[0.84, 0.56].map((y) => box("Pickup bar", T5 ? C.P03 : C.P00, [-0.17, y - 0.065, zf + 0.012], [0.17, y + 0.065, zf + 0.045])),
+    box("Bridge", metal, [-0.18, 0.2, zf + 0.012], [0.18, 0.38, zf + 0.05]), ...[-0.12, -0.04, 0.04, 0.12].map((x) => box("Sadel", T5 ? C.P01 : C.P02, [x - 0.025, 0.24, zf + 0.05], [x + 0.025, 0.34, zf + 0.07])),
+    ...[[0.34, 0.74], [0.42, 0.56], [0.4, 0.38]].map(([x, y]) => cyl("Kenop", metal, { axis: "z", base: [x, y, zf + 0.012], len: 0.045, r0: 0.05, seg: 8 })),
+    prism("Leher", neck, [[-0.105, 1.08], [0.105, 1.08], [0.085, 3.18], [-0.085, 3.18]], -0.03, zf), prism("Fretboard", C.P07, [[-0.1, 1.16], [0.1, 1.16], [0.08, 3.13], [-0.08, 3.13]], zf, zf + 0.022),
+    prism("Nut", metal, [[-0.085, 3.12], [0.085, 3.12], [0.085, 3.16], [-0.085, 3.16]], zf, zf + 0.034), prism("Headstock", T5 ? C.P00 : body, BASS_HEAD, -0.03, 0.045),
+    ...(T5 ? [] : [1.55, 1.9, 2.22, 2.52, 2.8].map((y) => box("Inlay", C.P15, [-0.03, y - 0.022, zf + 0.022], [0.03, y + 0.022, zf + 0.028]))),
+    // 4 pasak besar di satu sisi: batang + telinga lebar, terbaca di siluet
+    ...BASS_PEGS.flatMap(([x, y]) => [box("Pasak: batang", metal, [x - 0.07, y - 0.018, -0.005], [x, y + 0.018, 0.025]), box("Pasak: telinga", metal, [x - 0.17, y - 0.055, -0.012], [x - 0.07, y + 0.055, 0.032]), cyl("Pasak: poros", metal, { axis: "z", base: [x + 0.075, y, 0.045], len: 0.045, r0: 0.032, seg: 6 })]),
+  ];
+  if (t < 5) p.push(glow(cyl("LED indikator (_Glow)", G.G00, { axis: "z", base: [0.42, 0.2, zf], len: 0.014, r0: 0.026, seg: 6 })));
+  if (t === 4) p.push(...outlineTrim(BASS_BODY, zf + 0.011, G.G01, "Trim LED badan (_Glow2)", 0.022));
+  if (T5) {
+    const fin = (pts) => ({ ...prism("Sirip krom", C.P03, pts, -0.055, 0.055), sepFaces: undefined });
+    p.push(fin([[0.56, 0.14], [0.82, 0.02], [0.68, 0.42]]), fin([[-0.58, 0.14], [-0.84, 0.02], [-0.7, 0.42]]), fin([[-0.4, 1.72], [-0.64, 2.02], [-0.57, 1.56]]));
+    p.push(...outlineTrim(BASS_BODY, zf + 0.011, G.G02, "Garis neon badan (_Glow)", 0.024), glowBeam("Inlay neon fretboard (_Glow2)", G.G01, [0, 1.24, zf + 0.026], [0, 3.06, zf + 0.026], 0.034), glowBeam("Garis neon headstock (_Glow2)", G.G01, [0.05, 3.28, 0.055], [0.03, 3.8, 0.055], 0.026));
+  }
+  return p;
+}
+const M2_TRI = { SM_DrumKit: 2500, SM_Bass: 1200 };
+const M2_TIER = { 3: ["T3 BAND ROOM", "aksen krom + LED indikator G00"], 4: ["T4 RECORDING", "trim LED G01 + glow lembut"], 5: ["T5 PRO", "bentuk berubah, neon penuh, partikel (kode)"] };
+function m2Tris(mesh, fn) {
+  return [3, 4, 5].map((t) => { const n = triCount(fn(t)); console.log(`  [m2] ${mesh}_T${t}: ${n} segitiga (batas ${M2_TRI[mesh]})`); if (n > M2_TRI[mesh]) throw new Error(`${mesh}_T${t} melewati batas segitiga: ${n}`); return n; });
+}
+function drumSheet() {
+  const b = bounds(drumKit(3), camera("top")), f = bounds(drumKit(3), camera("front")), n = m2Tris("SM_DrumKit", drumKit);
+  if (Math.abs(b.x0 + b.x1) > 0.1 || Math.abs(b.y0 + b.y1) > 0.1) throw new Error(`Pivot drum kit tidak di tengah: ${[b.x0, b.x1, b.y0, b.y1].map((v) => v.toFixed(2))}`);
+  return sheet({ name: "SM_DrumKit — lembar orthografik (T3)", subtitle: "Kelas besar · batas 2.500 segitiga · pivot tengah bawah · 1 stud = 28 cm · gambar: 1 stud = 56 px, grid 0,5 stud", prims: drumKit(3), ports: DRUM_PORTS, S: 56, gridStep: 0.5, scaleS: 40,
+    scaleItems: [{ label: "avatar", prims: avatar() }, { label: "drum kit", prims: drumKit(3) }],
+    notes: ["Bass drum, snare, tom, floor tom, hi-hat, crash, bangku.", "\"2 tom\" = 1 tom gantung + 1 floor tom, supaya beda tinggi", "  dan terbaca dari depan-atas.", "Depan (+Z) = sisi penonton; pemain duduk di belakang.", "3 mic kecil menempel di kit, tanpa stand sendiri.", `Ukuran ${(b.x1 - b.x0).toFixed(2)} × ${(f.y1 - f.y0).toFixed(2)} × ${(b.y1 - b.y0).toFixed(2)} stud (l × t × d).`, `Segitiga T3 / T4 / T5: ${n.join(" / ")}.`, PORT_NOTE],
+    swatches: [{ id: "P14", part: "tabung drum" }, { id: "P03", part: "ring krom, kepala mic" }, { id: "P15", part: "kulit drum" }, { id: "P08", part: "simbal" }, { id: "P02", part: "stand, kaki, pedal" }, { id: "P01", part: "badan mic" }, { id: "P07", part: "dudukan bangku" }] });
+}
+function bassSheet() {
+  const f = bounds(bassGuitar(3), camera("front")), n = m2Tris("SM_Bass", bassGuitar);
+  return sheet({ name: "SM_Bass — lembar orthografik (T3)", subtitle: "Kelas sedang · target 400–1.200 segitiga · pivot tengah bawah · 1 stud = 28 cm · gambar: 1 stud = 90 px, grid 0,25 stud", prims: bassGuitar(3), ports: BASS_PORTS, S: 90, gridStep: 0.25, scaleS: 44,
+    scaleItems: [{ label: "avatar", prims: avatar() }, { label: "bass", prims: bassGuitar(3) }, { label: "gitar S", prims: guitarTier("SStyle", 3) }],
+    notes: ["Badan besar, tanduk atas panjang, pinggang bergeser.", "Leher 2,1 stud (gitar 1,5). Tinggi total " + (f.y1 - f.y0).toFixed(2) + " (gitar 2,88).", "Headstock bertangga, 4 pasak besar di satu sisi:", "  desain sendiri, tanpa logo atau teks.", "2 pickup bar, bridge lebar dengan 4 sadel, 3 kenop.", "PORT_out di ujung bawah badan, sama seperti gitar.", `Segitiga T3 / T4 / T5: ${n.join(" / ")}.`, "Senar tidak dimodelkan.", PORT_NOTE],
+    swatches: [{ id: "P12", part: "badan, headstock" }, { id: "P04", part: "pickguard" }, { id: "P05", part: "leher" }, { id: "P07", part: "fretboard" }, { id: "P03", part: "bridge, pasak, kenop, nut" }, { id: "P00", part: "pickup" }, { id: "P15", part: "inlay" }] });
+}
+function m2TierSheet(mesh, fn, second, notes) {
+  const N = `${mesh} — tier T3–T5`;
+  titlePart(N, "Tier mulai dari tahap studio tempat alat pertama muncul (D11) · port di posisi sama pada semua tier · denyut, cahaya, dan partikel diatur kode");
+  const cw = 616, g = 12, h1 = 520, h2 = second.h;
+  [3, 4, 5].forEach((t, i) => {
+    const x = 24 + i * (cw + g), prims = fn(t), y3 = 96 + h1 + h2 + 2 * g;
+    part(N, `T${t} · 3/4`, x, 96, cw, h1, fitCell(prims, "q34", 0, 0, cw, h1, { title: M2_TIER[t][0], sub: M2_TIER[t][1], dark: t >= 4 }));
+    part(N, `T${t} · ${second.title}`, x, 96 + h1 + g, cw, h2, fitCell(prims, second.view, 0, 0, cw, h2, { title: second.title, dark: t >= 4 }));
+    let s = `<rect width="${cw}" height="170" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>Mesh glow (Neon) dan perubahan</text>`;
+    glowMeshes(mesh, t, prims).forEach((l, k) => { const id = l.slice(-3); s += `<rect x="14" y="${36 + k * 22}" width="20" height="14" rx="3" fill="${G[id]}" stroke="${INK}" stroke-width="0.6"/><text x="42" y="${47 + k * 22}" font-size="12.5" fill="${INK}" ${FONT}>${esc(l)}</text>`; });
+    notes[t].forEach((l, k) => (s += `<text x="14" y="${100 + k * 19}" font-size="12.5" fill="${MUTED}" ${FONT}>${esc(l)}</text>`));
+    part(N, `T${t} · glow`, x, y3, cw, 170, s);
+  });
+  return { N, H: 96 + h1 + h2 + 2 * g + 170 + 24 };
+}
+const drumTierSheet = () => m2TierSheet("SM_DrumKit", drumKit, { view: "q34hi", title: "DEPAN-ATAS (arah kamera game)", h: 460 }, {
+  3: ["Tabung indigo, ring krom, simbal amber.", "LED di bass drum, floor tom, dan snare."], 4: ["Sama dengan T3 + cincin LED di bass drum,", "floor tom, dan snare."], 5: ["Tabung segi enam arang, simbal krom bertepi neon.", "Muka bass drum: bilah krom + inti neon. Sirip krom di samping.", "Susunan alat tidak berubah, jadi tetap dikenali."] });
+const bassTierSheet = () => m2TierSheet("SM_Bass", bassGuitar, { view: "front", title: "DEPAN", h: 560 }, {
+  3: ["Badan bata, pickguard krem, leher sand.", "LED di sudut bawah badan."], 4: ["Sama dengan T3 + garis LED di tepi badan."], 5: ["Badan arang, garis neon di tepi badan dan fretboard.", "Sirip krom di pinggul (sama dengan gitar T5)", "dan di ujung tanduk atas (khas bass)."] });
+function m2SilhouetteSheet() {
+  const N = "Uji siluet — bass dan drum kit";
+  titlePart(N, "Hitam polos (ART.md §6) · bass berdampingan dengan tiga gitar listrik; semua pada skala model yang sama · T5 dengan efek mati");
+  const off = (prims) => prims.filter((p) => !p.glow), gt = (k, t) => (t === 5 ? off(guitarTier(k, 5)) : guitarTier(k, 3));
+  const set = (t) => [["Bass", off(bassGuitar(t))], ["Gitar S", gt("SStyle", t)], ["Gitar T", gt("TStyle", t)], ["Gitar LP", gt("LPStyle", t)]], drums = (t) => [["Drum kit", off(drumKit(t))]];
+  const strip = (name, items, view, S, x, y, w, h) => {
+    const cam = camera(view); let s = `<rect width="${w}" height="${h}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>${esc(name)}</text>`;
+    const wd = items.map(([, p]) => { const b = bounds(p, cam); return (b.x1 - b.x0) * S; }), gap = (w - wd.reduce((a, b) => a + b, 0)) / (items.length + 1);
+    let cx = gap;
+    items.forEach(([lab, p], i) => { const b = bounds(p, cam); s += drawModel(p, cam, { S, ox: cx - b.x0 * S, oy: h - 40 - b.y1 * S }, { silhouette: true }) + `<text x="${f1(cx + wd[i] / 2)}" y="${h - 16}" text-anchor="middle" font-size="12" fill="${MUTED}" ${FONT}>${lab}</text>`; cx += wd[i] + gap; });
+    part(N, name, x, y, w, h, s);
+  };
+  const A = 1150, B = 710, g = 12, xb = 24 + A + g;
+  strip("Bass vs gitar · T3 · diperbesar", set(3), "front", 78, 24, 96, A, 400); strip("Drum kit · T3 · depan", drums(3), "front", 78, xb, 96, B, 400);
+  strip("Bass vs gitar · T5 efek mati", set(5), "front", 78, 24, 508, A, 400); strip("Drum kit · T5 efek mati · depan", drums(5), "front", 78, xb, 508, B, 400);
+  strip("Ukuran HP (1 stud = 14 px) · 3/4 · T3", [...set(3), ...drums(3)], "q34", 14, 24, 920, A, 170); strip("Ukuran HP · depan-atas · T3 dan T5", [["T3", off(drumKit(3))], ["T5", off(drumKit(5))]], "q34hi", 14, xb, 920, B, 170);
+  return { N, H: 920 + 170 + 24 };
+}
+function m2Write() {
+  ORDER_BY_SCREEN = true;
+  write("SM_DrumKit/SM_DrumKit_sheet.svg", drumSheet());
+  write("SM_Bass/SM_Bass_sheet.svg", bassSheet());
+  for (const [f, r] of [["SM_DrumKit/SM_DrumKit_tiers", drumTierSheet()], ["SM_Bass/SM_Bass_tiers", bassTierSheet()], ["silhouette/silhouette_m2", m2SilhouetteSheet()]]) write(`${f}.svg`, composeSheet(r.N, 1920, r.H));
+  ORDER_BY_SCREEN = false;
 }
 
 function paletteParts(svg) {
@@ -6415,6 +6578,8 @@ write("map/expand/plot_expand_plan.svg", composeSheet(xExpandPlanSheet(), 1920, 
 // Music Store: tulis
 for (const [f, fn] of [["store_plan", storePlanSheet], ["store_exterior", storeExteriorSheet], ["store_views", storeViewsSheet], ["store_interior", storeInteriorSheet], ["store_furniture", storeFurnitureSheet], ["store_mesh_table", storeMeshSheet]]) { const r = fn(); write(`music-store/${f}.svg`, composeSheet(r.N, 1920, r.H)); }
 storeUiWrite();
+// M2 — Band Room
+m2Write();
 write("map/facades.svg", composeSheet(facadesSheet(), 1920, 96 + 2 * 342 + 420 + 24));
 write("map/city_moodboard.svg", composeSheet(cityMoodboard(), 1920, 96 + 640 + 12 + 120 + 24));
 write("special/roster/roster_35.svg", composeSheet(rosterSheet(), 1920, 96 + 30 * (ROSTER.length + 1) + 60));

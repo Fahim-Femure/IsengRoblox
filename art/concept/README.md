@@ -132,3 +132,14 @@ Halaman Figma: **Music Store**. Sumber: `STORE*` dan `store*` di `_tools/gen.mjs
 | UI: keadaan, 16 layar, alur | `music-store/store_ui_states.svg`, `ui/`, `store_flow.svg` | disetujui pemilik |
 
 Ringkasan untuk sesi utama: `music-store/README.md`.
+
+## M2 — Band Room (`HANDOFF_ART2D_M2.md`, gelombang B)
+
+Halaman Figma: **M2 — Band Room**. Tier mulai dari T3 (D11).
+
+| Lembar | File | Status |
+|---|---|---|
+| `SM_DrumKit` (orthografik + tier T3–T5) | `SM_DrumKit/` | menunggu pemilik (gerbang 1) |
+| `SM_Bass` (orthografik + tier T3–T5) | `SM_Bass/` | menunggu pemilik (gerbang 1) |
+| Uji siluet: bass vs tiga gitar, drum kit | `silhouette/silhouette_m2.svg` | menunggu pemilik (gerbang 1) |
+| `SM_Keyboard`, `SM_Mixer_8ch`, `SM_PowerStrip_6`, ruangan Band Room | — | belum dibuat (setelah gerbang 1) |

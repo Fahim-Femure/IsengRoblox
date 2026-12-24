@@ -70,6 +70,6 @@ Warna konektor (ART.md §4) tidak dipakai. Jarak warna aksen ke warna konektor t
 
 ## Belum dicatat atau belum diuji
 
-1. D36 belum tertulis di `DECISIONS.md` di cabang mana pun saat desain ini dibuat.
+1. Toko ini sudah dibangun di game (D36, D37 di `DECISIONS.md`); kalau berbeda dari desain ini, yang berlaku D37.
 2. Badan jalan di game sekarang sepanjang 932 stud dan melewati tempat toko. Jalan perlu berhenti di tepi lahan (D25 x 64).
 3. Diuji di greybox: kamera saat melewati pintu (fasad melintang mulai tinggi 12), kamera terhadap atap kaca (tidak boleh tersentak saat zoom jauh), dan keterbacaan label harga di HP sungguhan.
