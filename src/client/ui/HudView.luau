@@ -223,6 +223,26 @@ local function badge(key: GuiObject): (number) -> ()
 	end
 end
 
+-- The key of the quests, a square beside the column. The returned function shows how many wait to be
+-- claimed.
+function HudView.questKey(parent: Instance, press: () -> ()): (TextButton, (number) -> ())
+	local b, face = Theme.key(parent, "Quests", color.panel, color.well, 14)
+	b.Size = UDim2.fromOffset(px(KEY_H), px(KEY_H))
+	Theme.stroke(b, color.line)
+	Icons.line(face, "quest", 12, 10, 24, color.text, 2.2)
+	local mark = Theme.box(b, "Badge", KEY_H - 17, -5, 22, 22, color.accent, 11)
+	mark.ZIndex = 5
+	local count = centered(mark, "", "item", color.ink)
+	b.Activated:Connect(function()
+		Theme.pop(b)
+		press()
+	end)
+	return b, function(n: number)
+		mark.Visible = n > 0
+		count.Text = tostring(n)
+	end
+end
+
 -- `room` is the height there is for the column; the pictures shrink to fit it.
 function HudView.keys(parent: Instance, state: KeysState, room: number, press: (string) -> ()): (Frame, Keys)
 	local tileH = math.min(TILE_H, math.floor((room - KEY_H) / 3 - GAP))

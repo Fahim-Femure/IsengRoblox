@@ -8,6 +8,12 @@ local GRID = 24
 
 local strokes: { [string]: { { number } } } = {
 	check = { { 20, 6, 9, 17, 4, 12 } },
+	quest = { -- a clipboard
+		{ 8, 4, 5, 4, 5, 21, 19, 21, 19, 4, 16, 4 },
+		{ 8, 2.5, 16, 2.5, 16, 6.5, 8, 6.5, 8, 2.5 },
+		{ 9, 11.5, 15, 11.5 },
+		{ 9, 16, 15, 16 },
+	},
 	-- The Music Store's own (D37).
 	guitar = {
 		{ 18, 3, 21, 6 },

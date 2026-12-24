@@ -12,10 +12,12 @@
 --   RequestTutorialAck(stepId)
 --   RequestClaimPlot(plotIndex)       0-based; only while the player has no plot
 --   RequestHire(staffId), RequestDuty(staffId, on)   the people in the lobby (config/staff)
+--   RequestClaimQuest(span, index)    "daily" or "weekly", and its place in that list
 -- Server -> client:
 --   SignalState(studioId, snapshot)   wiring + signal score of one studio
 --   HintResult(studioId, hint)
---   PlayerState(state)                cash, reputation, inventory, cables, studios, shop prices, staff
+--   PlayerState(state)                cash, reputation, inventory, cables, studios, shop prices, staff,
+--                                     quests
 --   ActionResult(action, ok, errorCode?, defId?)   a bought room answers "build", other purchases "buy"
 --   ClientState(state)                waiting clients + the one in each studio (active, a list)
 --   SessionResult(result)             pay, reputation change, tier of a finished session
@@ -46,6 +48,7 @@ export type RemoteName =
 	| "RequestTravel"
 	| "RequestHire"
 	| "RequestDuty"
+	| "RequestClaimQuest"
 
 local NAMES: { RemoteName } = {
 	"RequestConnect",
@@ -71,6 +74,7 @@ local NAMES: { RemoteName } = {
 	"RequestTravel",
 	"RequestHire",
 	"RequestDuty",
+	"RequestClaimQuest",
 }
 
 return NAMES

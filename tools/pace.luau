@@ -16,6 +16,7 @@ local Actions = require("../src/shared/game/Actions")
 local Assign = require("../src/shared/clients/Assign")
 local AutoPatch = require("../src/shared/signal/AutoPatch")
 local Queue = require("../src/shared/clients/Queue")
+local Quests = require("../src/shared/quests/Quests")
 local Route = require("../src/shared/clients/Route")
 local Schema = require("../src/shared/save/Schema")
 local Score = require("../src/shared/signal/Score")
@@ -37,6 +38,7 @@ local HANDS = {
 	cable = 5, -- one cable
 }
 local SEEDS = 8
+local BEGIN = 1798070400 -- a day begins, so all quests fall into one
 local PLOT_INDEX = 1 -- an ordinary plot, with a station on both sides
 
 -- What the player buys, in this order. `for_`: the client the studio is wired for afterwards.
@@ -199,6 +201,7 @@ local function play(seed: number, minutes: number, mode: string, route)
 	local freeAt, nextStep, viewed = 20, 1, "garage_booth" -- choosing a plot takes a moment
 	local reached, income = {}, {}
 	local declined = 0
+	local quested, questTimes = 0, {} -- Cash from quests, and when each was done
 	local deskFree = 0 -- when the receptionist has time again
 
 	for now = 1, minutes * 60 do
@@ -213,6 +216,7 @@ local function play(seed: number, minutes: number, mode: string, route)
 			queue.nextArrival = now + economy.queue.firstArrivalSeconds -- nobody comes before the first gear
 		end
 		local force = if data.stats.sessions == 0 then "solo_acoustic" else nil
+		Quests.refresh(data, BEGIN + now, seed, Actions.servable(data, archetypes, {}))
 		local gap = Queue.gap(economy.queue, #owned)
 		local servable = Actions.servable(data, archetypes, active)
 		local result = Queue.tick(queue, now, data.reputation, archetypes, force, gap, servable)
@@ -227,7 +231,7 @@ local function play(seed: number, minutes: number, mode: string, route)
 		for _, entry in Sessions.finished(active, now) do
 			local id = entry.session.studioId
 			local before = data.cash
-			Actions.settle(
+			local paid = Actions.settle(
 				data,
 				ctx,
 				entry.archetype,
@@ -236,6 +240,16 @@ local function play(seed: number, minutes: number, mode: string, route)
 			)
 			local minute = now // 60 + 1
 			income[minute] = (income[minute] or 0) + data.cash - before
+			Quests.record(data, { pay = paid.pay, tier = paid.tier, archetypeId = entry.archetype.id })
+			for _, span in { "daily", "weekly" } do
+				for index = 1, #data.quests[span] do
+					local cash = Quests.claim(data, span, index)
+					if cash then
+						quested += cash
+						table.insert(questTimes, now)
+					end
+				end
+			end
 			Sessions.close(active, id)
 		end
 
@@ -330,7 +344,14 @@ local function play(seed: number, minutes: number, mode: string, route)
 			end
 		end
 	end
-	return { reached = reached, income = income, data = data, declined = declined }
+	return {
+		reached = reached,
+		income = income,
+		data = data,
+		declined = declined,
+		quested = quested,
+		questTimes = questTimes,
+	}
 end
 
 local minutes = tonumber(process.args[1]) or 60
@@ -383,3 +404,17 @@ print(
 		runs[1].data.reputation
 	)
 )
+local quested, done = 0, {}
+for _, run in runs do
+	quested += run.quested
+	for i, at in run.questTimes do
+		done[i] = done[i] or { total = 0, n = 0 }
+		done[i].total += at
+		done[i].n += 1
+	end
+end
+local times = {}
+for _, d in done do
+	table.insert(times, string.format("%.0f (%d of %d runs)", d.total / d.n / 60, d.n, SEEDS))
+end
+print(string.format("  quests: %.0f Cash, done at minute %s", quested / SEEDS, table.concat(times, ", ")))

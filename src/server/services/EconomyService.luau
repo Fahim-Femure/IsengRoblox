@@ -7,6 +7,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Actions = require(Shared:WaitForChild("game"):WaitForChild("Actions") :: ModuleScript) :: any
 
+local Quests = require(Shared:WaitForChild("quests"):WaitForChild("Quests") :: ModuleScript) :: any
+
 local lib = script.Parent.Parent:WaitForChild("lib")
 local Net = require(lib:WaitForChild("Net") :: ModuleScript) :: any
 local SaveService = require(script.Parent:WaitForChild("SaveService") :: ModuleScript) :: any
@@ -84,6 +86,7 @@ local function snapshot(data: any): any
 		studios = studios,
 		shop = shop,
 		staff = staff,
+		quests = Quests.view(data, os.time()), -- empty before they begin
 	}
 end
 

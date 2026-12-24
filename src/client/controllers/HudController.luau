@@ -63,6 +63,7 @@ local hud: any = {
 	banner = nil, -- HudView.ClientBanner
 	tutorial = nil, -- HudView.TutorialStep
 	goal = nil, -- HudView.Goal, shown once the tutorial is over
+	quests = nil, -- how many can be claimed; nil before there are any
 	picker = nil, -- HudView.PickerState while the player chooses a plot
 	placing = nil, -- HudView.PlacerState while the player places an item
 	message = nil, -- { value, kind, untilTime } while a message is up
@@ -153,6 +154,15 @@ local function renderStudios()
 	else
 		parts.setStudios(list)
 	end
+end
+
+-- Not in the close-up, where the space is needed for the ports.
+local function renderQuests()
+	if not parts then
+		return
+	end
+	parts.questKey.Visible = hud.quests ~= nil and not (hud.rack or hud.inStore or hud.picker or hud.placing)
+	parts.setQuests(hud.quests or 0)
 end
 
 local function renderClientBanner()
@@ -255,6 +265,11 @@ local function build()
 	)
 	keys.AnchorPoint = Vector2.new(1, 0)
 	keys.Position = UDim2.new(1, -margin, 0, keysY)
+	p.questKey, p.setQuests = HudView.questKey(root, function()
+		press("Quests", nil)
+	end)
+	p.questKey.AnchorPoint = Vector2.new(1, 0)
+	p.questKey.Position = UDim2.new(1, -margin - px(HudView.TILE_W) - gap, 0, keysY)
 
 	local cardY = topbar + gap
 	p.studioHolder = Theme.box(root, "Studios", 0, 0, HudView.CARD_W, HudView.STUDIOS_H)
@@ -357,6 +372,7 @@ local function build()
 	parts = p
 	renderCard()
 	renderStudios()
+	renderQuests()
 	renderClientBanner()
 	renderTutorial()
 end
@@ -432,6 +448,10 @@ function HudController.onTravel(callback: () -> ())
 	callbacks.Travel = callback
 end
 
+function HudController.onQuests(callback: () -> ())
+	callbacks.Quests = callback
+end
+
 function HudController.onGear(callback: () -> ())
 	callbacks.Gear = callback
 end
@@ -469,6 +489,12 @@ function HudController.setClientsCount(count: number)
 	if parts then
 		parts.keys.setWaiting(count)
 	end
+end
+
+-- How many quests can be claimed, nil to hide the key.
+function HudController.setQuests(count: number?)
+	hud.quests = count
+	renderQuests()
 end
 
 function HudController.setGearCount(count: number)
@@ -635,6 +661,7 @@ end
 function HudController.setRackControls(rack: boolean)
 	GuiService.TouchControlsEnabled = not rack
 	hud.rack = rack
+	renderQuests()
 	if parts and parts.compact ~= isCompact() then
 		queueBuild()
 	end

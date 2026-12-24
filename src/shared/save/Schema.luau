@@ -4,6 +4,7 @@
 -- so an older server never overwrites it.
 local Inventory = require("../studio/Inventory")
 local Layout = require("../studio/Layout")
+local Quests = require("../quests/Quests")
 local economy = require("../config/economy")
 local legacySlots = require("./legacySlots")
 local staffList = require("../config/staff")
@@ -23,6 +24,7 @@ export type Data = {
 	plot: number?, -- the plot the player chose last (0-based); nil = has not chosen yet
 	funded: boolean, -- the starting Cash was handed out
 	staff: { [string]: { on: boolean } }, -- who is hired, and not on a break (version 4)
+	quests: Quests.State, -- (version 4)
 }
 
 local CURRENT_VERSION = 4
@@ -50,6 +52,7 @@ function Schema.template(): Data
 		plot = nil,
 		funded = false,
 		staff = {},
+		quests = Quests.new(),
 	}
 end
 
@@ -151,6 +154,7 @@ function Schema.migrate(raw: any): (Data?, string?)
 		plot = nil,
 		funded = false,
 		staff = fresh.staff,
+		quests = Quests.restore(raw.quests),
 	}
 
 	if isMap(raw.studios) then
