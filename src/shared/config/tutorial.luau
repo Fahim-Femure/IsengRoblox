@@ -32,6 +32,7 @@ local steps: { Types.TutorialStep } = {
 	{
 		id = "first_session",
 		text = "Press Start session and let them play!",
+		playingText = "They're playing! You get paid when the song ends.",
 		condition = { kind = "sessions", min = 1 },
 	},
 }

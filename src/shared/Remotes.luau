@@ -17,6 +17,7 @@
 --   ClientState(state)                waiting clients + the active session
 --   SessionResult(result)             pay, reputation change, tier of a finished session
 --   TutorialState(step?)              current tutorial step, nil when done
+--   SaveNotice(kind)                  loading or saving fails, or works again (messages.save)
 export type RemoteName =
 	"RequestConnect"
 	| "RequestDisconnect"
@@ -35,6 +36,7 @@ export type RemoteName =
 	| "ClientState"
 	| "SessionResult"
 	| "TutorialState"
+	| "SaveNotice"
 
 local NAMES: { RemoteName } = {
 	"RequestConnect",
@@ -54,6 +56,7 @@ local NAMES: { RemoteName } = {
 	"ClientState",
 	"SessionResult",
 	"TutorialState",
+	"SaveNotice",
 }
 
 return NAMES

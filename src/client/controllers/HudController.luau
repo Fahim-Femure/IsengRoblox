@@ -411,6 +411,11 @@ function HudController.wiringTop(): number
 	return gui.AbsoluteSize.Y - px(MARGIN) - px(HudView.BAR_H)
 end
 
+-- How far right of the screen's centre the space between the card and the keys has its centre.
+function HudController.freeOffset(): number
+	return px((HudView.CARD_W - HudView.TILE_W) / 2)
+end
+
 function HudController.setPremium(premium: boolean)
 	hud.premium = premium
 	if parts and parts.setPremium then
@@ -425,7 +430,7 @@ function HudController.setPremiumOwned(owned: boolean)
 	end
 end
 
-function HudController.showMessage(value: string, kind: MessageKind)
+function HudController.showMessage(value: string, kind: MessageKind, seconds: number?)
 	if not parts then
 		return
 	end
@@ -434,7 +439,7 @@ function HudController.showMessage(value: string, kind: MessageKind)
 	parts.setMessage(value, MESSAGE_COLOR[kind])
 	parts.message.Visible = true
 	Theme.pop(parts.message)
-	task.delay(MESSAGE_SECONDS, function()
+	task.delay(seconds or MESSAGE_SECONDS, function()
 		if messageToken == token and parts then
 			parts.message.Visible = false
 		end

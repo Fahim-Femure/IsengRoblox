@@ -197,7 +197,13 @@ Audit dikerjakan sesi utama dengan daftar periksa `roblox-security`; agen `roblo
   - Keluar lalu masuk lagi: cash, reputasi, 5 alat beserta slotnya, 5 kabel, skor sinyal, dan status tutorial kembali sama persis.
   - Data dari versi lebih baru: pemain dikeluarkan dengan pesan, datanya tidak berubah, dan bisa langsung dibuka lagi di sesi berikutnya.
   - Store asli `PlayerData_v1` memuat pemain baru tanpa error.
-- **Belum diverifikasi:** gagal simpan (DataStore mati di tengah sesi), perebutan session lock antara dua server, kelancaran di HP sungguhan, dan lebih dari dua pemain.
+- **Gagal simpan (24 Des 2026, D33):** `tests/SaveFailure.spec` menjalankan `SaveService` dan ProfileStore asli di atas DataStore palsu yang bisa dimatikan.
+  - Ditemukan dan diperbaiki: pemain yang keluar saat DataStore mati, lalu masuk lagi ke server yang sama, memuat data lama dan simpanan terakhirnya dibuang.
+  - Simpan yang gagal di tengah permainan dicoba lagi tiap 30 detik, dan pemain diberi tahu saat memuat atau menyimpan gagal dan saat pulih.
+  - Dua server memperebutkan pemain yang sama: server kedua mendapat data terbaru, server pertama melepas pemainnya.
+- **Tutorial sampai dibayar dengan klik asli** di HUD baru (toko, pasang alat, terima klien, lima kabel, Start session).
+- **Practice Room di HP:** semua colokan di kedua studio bebas dari HUD di Galaxy S22 Ultra dan iPhone 7 (simulator).
+- **Belum diverifikasi:** gangguan DataStore sungguhan di server Roblox, kelancaran di HP sungguhan, dan lebih dari dua pemain.
 - **Belum dibuat:** pajangan band istimewa, isi studio S3–S5.
 
 ## 4. Urutan dan laporan

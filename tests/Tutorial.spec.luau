@@ -29,6 +29,14 @@ return function(T)
 			T.eq(currentId(p), "DONE")
 		end)
 
+		T.it("the last step talks about the pay while the client plays", function()
+			local last = steps[#steps]
+			T.eq(Tutorial.textOf(last, false), last.text)
+			T.eq(Tutorial.textOf(last, true), last.playingText)
+			T.truthy(last.playingText)
+			T.eq(Tutorial.textOf(steps[1], true), steps[1].text, "other steps keep their text")
+		end)
+
 		T.it("a returning player skips what they already did", function()
 			local p = progress()
 			p.acks.welcome = true

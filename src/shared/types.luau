@@ -184,7 +184,12 @@ export type TutorialCondition = {
 	min: number?,
 }
 
-export type TutorialStep = { id: string, text: string, condition: TutorialCondition }
+export type TutorialStep = {
+	id: string,
+	text: string,
+	playingText: string?, -- shown instead while the client plays
+	condition: TutorialCondition,
+}
 
 -- Type-only module; Roblox ModuleScripts must still return a value.
 return {}

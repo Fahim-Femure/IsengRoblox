@@ -43,4 +43,8 @@ function Tutorial.current(steps: { Types.TutorialStep }, p: Progress): (Types.Tu
 	return nil, #steps + 1
 end
 
+function Tutorial.textOf(step: Types.TutorialStep, playing: boolean): string
+	return if playing and step.playingText then step.playingText else step.text
+end
+
 return Tutorial

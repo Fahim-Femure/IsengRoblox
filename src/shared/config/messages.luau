@@ -17,6 +17,21 @@ local messages = {
 	warnings = {
 		LEVEL_MISMATCH = "Connected, but the signal level doesn't match. Quality drops.",
 	} :: { [string]: string },
+	-- SaveNotice kinds. `seconds` keeps the message up until the next one can arrive.
+	save = {
+		LOAD_SLOW = {
+			text = "Roblox is slow right now. Still loading your studio...",
+			kind = "warn",
+			seconds = 25,
+		},
+		LOAD_OK = { text = "Your studio is ready!", kind = "success" },
+		SAVE_FAILED = {
+			text = "Roblox can't save right now. Keep playing: we'll keep trying.",
+			kind = "warn",
+			seconds = 10,
+		},
+		SAVE_OK = { text = "Saved! Your progress is safe again.", kind = "success" },
+	} :: { [string]: { text: string, kind: string, seconds: number? } },
 }
 
 return messages

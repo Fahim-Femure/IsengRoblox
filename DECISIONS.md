@@ -594,5 +594,16 @@ Desain diminta dan disetujui pemilik ("Pasang ke game"). Sumber desain: file Fig
      - Di HP, pesan muncul di bawah banner, bukan di atas bar kabel, karena di sana ia menutupi colokan mic dan gitar.
      - Sudut kamera Rack di HP dihitung dari letak bar kabel dan slot sumber, bukan angka tetap.
      - Gambar Clients dan Shop memendek di layar 360 px supaya tombol Walk tidak tertindih tombol lompat.
-   - **Belum diperiksa:** HP sungguhan, dan tampilan Rack Practice Room di HP (baru dihitung).
-   - **Catatan:** selama sesi berjalan, tutorial masih menulis "Press Start session and let them play!".
+   - Practice Room di HP: kamera Rack juga digeser ke tengah ruang antara kartu klien dan kolom tombol, karena kartu menutupi speaker kiri.
+   - **Belum diperiksa:** HP sungguhan.
+   - Selama klien bermain, langkah terakhir tutorial menulis "They're playing! You get paid when the song ends." (`playingText`).
+
+## 2026-12-24 — D33. Perilaku saat Roblox gagal memuat atau menyimpan
+
+Diputuskan sesi utama (kriteria M1 "termasuk kasus gagal simpan"); pemilik boleh membatalkan.
+
+1. **Permainan jalan terus dari memori.** Pemain tidak dikeluarkan saat simpan gagal.
+2. **Simpan yang gagal dicoba lagi tiap 30 detik.** ProfileStore sendiri baru mencoba lagi pada auto-save berikutnya (5 menit).
+3. **Pemain diberi tahu** lewat remote `SaveNotice`: memuat lambat, gagal simpan, dan saat pulih. Pesan gagal simpan diulang setiap percobaan yang gagal, karena keluar saat itu yang berisiko menghilangkan progres.
+4. **Masuk lagi ke server yang sama menunggu simpanan terakhir selesai.** Tanpa ini ProfileStore memuat data lama dan membuang simpanan itu.
+5. **Batas:** kalau server mati selama gangguan, perubahan sejak simpanan terakhir yang berhasil tetap hilang.

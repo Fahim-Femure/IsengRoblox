@@ -42,10 +42,16 @@ local archetypes: { [string]: any } = {}
 local npcsByArchetype: { [string]: { any } } = {}
 local states: { [Player]: PlayerClients } = {}
 local npcFolder: Folder
+local startedCallbacks: { (player: Player) -> () } = {}
 local settledCallbacks: { (player: Player, result: any) -> () } = {}
 
 local function requirementOf(archetype: any): any
 	return { id = archetype.id, displayName = archetype.displayName, items = archetype.items }
+end
+
+-- Called when a client starts playing (tutorial).
+function ClientService.onStarted(callback: (player: Player) -> ())
+	table.insert(startedCallbacks, callback)
 end
 
 -- Called after every settled session (tutorial, telemetry).
@@ -66,6 +72,11 @@ end
 function ClientService.hasActive(player: Player): boolean
 	local st = states[player]
 	return st ~= nil and st.active ~= nil
+end
+
+function ClientService.isPlaying(player: Player): boolean
+	local st = states[player]
+	return st ~= nil and st.active ~= nil and st.active.session.state == "playing"
 end
 
 local function push(player: Player)
@@ -347,6 +358,11 @@ local function onStart(player: Player)
 	end
 	Net.remote("ActionResult"):FireClient(player, "start", ok, err)
 	push(player)
+	if ok then
+		for _, callback in startedCallbacks do
+			task.spawn(callback, player)
+		end
+	end
 end
 
 function ClientService.init()

@@ -70,7 +70,7 @@ function TutorialService.refresh(player: Player)
 	end
 	Net.remote("TutorialState"):FireClient(player, {
 		id = step.id,
-		text = step.text,
+		text = Tutorial.textOf(step, ClientService.isPlaying(player)),
 		index = index,
 		total = #steps,
 		needsAck = step.condition.kind == "ack",
@@ -103,6 +103,7 @@ function TutorialService.init()
 		end
 		TutorialService.refresh(player)
 	end)
+	ClientService.onStarted(TutorialService.refresh)
 	ClientService.onSettled(function(player)
 		ready[player] = false
 		TutorialService.refresh(player)
