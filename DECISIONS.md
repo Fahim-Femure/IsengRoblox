@@ -975,3 +975,39 @@ Rincian diputuskan sesi utama; pemilik boleh membatalkan.
 8. **Hati-hati di Studio:** kalau **Enable Studio Access to API Services** dinyalakan, pembelian di Studio memakai nomor seri asli. Selama mati, nomornya hanya hitungan sementara.
 9. **Dicek dengan `tools/pace`:** pemain yang membeli setiap alat begitu mampu mencapai Pro Studio di menit ke-224, bukan 196. Hitungan ini dibuat sebelum harga khusus di poin 2.
 10. **Diuji di Studio:** desktop dan simulator iPhone 7. Rare, Legendary, dan Mythical dibeli dan dipajang; memindah dan menurunkan pajangan; klik ganda di Buy; Cash kurang; dan 486 permintaan aneh ke dua remote baru, yang menghasilkan satu pembelian sah tanpa error. Sesi Mythical dibayar (menutup catatan D48 poin 12). 356 tes lulus. **Belum diuji:** nomor seri di DataStore sungguhan (menunggu versi Private di gelombang D), pajangan dilihat pemain kedua, 6 plot penuh pajangan, dan HP sungguhan.
+
+## 2026-12-25 — D50. Pindah kota, Brand Equity, dan bonus permanen (M3 gelombang C)
+
+Rincian diputuskan sesi utama di dalam K6–K8; pemilik boleh membatalkan.
+
+1. **Syarat pindah tetap 4 studio, reputasi 1.500, dan 300 sesi di kota itu** (K6). Di simulator, reputasi yang menentukan: 1.500 reputasi berarti ±500 sesi bagus, jadi syarat sesi selalu terpenuhi lebih dulu.
+2. **Yang hilang:** studio, alat, kabel, staf, Cash, reputasi, dan quest yang sedang berjalan. **Yang tetap:** Brand Equity dan bonusnya, koleksi dan pajangan, band yang pernah datang, statistik, dan tutorial yang sudah selesai. Quest yang sudah selesai tetapi belum diklaim dibayar di kota baru. Klien yang sedang ada di plot pulang tanpa membayar, dan itu ditulis di layar konfirmasi.
+3. **Brand Equity = √(pendapatan di kota itu / 1.500),** dibulatkan ke bawah. Pindah secepatnya memberi 7, menyelesaikan seluruh jalur dulu memberi 13.
+4. **Bonus** lima cabang, masing-masing 5 tingkat dengan harga 1, 2, 3, 4, dan 5 Brand Equity. Bonus langsung berlaku saat dibeli.
+
+   | Cabang | Per tingkat |
+   |---|---|
+   | Good name | Cash **dan reputasi** dari klien + 8% |
+   | Savings | + 1.500 Cash sekarang juga, dan di awal setiap kota berikutnya |
+   | Loyal crew | 1: Omar. 2: Omar tingkat 2. 3: ditambah Clara. 4: Omar tingkat 3. 5: Clara tingkat 2 |
+   | Friends in the store | harga alat, dekorasi, dan kabel − 4% (bukan studio) |
+   | Word of mouth | jeda antar klien − 5% |
+
+   Reputasi ditambahkan ke **Good name** karena tanpa itu bonus Cash hampir tidak mempercepat kota kedua: pemain sudah punya uangnya, tetapi masih menunggu reputasi. Reputasi tetap bilangan bulat; kelebihannya disebar ke beberapa sesi.
+5. **Hasil `tools/pace`** (dua kali main per baris, pindah secepatnya, bonus termurah dulu):
+
+   | | Kota 1 | Kota 2 | Kota 3 |
+   |---|---|---|---|
+   | Dengan staf | 151 menit | 112 | 109 |
+   | Tanpa staf | 206 menit | 119 | – |
+   | Dengan staf, tanpa membeli bonus | 150 menit | 147 | – |
+   | Dengan staf, menyelesaikan seluruh jalur dulu | 252 menit | 180 | – |
+
+   Band Room terbuka di menit ke-52 di kota pertama dan ke-30 di kota kedua. **Word of mouth** terlemah: yang membatasi pemain cekatan adalah tangannya, bukan jumlah klien. Setel ulang setelah ada data playtest.
+6. **Kota** berurutan Rock, Jazz, Electro, Pop. Setelah mengunjungi keempatnya, pemain bebas memilih. Klien yang cocok datang dua kali lebih sering, dihitung sama dengan gaya studio. Kota juga menentukan band Legendary mana yang bisa datang, dan pindah pertama membuka Mythical (D48).
+7. **Tampilan kota:** warna aksen plot (lobi, garis antre, lingkaran spawn) dan nama kota di papan gerbang terlihat semua pemain. Langit dan cahaya hanya berubah di layar pemain itu sendiri. Electro City memakai senja, bukan malam: di malam hari kabel hitam di lantai abu-abu sulit dilihat.
+8. **Papan NEXT CITY** ada di dinding lobi. Pemain yang sudah pernah pindah mendapat papan itu di lahan kosong sebelum lobinya dibangun, karena bonus dibeli di sana. Layar kota juga terbuka sendiri setelah tiba.
+9. **Konfirmasi dua langkah.** Tombol Move yang kedua sengaja pindah tempat, jadi ketukan ganda jatuh di Stay. Pertanyaan dan daftar yang hilang ada paling atas, karena layar ponsel hanya memuat tiga baris.
+10. **Pembukaan di kota baru:** tanpa tutorial. Alat klien pertama tetap dilindungi (Cash untuk alat itu tidak bisa habis untuk hal lain), dan daftar Gear menawarkan "Set up everything". Klien datang begitu ada studio yang bisa melayani seseorang, apa pun alatnya.
+11. **Simpanan versi 5** berisi kota, sesi dan pendapatan di kota itu, jumlah pindah, Brand Equity, dan bonus. Simpanan versi 4 dianggap berada di Rock City, dan seluruh sesi dan pendapatannya dihitung di sana. Perpindahan di server tidak pernah berhenti di tengah jalan, dan langsung disimpan.
+12. **Diuji di Studio:** desktop dan simulator iPhone 7. Rock ke Jazz dan Electro ke Pop; pindah saat klien sedang bermain; klik ganda; kesembilan jenis permintaan ngawur ditolak; pindah lagi langsung sesudahnya ditolak; membeli bonus; harga diskon di toko; Omar dan Clara bekerja tanpa lobi; dan memilih bebas di kota keempat. 377 tes lulus, dan 16 dari 17 aturan yang sengaja dirusak ketahuan oleh tes; yang ke-17 ternyata baris yang tidak berguna dan sudah dihapus. **Belum diuji:** HP sungguhan, warna kota dilihat pemain kedua, simpanan sungguhan setelah pindah (menunggu versi Private di gelombang D), dan orang lain yang memainkan satu kota sampai selesai.

@@ -66,13 +66,13 @@ Semua masuk config dan disetel dengan `tools/pace`. Pembanding: pemain cekatan m
 
 | Cabang | Per tingkat |
 |---|---|
-| Bayaran | + 8% |
+| Bayaran | + 8%, juga untuk reputasi (D50) |
 | Modal awal | + 1.500 Cash setelah pindah kota |
 | Teknisi | Omar ikut pindah kota, tingkat 1 lalu naik |
 | Harga alat | − 4% |
 | Kedatangan klien | jeda antar klien − 5% |
 
-Brand Equity yang didapat mengikuti pendapatan di kota itu, dengan akar kuadrat supaya menunggu lama tidak selalu lebih untung.
+Brand Equity yang didapat mengikuti pendapatan di kota itu, dengan akar kuadrat supaya menunggu lama tidak selalu lebih untung. Rumus dan harga tiap tingkat: D50.
 
 ## 4. Gelombang kerja
 
@@ -98,6 +98,7 @@ Setiap gelombang berakhir dengan tes, uji di Studio (desktop dan simulator iPhon
 - Brand Equity, pohon bonus, dan tema kota per pemain.
 - Pembukaan setelah pindah tanpa tutorial.
 - `tools/pace` memainkan beberapa kota berturut-turut untuk menyetel syarat dan bonus.
+- **Selesai 25 Des 2026 (D50).** Kota kedua selesai 25% lebih cepat daripada kota pertama.
 
 ### Gelombang D — Monetisasi
 - `MonetizationService`: pass dicek ke Roblox setiap kali manfaatnya dipakai, bukan disimpan, supaya masa coba gratis berakhir dengan benar.
