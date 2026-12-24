@@ -27,7 +27,24 @@ blender --background --factory-startup --python-exit-code 1 --python art/blender
 
 Kata setelah `--` adalah kelompok atau potongan nama file; tanpa kata itu semua dibuat. **Pembuatan ulang menimpa file `.blend` dan `.fbx`.** Kalau sebuah aset diedit tangan di Blender, simpan dengan nama lain.
 
+## Impor ke Roblox Studio
+
+Jangan mengimpor 217 FBX satu per satu. Setiap file meminta izin aset ke Roblox, dan lebih dari sekitar 15 permintaan sekali jalan ditolak (`429`). Model yang ditolak **tidak masuk ke Workspace walaupun antrean menampilkan centang hijau**. Pakai paket gabungan:
+
+```
+blender --background --factory-startup --python-exit-code 1 --python art/blender/_tools/make_packs.py -- D:/Game_Roblox/fbx_import/packs
+```
+
+1. Di Studio klik **Import**, lalu pilih semua `PACK_*.fbx` (15 file).
+2. Preset `RentTheStudio`: Upload to Roblox mati, Add to Workspace nyala, Set Pivot to Scene Origin nyala, Anchored nyala, Scale Unit = Stud.
+3. Setelah selesai, hitung hasilnya: harus ada 217 model aset dan 1.649 MeshPart.
+4. Kumpulkan ke folder `Assets` di ReplicatedStorage.
+
+Mesh `_Glow` masuk tanpa warna. Bahan Neon dan warnanya dipasang oleh kode.
+
 ## Aturan mesh
+
+- Semua titik UV sebuah muka berada tepat di tengah sel warnanya. Kalau UV disebar di dalam sel, tepi tipis berubah warna dari jauh, karena sel di sebelahnya ikut tercampur di mipmap.
 
 - Badan, tiap warna glow (`_Glow`, `_Glow2`, …), dan bagian yang diwarnai kode (`_Band`, `_Accent`, `_Grade`) adalah mesh terpisah.
 - Karakter dipecah menjadi 15 bagian bernama sama dengan rig R15 (`_Head`, `_UpperTorso`, `_LeftUpperArm`, …).

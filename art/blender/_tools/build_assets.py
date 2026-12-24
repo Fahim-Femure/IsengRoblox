@@ -51,7 +51,7 @@ def to_blender(p):
 
 # ------------------------------------------------------------------ textures and materials
 def write_texture(name, colours):
-    """512 x 512 PNG, one flat cell per colour, magenta where unused (a wrong UV shows at once)."""
+    """512 x 512 PNG, one flat cell per colour, neutral grey where unused."""
     path = os.path.join(BLEND_DIR, "textures", name + ".png")
     if os.path.exists(path):  # several builds may run side by side
         return
@@ -61,7 +61,7 @@ def write_texture(name, colours):
     for row in range(CELLS):
         line = []
         for col in range(CELLS):
-            line += (by_index.get(row * CELLS + col, [1, 0, 1]) + [1]) * cell
+            line += (by_index.get(row * CELLS + col, [0.6, 0.58, 0.55]) + [1]) * cell
         rows.append(line * cell)
     pixels = []
     for line in reversed(rows):  # Blender images start at the bottom row
@@ -181,10 +181,10 @@ def make_object(name, pairs, material, cells, collection):
         lookup = {v: joined.verts.new(v.co) for v in bm.verts}
         for face in bm.faces:
             new = joined.faces.new([lookup[v] for v in face.verts])
-            count = len(new.loops)
-            for i, loop in enumerate(new.loops):
-                angle = 2 * math.pi * i / count
-                loop[uv].uv = (centre[0] + 0.03 * math.cos(angle), centre[1] + 0.03 * math.sin(angle))
+            # One point per face: with no UV gradient the engine never picks a small mipmap, where
+            # neighbouring palette cells blend into the colour (thin chamfers showed it first).
+            for loop in new.loops:
+                loop[uv].uv = centre
     mesh = bpy.data.meshes.new(name)
     joined.to_mesh(mesh)
     joined.free()
