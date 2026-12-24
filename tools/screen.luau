@@ -1,0 +1,425 @@
+-- Draws screens of the game without Roblox Studio, from the game's own code (client/ui, client/controllers):
+--
+--   lune run tools/screen out          writes out/<name>.html, one for each screen below
+--
+-- Open them in a browser. Fonts come from the web; text sizes are close to Roblox's, not the same.
+local fs = require("@lune/fs")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+
+local Offline = require("../tests/lib/Offline")
+
+local Vector2 = roblox.Vector2
+local out = process.args[1] or "."
+
+-- Roughly what Roblox measures: Titillium Web and Permanent Marker, by the letter.
+local function textWidth(text, size, marker)
+	local w = 0
+	for c in string.gmatch(text, ".") do
+		w += if marker
+			then 0.62
+			elseif string.match(c, "[%s%.,:;!|iIlj]") then 0.24
+			elseif string.match(c, "[MWmw]") then 0.72
+			elseif string.match(c, "%u") then 0.56
+			else 0.47
+	end
+	return w * size
+end
+
+local services = {
+	TextService = {
+		GetTextSize = function(_, text, size, font)
+			-- A TextSize is a line height: these fonts are smaller in it than in a browser.
+			local marker = tostring(font) == "Enum.Font.PermanentMarker"
+			return Vector2.new(textWidth(text, size * 0.68, marker), size)
+		end,
+	},
+	TweenService = {
+		Create = function(_, target, _, goal)
+			return {
+				Play = function()
+					for key, value in goal do
+						target[key] = value
+					end
+				end,
+				Completed = { Wait = function() end, Connect = function() end },
+			}
+		end,
+	},
+}
+
+local function css(c)
+	return string.format("rgb(%d,%d,%d)", c.R * 255 + 0.5, c.G * 255 + 0.5, c.B * 255 + 0.5)
+end
+
+local function escape(text)
+	return (string.gsub(string.gsub(string.gsub(text, "&", "&amp;"), "<", "&lt;"), "\n", "<br>"))
+end
+
+local function has(inst, class)
+	return inst:FindFirstChildOfClass(class)
+end
+
+local function draw(inst, html, scale)
+	local children = inst:GetChildren()
+	local order = {}
+	for i, child in children do
+		order[child] = i
+	end
+	table.sort(children, function(a, b)
+		local za = if a:IsA("GuiObject") or a.ClassName == "Path2D" then a.ZIndex else 0
+		local zb = if b:IsA("GuiObject") or b.ClassName == "Path2D" then b.ZIndex else 0
+		return if za ~= zb then za < zb else order[a] < order[b]
+	end)
+	-- A list puts its children under each other.
+	local list = has(inst, "UIListLayout")
+	local y = 0
+	for _, child in children do
+		if child.ClassName == "Path2D" then
+			local _, _, w, h = Offline.place(inst)
+			local points = {}
+			for px, py in string.gmatch(child:GetAttribute("Points") or "", "([%-%d%.]+),([%-%d%.]+)") do
+				table.insert(points, string.format("%.2f,%.2f", tonumber(px) * w, tonumber(py) * h))
+			end
+			table.insert(
+				html,
+				string.format(
+					'<svg style="position:absolute;left:0;top:0;overflow:visible" width="%f" height="%f"><%s points="%s" fill="none" stroke="%s" stroke-width="%f"/></svg>',
+					w,
+					h,
+					if child.Closed then "polygon" else "polyline",
+					table.concat(points, " "),
+					css(child.Color3),
+					child.Thickness
+				)
+			)
+		elseif child:IsA("GuiObject") and child.Visible then
+			local px, py = Offline.place(inst)
+			local x0, y0, w, h = Offline.place(child)
+			local x, top = x0 - px, y0 - py
+			if list then
+				top = y
+				y += h + list.Padding.Offset
+			end
+			local style = {
+				string.format("left:%.2fpx;top:%.2fpx;width:%.2fpx;height:%.2fpx", x, top, w, h),
+			}
+			if child.BackgroundTransparency < 1 then
+				local c = child.BackgroundColor3
+				table.insert(
+					style,
+					string.format(
+						"background:rgba(%d,%d,%d,%.2f)",
+						c.R * 255,
+						c.G * 255,
+						c.B * 255,
+						1 - child.BackgroundTransparency
+					)
+				)
+			end
+			local corner, stroke, zoom = has(child, "UICorner"), has(child, "UIStroke"), has(child, "UIScale")
+			if corner then
+				local r = corner.CornerRadius
+				table.insert(
+					style,
+					string.format("border-radius:%.2fpx", r.Offset + r.Scale * math.min(w, h))
+				)
+			end
+			if stroke then
+				table.insert(
+					style,
+					string.format("box-shadow:0 0 0 %.2fpx %s", stroke.Thickness, css(stroke.Color))
+				)
+			end
+			if child.ClipsDescendants or child:IsA("ScrollingFrame") then
+				table.insert(style, "overflow:hidden")
+			end
+			local turn = child.Rotation
+			if turn ~= 0 or (zoom and zoom.Scale ~= 1) then
+				table.insert(
+					style,
+					string.format(
+						"transform:rotate(%.2fdeg) scale(%.3f)",
+						turn,
+						if zoom then zoom.Scale else 1
+					)
+				)
+			end
+			table.insert(html, '<div style="' .. table.concat(style, ";") .. '">')
+			if (child:IsA("TextLabel") or child:IsA("TextButton")) and child.Text ~= "" then
+				local face = child.FontFace.Family
+				local marker = string.find(face, "Marker") ~= nil
+				local size = child.TextSize * 0.68
+				local limit = has(child, "UITextSizeConstraint")
+				if child.TextScaled then
+					size = math.min(if limit then limit.MaxTextSize * 0.68 else 99, h * 0.7)
+					while size > 6 do
+						local widest, count = 0, 0
+						for line in string.gmatch(child.Text .. "\n", "(.-)\n") do
+							widest = math.max(widest, textWidth(line, size, marker))
+							count += if child.TextWrapped
+								then math.max(1, math.ceil(textWidth(line, size, marker) / w))
+								else 1
+						end
+						if
+							(child.TextWrapped or widest <= w)
+							and count * size * 1.25 <= math.max(h, size * 1.25)
+						then
+							break
+						end
+						size -= 0.5
+					end
+				end
+				local across = ({ Left = "flex-start", Center = "center", Right = "flex-end" })[child.TextXAlignment.Name]
+				local down = ({ Top = "flex-start", Center = "center", Bottom = "flex-end" })[child.TextYAlignment.Name]
+				table.insert(
+					html,
+					string.format(
+						'<div style="inset:0;display:flex;justify-content:%s;align-items:%s;text-align:%s;color:%s;font:%d %.2fpx/1.2 %s;white-space:%s">%s</div>',
+						across,
+						down,
+						string.lower(child.TextXAlignment.Name),
+						css(child.TextColor3),
+						if marker
+							then 400
+							elseif string.find(child.FontFace.Weight.Name, "Semi") then 600
+							else 700,
+						size,
+						if marker then "'Permanent Marker'" else "'Titillium Web'",
+						if child.TextWrapped then "normal" else "nowrap",
+						"<span>" .. escape(child.Text) .. "</span>"
+					)
+				)
+			end
+			draw(child, html, scale)
+			table.insert(html, "</div>")
+		end
+	end
+end
+
+local PAGE =
+	[[<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Titillium+Web:wght@600;700&display=block"><style>
+body{margin:0;width:%dpx;height:%dpx;overflow:hidden;position:relative;background:linear-gradient(#A9C3DE 45%%,#7FB06F 45%%)}
+div{position:absolute;box-sizing:border-box}</style>%s]]
+
+-- A screen of `w` x `h` pixels: `make` gets a folder of modules to build it with.
+local function screen(name, w, h, scale, make)
+	Offline.screen = Vector2.new(w, h)
+	local playerGui = roblox.Instance.new("Folder")
+	local all = table.clone(services)
+	all.Players = {
+		LocalPlayer = {
+			WaitForChild = function()
+				return playerGui
+			end,
+		},
+	}
+	local env = Offline.new({
+		ModelThumb = {
+			new = function() end,
+			show = function() end,
+		},
+		HudController = {
+			gui = function()
+				local gui = playerGui:FindFirstChild("Panels")
+				if not gui then
+					gui = roblox.Instance.new("ScreenGui")
+					gui.Name = "Panels"
+					gui.AbsoluteSize = Offline.screen
+					gui.Parent = playerGui
+				end
+				return gui
+			end,
+		},
+	}, all)
+	env.require("client/ui/Theme").setScale(scale)
+	make(env, playerGui)
+	local html = {}
+	for _, gui in playerGui:GetChildren() do
+		draw(gui, html, scale)
+	end
+	fs.writeFile(out .. "/" .. name .. ".html", string.format(PAGE, w, h, table.concat(html)))
+	print(name)
+end
+
+local function rows(env)
+	local Panel = env.require("client/controllers/Panel")
+	local bands = env.require("shared/config/bands")
+	local rare = Panel.gradeTag(bands.grades[1])
+	local function noop() end
+	return Panel,
+		{
+			{
+				tag = rare,
+				text = "Tin Basilisk",
+				cash = 1250,
+				aside = "leaves in 1:48",
+				sub = "Drum kit, 2x Mic, Bass, Electric Guitar\nTo Band",
+				model = "x",
+				button = "Accept",
+				enabled = true,
+				onClick = noop,
+				secondButton = "Offer",
+				secondCalm = true,
+				onSecond = noop,
+			},
+			{
+				text = "Mika, Solo Acoustic",
+				cash = 54,
+				aside = "leaves in 0:12",
+				hurry = true,
+				sub = "Dynamic Mic, Acoustic Guitar\nTo Garage",
+				model = "x",
+				button = "Accept",
+				enabled = true,
+				onClick = noop,
+				secondButton = "Decline",
+				onSecond = noop,
+			},
+			{
+				text = "Owen, Podcast Duo",
+				cash = 61,
+				aside = "on the way",
+				sub = "2x Dynamic Mic",
+				model = "x",
+				button = "Busy",
+				enabled = false,
+				secondButton = "Decline",
+				onSecond = noop,
+			},
+			{
+				text = "Special bands",
+				sub = "Rare visitors who pay more",
+				button = "Info",
+				enabled = true,
+				onClick = noop,
+			},
+		}
+end
+
+for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
+	local tag, w, h, scale = size[1], size[2], size[3], size[4]
+	screen("clients_" .. tag, w, h, scale, function(env)
+		local Panel, list = rows(env)
+		Panel.open("Clients waiting", list)
+	end)
+	screen("quests_" .. tag, w, h, scale, function(env)
+		local Panel = env.require("client/controllers/Panel")
+		Panel.open("Quests", {
+			{
+				text = "Finish 5 sessions",
+				cash = 150,
+				reputation = 5,
+				sub = "Today, new in 5 h",
+				progress = 0.6,
+				button = "3 / 5",
+			},
+			{
+				text = "Earn 1,000 Cash",
+				cash = 400,
+				reputation = 8,
+				sub = "This week, new in 3 days",
+				progress = 1,
+				button = "Claim",
+				enabled = true,
+			},
+			{
+				text = "Pixel, Technician",
+				sub = "Plugs in the cables for you",
+				model = "x",
+				button = "Hire",
+				cost = 1500,
+				enabled = true,
+			},
+			{
+				icon = "walk",
+				text = "Fly",
+				sub = "Through walls too. F does the same.",
+				button = "Fly",
+				enabled = true,
+			},
+			{
+				icon = "crown",
+				text = "Brand Equity",
+				sub = "Pays for bonuses that stay",
+				button = "+25",
+				enabled = true,
+			},
+		})
+	end)
+	screen("hud_" .. tag, w, h, scale, function(env, playerGui)
+		local HudView = env.require("client/ui/HudView")
+		local gui = roblox.Instance.new("ScreenGui")
+		gui.AbsoluteSize = Offline.screen
+		gui.Parent = playerGui
+		local function at(frame, x, y)
+			frame.Position = roblox.UDim2.fromOffset(x, y)
+			return frame
+		end
+		local function box(x, y)
+			local f = roblox.Instance.new("Frame")
+			f.BackgroundTransparency = 1
+			f.Parent = gui
+			return at(f, x * scale, y * scale)
+		end
+		local function noop() end
+		local right = w / scale
+		local wallet = box(0, 8)
+		wallet.BackgroundTransparency = 0
+		wallet.BackgroundColor3 = env.require("client/ui/Theme").color.panel
+		HudView.wallet(wallet, 99999999, 1530)
+		at(wallet, w - wallet.Size.X.Offset - 10, 8)
+		local keys = HudView.keys(gui, {
+			view = "Wire",
+			waiting = 2,
+			gear = 0,
+			inStore = false,
+			hot = false,
+		}, h / scale - 170, noop)
+		at(keys, (right - 94) * scale, 62 * scale)
+		at(HudView.questKey(gui, noop), (right - 152) * scale, 62 * scale)
+		at(HudView.shopKey(gui, noop), (right - 152) * scale, 118 * scale)
+		at(HudView.adminKey(gui, noop), (right - 152) * scale, 174 * scale)
+		at(HudView.wiringBar(gui, false, noop, noop), w / 2 - 178 * scale, h - 70 * scale)
+		local goal = {
+			name = "Practice Room",
+			cash = 260,
+			price = 400,
+			reputation = 3,
+			minReputation = 0,
+			ready = false,
+		}
+		HudView.goal(box(right / 2 - 150, 8), goal, 300, noop)
+		local next_ = {
+			name = "Band Room",
+			cash = 6200,
+			price = 6000,
+			reputation = 90,
+			minReputation = 150,
+			ready = false,
+		}
+		HudView.goal(box(right / 2 - 150, 72), next_, 300, noop)
+	end)
+	screen("store_" .. tag, w, h, scale, function(env, playerGui)
+		local StoreView = env.require("client/ui/StoreView")
+		local store = env.require("shared/config/store")
+		local gui = roblox.Instance.new("ScreenGui")
+		gui.AbsoluteSize = Offline.screen
+		gui.Parent = playerGui
+		local player = { cash = 900, reputation = 20, items = {}, cables = {}, shop = {}, priceCut = 0 }
+		local states = { "buy", "short", "locked", "owned", "needed", "soon" }
+		local function lookOf(item)
+			local n = 0
+			for i, other in store.sections[1].items do
+				n = if other == item then i else n
+			end
+			return { state = states[(n - 1) % #states + 1], player = player }
+		end
+		local calls = { open = function() end, buy = function() end, close = function() end }
+		local room = Vector2.new(w / scale, h / scale)
+		StoreView.panel(gui, store.sections[1], lookOf, player, h < 500, room, calls, 60, 100)
+	end)
+	screen("ride_" .. tag, w, h, scale, function(env)
+		env.require("client/ui/Curtain").close("Your studio", "Music Store")
+	end)
+end

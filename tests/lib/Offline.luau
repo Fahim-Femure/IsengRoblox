@@ -6,6 +6,7 @@ local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
 
 local Offline = {}
+Offline.screen = roblox.Vector2.new(1280, 720) -- of the screens the client code draws on
 
 -- Random that gives the same numbers every time (Park-Miller); not Roblox's own numbers.
 local Random = {}
@@ -112,15 +113,67 @@ local function extend()
 			return yes(signal)
 		end)
 	end
+	for _, signal in { "DescendantAdded", "ChildAdded", "ChildRemoved", "AncestryChanged", "Changed" } do
+		roblox.implementProperty("Instance", signal, function()
+			return yes(signal)
+		end)
+	end
+	for _, signal in { "InputBegan", "InputEnded", "InputChanged" } do
+		roblox.implementProperty("GuiObject", signal, function()
+			return yes(signal)
+		end)
+	end
+	roblox.implementMethod("Instance", "GetPropertyChangedSignal", function()
+		return yes("Changed")
+	end)
+	-- Where something is on a screen, worked out like Roblox does for plain frames.
+	local function place(inst)
+		if inst:IsA("LayerCollector") or not inst:IsA("GuiObject") then
+			local size = Offline.screen
+			return 0, 0, size.X, size.Y
+		end
+		local x, y, w, h = 0, 0, Offline.screen.X, Offline.screen.Y
+		if inst.Parent then
+			x, y, w, h = place(inst.Parent)
+		end
+		local size, at, anchor = inst.Size, inst.Position, inst.AnchorPoint
+		local mw, mh = size.X.Scale * w + size.X.Offset, size.Y.Scale * h + size.Y.Offset
+		local limit = inst:FindFirstChildOfClass("UISizeConstraint")
+		if limit then
+			mw = math.clamp(mw, limit.MinSize.X, limit.MaxSize.X)
+			mh = math.clamp(mh, limit.MinSize.Y, limit.MaxSize.Y)
+		end
+		return x + at.X.Scale * w + at.X.Offset - anchor.X * mw,
+			y + at.Y.Scale * h + at.Y.Offset - anchor.Y * mh,
+			mw,
+			mh
+	end
+	Offline.place = place
+	-- Path2D keeps its points in a method; here they become an attribute.
+	roblox.implementMethod("Instance", "SetControlPoints", function(self, points)
+		local list = {}
+		for _, p in points do
+			table.insert(list, string.format("%.5f,%.5f", p.X.Scale, p.Y.Scale))
+		end
+		self:SetAttribute("Points", table.concat(list, " "))
+	end)
 	roblox.implementProperty("ProximityPrompt", "Triggered", function()
 		return yes("Triggered")
 	end)
 end
 
--- `fakes`: modules to use instead of the real ones, by name; `services`: Roblox services, by name.
-function Offline.new(fakes, services)
+-- `fakes`: modules to use instead of the real ones, by name; `services`: Roblox services, by name; `remote`: gives
+-- the stand-in for a remote event.
+function Offline.new(fakes, services, remote)
 	extend()
 	local env = {}
+	-- Nothing runs later or beside the caller, unless a spec sets a function here before it loads a module.
+	env.task = {
+		spawn = function() end,
+		delay = function() end,
+		defer = function() end,
+		wait = function() end,
+	}
 	local loaded = {}
 	services = services or {}
 	fakes = fakes or {}
@@ -142,6 +195,13 @@ function Offline.new(fakes, services)
 			__index = function(_, key)
 				if key == "WaitForChild" or key == "FindFirstChild" then
 					return function(_, name)
+						if name == "Remotes" and remote then
+							return {
+								WaitForChild = function(_, remoteName)
+									return remote(remoteName)
+								end,
+							}
+						end
 						return if name == "Shared" then node("shared") else nil
 					end
 				end
@@ -167,13 +227,18 @@ function Offline.new(fakes, services)
 			end,
 		},
 		Random = Random,
-		task = {
-			spawn = function() end,
-			delay = function() end,
-			defer = function() end,
-			wait = function() end,
-		},
+		task = env.task,
 		warn = function() end,
+		TweenInfo = {
+			new = function(...)
+				return { ... }
+			end,
+		},
+		Path2DControlPoint = {
+			new = function(at)
+				return at
+			end,
+		},
 	}
 	for _, name in
 		{
@@ -201,6 +266,18 @@ function Offline.new(fakes, services)
 		globals[name] = roblox[name]
 	end
 
+	-- A new screen knows its size at once.
+	globals.Instance = {
+		new = function(class, parent)
+			local inst = roblox.Instance.new(class)
+			if class == "ScreenGui" then
+				inst.AbsoluteSize = Offline.screen
+			end
+			inst.Parent = parent
+			return inst
+		end,
+	}
+
 	local load
 	-- "../config/shop", asked for by the module at `from`.
 	local function resolve(from, target)
@@ -217,6 +294,9 @@ function Offline.new(fakes, services)
 	end
 	function load(target)
 		local path = target.path
+		if type(path) ~= "string" then
+			return yes("Module") -- from a service that is not here, such as ProfileStore
+		end
 		local name = string.match(path, "[^/]+$")
 		if fakes[name] ~= nil then
 			return fakes[name]

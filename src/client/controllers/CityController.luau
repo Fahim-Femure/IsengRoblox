@@ -67,7 +67,8 @@ local function move(cityId: string, request: (() -> ())?)
 	local city = City.get(cityId)
 	Panel.close()
 	WiringController.leaveCloseUp()
-	Curtain.close(city.name)
+	local state = StateController.get()
+	Curtain.close(if state then City.get(state.city.id).name else "Here", city.name)
 	if request then
 		request()
 	else

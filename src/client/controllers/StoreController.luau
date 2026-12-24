@@ -341,7 +341,8 @@ local function travel()
 	StoreController.browse(nil)
 	StoreController.show(nil)
 	WiringController.leaveCloseUp()
-	Curtain.close(if toStore then "Music Store" else "Your studio")
+	local studio, shop = "Your studio", "Music Store"
+	Curtain.close(if toStore then studio else shop, if toStore then shop else studio)
 	remote("RequestTravel"):FireServer(if toStore then "store" else "home")
 	local deadline = os.clock() + TRAVEL_SECONDS
 	local arrived = false
