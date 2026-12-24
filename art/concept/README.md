@@ -127,8 +127,8 @@ Halaman Figma: **Music Store**. Sumber: `STORE*` dan `store*` di `_tools/gen.mjs
 | Lembar | File | Status |
 |---|---|---|
 | Denah lahan 64 × 64 dan toko, letak di server | `music-store/store_plan.svg` | disetujui pemilik |
-| Tampak luar 3/4 siang (bentuk disetujui; warna baru) | `music-store/store_exterior.svg` | warna menunggu pemilik |
-| Tampak depan, samping, malam; interior; perabot; tabel mesh | `music-store/store_views.svg`, `store_interior.svg`, `store_furniture.svg`, `store_mesh_table.svg` | menunggu pemilik |
-| UI: keadaan, 16 layar, alur | `music-store/store_ui_states.svg`, `ui/`, `store_flow.svg` | menunggu pemilik |
+| Tampak luar 3/4 siang | `music-store/store_exterior.svg` | disetujui pemilik |
+| Tampak depan, samping, malam; interior; perabot; tabel mesh | `music-store/store_views.svg`, `store_interior.svg`, `store_furniture.svg`, `store_mesh_table.svg` | disetujui pemilik |
+| UI: keadaan, 16 layar, alur | `music-store/store_ui_states.svg`, `ui/`, `store_flow.svg` | disetujui pemilik |
 
 Ringkasan untuk sesi utama: `music-store/README.md`.

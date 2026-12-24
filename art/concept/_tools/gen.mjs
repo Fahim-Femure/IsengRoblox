@@ -4966,7 +4966,7 @@ function xNightFacadeSheet() {
 
 // ================================================================ Music Store (HANDOFF_MUSIC_STORE.md) — S1: denah + satu tampak luar
 // Koordinat lahan (stud), konvensi sama dengan plot (MAP.md §7): x = kiri → kanan dilihat dari jalan, z = kedalaman dari tepi jalan.
-const STORE = { W: 64, D: 64, street: [20, 44], yard: 16, x0: 4, x1: 60, z0: 16, z1: 60, wallH: 12, frontH: 20, frontT: 2, t: 1, door: [26, 38], pad: [28, 2, 8, 8] };
+const STORE = { W: 64, D: 64, street: [20, 44], yard: 16, x0: 4, x1: 60, z0: 16, z1: 60, wallH: 12, roofY: 16, frontH: 20, frontT: 2, t: 1, door: [26, 38], pad: [28, 2, 8, 8] };
 // Posisi lahan di denah server D25: x 0..64, z 68..132 (di tengah jalan utama, z 100).
 const STORE_D25 = { x: 0, z: 68 };
 // zona = area lantai berwarna; f = perabot [x, z, w, d]; tinggi h. walk = boleh diinjak (panggung rendah)
@@ -5050,7 +5050,7 @@ function storeAvatar(x, z, top, bottom) {
 }
 // ---------- denah
 function storePlanSheet() {
-  const N = "Music Store — denah lahan dan toko (S1)";
+  const N = "Music Store — denah lahan dan toko";
   titlePart(N, "Lahan 64 × 64 di ujung barat jalan utama (D25) · grid 4 stud (garis tebal tiap 16) · x = kiri → kanan dilihat dari jalan, z = kedalaman dari tepi jalan · angka di sisi = koordinat stud");
   const S = 15, ox = 78, oy = 60 + 12 * S, W1 = 64 * S + 78 + 70, H1 = oy + 64 * S + 54;
   const X = (x) => f1(ox + x * S), Y = (z) => f1(oy + z * S), L = (v) => f1(v * S);
@@ -5119,11 +5119,11 @@ function storePlanSheet() {
   m += mr(72, 0, 260, 88, `fill="#EDE6DA" stroke="${INK}"`) + mt(202, 46, "PLOT 1", 13, B) + mr(72, 112, 260, 88, `fill="#EDE6DA" stroke="${INK}"`) + mt(202, 160, "PLOT 4", 13, B);
   m += mr(0, 68, 64, 64, `fill="${C.P12}" fill-opacity="0.18" stroke="${INK}" stroke-width="2"`) + mr(4, 72, 44, 56, `fill="${C.P12}"`) + mr(46, 94, 2, 12, `fill="${C.P15}"`) + mr(54, 96, 8, 8, `fill="${C.P00}" stroke="${C.P08}" stroke-width="2"`);
   m += `<text x="${MX(26)}" y="${MY(101)}" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF" ${FONT}>MUSIC STORE</text>`;
-  m += mr(46, 114, 16, 6, `fill="none" stroke="#C0392B" stroke-width="2" stroke-dasharray="4 2"`);
+  m += mr(46, 114, 16, 6, `fill="none" stroke="#C0392B" stroke-width="2" stroke-dasharray="4 2"`) + mr(46, 136, 16, 6, `fill="${C.P08}" stroke="${INK}"`);
   m += `<polyline points="${MX(198)},${MY(110)} ${MX(198)},${MY(100)} ${MX(64)},${MY(100)}" fill="none" stroke="#2563EB" stroke-width="2.5" stroke-dasharray="7 5"/>`;
   const walk = [0, 1, 2].map((i) => xPlotX(i) + 126 - (STORE_D25.x + 64 - 6) + 12);
   m += `<text x="14" y="${f1(my + 200 * mS + 24)}" font-size="12" fill="${INK}" ${FONT}>${esc(`Jalan kaki gerbang plot → titik teleport: plot 1 dan 4 ±${(walk[0] / WALK).toFixed(0)} dtk, plot 2 dan 5 ±${(walk[1] / WALK).toFixed(0)} dtk, plot 3 dan 6 ±${(walk[2] / WALK).toFixed(0)} dtk.`)}</text>`;
-  m += `<text x="14" y="${f1(my + 200 * mS + 43)}" font-size="12" fill="#C0392B" ${FONT}>Kotak merah: halte klien barat D25 (16 × 6) jatuh di halaman toko, jadi perlu dipindah.</text>`;
+  m += `<text x="14" y="${f1(my + 200 * mS + 43)}" font-size="12" fill="#C0392B" ${FONT}>Kotak merah: letak lama halte klien barat (D25). Kotak Amber: letak baru, di sisa plaza.</text>`;
   m += `<text x="14" y="${f1(my + 200 * mS + 62)}" font-size="12" fill="${MUTED}" ${FONT}>Leaderboard dan plot tidak tersentuh. Badan jalan berhenti di tepi lahan (x 64).</text>`;
   part(N, "Letak di server", x2, 96, w2, Math.round(mh), m);
   // 2. tabel section
@@ -5149,10 +5149,10 @@ function storePlanSheet() {
     `Garis biru: contoh keliling semua section, ±${rl.toFixed(0)} stud ≈ ${(rl / WALK).toFixed(0)} dtk.`,
     "Perabot tengah (Cables & Power) tinggi 3: section belakang terlihat dari pintu.",
     "Lingkaran penuh = dijual sekarang, putus-putus = Coming soon.",
-    "PERLU DIPUTUSKAN",
-    "1. Halte klien barat (D25) pindah ke mana? Halte belum dibuat di game.",
-    "2. Toko kecil 12 × 12 di lobi plot (D25, D35) tetap ada atau dihapus?",
-  ].forEach((l, i) => { const h = l === "PERLU DIPUTUSKAN", y = 48 + i * 20 + (i >= 6 ? 14 : 0) + (i > 6 ? 4 : 0); k += `<text x="14" y="${y}" font-size="${h ? 13 : 12}" font-weight="${h ? 700 : 400}" fill="${INK}" ${FONT}>${esc(l)}</text>`; });
+    "DIPUTUSKAN PEMILIK (24 Des 2026)",
+    "1. Halte klien barat pindah ke sisa plaza selatan toko (nilai awal 46, 136).",
+    "2. Toko kecil 12 × 12 di lobi plot (D25, D35) dihapus.",
+  ].forEach((l, i) => { const h = l.startsWith("DIPUTUSKAN"), y = 48 + i * 20 + (i >= 6 ? 14 : 0) + (i > 6 ? 4 : 0); k += `<text x="14" y="${y}" font-size="${h ? 13 : 12}" font-weight="${h ? 700 : 400}" fill="${INK}" ${FONT}>${esc(l)}</text>`; });
   part(N, "Cek", x2, y4, w2, h4, k);
   console.log(`  [store] lorong: ${ai.slice(0, 4).map((q) => `${q.a}/${q.b}=${q.gap.toFixed(1)}`).join(", ")}; h4=${h4}`);
   for (const q of STORE_SEC) { const near = PORT_REF.slice(0, 5).map(([n, v]) => [n, deltaE(C[q.acc], v)]).sort((a, b) => a[1] - b[1])[0]; console.log(`  [store] aksen ${q.name} ${q.acc} ΔE port terdekat ${near[0]}=${near[1].toFixed(0)}`); }
@@ -5406,7 +5406,7 @@ function storeInterior() {
 }
 // ---------- bangunan. Warna "band": arang + bata + piping Amber, panel krem
 function storeShell({ night = false, facade = true, yard = true, floorOnly = false } = {}) {
-  const { x0, x1, z0, z1, wallH: H, frontH: F, door: [d0, d1] } = STORE, zf = z0 + STORE.frontT, body = C.P00, side = C.P12, pipe = C.P08, trim = C.P03, p = [], bulb = (q) => (night ? glow({ ...q, color: G.G00 }) : q);
+  const { x0, x1, z0, z1, wallH: H, roofY: Y, frontH: F, door: [d0, d1] } = STORE, zf = z0 + STORE.frontT, body = C.P00, side = C.P12, pipe = C.P08, trim = C.P03, p = [], bulb = (q) => (night ? glow({ ...q, color: G.G00 }) : q);
   if (yard) {
     p.push(sBox("Halaman lahan", C.P13, 0, -0.4, 0, 64, 0, 64), sBox("Jalan utama", C.P02, 20, -0.4, -16, 44, -0.02, 0), sBox("Tanah tepi jalan", C.P05, 0, -0.4, -16, 20, -0.02, 0), sBox("Tanah tepi jalan", C.P05, 44, -0.4, -16, 64, -0.02, 0));
     for (const z of [-14, -8]) p.push(sBox("Marka jalan", C.P15, 31.6, -0.02, z, 32.4, 0.02, z + 4));
@@ -5420,13 +5420,23 @@ function storeShell({ night = false, facade = true, yard = true, floorOnly = fal
   p.push(...lit([{ ...sBox("Lantai toko", C.P06, x0 + 1, 0, zf, x1 - 1, 0.1, z1 - 1), decal: [{ n: [0, 1, 0], color: C.P07, op: 0.45, w: 0.05, lines }] }]));
   for (const q of STORE_SEC) if (!q.walk) { const [x, z, w, d] = q.zone; p.push(...lit([sBox("Karpet zona", C.P01, x, 0.1, z, x + w, 0.13, z + d)])); }
   // dinding: luar bata, dalam bata dengan garis nat
-  const brick = (ax, a, b, fix, n) => ({ n, color: C.P07, op: 0.55, w: 0.07, lines: [...[1.5, 3, 4.5, 6, 7.5, 9, 10.5].map((y) => [ax ? [a, y, fix] : [fix, y, a], ax ? [b, y, fix] : [fix, y, b]])] });
+  const brick = (ax, a, b, fix, n) => ({ n, color: C.P07, op: 0.55, w: 0.07, lines: [...[1.5, 3, 4.5, 6, 7.5, 9, 10.5, 12, 13.5, 15].map((y) => [ax ? [a, y, fix] : [fix, y, a], ax ? [b, y, fix] : [fix, y, b]])] });
   const wall = (name, dec, ...b) => ({ ...sBox(name, side, ...b), decal: [dec] });
-  p.push(wall("Dinding kiri", brick(false, -zf, -z1, SX(x0) - 0.01, [-1, 0, 0]), x0, 0, zf, x0 + 0.5, H, z1), wall("Dinding kanan", brick(false, -zf, -z1, SX(x1) + 0.01, [1, 0, 0]), x1 - 0.5, 0, zf, x1, H, z1), wall("Dinding belakang", brick(true, SX(x0), SX(x1), -z1 - 0.01, [0, 0, -1]), x0 + 0.5, 0, z1 - 0.5, x1 - 0.5, H, z1));
-  p.push(...lit([wall("Dinding kiri (dalam)", brick(false, -zf, -z1 + 1, SX(x0 + 1) + 0.01, [1, 0, 0]), x0 + 0.5, 0, zf, x0 + 1, H, z1 - 1), wall("Dinding kanan (dalam)", brick(false, -zf, -z1 + 1, SX(x1 - 1) - 0.01, [-1, 0, 0]), x1 - 1, 0, zf, x1 - 0.5, H, z1 - 1), wall("Dinding belakang (dalam)", brick(true, SX(x0 + 1), SX(x1 - 1), -z1 + 1.01, [0, 0, 1]), x0 + 1, 0, z1 - 1, x1 - 1, H, z1 - 0.5)]));
-  p.push(sBox("Balok tepi atap", body, x0 - 0.2, H, zf, x0 + 1.2, H + 0.6, z1 + 0.2), sBox("Balok tepi atap", body, x1 - 1.2, H, zf, x1 + 0.2, H + 0.6, z1 + 0.2), sBox("Balok tepi atap", body, x0 + 1.2, H, z1 - 1.2, x1 - 1.2, H + 0.6, z1 + 0.2));
-  // lampu tepi di sisi dalam balok (malam: menyala)
-  p.push(...[[x0 + 1.2, zf, x0 + 1.45, z1 - 1.45], [x1 - 1.45, zf, x1 - 1.2, z1 - 1.45], [x0 + 1.2, z1 - 1.45, x1 - 1.2, z1 - 1.2]].map(([a, b, c, d]) => bulb(sBox("Lampu tepi (_Glow malam)", pipe, a, H + 0.1, b, c, H + 0.4, d))));
+  p.push(wall("Dinding kiri", brick(false, -zf, -z1, SX(x0) - 0.01, [-1, 0, 0]), x0, 0, zf, x0 + 0.5, Y, z1), wall("Dinding kanan", brick(false, -zf, -z1, SX(x1) + 0.01, [1, 0, 0]), x1 - 0.5, 0, zf, x1, Y, z1), wall("Dinding belakang", brick(true, SX(x0), SX(x1), -z1 - 0.01, [0, 0, -1]), x0 + 0.5, 0, z1 - 0.5, x1 - 0.5, Y, z1));
+  p.push(...lit([wall("Dinding kiri (dalam)", brick(false, -zf, -z1 + 1, SX(x0 + 1) + 0.01, [1, 0, 0]), x0 + 0.5, 0, zf, x0 + 1, Y, z1 - 1), wall("Dinding kanan (dalam)", brick(false, -zf, -z1 + 1, SX(x1 - 1) - 0.01, [-1, 0, 0]), x1 - 1, 0, zf, x1 - 0.5, Y, z1 - 1), wall("Dinding belakang (dalam)", brick(true, SX(x0 + 1), SX(x1 - 1), -z1 + 1.01, [0, 0, 1]), x0 + 1, 0, z1 - 1, x1 - 1, Y, z1 - 0.5)]));
+  // atap: tepi padat selebar 4 (hanya di atas perabot), tengah atap kaca pelana 48 × 36. Tidak ada balok di atas lorong.
+  const dk = Y + 0.6, rx0 = x0 + 4, rx1 = x1 - 4, gz0 = z0 + 4, gz1 = z1 - 4, mid = (gz0 + gz1) / 2, ridge = dk + 3;
+  p.push(sBox("Tepi atap", body, x0, Y, gz0, rx0, dk, z1), sBox("Tepi atap", body, rx1, Y, gz0, x1, dk, z1), sBox("Tepi atap", body, rx0, Y, gz1, rx1, dk, z1), sBox("Tepi atap depan", body, x0, Y, zf, x1, dk, gz0));
+  p.push(...[[rx0, gz0, rx0 + 0.25, gz1], [rx1 - 0.25, gz0, rx1, gz1], [rx0 + 0.25, gz1 - 0.25, rx1 - 0.25, gz1], [rx0 + 0.25, gz0, rx1 - 0.25, gz0 + 0.25]].map(([a, b, c, d]) => bulb(sBox("Lampu tepi atap (_Glow malam)", pipe, a, Y + 0.05, b, c, Y + 0.5, d))));
+  for (const [za, zb] of [[gz0, mid], [gz1, mid]]) {
+    const q = (x, z, y) => [SX(x), y, -z], T = 0.15, A = [q(rx0, za, dk), q(rx1, za, dk), q(rx1, zb, ridge), q(rx0, zb, ridge)], B = A.map((v) => [v[0], v[1] + T, v[2]]);
+    const pane = convex("Atap kaca", night ? "#FFE3B0" : "#A9D3DC", [A, B, ...[0, 1, 2, 3].map((k) => [A[k], A[(k + 1) % 4], B[(k + 1) % 4], B[k]])]);
+    const seams = (dy) => [...Array.from({ length: 11 }, (_, k) => rx0 + 4 * (k + 1)).map((x) => [q(x, za, dk + dy), q(x, zb, ridge + dy)]), [q(rx0, (za + zb) / 2, dk + 1.5 + dy), q(rx1, (za + zb) / 2, dk + 1.5 + dy)]];
+    const up = pane.faces.find((f) => f.n[1] > 0.9), dn = pane.faces.find((f) => f.n[1] < -0.9);
+    p.push(...lit([{ ...pane, alpha: night ? 0.14 : 0.4, decal: [{ n: up.n, color: body, w: 0.14, lines: seams(T + 0.01) }, { n: dn.n, color: body, w: 0.14, lines: seams(-0.01) }] }]));
+  }
+  for (const x of [rx0, rx1 - 0.3]) p.push({ ...prismX("Dinding pelana atap", body, [[-gz0, dk], [-mid, ridge], [-gz1, dk]], SX(x), SX(x + 0.3)), sepFaces: undefined });
+  p.push(sBox("Lis puncak atap", body, rx0, ridge + 0.05, mid - 0.25, rx1, ridge + 0.4, mid + 0.25));
   p.push(sBox("Plint", body, x1 + 0.02, 0, zf, x1 + 0.35, 1.2, z1), sBox("Plint", body, x0 - 0.35, 0, zf, x0 - 0.02, 1.2, z1));
   if (!facade) return p;
   p.push(sBox("Ambang pintu", C.P07, d0, 0, z0, d1, 0.12, zf));
@@ -5452,7 +5462,7 @@ function storeShell({ night = false, facade = true, yard = true, floorOnly = fal
 }
 const avatarAt = (x, z, deg, top, bottom) => placeP(storeAvatar(32, 0, top, bottom), wpos(x, 0.1, z), deg);
 const storeFull = (night) => [...storeShell({ night }), ...storeInterior(), ...avatarAt(32, 6, 0, C.P14, C.P01), ...avatarAt(21, 5, 0, C.P12, C.P02)];
-const INTERIOR = () => [...storeShell({ facade: false, yard: false }), ...storeInterior()];
+const INTERIOR = (front = false) => [...storeShell({ facade: front, yard: false }).filter((p) => !/Huruf|Kenop|Penunjuk|Pegangan|pegangan|Pelindung|Lampu indikator/.test(p.part)), ...storeInterior()];
 
 // ---------- label harga di dunia (BillboardGui, ukuran piksel tetap)
 const UIF = `font-family="Titillium Web, Inter, Arial, sans-serif"`;
@@ -5482,23 +5492,23 @@ function sceneCell(sheetName, name, x, y, w, h, inner, { dark = false, title = "
 }
 function storeExteriorSheet() {
   const N = "Music Store — tampak luar 3/4 siang";
-  titlePart(N, "Bentuk disetujui (S1) · warna baru: arang + bata + piping Amber, panel nama krem · bangunan 56 × 44, fasad 20, dinding 12, atap terbuka · avatar ±5 stud");
+  titlePart(N, "Disetujui pemilik · arang + bata + piping Amber, panel nama krem · bangunan 56 × 44, fasad 20, dinding 16, atap kaca · avatar ±5 stud");
   const prims = storeFull(false), cam = orthoCam("q34store", prims, 1872, 960);
   sceneCell(N, "3/4 siang", 24, 96, 1872, 960, renderScene(prims, cam), { title: "3/4 dari jalan utama · siang" });
   const w = (1872 - 24) / 3, y = 96 + 960 + 12;
-  textCell(N, "Bentuk", 24, y, w, 170, "BENTUK", ["Kepala ampli raksasa; bentuknya tidak berubah dari S1.", "Panel nama 48 × 4,8 di tinggi 13,8–18,6. Huruf = mesh balok.", "Pintu tanpa daun, lebar 12, tinggi bersih 12.", "Dua jendela pajang 16 × 9,6.", "Tidak ada merek atau logo."]);
-  textCell(N, "Bahan", 24 + w + 12, y, w, 170, "BAHAN (T_Palette_512)", ["Fasad, balok tepi, plint: P00 Charcoal · dinding: P12 Brick", "Piping, bingkai, lampu: P08 Amber · panel nama: P04 Cream", "Pelindung sudut: P03 Silver · pegangan, pot, ambang: P07 Walnut", "Lantai: P06 Oak · karpet zona: P01 Graphite", "P09, P10, dan warna konektor (ART.md §4) tidak dipakai."]);
-  textCell(N, "Kamera", 24 + 2 * (w + 12), y, w, 170, "KAMERA & BATAS", ["Atap terbuka; balok dan lampu hanya di tepi dinding.", "Tidak ada balok di atas lorong.", "Satu-satunya yang melintang: fasad di atas pintu,", "tebal 2, mulai tinggi 12 (cek di greybox)."]);
+  textCell(N, "Bentuk", 24, y, w, 170, "BENTUK", ["Kepala ampli raksasa; atap kaca pelana di belakangnya.", "Panel nama 48 × 4,8 di tinggi 13,8–18,6. Huruf = mesh balok.", "Pintu tanpa daun, lebar 12, tinggi bersih 12.", "Dua jendela pajang 16 × 9,6.", "Tidak ada merek atau logo."]);
+  textCell(N, "Bahan", 24 + w + 12, y, w, 170, "BAHAN (T_Palette_512)", ["Fasad, tepi atap, plint: P00 Charcoal · dinding: P12 Brick", "Piping, bingkai, lampu: P08 Amber · panel nama: P04 Cream", "Pelindung sudut: P03 Silver · pegangan, pot, ambang: P07 Walnut", "Lantai: P06 Oak · karpet zona: P01 Graphite", "P09, P10, dan warna konektor (ART.md §4) tidak dipakai."]);
+  textCell(N, "Kamera", 24 + 2 * (w + 12), y, w, 170, "KAMERA & BATAS", ["Dinding 16. Tepi atap padat hanya di atas perabot (lebar 4).", "Tengahnya kaca 48 × 36 setinggi 16,6–19,6: ruangan tetap terang.", "Tidak ada balok di atas lorong; sambungan kaca hanya garis tipis.", "Yang melintang di jalur masuk: fasad di atas pintu,", "tebal 2, mulai tinggi 12 (cek di greybox)."]);
   return { N, H: y + 170 + 24 };
 }
 function storeViewsSheet() {
   const N = "Music Store — tampak depan, samping, dan malam";
-  titlePart(N, "Ortografik, skala sama antar gambar sejajar · malam: piping, lampu tepi, lampu halaman, dan garis teleport menyala G00 (mesh _Glow); panel nama kena cahaya");
+  titlePart(N, "Ortografik, skala sama antar gambar sejajar · malam: piping, lampu tepi, lampu halaman, dan garis teleport menyala G00 (mesh _Glow); atap kaca meneruskan cahaya dari dalam");
   const cw = 930, ch = 430, day = storeFull(false), night = storeFull(true);
   const cell = (prims, view, x, y, w, h, title, nightOn, name, dims) => {
     const cam = orthoCam(view, prims, w, h, { pad: dims ? 60 : 24, top: 56, bottom: dims ? 70 : 20 });
     let o = renderScene(prims, cam, { night: nightOn });
-    if (dims) { const a = (p) => cam.at(p); const [xa, yb] = a(wpos(4, 0, 0)), [xb] = a(wpos(60, 0, 0)), [, y20] = a(wpos(4, 20, 0)), [, y12] = a(wpos(4, 12, 0)); if (view === "front") { const [d0] = a(wpos(26, 0, 0)), [d1] = a(wpos(38, 0, 0)); o += dimH(xa, xb, yb + 40, "56") + dimV(xa - 22, y20, yb, "20") + dimV(xb + 30, y12, yb, "12") + dimH(d0, d1, yb + 10, "pintu 12 × 12"); } else { const [za] = a(wpos(60, 0, 16)), [zb] = a(wpos(60, 0, 60)); o += dimH(Math.min(za, zb), Math.max(za, zb), yb + 24, "44") + dimV(Math.max(za, zb) + 26, y12, yb, "12"); } }
+    if (dims) { const a = (p) => cam.at(p); const [xa, yb] = a(wpos(4, 0, 0)), [xb] = a(wpos(60, 0, 0)), [, y20] = a(wpos(4, 20, 0)), [, y12] = a(wpos(4, 12, 0)), [, y16] = a(wpos(4, 16, 0)); if (view === "front") { const [d0] = a(wpos(26, 0, 0)), [d1] = a(wpos(38, 0, 0)); o += dimH(xa, xb, yb + 40, "56") + dimV(xa - 22, y20, yb, "20") + dimV(xb + 30, y16, yb, "16") + dimH(d0, d1, yb + 10, "pintu 12 × 12"); } else { const [za] = a(wpos(60, 0, 16)), [zb] = a(wpos(60, 0, 60)); o += dimH(Math.min(za, zb), Math.max(za, zb), yb + 24, "44") + dimV(Math.max(za, zb) + 26, y16, yb, "16"); } }
     sceneCell(N, name, x, y, w, h, o, { dark: nightOn, title });
   };
   cell(day, "front", 24, 96, cw, ch, "Depan · siang", false, "Depan siang", true); cell(night, "front", 24 + cw + 12, 96, cw, ch, "Depan · malam", true, "Depan malam", false);
@@ -5514,7 +5524,7 @@ function storeInteriorSheet() {
   const door = [...INTERIOR(), ...avatarAt(30, 27, 0, C.P14, C.P01), ...avatarAt(14, 33, 90, C.P11, C.P02), ...avatarAt(48, 31, -90, C.P12, C.P14)], me = { rep: 3, owned: ["xlr_premium"] };
   const cd = perspCam(wpos(30, 10.6, 15.5), wpos(32.4, 2.6, 42), 66, 1872, 960);
   sceneCell(N, "Dari pintu", 24, 96, 1872, 960, renderScene(door, cd), { title: "Dari pintu" });
-  const base = INTERIOR(), cw = 930, ch = 500, g = 12;
+  const base = INTERIOR(true), cw = 930, ch = 500, g = 12;
   for (const [i, n, e, t] of [[0, "Dari pintu, menoleh ke kiri", [38, 10.6, 17], [13, 3.4, 41]], [1, "Dari pintu, menoleh ke kanan", [26, 10.6, 17], [51, 3.4, 37]]]) sceneCell(N, n, 24 + i * (cw + g), 96 + 960 + g, cw, ch, renderScene(door, perspCam(wpos(...e), wpos(...t), 66, cw, ch)), { title: n });
   STORE_SEC.forEach((q, i) => {
     const cam = secCam(q.n, cw, ch), ids = ITEMS.filter((r) => r.sec === q.n).map((r) => r.id);
@@ -5553,8 +5563,9 @@ function storeFurnitureSheet() {
 }
 const STORE_MESH = (() => {
   const b = [
-    ["SM_Store_Floor", "4 × 0,1 × 4", "154", "mulai 6, 18 tiap 4", "papan Oak, dengan garis nat"], ["SM_Store_Wall", "4 × 12 × 1", "36", "kiri x 4,5 · kanan x 59,5 · belakang z 59,5", "bata; sudut bertumpuk 1 stud"],
-    ["SM_Store_Rim", "4 × 0,6 × 1,4", "36", "di atas dinding, y 12", "balok tepi"], ["SM_Store_Rim_Glow", "4 × 0,3 × 0,25", "36", "sisi dalam balok, y 12,1", "malam G00"],
+    ["SM_Store_Floor", "4 × 0,1 × 4", "154", "mulai 6, 18 tiap 4", "papan Oak, dengan garis nat"], ["SM_Store_Wall", "4 × 16 × 1", "36", "kiri x 4,5 · kanan x 59,5 · belakang z 59,5", "bata; sudut bertumpuk 1 stud"],
+    ["SM_Store_RoofEdge", "4 × 0,6 × 4", "32", "kiri x 6 · kanan x 58 · belakang z 58 (y 16)", "tepi atap padat, di atas perabot"], ["SM_Store_RoofFront", "56 × 0,6 × 2", "1", "32, 19 (y 16)", "tepi atap di balik fasad"],
+    ["SM_Store_RoofEdge_Glow", "4 × 0,45 × 0,25", "42", "sisi dalam tepi atap, y 16,05", "malam G00"], ["SM_Store_RoofGable", "36 × 3 × 0,3", "2", "8,15 dan 55,85, 38 (y 16,6)", "segitiga penutup sisi atap"], ["SM_Store_RoofRidge", "48 × 0,35 × 0,5", "1", "32, 38 (y 19,65)", "lis puncak"],
     ["SM_Store_Pillar_L", "4 × 12 × 2", "2", "6, 17 dan 58, 17", "tiang ujung fasad"], ["SM_Store_Pillar_S", "2 × 12 × 2", "2", "25, 17 dan 39, 17", "tiang pintu + piping"],
     ["SM_Store_Window", "16 × 12 × 2", "2", "16, 17 dan 48, 17", "ambang, tiang tengah; kaca = Part"], ["SM_Store_FacadeHead", "56 × 8 × 2", "1", "32, 17 (y 12)", "badan ampli + bingkai panel"],
     ["SM_Store_SignPanel", "48 × 4,8 × 0,2", "1", "32, 15,7 (y 13,8)", "panel krem"], ["SM_Store_SignLetters", "26 × 3 × 0,25", "1", "32, 15,5 (y 14,8)", "\"Music Store\"; huruf menyatu, tanpa sisi dalam"],
@@ -5574,7 +5585,7 @@ function storeMeshSheet() {
   const cols = [14, 300, 480, 560, 650, 1040, 1180], head = ["Mesh", "Ukuran l × t × d", "Jumlah", "Segitiga", "Posisi x, z", "Putar", "Catatan"];
   const by = (mesh) => STORE_PLACE.filter((p) => p[0] === mesh), nf = (v) => String(v).replace(".", ",");
   const signPos = "7 posisi, lihat catatan";
-  const rows = [["BANGUNAN DAN HALAMAN"], ...STORE_MESH.map(([m, d, n, pos, note]) => [m, d, n, { SM_Store_Floor: "12", SM_Store_Wall: "12", SM_Store_SignLetters: "≤ 1.400", SM_Store_Knob: "≤ 60", SM_Store_FacadeHead: "≤ 80", SM_Store_Window: "≤ 60", SM_Store_Handle: "≤ 80", SM_Store_TeleportPad: "≤ 80", SM_Store_Planter: "≤ 100", SM_Store_LampPost: "≤ 120" }[m] ?? "≤ 40", pos, m === "SM_Store_Wall" || m.startsWith("SM_Store_Rim") ? "90 / −90 / 0°" : "0°", note]), ["PERABOT"],
+  const rows = [["BANGUNAN DAN HALAMAN"], ...STORE_MESH.map(([m, d, n, pos, note]) => [m, d, n, { SM_Store_Floor: "12", SM_Store_Wall: "12", SM_Store_SignLetters: "≤ 1.400", SM_Store_Knob: "≤ 60", SM_Store_FacadeHead: "≤ 80", SM_Store_Window: "≤ 60", SM_Store_Handle: "≤ 80", SM_Store_TeleportPad: "≤ 80", SM_Store_Planter: "≤ 100", SM_Store_LampPost: "≤ 120" }[m] ?? "≤ 40", pos, m === "SM_Store_Wall" || m.startsWith("SM_Store_RoofEdge") ? "90 / −90 / 0°" : m === "SM_Store_RoofGable" ? "90°" : "0°", note]), ["PERABOT"],
     ...FURN.map((F) => { const p = by(F.mesh); return [F.mesh, F.dims.map(nf).join(" × "), String(F.n), `≤ ${F.tris}`, F.mesh === "SM_Store_SectionSign" ? signPos : F.mesh === "SM_Store_SoonCase" ? "di perabot Bass, Condenser, 8-Ch, Monitor" : F.mesh === "SM_Store_PanelIcon" ? "panel mic (2) dan mixer (4), y 4,1" : p.map((q) => `${nf(q[1])}, ${nf(q[2])}`).join(" · ") + (F.y ? ` (y ${nf(F.y)})` : ""), p.length ? `${p[0][3]}°` : "—", F.name]; })];
   const rh = 27, H = 64 + rows.length * rh + 16;
   let s = `<rect width="1872" height="${H}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/>`;
@@ -5587,8 +5598,8 @@ function storeMeshSheet() {
     `Papan section (x / y / z pusat): ${signs.slice(0, 4).join(" · ")}`,
     signs.slice(4).join(" · ") + ". Tinggi papan 2,2.",
     `Perabot seluruh toko paling banyak ${furnTris.toLocaleString("id-ID")} segitiga, belum termasuk barang yang dipajang.`,
-    "Bagian yang menyala malam dipisah menjadi mesh _Glow (Neon, G00): Rim, piping pintu dan kepala, bingkai panel, garis teleport, bola lampu.",
-    "Kaca jendela, karpet zona, dan jalan masuk cukup Part biasa. Letak lahan di dunia: ujung barat jalan utama, D25 x 0–64, z 68–132; badan jalan berhenti di x 64.",
+    "Bagian yang menyala malam dipisah menjadi mesh _Glow (Neon, G00): tepi atap, piping pintu dan kepala, bingkai panel, garis teleport, bola lampu.",
+    "Atap kaca = 24 Part 4 × 0,15 × 18,3 (12 per sisi, miring 9,5°, y 16,6 ke 19,6), tembus pandang dan tidak menghalangi kamera. Kaca jendela, karpet zona, dan jalan masuk juga Part biasa. Letak lahan di dunia: ujung barat jalan utama, D25 x 0–64, z 68–132; badan jalan berhenti di x 64.",
     "Putar: 0° = muka ke jalan · 90° = ke kanan · −90° = ke kiri · 180° = ke belakang toko.",
   ]);
   return { N, H: y + 176 + 24 };
@@ -5751,7 +5762,7 @@ function bg(kind, w, h) {
   let prims, cam, tags = null;
   if (kind.startsWith("studio")) { prims = studioPrims(kind === "studio+"); cam = perspCam([-0.6, 8.2, 14], [0.4, 3, -7], 58, w, h); }
   else if (kind === "front") { prims = storeFull(false).filter((p) => !/avatar/.test(p.part)).concat(avatarAt(32, 6, 0, C.P14, C.P01)); cam = perspCam(wpos(32, 9.6, -9.5), wpos(32, 9.4, 14), 66, w, h); }
-  else { const n = +kind, me = n === 1 ? avatarAt(16.6, 29, 90, C.P14, C.P01) : avatarAt(32, 50.5, 0, C.P14, C.P01); prims = [...INTERIOR(), ...me]; cam = n === 1 ? perspCam(wpos(29.6, 8, 30.4), wpos(5, 5.1, 31.6), 56, w, h) : perspCam(wpos(32, 8, 38), wpos(32, 4.6, 59), 58, w, h); storeInterior(); tags = (opt) => tagsFor(cam, ITEMS.filter((q) => q.sec === n).map((q) => q.id), opt); }
+  else { const n = +kind, me = n === 1 ? avatarAt(16.6, 29, 90, C.P14, C.P01) : avatarAt(32, 50.5, 0, C.P14, C.P01); prims = [...INTERIOR(true), ...me]; cam = n === 1 ? perspCam(wpos(29.6, 8, 30.4), wpos(5, 5.1, 31.6), 56, w, h) : perspCam(wpos(32, 8, 38), wpos(32, 4.6, 59), 58, w, h); storeInterior(); tags = (opt) => tagsFor(cam, ITEMS.filter((q) => q.sec === n).map((q) => q.id), opt); }
   return (BG[key] = { svg: `<rect width="${w}" height="${h}" fill="#CFE0E5"/>` + renderScene(prims, cam, { line: 0.7 }), tags });
 }
 const UI_SIZES = [["phone", 844, 390, 1], ["desktop", 1366, 768, 1.2]];
