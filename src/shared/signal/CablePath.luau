@@ -1,14 +1,21 @@
 --!strict
--- The line a cable follows in the room (D35): out of the plug, down to the floor, along it past the
--- device it comes from, and up into the other plug. Plain math on plain points, so it is tested
--- outside Roblox; the client turns the points into a tube (world/CableMesh).
+-- The line a cable follows in the room (D35, D36): out of the plug, down to the floor, along it round
+-- whatever stands in the way, and up into the other plug. Plain math in the studio's coordinates
+-- (studio/Layout), so it is tested outside Roblox; the client turns the points into a tube
+-- (world/CableMesh).
+local FloorRoute = require("../studio/FloorRoute")
+local Layout = require("../studio/Layout")
+
 export type Point = { x: number, y: number, z: number }
 
 local REACH = 0.9 -- studs in front of a plug where the cable meets the floor
 local BOW = 0.35 -- studs a cable stays level with its plug before it drops
-local PASS_SIDE = 1.9 -- studs beside a device, to go round it instead of through it
-local PASS_BACK = 1.4
-local STEPS = 5 -- points per stretch between two waypoints
+local KEEP_OFF = 0.3 -- studs between the gear and the first lane
+local LANE = 0.2 -- studs between two lanes, so cables lie side by side
+local LANES = 4
+local STRAIGHT = 3 -- studs; longer straight runs swing out a little to their lane
+local BEND = 1.1 -- largest radius of a bend
+local BEND_STEPS = 4
 local HAND_POINTS = 14
 local HAND_SAG = 0.22 -- sag of a cable in the hand, as a share of its length
 local HAND_SAG_MAX = 2.2
@@ -19,91 +26,84 @@ local function point(x: number, y: number, z: number): Point
 	return { x = x, y = y, z = z }
 end
 
--- `from` moved `out` studs forward and `side` studs sideways, at height `y`.
-local function offset(from: Point, dir: Point, out: number, side: number, y: number): Point
-	return point(from.x + dir.x * out - dir.z * side, y, from.z + dir.z * out + dir.x * side)
+local function between(a: Point, b: Point, t: number): Point
+	return point(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t)
 end
 
--- Floor waypoints from a plug towards `other`: straight ahead, then round the device if `other` lies
--- behind it. `lean` picks the side when the other end is straight behind.
-local function leave(from: Point, dir: Point, other: Point, floorY: number, lean: number): { Point }
-	local list = { offset(from, dir, REACH, 0, floorY) }
-	local dx, dz = other.x - from.x, other.z - from.z
-	if dx * dir.x + dz * dir.z < 0 then
-		local across = -dx * dir.z + dz * dir.x
-		local side = PASS_SIDE * (if math.abs(across) > 0.5 then math.sign(across) else lean)
-		table.insert(list, offset(from, dir, REACH * 0.4, side, floorY))
-		table.insert(list, offset(from, dir, -PASS_BACK, side, floorY))
-	end
-	return list
+local function distance(a: Point, b: Point): number
+	return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 + (a.z - b.z) ^ 2)
 end
 
--- Catmull-Rom through the waypoints, never below the floor.
-local function smooth(way: { Point }, floorY: number): { Point }
+-- Rounds every corner of a line without leaving its inside.
+local function rounded(way: { Point }): { Point }
 	local points = { way[1] }
-	for i = 1, #way - 1 do
-		local p0, p1, p2, p3 = way[math.max(i - 1, 1)], way[i], way[i + 1], way[math.min(i + 2, #way)]
-		for step = 1, STEPS do
-			local t = step / STEPS
-			local function axis(a: number, b: number, c: number, d: number): number
-				return 0.5
-					* (
-						2 * b
-						+ (c - a) * t
-						+ (2 * a - 5 * b + 4 * c - d) * t * t
-						+ (3 * b - a - 3 * c + d) * t * t * t
-					)
+	for i = 2, #way - 1 do
+		local before, corner, after = way[i - 1], way[i], way[i + 1]
+		local a, b = distance(before, corner), distance(corner, after)
+		if a > 1e-3 and b > 1e-3 then
+			local r = math.min(BEND, a / 2, b / 2)
+			local from, to = between(corner, before, r / a), between(corner, after, r / b)
+			for step = 0, BEND_STEPS do
+				local t = step / BEND_STEPS
+				table.insert(points, between(between(from, corner, t), between(corner, to, t), t))
 			end
-			table.insert(
-				points,
-				point(
-					axis(p0.x, p1.x, p2.x, p3.x),
-					math.max(floorY, axis(p0.y, p1.y, p2.y, p3.y)),
-					axis(p0.z, p1.z, p2.z, p3.z)
-				)
-			)
 		end
 	end
+	table.insert(points, way[#way])
 	return points
 end
 
+-- Where the cable meets the floor in front of a plug, inside the room.
+local function landing(from: Point, dir: Point, bounds: FloorRoute.Bounds): Layout.Point
+	return {
+		x = math.clamp(from.x + dir.x * REACH, bounds.x0, bounds.x1),
+		z = math.clamp(from.z + dir.z * REACH, bounds.z0, bounds.z1),
+	}
+end
+
 -- A plugged-in cable. `a`, `b`: where it leaves its two plugs; `aDir`, `bDir`: level unit directions
--- the plugs point away from their ports; `floorY`: height of the cable's centre on the floor;
--- `slack`: how far it wanders sideways on the floor (sign = side), so cables do not lie in one line.
+-- the plugs point away from their ports; `floorY`: height of the cable's centre on the floor; `lane`:
+-- any whole number, cables with different ones lie beside each other; `boxes`: the gear in the room.
 function CablePath.plugged(
 	a: Point,
 	aDir: Point,
 	b: Point,
 	bDir: Point,
 	floorY: number,
-	slack: number
+	lane: number,
+	boxes: { Layout.Box },
+	bounds: FloorRoute.Bounds
 ): { Point }
-	local lean = if slack < 0 then -1 else 1
-	local way = { a, offset(a, aDir, BOW, 0, a.y - BOW * 0.4) }
-	local fromA = leave(a, aDir, b, floorY, lean)
-	local fromB = leave(b, bDir, a, floorY, -lean)
-	for _, p in fromA do
-		table.insert(way, p)
+	local index = lane % LANES
+	local start, finish = landing(a, aDir, bounds), landing(b, bDir, bounds)
+	local route = FloorRoute.find(start, finish, boxes, KEEP_OFF + LANE * index, bounds)
+	if #route == 2 then
+		-- Nothing in the way: swing out to its own side, if there is room.
+		local dx, dz = finish.x - start.x, finish.z - start.z
+		local length = math.sqrt(dx * dx + dz * dz)
+		if length > STRAIGHT then
+			local out = (LANE + LANE * index) * (if lane % 2 == 0 then 1 else -1)
+			local middle = {
+				x = math.clamp((start.x + finish.x) / 2 - dz / length * out, bounds.x0, bounds.x1),
+				z = math.clamp((start.z + finish.z) / 2 + dx / length * out, bounds.z0, bounds.z1),
+			}
+			if FloorRoute.isClear(start, middle, boxes) and FloorRoute.isClear(middle, finish, boxes) then
+				table.insert(route, 2, middle)
+			end
+		end
 	end
-	local last, first = fromA[#fromA], fromB[#fromB]
-	local dx, dz = first.x - last.x, first.z - last.z
-	local length = math.sqrt(dx * dx + dz * dz)
-	if length > 0.5 then
-		table.insert(
-			way,
-			point(
-				(last.x + first.x) / 2 - dz / length * slack,
-				floorY,
-				(last.z + first.z) / 2 + dx / length * slack
-			)
-		)
+	local way = { a, point(a.x + aDir.x * BOW, a.y - BOW * 0.4, a.z + aDir.z * BOW) }
+	for _, p in route do
+		table.insert(way, point(p.x, floorY, p.z))
 	end
-	for i = #fromB, 1, -1 do
-		table.insert(way, fromB[i])
-	end
-	table.insert(way, offset(b, bDir, BOW, 0, b.y - BOW * 0.4))
+	table.insert(way, point(b.x + bDir.x * BOW, b.y - BOW * 0.4, b.z + bDir.z * BOW))
 	table.insert(way, b)
-	return smooth(way, floorY)
+	local points = rounded(way)
+	for _, p in points do
+		p.y = math.max(floorY, p.y)
+	end
+	points[1], points[#points] = a, b -- the ends stay where they are, even below the floor line
+	return points
 end
 
 -- A cable in the hand: hangs from its plug to `tip` and rests on the floor where it would go through.

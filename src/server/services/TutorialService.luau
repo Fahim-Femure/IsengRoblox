@@ -27,7 +27,7 @@ local function progressOf(player: Player, data: any): any
 	local owned, placed = {}, {}
 	for _, item in data.inventory.items do
 		owned[item.defId] = (owned[item.defId] or 0) + 1
-		if item.slot then
+		if item.spot then
 			placed[item.defId] = (placed[item.defId] or 0) + 1
 		end
 	end

@@ -25,12 +25,12 @@ local steps: { Types.TutorialStep } = {
 	},
 	{
 		id = "place_gear",
-		text = "Go into the booth and tap each + pad to place your gear.",
+		text = "Tap Gear and place everything in your booth, wherever you like.",
 		condition = { kind = "placedAll", defIds = economy.firstGear },
 	},
 	{
 		id = "accept_client",
-		text = "Your first client is on the way. Open Clients and accept them.",
+		text = "Your first client is walking up. Open Clients and accept them.",
 		condition = { kind = "accepted", min = 1 },
 	},
 	{

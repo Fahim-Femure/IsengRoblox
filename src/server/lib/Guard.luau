@@ -31,4 +31,16 @@ function Guard.int(value: unknown, min: number, max: number): number?
 	return n
 end
 
+-- A number in [min, max] (rejects NaN, infinities and non-numbers).
+function Guard.number(value: unknown, min: number, max: number): number?
+	if typeof(value) ~= "number" then
+		return nil
+	end
+	local n = value :: number
+	if n ~= n or n < min or n > max then
+		return nil
+	end
+	return n
+end
+
 return Guard

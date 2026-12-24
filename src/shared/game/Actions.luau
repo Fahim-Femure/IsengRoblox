@@ -6,6 +6,7 @@ local Catalog = require("../signal/Catalog")
 local Economy = require("../economy/Economy")
 local Graph = require("../signal/Graph")
 local Inventory = require("../studio/Inventory")
+local Layout = require("../studio/Layout")
 local Satisfaction = require("../clients/Satisfaction")
 local Types = require("../types")
 local Wiring = require("../signal/Wiring")
@@ -32,10 +33,10 @@ export type ActionError =
 	| "SAVE_FOR_FIRST_CLIENT"
 	| "NEEDS_PREVIOUS_STUDIO"
 	| "STUDIO_LOCKED"
-	| "UNKNOWN_SLOT"
+	| "NOT_OWNED"
 	| "NOT_A_DEVICE"
 	| "CABLE_LOCKED"
-	| Inventory.PlaceError
+	| Layout.LayoutError
 
 local Actions = {}
 
@@ -55,18 +56,6 @@ function Actions.context(): Context
 		decor = byId(decorList),
 		economy = economyConfig,
 	}
-end
-
--- Kind of an owned item: device kind from the signal catalog, or "decor".
-local function itemKind(ctx: Context, defId: string): string?
-	local device = ctx.catalog.devices[defId]
-	if device then
-		return device.kind
-	end
-	if ctx.decor[defId] then
-		return "decor"
-	end
-	return nil
 end
 
 local function studioUnlocked(data: any, studioId: string): boolean
@@ -178,61 +167,79 @@ function Actions.buy(data: any, ctx: Context, shopItemId: string): (BuyResult?, 
 	return { cost = cost, itemId = Inventory.add(data.inventory, item.refId) }, nil
 end
 
-local function findSlot(ctx: Context, studioId: string, slotId: string): Types.SlotDef?
-	local studio = ctx.studios[studioId]
-	if not studio then
-		return nil
-	end
-	for _, slot in studio.slots do
-		if slot.id == slotId then
-			return slot
-		end
-	end
-	return nil
+local function touches(conn: SavedConnection, deviceId: string): boolean
+	return conn.from.deviceId == deviceId or conn.to.deviceId == deviceId
 end
 
+local function unplugAll(data: any, studioId: string, itemId: string)
+	local studio = data.studios[studioId]
+	if not studio then
+		return
+	end
+	local kept = {}
+	for _, conn in studio.connections do
+		if not touches(conn, itemId) then
+			table.insert(kept, conn)
+		end
+	end
+	studio.connections = kept
+end
+
+-- Items in a studio as Layout sees them, without `exceptId`.
+local function gearIn(data: any, studioId: string, exceptId: string?): { Layout.Placed }
+	local list = {}
+	for _, placed in Inventory.placedIn(data.inventory, studioId) do
+		if placed.itemId ~= exceptId then
+			table.insert(list, { defId = placed.defId, spot = placed.spot })
+		end
+	end
+	return list
+end
+
+-- Put an owned item somewhere in a studio, or move it (D36). Its cables stay plugged in while it stays
+-- in the same studio.
 function Actions.place(
 	data: any,
 	ctx: Context,
 	itemId: string,
 	studioId: string,
-	slotId: string
+	x: number,
+	z: number,
+	turn: number
 ): (boolean, ActionError?)
-	if not studioUnlocked(data, studioId) then
+	local studio = ctx.studios[studioId]
+	if not studio or not studioUnlocked(data, studioId) then
 		return false, "STUDIO_LOCKED"
-	end
-	local slot = findSlot(ctx, studioId, slotId)
-	if not slot then
-		return false, "UNKNOWN_SLOT"
 	end
 	local item = data.inventory.items[itemId]
 	if not item then
 		return false, "NOT_OWNED"
 	end
-	local kind = itemKind(ctx, item.defId)
-	if not kind then
+	if not (ctx.catalog.devices[item.defId] or ctx.decor[item.defId]) then
 		return false, "UNKNOWN_ITEM"
 	end
-	return Inventory.place(data.inventory, itemId, studioId, slotId, slot.kind, kind)
-end
-
-local function touches(conn: SavedConnection, deviceId: string): boolean
-	return conn.from.deviceId == deviceId or conn.to.deviceId == deviceId
-end
-
--- Take an item out of its slot. Its cables in that studio are removed too.
-function Actions.unplace(data: any, _ctx: Context, studioId: string, slotId: string): string?
-	local itemId = Inventory.unplace(data.inventory, studioId, slotId)
-	if itemId and data.studios[studioId] then
-		local kept = {}
-		for _, conn in data.studios[studioId].connections do
-			if not touches(conn, itemId) then
-				table.insert(kept, conn)
-			end
-		end
-		data.studios[studioId].connections = kept
+	local spot = Layout.fit(studio, item.defId, { x = x, z = z, r = turn })
+	local ok, err = Layout.check(studio, item.defId, spot, gearIn(data, studioId, itemId))
+	if not ok then
+		return false, err
 	end
-	return itemId
+	if item.spot and item.spot.studio ~= studioId then
+		unplugAll(data, item.spot.studio, itemId)
+	end
+	item.spot = { studio = studioId, x = spot.x, z = spot.z, r = spot.r }
+	return true, nil
+end
+
+-- Take an item back into the player's gear, unplugging its cables. Returns the studio it stood in.
+function Actions.unplace(data: any, _ctx: Context, itemId: string): string?
+	local item = data.inventory.items[itemId]
+	local spot = item and item.spot
+	if not spot then
+		return nil
+	end
+	item.spot = nil
+	unplugAll(data, spot.studio, itemId)
+	return spot.studio
 end
 
 -- Plug every powered device into a free strip socket (D27 K2 auto power). Not saved.
@@ -355,12 +362,12 @@ function Actions.placedDefs(data: any, studioId: string): { string }
 	return list
 end
 
--- True once every piece of the first gear stands in a slot: the studio can take its first client.
+-- True once every piece of the first gear stands in a studio: it can take its first client.
 function Actions.firstGearPlaced(data: any, ctx: Context): boolean
 	for _, defId in ctx.economy.firstGear do
 		local found = false
 		for _, item in data.inventory.items do
-			found = found or (item.defId == defId and item.slot ~= nil)
+			found = found or (item.defId == defId and item.spot ~= nil)
 		end
 		if not found then
 			return false

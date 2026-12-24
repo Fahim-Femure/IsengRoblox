@@ -1,7 +1,6 @@
 -- Cross-checks every M1 config file against the others, so a typo in data fails a test instead
 -- of breaking the game at runtime.
 local Catalog = require("../src/shared/signal/Catalog")
-local Inventory = require("../src/shared/studio/Inventory")
 local archetypes = require("../src/shared/config/archetypes")
 local decor = require("../src/shared/config/decor")
 local economy = require("../src/shared/config/economy")
@@ -78,21 +77,10 @@ return function(T)
 			end
 		end)
 
-		T.it("studios: unique slots inside the room, valid kinds, first studio free", function()
+		T.it("studios: unique, first studio free and big enough", function()
 			assertUniqueIds(T, studios, "studio")
-			local validKind = { source = true, rack = true, output = true, power = true, decor = true }
 			for _, s in studios do
-				local seen = {}
-				for _, slot in s.slots do
-					T.falsy(seen[slot.id], s.id .. " duplicate slot " .. slot.id)
-					seen[slot.id] = true
-					T.truthy(validKind[slot.kind], s.id .. " slot kind " .. tostring(slot.kind))
-					local x, z = slot.position[1], slot.position[2]
-					T.truthy(
-						x > 0 and x < s.size[1] and z > 0 and z < s.size[2],
-						s.id .. " slot outside room " .. slot.id
-					)
-				end
+				T.truthy(s.size[1] >= 20 and s.size[2] >= 20, s.id .. " size")
 			end
 			T.eq(studiosById.garage_booth.price, 0)
 			T.eq(studiosById.garage_booth.stage, 1)
@@ -120,17 +108,9 @@ return function(T)
 			end
 		end)
 
-		T.it("economy: the first gear fits the Garage Booth, cables exist, numbers ordered", function()
-			local free: { [string]: number } = {}
-			for _, slot in studiosById.garage_booth.slots do
-				free[slot.kind] = (free[slot.kind] or 0) + 1
-			end
+		T.it("economy: the first gear and cables exist, numbers ordered", function()
 			for _, defId in economy.firstGear do
-				local def = catalog.devices[defId]
-				T.truthy(def, "first gear " .. defId)
-				local slotKind = Inventory.slotKindFor(def.kind)
-				free[slotKind] = (free[slotKind] or 0) - 1
-				T.truthy(free[slotKind] >= 0, "no slot left for " .. defId)
+				T.truthy(catalog.devices[defId], "first gear " .. defId)
 			end
 			for _, id in economy.starterCables do
 				T.truthy(catalog.cables[id], "starter cable " .. id)

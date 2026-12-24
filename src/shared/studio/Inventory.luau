@@ -1,47 +1,25 @@
 --!strict
--- Owned items and where they sit (D27 K3: fixed rack slots per studio). Plain tables with string
--- keys only, so the whole inventory saves as-is. One item sits in at most one slot, and one slot
--- holds at most one item.
-local Types = require("../types")
+-- Owned items and where they stand (D36: anywhere in a studio, see Layout). Plain tables with string
+-- keys only, so the whole inventory saves as-is. The rules of the room are checked by Actions.
+export type Spot = { studio: string, x: number, z: number, r: number }
 
-export type Item = { defId: string, slot: string? } -- slot = "studioId/slotId" while placed
+export type Item = { defId: string, spot: Spot? } -- no spot = in the player's gear, not placed
 
 export type Inventory = {
 	items: { [string]: Item }, -- instance id ("i1", "i2", ...) -> item
-	slots: { [string]: string }, -- "studioId/slotId" -> instance id
 	nextId: number,
 }
 
-export type PlaceError = "NOT_OWNED" | "ALREADY_PLACED" | "SLOT_TAKEN" | "WRONG_SLOT" | "UNKNOWN_SLOT"
-
 local Inventory = {}
 
--- Which slot kind a device or decor kind goes into.
-local SLOT_FOR_KIND: { [string]: Types.SlotKind } = {
-	source = "source",
-	processor = "rack",
-	mixer = "rack",
-	output = "output",
-	power = "power",
-	decor = "decor",
-}
-
-function Inventory.slotKindFor(itemKind: string): Types.SlotKind?
-	return SLOT_FOR_KIND[itemKind]
-end
-
-function Inventory.slotKey(studioId: string, slotId: string): string
-	return studioId .. "/" .. slotId
-end
-
 function Inventory.new(): Inventory
-	return { items = {}, slots = {}, nextId = 1 }
+	return { items = {}, nextId = 1 }
 end
 
 function Inventory.add(inv: Inventory, defId: string): string
 	local id = "i" .. inv.nextId
 	inv.nextId += 1
-	inv.items[id] = { defId = defId, slot = nil }
+	inv.items[id] = { defId = defId, spot = nil }
 	return id
 end
 
@@ -55,94 +33,29 @@ function Inventory.count(inv: Inventory, defId: string): number
 	return n
 end
 
--- Place an owned, unplaced item into a slot of the right kind.
--- `slotKind` comes from the studio config, `itemKind` from the device or decor catalog.
-function Inventory.place(
-	inv: Inventory,
-	itemId: string,
-	studioId: string,
-	slotId: string,
-	slotKind: Types.SlotKind?,
-	itemKind: string
-): (boolean, PlaceError?)
-	local item = inv.items[itemId]
-	if not item then
-		return false, "NOT_OWNED"
-	end
-	if slotKind == nil then
-		return false, "UNKNOWN_SLOT"
-	end
-	if item.slot then
-		return false, "ALREADY_PLACED"
-	end
-	local key = Inventory.slotKey(studioId, slotId)
-	if inv.slots[key] then
-		return false, "SLOT_TAKEN"
-	end
-	if SLOT_FOR_KIND[itemKind] ~= slotKind then
-		return false, "WRONG_SLOT"
-	end
-	inv.slots[key] = itemId
-	item.slot = key
-	return true, nil
+export type Placed = { itemId: string, defId: string, spot: Spot }
+
+local function numberOf(itemId: string): number
+	return tonumber(string.match(itemId, "%d+")) or 0
 end
 
--- Take the item out of a slot (it stays owned). Returns its instance id.
-function Inventory.unplace(inv: Inventory, studioId: string, slotId: string): string?
-	local key = Inventory.slotKey(studioId, slotId)
-	local itemId = inv.slots[key]
-	if not itemId then
-		return nil
-	end
-	inv.slots[key] = nil
-	local item = inv.items[itemId]
-	if item then
-		item.slot = nil
-	end
-	return itemId
-end
-
-export type Placed = { slotId: string, itemId: string, defId: string }
-
--- Items placed in one studio, sorted by slot id (stable order for graphs and UI).
+-- Items placed in one studio, oldest first (stable order for graphs and UI).
 function Inventory.placedIn(inv: Inventory, studioId: string): { Placed }
-	local prefix = studioId .. "/"
 	local list: { Placed } = {}
-	for key, itemId in inv.slots do
-		if string.sub(key, 1, #prefix) == prefix then
-			local item = inv.items[itemId]
-			if item then
-				table.insert(
-					list,
-					{ slotId = string.sub(key, #prefix + 1), itemId = itemId, defId = item.defId }
-				)
-			end
+	for itemId, item in inv.items do
+		local spot = item.spot
+		if spot and spot.studio == studioId then
+			table.insert(list, { itemId = itemId, defId = item.defId, spot = spot })
 		end
 	end
 	table.sort(list, function(a, b)
-		return a.slotId < b.slotId
+		local na, nb = numberOf(a.itemId), numberOf(b.itemId)
+		if na ~= nb then
+			return na < nb
+		end
+		return a.itemId < b.itemId
 	end)
 	return list
-end
-
--- Repairs a loaded inventory so items and slots agree: dangling slot entries are dropped and an
--- item points at a slot only if that slot points back at it. Returns the number of fixes.
-function Inventory.repair(inv: Inventory): number
-	local fixes = 0
-	for key, itemId in inv.slots do
-		local item = inv.items[itemId]
-		if not item or item.slot ~= key then
-			inv.slots[key] = nil
-			fixes += 1
-		end
-	end
-	for _, item in inv.items do
-		if item.slot and inv.slots[item.slot] == nil then
-			item.slot = nil
-			fixes += 1
-		end
-	end
-	return fixes
 end
 
 return Inventory

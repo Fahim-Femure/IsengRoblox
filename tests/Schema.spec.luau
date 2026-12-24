@@ -3,6 +3,9 @@ local Inventory = require("../src/shared/studio/Inventory")
 local Schema = require("../src/shared/save/Schema")
 local Starter = require("./lib/Starter")
 local economy = require("../src/shared/config/economy")
+local Layout = require("../src/shared/studio/Layout")
+local legacySlots = require("../src/shared/save/legacySlots")
+local studios = require("../src/shared/config/studios")
 
 return function(T)
 	T.describe("Schema.template", function()
@@ -131,20 +134,114 @@ return function(T)
 			T.truthy(m.studios.garage_booth.unlocked)
 		end)
 
-		T.it("inventory: nextId moves above existing ids; broken slots are repaired", function()
+		T.it("inventory: nextId moves above existing ids; broken entries are dropped", function()
 			local m = Schema.migrate({
-				version = 2,
-				inventory = {
-					items = { i7 = { defId = "mic_dynamic", slot = "garage_booth/src1" }, bad = 5 },
-					slots = { ["garage_booth/src1"] = "i7", ["garage_booth/src2"] = "i404" },
-					nextId = 2,
-				},
+				version = 3,
+				inventory = { items = { i7 = { defId = "mic_dynamic" }, bad = 5 }, nextId = 2 },
 			})
 			T.eq(m.inventory.nextId, 8)
-			T.eq(m.inventory.slots["garage_booth/src2"], nil)
 			T.eq(m.inventory.items.bad, nil)
 			local newId = Inventory.add(m.inventory, "mic_dynamic")
 			T.eq(newId, "i8", "never reuses an existing id")
+		end)
+
+		T.it("spots: good ones stay, impossible ones go back to the gear", function()
+			local function spotOf(spot)
+				local items = { i1 = { defId = "mic_dynamic", spot = spot } }
+				local m = Schema.migrate({ version = 3, inventory = { items = items, nextId = 2 } })
+				return m.inventory.items.i1.spot
+			end
+			local good = spotOf({ studio = "garage_booth", x = 6.5, z = 14, r = 45 })
+			T.eq(good.x, 6.5)
+			T.eq(good.r, 45)
+			T.eq(spotOf({ studio = "nope", x = 6, z = 14, r = 0 }), nil)
+			T.eq(spotOf({ studio = "garage_booth", x = 0 / 0, z = 14, r = 0 }), nil)
+			T.eq(spotOf({ studio = "garage_booth", x = 900, z = 14, r = 0 }), nil)
+			T.eq(spotOf({ x = 1, z = 1 }), nil)
+			T.eq(spotOf("garage_booth"), nil)
+		end)
+
+		-- A version 2 save with something in every slot of both studios.
+		local function v2()
+			local KIND = {
+				src = "mic_dynamic",
+				rack = "mixer_4ch",
+				out = "speaker_small",
+				pwr = "power_strip_4",
+				dec = "lamp_floor",
+			}
+			local items, slots, n = {}, {}, 0
+			for key in legacySlots do
+				n += 1
+				local id = "i" .. n
+				items[id] = { defId = KIND[string.match(key, "/(%a+)")], slot = key }
+				slots[key] = id
+			end
+			items.loose = { defId = "mic_dynamic" }
+			items.wrong = { defId = "mic_dynamic", slot = "garage_booth/src1" } -- the slot has another item
+			return {
+				version = 2,
+				cash = 90,
+				funded = true,
+				plot = 4,
+				studios = {
+					garage_booth = { unlocked = true, connections = {} },
+					practice_room = { unlocked = true, connections = {} },
+				},
+				inventory = { items = items, slots = slots, nextId = n + 1 },
+			}
+		end
+
+		T.it("v2: gear in fixed slots keeps its place on the free floor", function()
+			local raw = v2()
+			local m = Schema.migrate(raw)
+			T.eq(m.version, 3)
+			T.eq(m.cash, 90)
+			T.eq(m.funded, true)
+			T.eq((m.inventory :: any).slots, nil)
+			T.eq(m.inventory.items.loose.spot, nil)
+			T.eq(m.inventory.items.wrong.spot, nil)
+			for id, item in raw.inventory.items do
+				if raw.inventory.slots[item.slot or ""] == id then
+					local spot, at = m.inventory.items[id].spot, legacySlots[item.slot]
+					T.truthy(spot, item.slot .. " found room")
+					local moved = math.sqrt((spot.x - at[1]) ^ 2 + (spot.z - at[2]) ^ 2)
+					T.truthy(moved < 4.5, string.format("%s moved %.1f", item.slot, moved))
+				end
+			end
+			for _, studio in studios do
+				local placed = Inventory.placedIn(m.inventory, studio.id)
+				for index, item in placed do
+					local others = table.clone(placed)
+					table.remove(others, index)
+					T.truthy(
+						Layout.check(studio, item.defId, item.spot, others),
+						studio.id .. " " .. item.defId
+					)
+				end
+			end
+			-- And the result is stable: loading it again changes nothing.
+			local again = Schema.migrate(m)
+			T.eq(again.inventory.items.i1.spot.x, m.inventory.items.i1.spot.x)
+		end)
+
+		T.it("v2: cables stay plugged in", function()
+			local ctx = Actions.context()
+			local raw = v2()
+			raw.inventory.items = {
+				i1 = { defId = "mic_dynamic", slot = "garage_booth/src1" },
+				i2 = { defId = "mixer_2ch", slot = "garage_booth/rack1" },
+			}
+			raw.inventory.slots = { ["garage_booth/src1"] = "i1", ["garage_booth/rack1"] = "i2" }
+			raw.studios.garage_booth.connections = {
+				{
+					from = { deviceId = "i1", portId = "out" },
+					to = { deviceId = "i2", portId = "in1" },
+					cableId = "xlr_basic",
+				},
+			}
+			local m = Schema.migrate(raw)
+			T.eq(#Actions.buildGraph(m, ctx, "garage_booth").connections, 1)
 		end)
 
 		T.it("cables only accept true values", function()

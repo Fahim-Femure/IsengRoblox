@@ -1,14 +1,13 @@
 --!strict
--- Clients (GDD 4, D27 K7): a per-player queue, accept/decline, one active session at a time, an NPC
--- in the studio, and payout through Actions.settle when the session ends. Queue and session live in
--- memory (not saved): leaving ends them without pay.
-local Debris = game:GetService("Debris")
-local Players = game:GetService("Players")
+-- Clients (GDD 4, D27 K7, D36): they walk up to the plot and wait in line, the player accepts or
+-- declines, one at a time goes into a studio and plays, and Actions.settle pays when the session ends.
+-- Queue and session live in memory (not saved): leaving ends them without pay.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local config = Shared:WaitForChild("config")
+local Inventory = require(Shared:WaitForChild("studio"):WaitForChild("Inventory") :: ModuleScript) :: any
 local Actions = require(Shared:WaitForChild("game"):WaitForChild("Actions") :: ModuleScript) :: any
 local Queue = require(Shared:WaitForChild("clients"):WaitForChild("Queue") :: ModuleScript) :: any
 local Satisfaction =
@@ -20,7 +19,7 @@ local economy = require(config:WaitForChild("economy") :: ModuleScript) :: any
 local npcList = require(config:WaitForChild("npcs") :: ModuleScript) :: any
 
 local lib = script.Parent.Parent:WaitForChild("lib")
-local AssetLibrary = require(lib:WaitForChild("AssetLibrary") :: ModuleScript) :: any
+local ClientFigures = require(lib:WaitForChild("ClientFigures") :: ModuleScript) :: any
 local Guard = require(lib:WaitForChild("Guard") :: ModuleScript) :: any
 local Net = require(lib:WaitForChild("Net") :: ModuleScript) :: any
 local RateLimit = require(lib:WaitForChild("RateLimit") :: ModuleScript) :: any
@@ -30,18 +29,18 @@ local SaveService = require(script.Parent:WaitForChild("SaveService") :: ModuleS
 local StudioService = require(script.Parent:WaitForChild("StudioService") :: ModuleScript) :: any
 
 local TICK_SECONDS = 1
-local LEAVE_SECONDS = 1.6 -- the NPC walks out before it is removed (NpcController.WALK_SECONDS)
 local TUTORIAL_ARCHETYPE = "solo_acoustic"
 
-type Active = { session: any, archetype: any, npc: any, model: Model? }
-type PlayerClients = { queue: any, npcOf: { [number]: any }, active: Active? }
+-- `figure` is what walks around in the world (ClientFigures).
+type Guest = { npc: any, figure: any, place: number } -- place in the waiting line
+type Active = { session: any, archetype: any, npc: any, figure: any }
+type PlayerClients = { queue: any, guests: { [number]: Guest }, active: Active? }
 
 local ClientService = {}
 
 local archetypes: { [string]: any } = {}
 local npcsByArchetype: { [string]: { any } } = {}
 local states: { [Player]: PlayerClients } = {}
-local npcFolder: Folder
 local startedCallbacks: { (player: Player) -> () } = {}
 local settledCallbacks: { (player: Player, result: any) -> () } = {}
 
@@ -79,6 +78,11 @@ function ClientService.isPlaying(player: Player): boolean
 	return st ~= nil and st.active ~= nil and st.active.session.state == "playing"
 end
 
+-- Seconds until a figure is where it is going.
+local function comingIn(figure: any): number
+	return math.max(0, ClientFigures.arrivesAt(figure) - Workspace:GetServerTimeNow())
+end
+
 local function push(player: Player)
 	local st = states[player]
 	if not st then
@@ -87,12 +91,13 @@ local function push(player: Player)
 	local now = os.clock()
 	local waiting = {}
 	for _, w in st.queue.waiting do
-		local npc = st.npcOf[w.id]
+		local guest = st.guests[w.id]
 		table.insert(waiting, {
 			id = w.id,
 			archetypeId = w.archetypeId,
-			name = if npc then npc.name else "Client",
-			leavesIn = math.max(0, economy.queue.patienceSeconds - (now - w.arrivedAt)),
+			name = if guest then guest.npc.name else "Client",
+			walking = now < w.arrivedAt, -- not in the line yet
+			leavesIn = math.max(0, economy.queue.patienceSeconds - math.max(0, now - w.arrivedAt)),
 		})
 	end
 	local active = nil
@@ -103,7 +108,7 @@ local function push(player: Player)
 			name = a.npc.name,
 			archetypeId = a.archetype.id,
 			studioId = a.session.studioId,
-			state = a.session.state,
+			state = a.session.state, -- "waiting" = walking in
 			remaining = Session.remaining(a.session, now),
 		}
 	end
@@ -118,75 +123,53 @@ local function pickNpc(archetypeId: string, waitingId: number): any
 	return list[(waitingId - 1) % #list + 1]
 end
 
-local function nameTag(figure: Model, name: string)
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "NameTag"
-	gui.Size = UDim2.fromScale(4, 0.9)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, 3.4, 0)
-	gui.MaxDistance = 80
-	gui.LightInfluence = 0
-	local text = Instance.new("TextLabel")
-	text.Size = UDim2.fromScale(1, 1)
-	text.BackgroundTransparency = 1
-	text.Font = Enum.Font.GothamBold
-	text.TextScaled = true
-	text.TextColor3 = Color3.fromRGB(0xFA, 0xF6, 0xEF)
-	text.TextStrokeTransparency = 0.4
-	text.Text = name
-	text.Parent = gui
-	gui.Parent = figure:FindFirstChild(figure.Name .. "_UpperTorso") or figure
+-- The gear in a studio as Layout sees it.
+local function gearIn(data: any, studioId: string): { any }
+	return Inventory.placedIn(data.inventory, studioId)
 end
 
--- May yield while Roblox builds a rig: callers must re-check their state afterwards.
-local function spawnNpc(player: Player, studioId: string, npc: any): Model?
-	local plot = PlotService.folderOf(player)
-	local studios = plot and plot:FindFirstChild("Studios")
-	local studio = studios and studios:FindFirstChild(studioId)
-	local floor = studio and studio:FindFirstChild("StudioFloor")
-	if not (floor and floor:IsA("BasePart")) then
-		return nil
+-- Everyone in the line moves up.
+local function closeRanks(st: PlayerClients)
+	for place, w in st.queue.waiting do
+		local guest = st.guests[w.id]
+		if guest and guest.place ~= place then
+			guest.place = place
+			ClientFigures.toQueue(guest.figure, place)
+		end
 	end
-	-- In front of the instruments, facing the street and the rack view.
-	local spot = floor.CFrame * CFrame.new(0, floor.Size.Y / 2, -floor.Size.Z / 2 + 8)
-	local figure = AssetLibrary.clone("CH_" .. npc.id .. "_" .. npc.name, spot, nil, npcFolder)
-	if figure then
-		figure.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
-		nameTag(figure, npc.name)
-		return figure
-	end
-	-- Models not imported: a plain Roblox rig in the NPC's colours.
-	local desc = Instance.new("HumanoidDescription")
-	local skin, top, bottom = Color3.fromHex(npc.skin), Color3.fromHex(npc.top), Color3.fromHex(npc.bottom)
-	desc.HeadColor = skin
-	desc.TorsoColor = top
-	desc.LeftArmColor = top
-	desc.RightArmColor = top
-	desc.LeftLegColor = bottom
-	desc.RightLegColor = bottom
-	local ok, model = pcall(function()
-		return Players:CreateHumanoidModelFromDescriptionAsync(desc, Enum.HumanoidRigType.R15)
-	end)
-	if not ok or not model then
-		warn("[ClientService] NPC rig failed: " .. tostring(model))
-		return nil
-	end
-	model.Name = npc.name
-	local humanoid = model:FindFirstChildOfClass("Humanoid")
-	if humanoid then
-		humanoid.DisplayName = npc.name
-	end
-	local root = model:FindFirstChild("HumanoidRootPart")
-	if root and root:IsA("BasePart") then
-		root.Anchored = true
-	end
-	-- In front of the instruments, low enough in the rack view not to cover any port.
-	local pos = floor.CFrame * Vector3.new(0, floor.Size.Y / 2 + 3, -floor.Size.Z / 2 + 8)
-	model:PivotTo(CFrame.lookAt(pos, pos + floor.CFrame.ZVector))
-	model.Parent = npcFolder
-	return model
 end
 
--- Drops the active client; its NPC walks out.
+-- A client who does not get a studio goes home.
+local function sendAway(st: PlayerClients, id: number)
+	local guest = st.guests[id]
+	st.guests[id] = nil
+	if guest then
+		ClientFigures.leave(guest.figure)
+	end
+end
+
+-- The active client walks to its place in the studio, or to a better one if the gear moved, and is
+-- seated once it gets there.
+local function walkIn(player: Player, st: PlayerClients, active: Active)
+	local data = SaveService.get(player)
+	local studioId = active.session.studioId
+	local studio = EconomyService.context().studios[studioId]
+	if not (data and studio) then
+		return
+	end
+	ClientFigures.toStudio(active.figure, studio, gearIn(data, studioId))
+	if active.session.state == "waiting" then
+		task.delay(comingIn(active.figure), function()
+			if states[player] == st and st.active == active and comingIn(active.figure) < 0.05 then
+				if Session.seat(active.session) then
+					push(player)
+				end
+			end
+		end)
+	end
+end
+
+-- Drops the active client, who walks home.
 local function clearActive(player: Player)
 	local st = states[player]
 	local active = st and st.active
@@ -194,11 +177,10 @@ local function clearActive(player: Player)
 		return
 	end
 	st.active = nil
-	if active.model then
-		active.model:SetAttribute("Leaving", true)
-		Debris:AddItem(active.model, LEAVE_SECONDS)
-		active.model = nil
-	end
+	local data = SaveService.get(player)
+	local studioId = active.session.studioId
+	local studio = EconomyService.context().studios[studioId]
+	ClientFigures.leave(active.figure, studio, if data then gearIn(data, studioId) else nil)
 end
 
 -- How well the active client's studio is wired right now.
@@ -240,7 +222,7 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 	if inTutorial then
 		-- Tutorial clients wait as long as the player needs.
 		for _, w in st.queue.waiting do
-			w.arrivedAt = now
+			w.arrivedAt = math.max(w.arrivedAt, now)
 		end
 	end
 	-- Nobody comes before there is a plot, nor to a studio that cannot take its first client yet.
@@ -254,13 +236,24 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 	local force = if inTutorial then TUTORIAL_ARCHETYPE else nil
 	local changed = false
 	local r = Queue.tick(st.queue, now, data.reputation, archetypeList, force)
+	local frame = PlotService.frameOf(player)
 	for _, w in r.arrived do
-		st.npcOf[w.id] = pickNpc(w.archetypeId, w.id)
+		local npc = pickNpc(w.archetypeId, w.id)
+		if frame then
+			local figure = ClientFigures.new(frame, npc, w.id % 2 + 1)
+			local place = table.find(st.queue.waiting, w) or 1
+			ClientFigures.toQueue(figure, place)
+			st.guests[w.id] = { npc = npc, figure = figure, place = place }
+			w.arrivedAt = now + comingIn(figure) -- patience starts in the line
+		end
 		changed = true
 	end
 	for _, w in r.left do
-		st.npcOf[w.id] = nil
+		sendAway(st, w.id)
 		changed = true
+	end
+	if #r.left > 0 then
+		closeRanks(st)
 	end
 	if st.active and Session.finish(st.active.session, now) then
 		settle(player)
@@ -304,26 +297,22 @@ local function onAccept(player: Player, clientId: unknown, studio: unknown)
 	if not Satisfaction.canServe(Actions.placedDefs(data, studioId), archetype.items) then
 		return fail("NOT_SERVABLE")
 	end
+	local guest = st.guests[id]
+	if not guest then
+		return fail("GONE")
+	end
 	Queue.take(st.queue, id)
-	local npc = st.npcOf[id] or pickNpc(archetype.id, id)
-	st.npcOf[id] = nil
-	local session = Session.new(id, archetype.id, studioId)
-	Session.seat(session)
-	-- Claim the studio before anything yields, so a second accept is refused as BUSY.
-	local active: Active = { session = session, archetype = archetype, npc = npc, model = nil }
+	st.guests[id] = nil
+	local active: Active = {
+		session = Session.new(id, archetype.id, studioId),
+		archetype = archetype,
+		npc = guest.npc,
+		figure = guest.figure,
+	}
 	st.active = active
 	data.stats.accepted += 1
-	task.spawn(function()
-		local model = spawnNpc(player, studioId, npc)
-		if model == nil then
-			return
-		end
-		if states[player] == st and st.active == active then
-			active.model = model
-		else
-			model:Destroy() -- the client or the player left while the rig was being built
-		end
-	end)
+	walkIn(player, st, active)
+	closeRanks(st)
 	Net.remote("ActionResult"):FireClient(player, "accept", true, nil)
 	push(player)
 	StudioService.push(player, studioId, nil)
@@ -340,7 +329,8 @@ local function onDecline(player: Player, clientId: unknown)
 		return
 	end
 	if Queue.decline(st.queue, id) then
-		st.npcOf[id] = nil
+		sendAway(st, id)
+		closeRanks(st)
 		push(player)
 	end
 end
@@ -354,14 +344,18 @@ local function onStart(player: Player)
 	if not (st and st.active and data) then
 		return
 	end
+	if st.active.session.state == "waiting" then
+		Net.remote("ActionResult"):FireClient(player, "start", false, "NOT_HERE")
+		return
+	end
 	-- The first session teaches wiring, so it only starts once the studio works.
 	if data.stats.sessions == 0 and not Actions.isReady(evaluateActive(data, st.active)) then
 		Net.remote("ActionResult"):FireClient(player, "start", false, "NOT_READY")
 		return
 	end
 	local ok, err = Session.start(st.active.session, os.clock(), st.active.archetype.sessionSeconds)
-	if ok and st.active.model then
-		st.active.model:SetAttribute("Playing", true)
+	if ok then
+		ClientFigures.setPlaying(st.active.figure, true)
 	end
 	Net.remote("ActionResult"):FireClient(player, "start", ok, err)
 	push(player)
@@ -380,18 +374,29 @@ function ClientService.init()
 		npcsByArchetype[n.archetypeId] = npcsByArchetype[n.archetypeId] or {}
 		table.insert(npcsByArchetype[n.archetypeId], n)
 	end
-	npcFolder = Instance.new("Folder")
-	npcFolder.Name = "Npcs"
-	npcFolder.Parent = Workspace
+	ClientFigures.init()
 	StudioService.setRequirementProvider(ClientService.requirementFor)
 	SaveService.onLoaded(function(player)
 		states[player] =
-			{ queue = Queue.new(economy.queue, os.clock(), player.UserId), npcOf = {}, active = nil }
+			{ queue = Queue.new(economy.queue, os.clock(), player.UserId), guests = {}, active = nil }
 		push(player)
 	end)
 	SaveService.onRemoving(function(player)
 		clearActive(player)
+		local st = states[player]
 		states[player] = nil
+		if st then
+			for id in st.guests do
+				sendAway(st, id)
+			end
+		end
+	end)
+	-- Gear that moved may stand where the client was.
+	PlotService.onRebuilt(function(player)
+		local st = states[player]
+		if st and st.active then
+			walkIn(player, st, st.active)
+		end
 	end)
 end
 

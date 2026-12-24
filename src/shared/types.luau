@@ -151,10 +151,6 @@ export type Archetype = {
 	minReputation: number,
 }
 
-export type SlotKind = "source" | "rack" | "output" | "power" | "decor"
-
-export type SlotDef = { id: string, kind: SlotKind, position: { number } } -- x, z inside the studio
-
 export type StudioDef = {
 	id: string,
 	displayName: string,
@@ -162,7 +158,6 @@ export type StudioDef = {
 	price: number,
 	minReputation: number,
 	size: { number }, -- x, z
-	slots: { SlotDef },
 }
 
 export type DecorDef = { id: string, displayName: string, comfort: number }

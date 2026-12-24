@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catalog = require(Shared:WaitForChild("signal"):WaitForChild("Catalog") :: ModuleScript) :: any
 local Satisfaction =
 	require(Shared:WaitForChild("clients"):WaitForChild("Satisfaction") :: ModuleScript) :: any
+local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 local archetypeList = require(Shared:WaitForChild("config"):WaitForChild("archetypes") :: ModuleScript) :: any
 
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
@@ -56,7 +57,7 @@ local function studioFor(archetype: any): (string?, boolean)
 	for _, studioId in state.studios do
 		local defs = {}
 		for _, item in state.items do
-			if item.slot and string.sub(item.slot, 1, #studioId + 1) == studioId .. "/" then
+			if item.spot and item.spot.studio == studioId then
 				table.insert(defs, item.defId)
 			end
 		end
@@ -78,13 +79,15 @@ local function render()
 			table.insert(rows, {
 				text = string.format("%s · %s", w.name, archetype.displayName),
 				sub = string.format(
-					"Needs %s · ~%d Cash · leaves in %d:%02d%s",
+					"Needs %s · ~%d Cash · %s%s",
 					needsText(archetype),
 					archetype.basePay,
-					leaves // 60,
-					leaves % 60,
+					if w.walking
+						then "on the way"
+						else string.format("leaves in %d:%02d", leaves // 60, leaves % 60),
 					if servable then "" else " · missing gear"
 				),
+				model = UiModels.npc(w.name, w.archetypeId),
 				button = if busy then "Busy" else "Accept",
 				enabled = not busy and studioId ~= nil,
 				onClick = function()
@@ -119,6 +122,14 @@ local function updateBanner()
 		})
 		return
 	end
+	if a.state == "waiting" then
+		HudController.setClientBanner({
+			title = a.name .. " is walking in",
+			hint = "Check the cables meanwhile",
+			walking = true,
+		})
+		return
+	end
 	local score, goal = HudController.signal()
 	local ready = score >= goal
 	HudController.setClientBanner({
@@ -146,7 +157,7 @@ local function onClientState(state: any)
 			local archetype = archetypes[w.archetypeId]
 			HudController.showMessage(
 				string.format(
-					"New client: %s (%s). Tap Clients.",
+					"%s is on the way (%s). Tap Clients.",
 					w.name,
 					if archetype then archetype.displayName else "?"
 				),

@@ -12,7 +12,8 @@ export type Visual = {
 	tiered: boolean?,
 	stand: string?, -- second model below the main one (the mic's stand), same scale
 	standHeight: number?, -- height of the main model's pivot on that stand, before scaling
-	wall: boolean?, -- hangs on the nearest side wall
+	wall: boolean?, -- hangs on the nearest wall
+	flat: boolean?, -- lies on the floor under everything else
 }
 
 local visuals: { [string]: Visual } = {
@@ -96,6 +97,7 @@ local visuals: { [string]: Visual } = {
 		color = { 0x7B, 0x4B, 0x8C },
 		asset = "SM_Decor_Rug",
 		scale = 1.5,
+		flat = true,
 	},
 	lamp_floor = {
 		size = { 1.4, 5.5, 1.4 },

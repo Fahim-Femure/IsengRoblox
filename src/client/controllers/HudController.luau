@@ -27,6 +27,7 @@ local PHONE_HEIGHT = 500 -- screen pixels; shorter screens use the phone scale
 local JUMP_ROOM = 90 -- screen pixels Roblox's jump button takes at the bottom of a phone screen
 local MIN_WIDTH = 660 -- card, banner and wallet side by side
 local MESSAGE_SECONDS = 4
+local MAX_BANNERS = 0.4 -- of the screen height; the close-up keeps at least the rest
 
 export type MessageKind = "info" | "warn" | "error" | "success"
 
@@ -44,6 +45,7 @@ local hud: any = {
 	cash = 0,
 	reputation = 0,
 	waiting = 0,
+	gear = 0, -- items not placed yet
 	view = "Wire", -- what the view button does next
 	rack = false,
 	premium = false,
@@ -52,7 +54,9 @@ local hud: any = {
 	client = nil, -- HudView.Client
 	banner = nil, -- HudView.ClientBanner
 	tutorial = nil, -- HudView.TutorialStep
+	goal = nil, -- HudView.Goal, shown once the tutorial is over
 	picker = nil, -- HudView.PickerState while the player chooses a plot
+	placing = nil, -- HudView.PlacerState while the player places an item
 	message = nil, -- { value, kind, untilTime } while a message is up
 }
 
@@ -81,6 +85,12 @@ local function isCompact(): boolean
 	return UserInputService.TouchEnabled and gui.AbsoluteSize.Y < PHONE_HEIGHT and not hud.rack
 end
 
+-- True while a message hides the tutorial below it (small screens): not one that waits for its OK.
+local function messageCovers(): boolean
+	local step = hud.tutorial
+	return parts.messageCovers == true and parts.message.Visible and not (step and step.needsAck)
+end
+
 -- Rendering ------------------------------------------------------------------------
 
 local function renderCard()
@@ -88,7 +98,7 @@ local function renderCard()
 		return
 	end
 	local card = hud.card
-	parts.cardHolder.Visible = card ~= nil
+	parts.cardHolder.Visible = card ~= nil and hud.placing == nil
 	if not card then
 		return
 	end
@@ -117,7 +127,7 @@ local function renderClientBanner()
 		return
 	end
 	local banner = hud.banner
-	parts.clientHolder.Visible = banner ~= nil
+	parts.clientHolder.Visible = banner ~= nil and hud.placing == nil
 	if not banner then
 		parts.bannerKind = nil
 		return
@@ -137,11 +147,18 @@ local function renderTutorial()
 	if not parts then
 		return
 	end
-	local step = hud.tutorial
+	local step, goal = hud.tutorial, hud.goal
 	local holder = parts.tutorialHolder
-	holder.Visible = step ~= nil
+	local showGoal = step == nil and goal ~= nil and hud.picker == nil
+	parts.hasTutorial = (step ~= nil or showGoal) and hud.placing == nil
+	holder.Visible = parts.hasTutorial and not messageCovers()
 	holder:ClearAllChildren()
-	if step then
+	if showGoal then
+		local h = HudView.goal(holder, goal, parts.bannerW, function()
+			press("Upgrade", nil)
+		end)
+		holder.Size = UDim2.fromOffset(px(parts.bannerW), px(h))
+	elseif step then
 		local h = HudView.tutorial(holder, step, parts.bannerW, function(stepId: string)
 			press("Ack", stepId)
 		end)
@@ -185,6 +202,7 @@ local function build()
 		root,
 		hud.view,
 		hud.waiting,
+		hud.gear,
 		(size.Y - keysY - below) / Theme.scale(),
 		function(name: string)
 			press(name, nil)
@@ -211,6 +229,7 @@ local function build()
 	column.AnchorPoint = Vector2.new(0.5, 0)
 	column.Position = UDim2.fromOffset(center(bannerPx, walletRoom), rowY)
 	column.AutomaticSize = Enum.AutomaticSize.Y
+	p.bannersY = rowY
 	local list = Instance.new("UIListLayout")
 	list.Padding = UDim.new(0, px(6))
 	list.SortOrder = Enum.SortOrder.LayoutOrder
@@ -234,6 +253,15 @@ local function build()
 		bar.Position = UDim2.new(0.5, 0, 1, -margin)
 		p.setPicker(hud.picker)
 		bottom += bar.Size.Y.Offset + gap
+	elseif hud.placing then
+		local bar: Frame
+		bar, p.setPlacing = HudView.placerBar(root, function(action: string)
+			press("Placer", action)
+		end)
+		bar.AnchorPoint = Vector2.new(0.5, 1)
+		bar.Position = UDim2.new(0, barX, 1, -margin)
+		p.setPlacing(hud.placing)
+		bottom += bar.Size.Y.Offset + gap
 	elseif not p.compact then
 		local bar: Frame
 		bar, p.setPremium = HudView.wiringBar(root, hud.premiumOwned, function(premium: boolean)
@@ -248,8 +276,10 @@ local function build()
 	end
 	if size.Y < PHONE_HEIGHT then
 		-- On a phone a message above the wiring bar would cover the mic and guitar ports.
+		-- It takes the place of the tutorial instead, for as long as it is up.
 		p.message, p.setMessage = HudView.message(column, p.bannerW)
 		p.message.LayoutOrder = 3
+		p.messageCovers = true
 	else
 		p.message, p.setMessage = HudView.message(root, HudView.BAR_W)
 		p.message.AnchorPoint = Vector2.new(0.5, 1)
@@ -337,6 +367,15 @@ function HudController.onShop(callback: () -> ())
 	callbacks.Shop = callback
 end
 
+function HudController.onGear(callback: () -> ())
+	callbacks.Gear = callback
+end
+
+-- Buttons while placing an item: see HudView.placerBar.
+function HudController.onPlacer(callback: (action: string) -> ())
+	callbacks.Placer = callback
+end
+
 function HudController.onStartSession(callback: () -> ())
 	callbacks.Start = callback
 end
@@ -344,6 +383,10 @@ end
 -- Buttons of the plot picker: "Previous", "Next" or "Build".
 function HudController.onPick(callback: (action: string) -> ())
 	callbacks.Pick = callback
+end
+
+function HudController.onUpgrade(callback: () -> ())
+	callbacks.Upgrade = callback
 end
 
 function HudController.onTutorialAck(callback: (stepId: string) -> ())
@@ -356,6 +399,13 @@ function HudController.setClientsCount(count: number)
 	hud.waiting = count
 	if parts then
 		parts.keys.setWaiting(count)
+	end
+end
+
+function HudController.setGearCount(count: number)
+	hud.gear = count
+	if parts then
+		parts.keys.setGear(count)
 	end
 end
 
@@ -387,6 +437,14 @@ function HudController.setTutorial(step: any)
 	end
 end
 
+-- The next room to build (HudView.Goal) or nil.
+function HudController.setGoal(goal: any)
+	hud.goal = goal
+	if hud.tutorial == nil then
+		renderTutorial()
+	end
+end
+
 -- Shows the plot picker instead of the shop, clients and wiring; nil brings those back.
 function HudController.setPicker(picker: any)
 	local changed = (hud.picker ~= nil) ~= (picker ~= nil)
@@ -395,6 +453,17 @@ function HudController.setPicker(picker: any)
 		queueBuild()
 	elseif parts and parts.setPicker and picker then
 		parts.setPicker(picker)
+	end
+end
+
+-- Shows the buttons for placing an item instead of the wiring bar; nil brings that back.
+function HudController.setPlacing(state: any)
+	local changed = (hud.placing ~= nil) ~= (state ~= nil)
+	hud.placing = state
+	if changed then
+		queueBuild()
+	elseif parts and parts.setPlacing and state then
+		parts.setPlacing(state)
 	end
 end
 
@@ -448,14 +517,32 @@ function HudController.setRackControls(rack: boolean)
 	end
 end
 
--- Where the wiring bar starts, in screen pixels from the top.
-function HudController.wiringTop(): number
-	return gui.AbsoluteSize.Y - px(MARGIN) - px(HudView.BAR_H)
-end
-
--- How far right of the screen's centre the space between the card and the keys has its centre.
-function HudController.freeOffset(): number
-	return px((HudView.CARD_W - HudView.TILE_W) / 2)
+-- The part of the screen the HUD leaves free, in viewport pixels: between the card and the keys, below
+-- the banners and above the bar at the bottom.
+function HudController.freeArea(): { left: number, top: number, right: number, bottom: number }
+	local size = gui.AbsoluteSize
+	local corner = gui.AbsolutePosition + GuiService:GetGuiInset()
+	local margin, gap = px(MARGIN), px(GAP)
+	local top, left = margin, margin
+	if parts then
+		if parts.cardHolder.Visible then
+			left += px(HudView.CARD_W) + gap
+		end
+		top = parts.bannersY
+		if parts.clientHolder.Visible then
+			top += parts.clientHolder.Size.Y.Offset + px(6)
+		end
+		if parts.hasTutorial then -- also while a message covers it, so the view stays still
+			top += parts.tutorialHolder.Size.Y.Offset + px(6)
+		end
+		top = math.max(top, parts.bannersY + px(WALLET_H) + gap) -- below the wallet and Roblox's buttons
+	end
+	return {
+		left = corner.X + left,
+		top = corner.Y + math.min(top, size.Y * MAX_BANNERS),
+		right = corner.X + size.X - margin - px(HudView.TILE_W) - gap,
+		bottom = corner.Y + size.Y - margin - px(HudView.BAR_H) - gap,
+	}
 end
 
 function HudController.setPremium(premium: boolean)
@@ -481,11 +568,15 @@ function HudController.showMessage(value: string, kind: MessageKind, seconds: nu
 	local shownFor = seconds or MESSAGE_SECONDS
 	hud.message = { value = value, kind = kind, untilTime = os.clock() + shownFor }
 	parts.setMessage(value, MESSAGE_COLOR[kind])
-	parts.message.Visible = true
+	local function show(visible: boolean)
+		parts.message.Visible = visible
+		parts.tutorialHolder.Visible = parts.hasTutorial and not messageCovers()
+	end
+	show(true)
 	Theme.pop(parts.message)
 	task.delay(shownFor, function()
 		if messageToken == token and parts then
-			parts.message.Visible = false
+			show(false)
 		end
 	end)
 end

@@ -3,6 +3,7 @@
 local Actions = require("../src/shared/game/Actions")
 local Guard = require("../src/server/lib/Guard")
 local Inventory = require("../src/shared/studio/Inventory")
+local Layout = require("../src/shared/studio/Layout")
 local Schema = require("../src/shared/save/Schema")
 local Session = require("../src/shared/clients/Session")
 local Starter = require("./lib/Starter")
@@ -35,6 +36,14 @@ return function(T)
 				T.eq(Guard.id(value), nil, tostring(value))
 			end
 			T.eq(Guard.id(nil), nil)
+		end)
+
+		T.it("number: finite and in range, fractions allowed", function()
+			T.eq(Guard.number(3.25, 0, 10), 3.25)
+			for _, value in { -0.01, 10.01, 0 / 0, math.huge, -math.huge, "3", true, {} } :: { any } do
+				T.eq(Guard.number(value, 0, 10), nil, tostring(value))
+			end
+			T.eq(Guard.number(nil, 0, 10), nil)
 		end)
 
 		T.it("int accepts whole numbers in range only", function()
@@ -123,7 +132,7 @@ return function(T)
 
 		T.it("gear in the inventory does not count as placed", function()
 			local data = Starter.furnished(ctx)
-			Actions.unplace(data, ctx, "garage_booth", "src2")
+			Actions.unplace(data, ctx, "i5")
 			T.falsy(Actions.firstGearPlaced(data, ctx))
 		end)
 	end)
@@ -144,7 +153,7 @@ return function(T)
 			T.eq(paid, 1)
 		end)
 
-		T.it("random spam never creates Cash, loses items or breaks slots", function()
+		T.it("random spam never creates Cash, loses items or breaks a layout", function()
 			local shopIds, itemIds = { "nope", "__index" }, { "i0", "i999", "nope" }
 			for id in ctx.shop do
 				table.insert(shopIds, id)
@@ -155,7 +164,8 @@ return function(T)
 			end
 			local actions = { "buy", "place", "unplace", "connect", "disconnect", "settle" }
 			local studioIds = { "garage_booth", "practice_room", "nope" }
-			local slotIds = { "src1", "src2", "rack1", "rack2", "out1", "pwr1", "dec1", "dec2", "nope" }
+			local places = { -1e9, -3, 0, 2, 5.5, 9, 12.05, 15, 18, 21, 24, 1e9 }
+			local turns = { 0, 45, 90, 172, 270, 360 }
 			local portIds = { "out", "in", "in1", "in2", "main_out", "power", "s1", "s2", "nope" }
 			local cableIds = { "xlr_basic", "ts_basic", "trs_basic", "power_cord", "xlr_premium", "nope" }
 			-- Starter.furnished: i1 mic, i2 mixer, i3 speaker, i4 power strip.
@@ -189,11 +199,21 @@ return function(T)
 							T.eq(data.cash, before, "a refused purchase is free")
 						end
 					elseif action == "place" then
-						if Actions.place(data, ctx, pick(itemIds), pick(studioIds), pick(slotIds)) then
+						if
+							Actions.place(
+								data,
+								ctx,
+								pick(itemIds),
+								pick(studioIds),
+								pick(places),
+								pick(places),
+								pick(turns)
+							)
+						then
 							hits.place += 1
 						end
 					elseif action == "unplace" then
-						Actions.unplace(data, ctx, pick(studioIds), pick(slotIds))
+						Actions.unplace(data, ctx, pick(itemIds))
 					elseif action == "connect" then
 						local a = { deviceId = pick(itemIds), portId = pick(portIds) }
 						local b = { deviceId = pick(itemIds), portId = pick(portIds) }
@@ -223,7 +243,17 @@ return function(T)
 					count += 1
 				end
 				T.eq(count, Starter.ITEMS + bought, "first gear + purchases, nothing duplicated or lost")
-				T.eq(Inventory.repair(data.inventory), 0, "slots and items agree")
+				for _, studio in ctx.studios do
+					local placed = Inventory.placedIn(data.inventory, studio.id)
+					for index, item in placed do
+						local others = table.clone(placed)
+						table.remove(others, index)
+						T.truthy(
+							Layout.check(studio, item.defId, item.spot, others),
+							"every spot obeys the rules"
+						)
+					end
+				end
 				T.eq(Schema.migrate(data).cash, data.cash, "the save survives a reload")
 			end
 			-- The spam must also get through sometimes, or the checks above prove nothing.

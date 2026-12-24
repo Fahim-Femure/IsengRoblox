@@ -1,5 +1,5 @@
 --!strict
--- Buy, place and unplace (D27 K1, K3). Prices, balances and ownership are checked on the server by
+-- Buy, place, move and unplace (D27 K1, D36). Prices, balances and ownership are checked on the server by
 -- Actions; the client only names what it wants. Every change is saved (ProfileStore) and pushed.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -15,6 +15,8 @@ local EconomyService = require(script.Parent:WaitForChild("EconomyService") :: M
 local PlotService = require(script.Parent:WaitForChild("PlotService") :: ModuleScript) :: any
 local SaveService = require(script.Parent:WaitForChild("SaveService") :: ModuleScript) :: any
 local TelemetryService = require(script.Parent:WaitForChild("TelemetryService") :: ModuleScript) :: any
+
+local MAX_ROOM = 100 -- studs; larger than any studio
 
 local ShopService = {}
 
@@ -44,19 +46,21 @@ local function onBuy(player: Player, shopItem: unknown)
 		PlotService.rebuild(player) -- new land and room
 	end
 	EconomyService.push(player)
-	reply(player, "buy", true, nil)
+	reply(player, if item.kind == "studio" then "build" else "buy", true, nil)
 end
 
-local function onPlace(player: Player, item: unknown, studio: unknown, slot: unknown)
+local function onPlace(player: Player, item: unknown, studio: unknown, x: unknown, z: unknown, turn: unknown)
 	if not RateLimit.allow(player, "RequestPlace", 3, 6) then
 		return
 	end
 	local data = SaveService.get(player)
-	local i, s, sl = Guard.id(item), Guard.id(studio), Guard.id(slot)
-	if not (data and i and s and sl) then
+	local i, s = Guard.id(item), Guard.id(studio)
+	local px, pz = Guard.number(x, 0, MAX_ROOM), Guard.number(z, 0, MAX_ROOM)
+	local r = Guard.number(turn, 0, 360)
+	if not (data and i and s and px and pz and r) then
 		return
 	end
-	local ok, err = Actions.place(data, EconomyService.context(), i, s, sl)
+	local ok, err = Actions.place(data, EconomyService.context(), i, s, px, pz, r)
 	if ok then
 		PlotService.rebuild(player)
 		EconomyService.push(player)
@@ -64,21 +68,21 @@ local function onPlace(player: Player, item: unknown, studio: unknown, slot: unk
 	reply(player, "place", ok, err)
 end
 
-local function onUnplace(player: Player, studio: unknown, slot: unknown)
+local function onUnplace(player: Player, item: unknown)
 	if not RateLimit.allow(player, "RequestUnplace", 3, 6) then
 		return
 	end
 	local data = SaveService.get(player)
-	local s, sl = Guard.id(studio), Guard.id(slot)
-	if not (data and s and sl) then
+	local i = Guard.id(item)
+	if not (data and i) then
 		return
 	end
-	local itemId = Actions.unplace(data, EconomyService.context(), s, sl)
-	if itemId then
+	local studioId = Actions.unplace(data, EconomyService.context(), i)
+	if studioId then
 		PlotService.rebuild(player)
 		EconomyService.push(player)
 	end
-	reply(player, "unplace", itemId ~= nil, if itemId then nil else "EMPTY_SLOT")
+	reply(player, "unplace", studioId ~= nil, if studioId then nil else "NOT_PLACED")
 end
 
 function ShopService.start()

@@ -19,6 +19,7 @@ local Guard = require(lib:WaitForChild("Guard") :: ModuleScript) :: any
 local Net = require(lib:WaitForChild("Net") :: ModuleScript) :: any
 local PlaytestLog = require(lib:WaitForChild("PlaytestLog") :: ModuleScript) :: any
 local PlotBuilder = require(lib:WaitForChild("PlotBuilder") :: ModuleScript) :: any
+local Scenery = require(lib:WaitForChild("Scenery") :: ModuleScript) :: any
 local RateLimit = require(lib:WaitForChild("RateLimit") :: ModuleScript) :: any
 local EconomyService = require(script.Parent:WaitForChild("EconomyService") :: ModuleScript) :: any
 local SaveService = require(script.Parent:WaitForChild("SaveService") :: ModuleScript) :: any
@@ -39,6 +40,12 @@ end
 
 function PlotService.hasPlot(player: Player): boolean
 	return indexOf[player] ~= nil
+end
+
+-- The frame of the player's plot (PlotBuilder), or nil without one.
+function PlotService.frameOf(player: Player): CFrame?
+	local index = indexOf[player]
+	return if index ~= nil then PlotBuilder.plotFrame(index) else nil
 end
 
 -- Called once per visit, when the player has their plot.
@@ -163,7 +170,8 @@ function PlotService.init()
 	plotsFolder = Instance.new("Folder")
 	plotsFolder.Name = "Plots"
 	plotsFolder.Parent = Workspace
-	PlotBuilder.buildStreet(plotsFolder)
+	PlotBuilder.hideSpawnPlate()
+	Scenery.build(Workspace)
 	for index = 0, plotConfig.plotsPerServer - 1 do
 		vacant[index] = PlotBuilder.buildVacant(index, plotsFolder)
 	end

@@ -28,7 +28,7 @@ end
 local function snapshot(data: any): any
 	local items = {}
 	for itemId, item in data.inventory.items do
-		table.insert(items, { id = itemId, defId = item.defId, slot = item.slot })
+		table.insert(items, { id = itemId, defId = item.defId, spot = item.spot })
 	end
 	table.sort(items, function(a, b)
 		return a.id < b.id

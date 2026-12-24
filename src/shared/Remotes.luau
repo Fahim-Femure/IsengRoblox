@@ -5,8 +5,8 @@
 --   RequestDisconnect(studioId, device, port)
 --   RequestHint(studioId)
 --   RequestBuy(shopItemId)
---   RequestPlace(itemId, studioId, slotId)
---   RequestUnplace(studioId, slotId)
+--   RequestPlace(itemId, studioId, x, z, turn)   also moves an item that is placed already
+--   RequestUnplace(itemId)
 --   RequestAccept(clientId, studioId), RequestDecline(clientId), RequestStartSession()
 --   RequestTutorialAck(stepId)
 --   RequestClaimPlot(plotIndex)       0-based; only while the player has no plot
@@ -14,7 +14,7 @@
 --   SignalState(studioId, snapshot)   wiring + signal score of one studio
 --   HintResult(studioId, hint)
 --   PlayerState(state)                cash, reputation, inventory, cables, studios, shop prices
---   ActionResult(action, ok, errorCode?)
+--   ActionResult(action, ok, errorCode?)   a bought room answers "build", other purchases "buy"
 --   ClientState(state)                waiting clients + the active session
 --   SessionResult(result)             pay, reputation change, tier of a finished session
 --   TutorialState(step?)              current tutorial step, nil when done

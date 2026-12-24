@@ -2,6 +2,7 @@
 local UiModels = require("../src/shared/ui/UiModels")
 local archetypes = require("../src/shared/config/archetypes")
 local npcs = require("../src/shared/config/npcs")
+local shop = require("../src/shared/config/shop")
 
 return function(T)
 	T.describe("UiModels", function()
@@ -33,6 +34,19 @@ return function(T)
 				T.eq(name and count[name], 1, npc.name)
 				T.truthy(name and UiModels.isNpc(name), npc.name)
 			end
+		end)
+
+		T.it("has everything the shop sells, with what it stands on", function()
+			local listed = UiModels.all()
+			for _, item in shop do
+				if item.kind == "device" or item.kind == "decor" then
+					T.truthy(table.find(listed, UiModels.device(item.refId) or ""), item.refId)
+				end
+			end
+			T.eq(UiModels.stand("mic_dynamic"), "SM_MicStand_T1")
+			T.eq(UiModels.stand("amp_basic"), nil)
+			T.truthy(table.find(listed, "SM_MicStand_T1"))
+			T.truthy(table.find(listed, UiModels.DESK))
 		end)
 
 		T.it("lists the pictures on the Clients and Shop keys", function()

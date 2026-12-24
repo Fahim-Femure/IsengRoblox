@@ -33,6 +33,7 @@ local plot = {
 	paths = { { 122, 130 }, { 142, 150 } },
 	pylons = { { 118, 121 }, { 151, 154 } },
 	pedestals = { x = { 102, 109.2, 116.4, 155.6, 162.8, 170 }, z = 10, asset = "SM_Display_Pedestal" },
+	planters = { x = { 98.6, 173.4 }, z = 17 }, -- a small tree at each end of the front yard
 	lobbyAsset = { name = "SM_Plot_Lobby", x = 146 }, -- x of the model's pivot
 	-- Lobby and shop are built with this studio stage; until then their place is an empty lot (D35).
 	lobbyStage = 2,
@@ -59,6 +60,20 @@ local plot = {
 			panels = 3,
 		},
 	},
+	-- Clients on foot (D36, clients/Route), in plot coordinates; the street has z below 0. They come out
+	-- of a station in the gap on either side of the plot and go back there.
+	visitors = {
+		stations = { -8, 268 }, -- x of the two stations
+		stationInside = 13, -- z where clients appear, behind the station's dark doorway
+		sidewalk = -2.5, -- z they walk on beside the street
+		gates = { 126, 146 }, -- x of the two paths into the plot; clients take the one nearer to their goal
+		yard = 27, -- z where a path ends and the ways part; past the owner's spawn point on either side
+		queue = { { 139, 40 }, { 144, 40 }, { 149, 40 } }, -- the waiting line, first place first
+		sign = { 134.4, 42.9 }, -- beside the first place
+		speed = 14, -- studs per second; players walk 16
+	},
+	-- Where the next room is bought (D36): in front of its lot, `front` studs before the room.
+	upgradePad = { front = 8, radius = 3.6 },
 	plotsPerServer = 6,
 	plotGap = 16,
 }

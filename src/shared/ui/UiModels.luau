@@ -1,9 +1,10 @@
 --!strict
--- Which imported models the client needs itself: the small pictures in the HUD and the plugs on its
--- cables. The server copies exactly these to ReplicatedStorage.UiModels (UiModelService); the HUD draws
+-- Which imported models the client needs itself: the small pictures in the HUD, the gear the player is
+-- placing, and the plugs on cables. The server copies exactly these to ReplicatedStorage.UiModels (UiModelService); the HUD draws
 -- them in ViewportFrames, so it needs no uploaded images. A missing model only leaves an empty picture.
 local archetypes = require("../config/archetypes")
 local npcs = require("../config/npcs")
+local shop = require("../config/shop")
 local visuals = require("../config/deviceVisuals")
 
 local UiModels = {}
@@ -27,6 +28,16 @@ function UiModels.device(defId: string): string?
 	return if v.tiered then v.asset .. "_T1" else v.asset
 end
 
+-- Model name of the stand below a device (a mic's), in the same look.
+function UiModels.stand(defId: string): string?
+	local v = (visuals :: any)[defId]
+	return if v and v.stand then v.stand .. "_T1" else nil
+end
+
+-- The desk under a mixer, and its height at scale 1.
+UiModels.DESK = "SM_Rack_Slot_T1"
+UiModels.DESK_HEIGHT = 2.42
+
 -- Model name of a client NPC by the name the server sends.
 function UiModels.npc(name: string, archetypeId: string): string?
 	for _, npc in npcs do
@@ -41,7 +52,7 @@ function UiModels.isNpc(modelName: string): boolean
 	return string.sub(modelName, 1, 3) == "CH_"
 end
 
--- Every model the HUD can ask for.
+-- Every model the client can ask for.
 function UiModels.all(): { string }
 	local seen: { [string]: boolean } = {}
 	local list: { string } = {}
@@ -56,6 +67,13 @@ function UiModels.all(): { string }
 			add(UiModels.device(item.defId))
 		end
 	end
+	for _, item in shop do
+		if item.kind == "device" or item.kind == "decor" then
+			add(UiModels.device(item.refId))
+			add(UiModels.stand(item.refId))
+		end
+	end
+	add(UiModels.DESK)
 	for _, npc in npcs do
 		add(UiModels.npc(npc.name, npc.archetypeId))
 	end

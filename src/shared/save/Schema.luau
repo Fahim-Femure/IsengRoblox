@@ -1,9 +1,12 @@
 --!strict
--- Player save data, version 2 (GDD 12.3, D35). `template()` is a fresh player; `migrate(raw)` turns
+-- Player save data, version 3 (GDD 12.3, D35, D36). `template()` is a fresh player; `migrate(raw)` turns
 -- whatever the data store returned into valid current data, or refuses data from a newer version
 -- so an older server never overwrites it.
 local Inventory = require("../studio/Inventory")
+local Layout = require("../studio/Layout")
 local economy = require("../config/economy")
+local legacySlots = require("./legacySlots")
+local studioList = require("../config/studios")
 
 export type StudioSave = { unlocked: boolean, connections: { any } }
 
@@ -20,7 +23,7 @@ export type Data = {
 	funded: boolean, -- the starting Cash was handed out
 }
 
-local CURRENT_VERSION = 2
+local CURRENT_VERSION = 3
 local MAX_CASH = 1e12 -- far above any legitimate balance; a guard against corrupted values
 
 local Schema = {}
@@ -70,6 +73,52 @@ local function playedInV1(raw: any): boolean
 	return tutorialDone or (isMap(raw.stats) and number(raw.stats.sessions, 0, 0, 1e12) > 0)
 end
 
+local studioById: { [string]: any } = {}
+for _, studio in studioList do
+	studioById[studio.id] = studio
+end
+
+-- A saved position, or nil if it is not one inside a studio of this game.
+local function readSpot(raw: any): Inventory.Spot?
+	local studio = isMap(raw) and studioById[raw.studio]
+	if not studio then
+		return nil
+	end
+	local x, z = number(raw.x, -1, -1, 1e6), number(raw.z, -1, -1, 1e6)
+	if x < 0 or z < 0 or x > studio.size[1] or z > studio.size[2] then
+		return nil
+	end
+	return { studio = raw.studio, x = x, z = z, r = number(raw.r, 0, 0, 359) }
+end
+
+-- Version 2 had fixed slots: "studio/slot" on the item and in a map the other way round. The gear stays
+-- where its slot was, or as near as the rules for free placement allow; what finds no room goes back
+-- to the player's gear.
+local function placeFromSlots(inv: Inventory.Inventory, rawItems: any, slots: any)
+	local ids = {}
+	for id in inv.items do
+		table.insert(ids, id)
+	end
+	table.sort(ids)
+	for _, id in ids do
+		local key = rawItems[id].slot
+		local at = if typeof(key) == "string" and slots[key] == id then legacySlots[key] else nil
+		local studioId = if at then string.match(key, "^(.-)/") else nil
+		local studio = studioId and studioById[studioId]
+		if at and studioId and studio then
+			local others = {}
+			for _, placed in Inventory.placedIn(inv, studioId) do
+				table.insert(others, { defId = placed.defId, spot = placed.spot })
+			end
+			local item = inv.items[id]
+			local spot = Layout.nearest(studio, item.defId, { x = at[1], z = at[2], r = 0 }, others)
+			if spot then
+				item.spot = { studio = studioId, x = spot.x, z = spot.z, r = spot.r }
+			end
+		end
+	end
+end
+
 -- Returns (data, nil) or (nil, "FUTURE_VERSION").
 function Schema.migrate(raw: any): (Data?, string?)
 	if not isMap(raw) then
@@ -116,23 +165,15 @@ function Schema.migrate(raw: any): (Data?, string?)
 	end
 
 	local inv = raw.inventory
-	if isMap(inv) and isMap(inv.items) and isMap(inv.slots) then
+	if isMap(inv) and isMap(inv.items) then
 		local items: { [string]: Inventory.Item } = {}
 		for id, item in inv.items do
 			if typeof(id) == "string" and isMap(item) and typeof(item.defId) == "string" then
-				items[id] =
-					{ defId = item.defId, slot = if typeof(item.slot) == "string" then item.slot else nil }
-			end
-		end
-		local slots: { [string]: string } = {}
-		for key, id in inv.slots do
-			if typeof(key) == "string" and typeof(id) == "string" then
-				slots[key] = id
+				items[id] = { defId = item.defId, spot = readSpot(item.spot) }
 			end
 		end
 		local loaded: Inventory.Inventory = {
 			items = items,
-			slots = slots,
 			nextId = math.floor(number(inv.nextId, 1, 1, 1e9)),
 		}
 		-- nextId must stay above every existing "iN" id so new items never reuse one.
@@ -142,7 +183,9 @@ function Schema.migrate(raw: any): (Data?, string?)
 				loaded.nextId = n + 1
 			end
 		end
-		Inventory.repair(loaded)
+		if version < 3 and isMap(inv.slots) then
+			placeFromSlots(loaded, inv.items, inv.slots)
+		end
 		data.inventory = loaded
 		-- A save whose gear was lost gets the starting Cash again, or it could never earn.
 		data.funded = version < 2 or raw.funded == true

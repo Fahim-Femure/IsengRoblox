@@ -7,7 +7,7 @@ export type Progress = {
 	claimed: boolean, -- the player has a plot in this server
 	acks: { [string]: boolean }, -- steps the player tapped through ("ack")
 	owned: { [string]: number }, -- defId -> copies owned
-	placed: { [string]: number }, -- defId -> copies placed in a slot
+	placed: { [string]: number }, -- defId -> copies placed in a studio
 	accepted: number, -- clients accepted, ever
 	ready: boolean, -- the current client's devices all reach the output
 	sessions: number, -- sessions finished, ever

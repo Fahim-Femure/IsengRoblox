@@ -1,13 +1,16 @@
 --!strict
--- A simple modal list panel (title, rows with an action button, close button), used by the shop
--- and placement UIs. Scale-based with size constraints and >= 44 px touch targets (GDD 3.5).
+-- A simple modal list panel (title, rows with a picture and an action button, close button), used by the
+-- shop, clients and gear lists. Scale-based with size constraints and >= 44 px touch targets (GDD 3.5).
 local TweenService = game:GetService("TweenService")
 
+local ModelThumb =
+	require(script.Parent.Parent:WaitForChild("ui"):WaitForChild("ModelThumb") :: ModuleScript) :: any
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 
 export type Row = {
 	text: string,
 	sub: string?,
+	model: string?, -- picture on the left (UiModels name)
 	button: string,
 	enabled: boolean,
 	onClick: () -> (),
@@ -50,7 +53,8 @@ local function text(parent: Instance, value: string, size: UDim2, maxText: numbe
 end
 
 -- Opening the panel that is already open refreshes it in place: no animation, same scroll.
-function Panel.open(title: string, rows: { Row })
+-- `onClosed` runs when the player closes it with the X.
+function Panel.open(title: string, rows: { Row }, onClosed: (() -> ())?)
 	local refresh = current ~= nil and currentTitle == title
 	local scroll = if refresh and currentList then currentList.CanvasPosition else Vector2.zero
 	Panel.close()
@@ -59,13 +63,13 @@ function Panel.open(title: string, rows: { Row })
 	frame.Name = "Panel"
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
 	frame.Position = UDim2.fromScale(0.5, 0.5)
-	frame.Size = UDim2.fromScale(0.5, 0.86)
+	frame.Size = UDim2.fromScale(0.62, 0.86)
 	frame.BackgroundColor3 = style.panel
 	frame.BackgroundTransparency = 0.05
 	style.corner(frame, 16)
 	local size = Instance.new("UISizeConstraint")
 	size.MinSize = Vector2.new(300, 260)
-	size.MaxSize = Vector2.new(620, 560)
+	size.MaxSize = Vector2.new(660, 560)
 	size.Parent = frame
 	local scale = Instance.new("UIScale")
 	scale.Scale = if refresh then 1 else 0.85
@@ -83,7 +87,12 @@ function Panel.open(title: string, rows: { Row })
 	close.BackgroundColor3 = style.bad
 	style.corner(close, 10)
 	close.Parent = frame
-	close.Activated:Connect(Panel.close)
+	close.Activated:Connect(function()
+		Panel.close()
+		if onClosed then
+			onClosed()
+		end
+	end)
 
 	local list = Instance.new("ScrollingFrame")
 	list.Position = UDim2.fromOffset(12, 60)
@@ -107,12 +116,25 @@ function Panel.open(title: string, rows: { Row })
 		r.BackgroundColor3 = Color3.fromRGB(0x33, 0x2D, 0x36)
 		style.corner(r, 10)
 		r.Parent = list
-		local main = text(r, row.text, UDim2.new(1, -150, 0, 28), 18, style.cream)
-		main.Position = UDim2.fromOffset(12, 6)
+		local left = 12
+		if row.model then
+			local picture = Instance.new("Frame")
+			picture.Name = "PictureBox"
+			picture.Position = UDim2.fromOffset(6, 6)
+			picture.Size = UDim2.fromOffset(52, 52)
+			picture.BackgroundColor3 = Color3.fromRGB(0xE3, 0xD3, 0xB6)
+			style.corner(picture, 8)
+			picture.Parent = r
+			ModelThumb.new(picture, row.model)
+			left = 68
+		end
+		local main = text(r, row.text, UDim2.new(1, -138 - left, 0, 28), 18, style.cream)
+		main.Position = UDim2.fromOffset(left, 6)
 		local sub: TextLabel? = nil
 		if row.sub then
-			local label = text(r, row.sub, UDim2.new(1, -150, 0, 20), 14, Color3.fromRGB(0xC9, 0xC0, 0xB4))
-			label.Position = UDim2.fromOffset(12, 36)
+			local label =
+				text(r, row.sub, UDim2.new(1, -138 - left, 0, 20), 14, Color3.fromRGB(0xC9, 0xC0, 0xB4))
+			label.Position = UDim2.fromOffset(left, 36)
 			label.Font = Enum.Font.Gotham
 			sub = label
 		end
@@ -157,11 +179,11 @@ function Panel.open(title: string, rows: { Row })
 			pad2.PaddingRight = UDim.new(0, 8)
 			pad2.Parent = b2
 			b2.Parent = r
-			main.Size = UDim2.new(1, -260, 0, 28)
+			main.Size = UDim2.new(1, -248 - left, 0, 28)
 			if sub then
 				-- Less room next to two buttons: wrap onto a second line.
-				sub.Position = UDim2.fromOffset(12, 30)
-				sub.Size = UDim2.new(1, -260, 0, 30)
+				sub.Position = UDim2.fromOffset(left, 31)
+				sub.Size = UDim2.new(1, -248 - left, 0, 30)
 				sub.TextWrapped = true
 			end
 			b2.Activated:Connect(function()

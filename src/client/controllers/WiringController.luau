@@ -1,8 +1,10 @@
 --!strict
 -- Drag a cable from port to port, or tap one port and then the other (GDD 3.5), per studio on the
--- player's plot (M1). The player walks around as usual; the rack view is a close-up for wiring.
--- Also routes taps on slot pads and placed items to PlacementController. Renders server state and
--- sends intents; a local mirror graph per studio only predicts which ports fit.
+-- player's plot (M1). The player walks around as usual; the close-up (world/WireCamera) is for wiring
+-- and for placing gear. Owns the pointer: presses go to PlacementController while an item is being
+-- placed. Renders server state and sends intents; a local mirror graph per studio only predicts which
+-- ports fit.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -25,7 +27,10 @@ local studioList = require(config:WaitForChild("studios") :: ModuleScript) :: an
 local world = script.Parent.Parent:WaitForChild("world")
 local CableMesh = require(world:WaitForChild("CableMesh") :: ModuleScript) :: any
 local CameraAim = require(world:WaitForChild("CameraAim") :: ModuleScript) :: any
+local Room = require(world:WaitForChild("Room") :: ModuleScript) :: any
+local WireCamera = require(world:WaitForChild("WireCamera") :: ModuleScript) :: any
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
+local Layout = require(Shared:WaitForChild("studio"):WaitForChild("Layout") :: ModuleScript) :: any
 local PlacementController = require(script.Parent:WaitForChild("PlacementController") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
 
@@ -33,18 +38,19 @@ local TAP_MAX_MOVE = 12 -- px; more is a drag (of a cable or of the camera), not
 -- px around a port that still count as the port
 local SNAP_MOUSE = 26
 local SNAP_TOUCH = 40
-local SNAP_ON_DEVICE = 16 -- pointing at a device itself, with no cable in hand, opens the device
+-- Pointing at a device itself, with no cable in hand, opens the device; its row of ports is for wiring.
+local SNAP_ON_DEVICE = 7
+local SNAP_ON_PORTS = 24
 local MAX_REACH = 150 -- studs from the camera
 local ARRIVE_DISTANCE = 60 -- studs from the first studio: the character is on its plot
 local ARRIVE_TRIES = 200 -- times 0.1 s; loading a save can take a while
 local ARRIVE_SECONDS = 0.4 -- for the server's move to reach this client
 local FOLLOW_SECONDS = 0.25 -- how often the HUD checks which studio the player is in
 
--- Rack view, in studs above the studio floor and in front of a slot's centre.
-local EYE_HEIGHT = 14.5
-local PORT_HEIGHT = 0.6
-local PORT_FRONT = 1
-local PORT_CLEARANCE = 11 -- screen pixels between a source port's centre and the wiring bar
+local PORT_ROOM = 1.6 -- studs above a port that the close-up also keeps in view
+local CABLE_ROOM = 2.8 -- studs in front of a port, for its plug and the bend of the cable
+local WHEEL_STEP = 1.18 -- closer per notch of the mouse wheel
+local REDRAW_SECONDS = 0.05 -- between redraws of the cables while an item is being moved
 
 local SELECTED = Color3.fromRGB(0xFA, 0xF6, 0xEF)
 local FITS = Color3.fromRGB(0x5C, 0xC0, 0x6A)
@@ -239,46 +245,82 @@ local function connectorOf(studioId: string, ref: PortRef): string?
 	return if port then port.connector else nil
 end
 
--- Points of a cable plugged into two ports, and its plugs set into them.
+-- Which way a port opens: the way its device faces.
+local function portOut(port: BasePart): Vector3
+	local model = port.Parent
+	local body = if model and model:IsA("Model") then model.PrimaryPart else nil
+	return (body or port).CFrame.LookVector
+end
+
+-- Points of a cable plugged into two ports, and its plugs set into them. `boxes`: the gear to go round.
 local function plugIn(
 	floor: BasePart,
+	boxes: { any },
 	radius: number,
-	slack: number,
+	lane: number,
 	a: BasePart,
 	plugA: PVInstance,
 	b: BasePart,
 	plugB: PVInstance
 ): { any }
-	local out = floor.CFrame.LookVector -- every port faces the street
-	local y = floor.Position.Y + floor.Size.Y / 2 + FLOOR_GAP + radius
-	local dir = CableMesh.toPoint(out)
-	return CablePath.plugged(
-		CableMesh.toPoint(CableMesh.plugInto(plugA, a.Position, out)),
-		dir,
-		CableMesh.toPoint(CableMesh.plugInto(plugB, b.Position, out)),
-		dir,
-		y,
-		slack
+	local outA, outB = portOut(a), portOut(b)
+	local edge = Layout.WALL + radius
+	local points = CablePath.plugged(
+		Room.toRoom(floor, CableMesh.plugInto(plugA, a.Position, outA)),
+		Room.direction(floor, outA),
+		Room.toRoom(floor, CableMesh.plugInto(plugB, b.Position, outB)),
+		Room.direction(floor, outB),
+		FLOOR_GAP + radius,
+		lane,
+		boxes,
+		{ x0 = edge, z0 = edge, x1 = floor.Size.X - edge, z1 = floor.Size.Z - edge }
 	)
+	for i, p in points do
+		points[i] = CableMesh.toPoint(Room.toWorld(floor, p))
+	end
+	return points
 end
 
+-- The cables on screen, by what they connect; kept and redrawn when gear moves.
+type Drawn = { folder: Folder, plugA: PVInstance, plugB: PVInstance, tube: any }
+local drawn: { [string]: Drawn } = {}
+
 local function redrawCables()
-	cableFolder:ClearAllChildren()
+	local wanted: { [string]: boolean } = {}
 	for studioId, mirror in mirrors do
 		local floor = studioFloor(studioId)
+		local boxes = Layout.obstacles(PlacementController.gearIn(studioId))
 		for index, conn in mirror.connections do
-			local a, b = portParts[key(studioId, conn.from)], portParts[key(studioId, conn.to)]
+			local from, to = key(studioId, conn.from), key(studioId, conn.to)
+			local a, b = portParts[from], portParts[to]
 			if floor and a and b then
 				local connector = connectorOf(studioId, conn.from) or ""
 				local cable = catalog.cables[conn.cableId]
 				local radius = CABLE_RADIUS[if cable then cable.tier else 1] or CABLE_RADIUS[1]
-				-- Spread the cables over the floor, alternating left and right.
-				local slack = (0.4 + 0.35 * (index % 4)) * (if index % 2 == 0 then 1 else -1)
-				local plugA = CableMesh.plug(connector, cableFolder)
-				local plugB = CableMesh.plug(connector, cableFolder)
-				local points = plugIn(floor, radius, slack, a, plugA, b, plugB)
-				CableMesh.tube(cableFolder).draw(points, jacketColor(connector), radius)
+				local id = from .. ">" .. to .. ":" .. conn.cableId
+				wanted[id] = true
+				local d = drawn[id]
+				if not d then
+					local folder = Instance.new("Folder")
+					folder.Name = "Cable"
+					d = {
+						folder = folder,
+						plugA = CableMesh.plug(connector, folder),
+						plugB = CableMesh.plug(connector, folder),
+						tube = CableMesh.tube(folder),
+					}
+					folder.Parent = cableFolder
+					drawn[id] = d
+				end
+				local points = plugIn(floor, boxes, radius, index, a, d.plugA, b, d.plugB)
+				d.tube.draw(points, jacketColor(connector), radius)
 			end
+		end
+	end
+	for id, d in drawn do
+		if not wanted[id] then
+			d.folder:Destroy()
+			drawn[id] = nil
 		end
 	end
 end
@@ -290,7 +332,7 @@ local function statusOf(item: any): string
 	if item.deviceId == nil then
 		local state = StateController.get()
 		for _, owned in if state then state.items else {} do
-			if owned.defId == item.defId and owned.slot == nil then
+			if owned.defId == item.defId and owned.spot == nil then
 				return "place"
 			end
 		end
@@ -417,10 +459,10 @@ local function onHint(studioId: any, hint: any)
 end
 
 -- Views -------------------------------------------------------------------------
--- Walking: the usual follow camera behind the player's character. Rack view: a fixed close-up from
--- the active studio's open front (GDD 10.2) with the character see-through; moving ends it.
+-- Walking: the usual follow camera behind the player's character. Close-up: from above the active
+-- studio's open front (GDD 10.2) with the character see-through; walking off ends it.
 
-local rackView = false
+local closeUp = false
 
 local ghosted: Model? = nil
 
@@ -439,6 +481,24 @@ local function setCharacterGhost(ghost: boolean)
 	end
 end
 
+-- The bars of the studio's open front, see-through in the close-up: they cross the view from above.
+local FRONT_BARS = { TopRail = true, Mullion = true, DoorPost = true }
+local clearedBars: { BasePart } = {}
+
+local function clearFront(floor: BasePart?)
+	for _, bar in clearedBars do
+		bar.LocalTransparencyModifier = 0
+	end
+	table.clear(clearedBars)
+	local studio = floor and floor.Parent
+	for _, inst in if studio then studio:GetChildren() else {} do
+		if inst:IsA("BasePart") and (FRONT_BARS :: any)[inst.Name] then
+			inst.LocalTransparencyModifier = 0.8
+			table.insert(clearedBars, inst)
+		end
+	end
+end
+
 function studioFloor(studioId: string): BasePart?
 	local studios = plotFolder and plotFolder:FindFirstChild("Studios")
 	local folder = studios and studios:FindFirstChild(studioId)
@@ -446,66 +506,46 @@ function studioFloor(studioId: string): BasePart?
 	return if floor and floor:IsA("BasePart") then floor else nil
 end
 
--- How far down the rack camera looks on a phone: far enough to lift the source row's ports, the row
--- nearest to the camera, just clear of the wiring bar. The rack row then lands below the banners.
-local function phonePitch(camera: Camera, studioId: string, depth: number, eyeZ: number): number
-	local rowZ = depth / 2
-	for _, studio in studioList do
-		if studio.id == studioId then
-			for _, slot in studio.slots do
-				if slot.kind == "source" then
-					rowZ = math.min(rowZ, slot.position[2] - depth / 2 - PORT_FRONT)
-				end
+-- What the close-up must show: the ports, or the whole floor while gear is being placed or if there is
+-- nothing to wire yet.
+local function framePoints(): { Vector3 }
+	local list: { Vector3 } = {}
+	local floor = studioFloor(activeStudio)
+	if not PlacementController.isPlacing() then
+		local prefix = activeStudio .. "/"
+		for k, port in portParts do
+			if string.sub(k, 1, #prefix) == prefix then
+				table.insert(list, port.Position)
+				table.insert(list, port.Position + Vector3.new(0, PORT_ROOM, 0))
+				table.insert(list, port.Position + portOut(port) * CABLE_ROOM)
 			end
 		end
 	end
-	-- The camera itself says how far below its centre that pixel looks: ViewportSize leaves out the
-	-- system bars of some phones, but the picture does not.
-	local rowY = HudController.wiringTop() - PORT_CLEARANCE
-	local ray = camera:ViewportPointToRay(camera.ViewportSize.X / 2, rowY)
-	local look = camera.CFrame:VectorToObjectSpace(ray.Direction)
-	return math.atan2(EYE_HEIGHT - PORT_HEIGHT, rowZ - eyeZ) - math.atan2(-look.Y, -look.Z)
-end
-
--- How far to move the rack camera sideways on a phone, so the room sits in the middle of the space
--- between the card and the keys. `distance`: from the camera to the rack row.
-local function phoneShift(camera: Camera, distance: number): number
-	local center = camera.ViewportSize / 2
-	local ray = camera:ViewportPointToRay(center.X + HudController.freeOffset(), center.Y)
-	local look = camera.CFrame:VectorToObjectSpace(ray.Direction)
-	return -distance * look.X / -look.Z
+	if #list == 0 and floor then
+		for _, x in { -0.5, 0.5 } do
+			for _, z in { -0.5, 0.5 } do
+				table.insert(
+					list,
+					floor.CFrame * Vector3.new(floor.Size.X * x, floor.Size.Y / 2, floor.Size.Z * z)
+				)
+			end
+		end
+	end
+	return list
 end
 
 local function applyView()
-	local camera = Workspace.CurrentCamera
-	if not camera then
-		return
-	end
 	local floor = studioFloor(activeStudio)
-	if rackView and floor then
-		local depth = floor.Size.Z
-		-- High enough to see the power strip's sockets over a mic stand in the source row.
-		local eyeZ = -depth / 2 + 3
-		local eye = floor.CFrame * Vector3.new(0, EYE_HEIGHT, eyeZ)
-		local targetZ = depth / 4
-		local aim = 1.5 -- the rack row
-		local shift = 0
-		local onPhone = camera.ViewportSize.Y < 500
-		if onPhone then
-			aim = EYE_HEIGHT - math.tan(phonePitch(camera, activeStudio, depth, eyeZ)) * (targetZ - eyeZ)
-		end
-		local target = floor.CFrame * Vector3.new(0, aim, targetZ)
-		if onPhone then
-			shift = phoneShift(camera, (target - eye).Magnitude)
-		end
-		camera.CameraType = Enum.CameraType.Scriptable
-		camera.CFrame = CFrame.lookAt(eye, target) * CFrame.new(shift, 0, 0)
+	local on = closeUp and floor ~= nil
+	if on then
+		WireCamera.open(floor, framePoints, HudController.freeArea)
 	else
-		camera.CameraType = Enum.CameraType.Custom
+		WireCamera.close()
 	end
-	setCharacterGhost(rackView and floor ~= nil)
-	HudController.setRackControls(rackView and floor ~= nil)
-	HudController.setView(if rackView then "Walk" else "Wire") -- the button says what it does
+	setCharacterGhost(on)
+	clearFront(if on then floor else nil)
+	HudController.setRackControls(on)
+	HudController.setView(if closeUp then "Walk" else "Wire") -- the button says what it does
 end
 
 -- The server moves a new character to the plot and turns it to the first studio; the camera would
@@ -520,7 +560,7 @@ local function lookFromBehind(character: Model)
 		local floor = studioFloor("garage_booth")
 		if floor and (root.Position - floor.Position).Magnitude < ARRIVE_DISTANCE then
 			task.wait(ARRIVE_SECONDS)
-			if not rackView then
+			if not closeUp then
 				CameraAim.behind(root, 4)
 			end
 			return
@@ -528,9 +568,18 @@ local function lookFromBehind(character: Model)
 	end
 end
 
-local function setRackView(on: boolean)
-	rackView = on
+local function setCloseUp(on: boolean): boolean
+	local before = closeUp
+	closeUp = on
 	applyView()
+	if before and not on then
+		-- Back behind the character, or the follow camera would go on looking down from above.
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			task.spawn(CameraAim.behind, root, 4)
+		end
+	end
+	return before
 end
 
 local function setActive(studioId: string)
@@ -595,7 +644,10 @@ local function portAt(screenPos: Vector2, snap: number, studio: string?, from: P
 			}
 	end
 	local item = itemModelOf(inst)
-	local reach = if item and not from then math.min(snap, SNAP_ON_DEVICE) else snap
+	local reach = snap
+	if inst and item and not from then
+		reach = math.min(snap, if inst.Name == "PatchBar" then SNAP_ON_PORTS else SNAP_ON_DEVICE)
+	end
 	local best, bestStudio, bestDistance = nil :: PortRef?, nil :: string?, reach
 	for _, part in portParts do
 		local p, onScreen = camera:WorldToScreenPoint(part.Position)
@@ -700,67 +752,108 @@ local function onTap(screenPos: Vector2, snap: number)
 	end
 	local hit = hitAt(screenPos)
 	local inst = if hit then hit.Instance else nil
-	local slotKind = inst and inst:GetAttribute("SlotKind")
-	if inst and typeof(slotKind) == "string" then
-		local slotStudio = inst:GetAttribute("StudioId") :: string
-		deselect()
-		setActive(slotStudio)
-		PlacementController.onSlotTapped(slotStudio, inst:GetAttribute("SlotId") :: string, slotKind)
-		return
-	end
 	if selected then
 		missed()
 		return
 	end
 	local item = itemModelOf(inst)
 	if item then
-		local itemStudio = item:GetAttribute("StudioId") :: string
-		setActive(itemStudio)
-		PlacementController.onItemTapped(
-			itemStudio,
-			item:GetAttribute("SlotId") :: string,
-			item:GetAttribute("ItemId") :: string
-		)
+		setActive(item:GetAttribute("StudioId") :: string)
+		PlacementController.onItemTapped(item:GetAttribute("ItemId") :: string)
 	end
 end
 
+-- What a press turned into once it moved, or from the start.
+type Drag = "none" | "cable" | "item" | "view"
+
 type Press = {
 	input: InputObject,
-	pos: Vector2,
+	pos: Vector2, -- where it began
+	last: Vector2, -- where it is now
 	snap: number,
 	studioId: string?,
 	port: PortRef?, -- the port the press started on
-	dragging: boolean,
+	drag: Drag,
 }
 
 local press: Press? = nil
 local pointer: Vector2? = nil -- where the mouse or the dragging finger is
 
+local function rayAt(pos: Vector2): Ray?
+	local camera = Workspace.CurrentCamera
+	return if camera then camera:ScreenPointToRay(pos.X, pos.Y) else nil
+end
+
+-- Input positions start below the top bar; the camera counts from the top of the screen.
+local function zoomAt(factor: number, pos: Vector2)
+	local at = pos + GuiService:GetGuiInset()
+	WireCamera.zoom(factor, at.X, at.Y)
+end
+
 local function onPressed(input: InputObject, processed: boolean)
 	local t = input.UserInputType
 	local isTouch = t == Enum.UserInputType.Touch
-	if processed or press or not (isTouch or t == Enum.UserInputType.MouseButton1) then
+	local turnsView = t == Enum.UserInputType.MouseButton2 and WireCamera.isOpen()
+	if processed or press or not (isTouch or turnsView or t == Enum.UserInputType.MouseButton1) then
 		return
 	end
 	local pos = Vector2.new(input.Position.X, input.Position.Y)
-	local snap = if isTouch then SNAP_TOUCH else SNAP_MOUSE
-	local studioId, port = portAt(pos, snap, nil, nil)
+	local new: Press = {
+		input = input,
+		pos = pos,
+		last = pos,
+		snap = if isTouch then SNAP_TOUCH else SNAP_MOUSE,
+		studioId = nil,
+		port = nil,
+		drag = if turnsView then "view" else "none",
+	}
+	if PlacementController.isPlacing() then
+		local ray = rayAt(pos)
+		if isTouch and ray and PlacementController.grab(ray) then
+			new.drag = "item"
+		end
+	elseif not turnsView then
+		new.studioId, new.port = portAt(pos, new.snap, nil, nil)
+	end
 	pointer = pos
-	press = { input = input, pos = pos, snap = snap, studioId = studioId, port = port, dragging = false }
+	press = new
 end
 
 local function onMoved(input: InputObject)
 	local current = press
+	if input.UserInputType == Enum.UserInputType.MouseWheel then
+		zoomAt(WHEEL_STEP ^ input.Position.Z, Vector2.new(input.Position.X, input.Position.Y))
+		return
+	end
 	local isMouse = input.UserInputType == Enum.UserInputType.MouseMovement
 	if not (isMouse or (current and current.input == input)) then
 		return
 	end
 	local pos = Vector2.new(input.Position.X, input.Position.Y)
 	pointer = pos
-	if current and current.port and not current.dragging then
-		if (pos - current.pos).Magnitude > TAP_MAX_MOVE then
-			current.dragging = true
+	if not current then
+		local ray = if PlacementController.isPlacing() then rayAt(pos) else nil
+		if ray then
+			PlacementController.point(ray)
+		end
+		return
+	end
+	local by = pos - current.last
+	current.last = pos
+	if current.drag == "none" and (pos - current.pos).Magnitude > TAP_MAX_MOVE then
+		if current.port then
+			current.drag = "cable"
 			hold(current.studioId :: string, current.port)
+		elseif WireCamera.isOpen() then
+			current.drag = "view"
+		end
+	end
+	if current.drag == "view" then
+		WireCamera.turn(by)
+	elseif current.drag == "item" then
+		local ray = rayAt(pos)
+		if ray then
+			PlacementController.point(ray)
 		end
 	end
 end
@@ -772,7 +865,9 @@ local function onReleased(input: InputObject)
 	end
 	press = nil
 	local pos = Vector2.new(input.Position.X, input.Position.Y)
-	if current.dragging then
+	local isTouch = input.UserInputType == Enum.UserInputType.Touch
+	local tapped = (pos - current.pos).Magnitude <= TAP_MAX_MOVE
+	if current.drag == "cable" then
 		local from = current.port :: PortRef
 		local studioId, target = portAt(pos, current.snap, current.studioId, from)
 		if studioId ~= nil and studioId == current.studioId and target and not samePort(from, target) then
@@ -780,11 +875,40 @@ local function onReleased(input: InputObject)
 		else
 			missed()
 		end
-	elseif (pos - current.pos).Magnitude <= TAP_MAX_MOVE then
+	elseif PlacementController.isPlacing() then
+		if current.drag == "none" and tapped then
+			local ray = rayAt(pos)
+			if ray then
+				PlacementController.point(ray)
+			end
+			if not isTouch then
+				PlacementController.confirm() -- a click puts it down; a finger uses the button
+			end
+		end
+		PlacementController.release()
+	elseif current.drag == "none" and tapped then
 		onTap(pos, current.snap)
 	end
-	if input.UserInputType == Enum.UserInputType.Touch then
+	if isTouch then
 		pointer = nil -- no finger, no cable end to draw
+	end
+end
+
+-- Two fingers: closer or further away. Whatever the first finger was doing stops.
+local pinch = 1
+local function onPinch(positions: { Vector2 }, scale: number, _speed: number, state: Enum.UserInputState)
+	if not WireCamera.isOpen() or #positions < 2 then
+		return
+	end
+	if state == Enum.UserInputState.Begin then
+		pinch = 1
+		press = nil
+		PlacementController.release()
+	end
+	if scale > 0 then
+		local middle = (positions[1] + positions[2]) / 2
+		zoomAt(scale / pinch, middle)
+		pinch = scale
 	end
 end
 
@@ -826,9 +950,10 @@ local function drawHand()
 	local targetPart = if target and not samePort(from, target) then portParts[key(studioId, target)] else nil
 	local points: { any }
 	if targetPart then
-		points = plugIn(floor, radius, 0.6, part, handPlugs[1], targetPart, handPlugs[2])
+		local boxes = Layout.obstacles(PlacementController.gearIn(studioId))
+		points = plugIn(floor, boxes, radius, 0, part, handPlugs[1], targetPart, handPlugs[2])
 	else
-		local start = CableMesh.plugInto(handPlugs[1], part.Position, floor.CFrame.LookVector)
+		local start = CableMesh.plugInto(handPlugs[1], part.Position, portOut(part))
 		local hit = hitAt(at)
 		local ray = camera:ScreenPointToRay(at.X, at.Y)
 		local reach = (part.Position - ray.Origin).Magnitude
@@ -850,9 +975,9 @@ local function followPlayer()
 	if not (humanoid and root and root:IsA("BasePart")) then
 		return
 	end
-	if rackView then
-		if humanoid.MoveDirection.Magnitude > 0 then
-			setRackView(false)
+	if closeUp then
+		if humanoid.MoveDirection.Magnitude > 0 and not PlacementController.isPlacing() then
+			setCloseUp(false)
 		end
 		return
 	end
@@ -889,6 +1014,7 @@ function WiringController.start()
 	StateController.onChanged(function()
 		HudController.setPremiumOwned(ownsPremium())
 		showHud(activeStudio)
+		redrawCables() -- round where the gear stands now
 	end)
 
 	local hintRequest = remotes:WaitForChild("RequestHint") :: RemoteEvent
@@ -907,8 +1033,35 @@ function WiringController.start()
 		end
 	end)
 	HudController.onViewToggle(function()
-		setRackView(not rackView)
+		PlacementController.cancel()
+		setCloseUp(not closeUp)
 	end)
+
+	local lastDraw = 0
+	PlacementController.setHost({
+		studio = function()
+			return activeStudio
+		end,
+		floor = function(studioId: string): BasePart?
+			return studioFloor(studioId)
+		end,
+		itemModel = function(studioId: string, itemId: string): Model?
+			local floor = studioFloor(studioId)
+			local items = floor and (floor.Parent :: Instance):FindFirstChild("Items")
+			local model = items and items:FindFirstChild(itemId)
+			return if model and model:IsA("Model") then model else nil
+		end,
+		setCloseUp = function(on: boolean): boolean
+			deselect()
+			return setCloseUp(on)
+		end,
+		moved = function()
+			if not PlacementController.isPlacing() or os.clock() - lastDraw > REDRAW_SECONDS then
+				lastDraw = os.clock()
+				redrawCables()
+			end
+		end,
+	})
 
 	local pending = false
 	onPortsChanged = function()
@@ -957,7 +1110,11 @@ function WiringController.start()
 	UserInputService.InputBegan:Connect(onPressed)
 	UserInputService.InputChanged:Connect(onMoved)
 	UserInputService.InputEnded:Connect(onReleased)
-	RunService.RenderStepped:Connect(drawHand)
+	UserInputService.TouchPinch:Connect(onPinch)
+	RunService.RenderStepped:Connect(function(dt: number)
+		WireCamera.update(dt)
+		drawHand()
+	end)
 	while true do
 		task.wait(FOLLOW_SECONDS)
 		followPlayer()

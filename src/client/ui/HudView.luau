@@ -46,6 +46,7 @@ export type ClientBanner = {
 	title: string,
 	hint: string?,
 	ready: boolean?,
+	walking: boolean?, -- not in the studio yet
 	progress: number?, -- 0..1 while playing
 	timeLeft: string?,
 }
@@ -136,10 +137,11 @@ function HudView.wallet(frame: Frame, cash: number, reputation: number)
 	frame.Size = UDim2.fromOffset(px(x + 14), px(44))
 end
 
--- Right column: Clients, Shop, view ------------------------------------------------
+-- Right column: Clients, Shop, Gear, view -------------------------------------------
 
-export type Keys = { setWaiting: (number) -> (), setView: (string) -> () }
+export type Keys = { setWaiting: (number) -> (), setGear: (number) -> (), setView: (string) -> () }
 
+-- A key with a picture: above the name, or beside it when there is little height.
 local function tile(
 	parent: Instance,
 	name: string,
@@ -152,10 +154,17 @@ local function tile(
 	b.Position = UDim2.fromOffset(0, px(y))
 	b.Size = UDim2.fromOffset(px(TILE_W), px(h))
 	Theme.stroke(b, color.line)
-	local picture = Theme.box(face, "PictureBox", GAP, 7, TILE_W - 2 * GAP, h - 34, color.faceShade, 8)
-	ModelThumb.new(picture, modelName)
-	local label = Theme.textAt(face, name, "item", color.text, 0, h - 26, TILE_W, 21)
-	label.TextXAlignment = Enum.TextXAlignment.Center
+	if h >= TILE_MIN_H then
+		local picture = Theme.box(face, "PictureBox", GAP, 7, TILE_W - 2 * GAP, h - 34, color.faceShade, 8)
+		ModelThumb.new(picture, modelName)
+		local label = Theme.textAt(face, name, "item", color.text, 0, h - 26, TILE_W, 21)
+		label.TextXAlignment = Enum.TextXAlignment.Center
+	else
+		local side = h - 17
+		local picture = Theme.box(face, "PictureBox", 6, 7, side, side, color.faceShade, 7)
+		ModelThumb.new(picture, modelName)
+		Theme.textAt(face, name, "body", color.text, side + 10, 0, TILE_W - side - 11, h - 3)
+	end
 	b.Activated:Connect(function()
 		Theme.pop(b)
 		press(name)
@@ -163,42 +172,54 @@ local function tile(
 	return b
 end
 
+-- A number on the corner of a key; 0 hides it.
+local function badge(key: GuiObject): (number) -> ()
+	local frame = Theme.box(key, "Badge", TILE_W - 17, -5, 22, 22, color.accent, 11)
+	frame.ZIndex = 5
+	local count = centered(frame, "", "item", color.ink)
+	return function(n: number)
+		frame.Visible = n > 0
+		count.Text = tostring(n)
+	end
+end
+
 -- `room` is the height there is for the column; the pictures shrink to fit it.
 function HudView.keys(
 	parent: Instance,
 	view: string,
 	waiting: number,
+	gear: number,
 	room: number,
 	press: (string) -> ()
 ): (Frame, Keys)
-	local tileH = math.clamp(math.floor((room - KEY_H) / 2 - GAP), TILE_MIN_H, TILE_H)
-	local keys = Theme.box(parent, "Keys", 0, 0, TILE_W, 2 * (tileH + GAP) + KEY_H)
+	local tileH = math.min(TILE_H, math.floor((room - KEY_H) / 3 - GAP))
+	if tileH < TILE_MIN_H then
+		tileH = math.clamp(math.floor((room - 3 * GAP) / 4), 44, KEY_H)
+	end
+	local keyH = math.min(KEY_H, tileH)
+	local keys = Theme.box(parent, "Keys", 0, 0, TILE_W, 3 * (tileH + GAP) + keyH)
 	local clients = tile(keys, "Clients", 0, tileH, UiModels.npc("Owen", "podcast_duo"), press)
 	tile(keys, "Shop", tileH + GAP, tileH, UiModels.device("guitar_acoustic"), press)
-
-	local badge = Theme.box(clients, "Badge", TILE_W - 17, -5, 22, 22, color.accent, 11)
-	badge.ZIndex = 5
-	local count = centered(badge, "", "item", color.ink)
+	local gearKey = tile(keys, "Gear", 2 * (tileH + GAP), tileH, UiModels.device("mixer_2ch"), press)
+	local setWaiting, setGear = badge(clients), badge(gearKey)
+	setWaiting(waiting)
+	setGear(gear)
 
 	local b, face = Theme.key(keys, "View", color.panel, color.well, 14)
-	b.Position = UDim2.fromOffset(0, px(2 * (tileH + GAP)))
-	b.Size = UDim2.fromOffset(px(TILE_W), px(KEY_H))
+	b.Position = UDim2.fromOffset(0, px(3 * (tileH + GAP)))
+	b.Size = UDim2.fromOffset(px(TILE_W), px(keyH))
 	Theme.stroke(b, color.line)
-	Icons.line(face, "eye", 13, 14, 17, color.textMuted, 2.2)
-	local viewLabel = Theme.textAt(face, view, "item", color.text, 37, 0, TILE_W - 39, KEY_H - 3)
+	Icons.line(face, "eye", 13, (keyH - 20) / 2, 17, color.textMuted, 2.2)
+	local viewLabel = Theme.textAt(face, view, "item", color.text, 37, 0, TILE_W - 39, keyH - 3)
 	b.Activated:Connect(function()
 		Theme.pop(b)
 		press("View")
 	end)
 
-	local function setWaiting(n: number)
-		badge.Visible = n > 0
-		count.Text = tostring(n)
-	end
-	setWaiting(waiting)
 	return keys,
 		{
 			setWaiting = setWaiting,
+			setGear = setGear,
 			setView = function(value: string)
 				viewLabel.Text = value
 			end,
@@ -300,6 +321,65 @@ function HudView.pickerBar(parent: Instance, press: (action: string) -> ()): (Fr
 	end
 end
 
+-- Placing an item (D36): turn it, put it down or leave it -------------------------------
+
+export type PlacerState = { label: string, ok: boolean }
+
+-- Actions: "TurnStart" and "TurnStop" (it keeps turning while held), "Cancel", "Place".
+function HudView.placerBar(parent: Instance, press: (action: string) -> ()): (Frame, (PlacerState) -> ())
+	local bar = Theme.box(parent, "Placer", 0, 0, BAR_W, HudView.BAR_H, color.panel, 14)
+	Theme.stroke(bar, color.line)
+	local function key(name: string, x: number, w: number, main: boolean): (TextButton, Frame)
+		local b, face = Theme.key(
+			bar,
+			name,
+			if main then color.accent else color.raised,
+			if main then color.accentShade else color.well,
+			10
+		)
+		b.Position = UDim2.fromOffset(px(x), px(6))
+		b.Size = UDim2.fromOffset(px(w), px(KEY_H))
+		return b, face
+	end
+	local turn, turnFace = key("Turn", 6, 74, false)
+	Icons.line(turnFace, "turn", 9, 14, 17, color.accent, 2.2)
+	Theme.textAt(turnFace, "Turn", "item", color.text, 32, 0, 40, KEY_H - 3)
+	local turning = false
+	local function stop()
+		if turning then
+			turning = false
+			press("TurnStop")
+		end
+	end
+	turn.MouseButton1Down:Connect(function()
+		turning = true
+		press("TurnStart")
+	end)
+	turn.MouseButton1Up:Connect(stop)
+	turn.MouseLeave:Connect(stop)
+	local label = Theme.textAt(bar, "", "small", color.text, 86, 6, 106, KEY_H)
+	label.TextWrapped = true
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	local cancel, cancelFace = key("Cancel", 198, 68, false)
+	centered(cancelFace, "Cancel", "item", color.text)
+	cancel.Activated:Connect(function()
+		press("Cancel")
+	end)
+	local place, placeFace = key("Place", 272, BAR_W - 278, true)
+	local placeLabel = centered(placeFace, "Place", "item", color.ink)
+	place.Activated:Connect(function()
+		Theme.pop(place)
+		press("Place")
+	end)
+	return bar,
+		function(state: PlacerState)
+			label.Text = state.label
+			label.TextColor3 = if state.ok then color.text else color.bad
+			placeFace.BackgroundTransparency = if state.ok then 0 else 0.6
+			placeLabel.TextTransparency = if state.ok then 0 else 0.4
+		end
+end
+
 -- Client card ----------------------------------------------------------------------
 
 -- A name in marker on a strip of tape, like the labels on a mixer.
@@ -369,7 +449,7 @@ end
 HudView.BANNER_H = 62
 
 function HudView.bannerKind(b: ClientBanner): string
-	return if b.progress then "playing" elseif b.ready then "ready" else "setup"
+	return if b.progress then "playing" elseif b.walking then "walking" elseif b.ready then "ready" else "setup"
 end
 
 -- The active client: what to do, or how far the song is. Returns a function that updates it in place
@@ -405,8 +485,16 @@ function HudView.clientBanner(
 			end
 		end
 	end
-	local title = Theme.textAt(frame, "", "item", color.text, 14, 10, w - 142, 20)
-	local hint = Theme.textAt(frame, "", "small", color.textMuted, 14, 31, w - 142, 18)
+	local textW = if kind == "walking" then w - 28 else w - 142
+	local title = Theme.textAt(frame, "", "item", color.text, 14, 10, textW, 20)
+	local hint = Theme.textAt(frame, "", "small", color.textMuted, 14, 31, textW, 18)
+	local function fill(banner: ClientBanner)
+		title.Text = banner.title
+		hint.Text = banner.hint or ""
+	end
+	if kind == "walking" then
+		return fill -- nothing to start yet
+	end
 	local ready = kind == "ready"
 	local b, face = Theme.key(
 		frame,
@@ -422,10 +510,7 @@ function HudView.clientBanner(
 		Theme.pop(b)
 		start()
 	end)
-	return function(banner: ClientBanner)
-		title.Text = banner.title
-		hint.Text = banner.hint or ""
-	end
+	return fill
 end
 
 -- The current tutorial step; returns its height.
@@ -452,6 +537,62 @@ function HudView.tutorial(parent: Instance, step: TutorialStep, w: number, ack: 
 	for i = 1, step.total do
 		local tint = if i <= step.index then color.accentShade else color.faceLine
 		Theme.box(frame, "Progress", 12 + (i - 1) * (each + 4), rowH + 16, each, 4, tint, 2)
+	end
+	return h
+end
+
+-- The next room (D36): what it costs, how far the player is, and the key to build it. Returns its
+-- height.
+export type Goal = {
+	name: string,
+	price: number,
+	cash: number,
+	minReputation: number,
+	reputation: number,
+	ready: boolean,
+}
+
+function HudView.goal(parent: Instance, goal: Goal, w: number, build: () -> ()): number
+	local h = if goal.ready then KEY_H + 14 else 52
+	local frame = Theme.box(parent, "Goal", 0, 0, w, h, color.panel, 14)
+	Theme.stroke(frame, if goal.ready then color.accent else color.line)
+	Theme.textAt(frame, "Next: " .. goal.name, "item", color.text, 14, 7, w - 28, 20)
+	local y = if goal.ready then 34 else 29
+	local x = 14
+	local function part(icon: string, tint: Color3, have: number, need: number)
+		local met = have >= need
+		if met then
+			Icons.line(frame, "check", x, y + 1, 13, color.good, 2.5)
+		else
+			Icons.solid(frame, icon, x, y + 1, 13, tint)
+		end
+		local value = if met
+			then HudView.withCommas(need)
+			else HudView.withCommas(have) .. " / " .. HudView.withCommas(need)
+		local textW = widthOf(value, "small")
+		Theme.textAt(
+			frame,
+			value,
+			"small",
+			if met then color.good else color.textMuted,
+			x + 18,
+			y - 2,
+			textW,
+			18
+		)
+		x += textW + 34
+	end
+	part("pick", color.accent, goal.cash, goal.price)
+	part("star", color.warn, goal.reputation, goal.minReputation)
+	if goal.ready then
+		local b, face = Theme.key(frame, "Upgrade", color.accent, color.accentShade, 10)
+		b.Position = UDim2.fromOffset(px(w - 119), px(7))
+		b.Size = UDim2.fromOffset(px(112), px(KEY_H))
+		centered(face, "Build it", "item", color.ink)
+		b.Activated:Connect(function()
+			Theme.pop(b)
+			build()
+		end)
 	end
 	return h
 end

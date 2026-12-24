@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catalog = require(Shared:WaitForChild("signal"):WaitForChild("Catalog") :: ModuleScript) :: any
 local decorList = require(Shared:WaitForChild("config"):WaitForChild("decor") :: ModuleScript) :: any
+local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 local studioList = require(Shared:WaitForChild("config"):WaitForChild("studios") :: ModuleScript) :: any
 
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
@@ -32,6 +33,14 @@ local function nameOf(entry: any): string
 		return (if c then c.displayName else entry.refId) .. " (unlock)"
 	end
 	return names[entry.refId] or entry.refId
+end
+
+local function pictureOf(entry: any): string?
+	if entry.kind == "cable" then
+		local c = catalog.cables[entry.refId]
+		return if c then UiModels.plugs[c.connectorA] else nil
+	end
+	return UiModels.device(entry.refId)
 end
 
 -- The first client's gear comes first, then what can be bought (cheapest first), then locked items by
@@ -72,6 +81,7 @@ local function render(state: any)
 		table.insert(rows, {
 			text = nameOf(entry),
 			sub = sub,
+			model = pictureOf(entry),
 			button = if entry.price then "Buy" else "—",
 			enabled = affordable,
 			onClick = function()
