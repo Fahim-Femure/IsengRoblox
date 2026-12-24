@@ -17,7 +17,6 @@ local Actions = require(
 local lib = script.Parent.Parent:WaitForChild("lib")
 local Guard = require(lib:WaitForChild("Guard") :: ModuleScript) :: any
 local Net = require(lib:WaitForChild("Net") :: ModuleScript) :: any
-local PlaytestLog = require(lib:WaitForChild("PlaytestLog") :: ModuleScript) :: any
 local PlotBuilder = require(lib:WaitForChild("PlotBuilder") :: ModuleScript) :: any
 local Scenery = require(lib:WaitForChild("Scenery") :: ModuleScript) :: any
 local RateLimit = require(lib:WaitForChild("RateLimit") :: ModuleScript) :: any
@@ -123,7 +122,6 @@ local function claim(player: Player, index: number)
 	end
 	EconomyService.push(player)
 	Net.remote("PlotState"):FireClient(player, { choosing = false, granted = granted })
-	PlaytestLog.claimed(player, index)
 	for _, callback in claimedCallbacks do
 		task.spawn(callback, player)
 	end

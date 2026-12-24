@@ -13,12 +13,12 @@ local archetypes = require(Shared:WaitForChild("config"):WaitForChild("archetype
 local lib = script.Parent.Parent:WaitForChild("lib")
 local Guard = require(lib:WaitForChild("Guard") :: ModuleScript) :: any
 local Net = require(lib:WaitForChild("Net") :: ModuleScript) :: any
-local PlaytestLog = require(lib:WaitForChild("PlaytestLog") :: ModuleScript) :: any
 local PlotBuilder = require(lib:WaitForChild("PlotBuilder") :: ModuleScript) :: any
 local RateLimit = require(lib:WaitForChild("RateLimit") :: ModuleScript) :: any
 local EconomyService = require(script.Parent:WaitForChild("EconomyService") :: ModuleScript) :: any
 local PlotService = require(script.Parent:WaitForChild("PlotService") :: ModuleScript) :: any
 local SaveService = require(script.Parent:WaitForChild("SaveService") :: ModuleScript) :: any
+local TelemetryService = require(script.Parent:WaitForChild("TelemetryService") :: ModuleScript) :: any
 
 local MAX_REACH = 40 -- studs from the character to a port it wires
 
@@ -111,7 +111,6 @@ function StudioService.push(player: Player, studioId: string, result: any?)
 		return
 	end
 	local snap = snapshot(player, data, studioId, result)
-	PlaytestLog.state(player, snap)
 	Net.remote("SignalState"):FireClient(player, studioId, snap)
 	for _, callback in afterPush do
 		task.spawn(callback, player, studioId, snap)
@@ -182,7 +181,7 @@ local function onConnect(
 		Net.remote("ActionResult"):FireClient(player, "connect", false, err)
 		return
 	end
-	PlaytestLog.connect(player, result)
+	TelemetryService.note(player, "cable", result)
 	StudioService.push(player, s, result)
 end
 
@@ -196,7 +195,7 @@ local function onDisconnect(player: Player, studio: unknown, device: unknown, po
 		return
 	end
 	if Actions.disconnect(data, s, { deviceId = d, portId = p }) then
-		PlaytestLog.unplug(player)
+		TelemetryService.note(player, "unplug")
 	end
 	StudioService.push(player, s, nil)
 end
@@ -210,7 +209,7 @@ local function onHint(player: Player, studio: unknown)
 	if not (data and s and data.studios[s] and data.studios[s].unlocked) then
 		return
 	end
-	PlaytestLog.hint(player)
+	TelemetryService.note(player, "hint")
 	local cables = {}
 	for cableId, owned in data.cables do
 		if owned then
@@ -225,9 +224,6 @@ function StudioService.init()
 	PlotService.onRebuilt(function(player)
 		indexPorts(player)
 		StudioService.pushAll(player)
-	end)
-	SaveService.onLoaded(function(player)
-		PlaytestLog.begin(player)
 	end)
 	SaveService.onRemoving(function(player)
 		ports[player] = nil

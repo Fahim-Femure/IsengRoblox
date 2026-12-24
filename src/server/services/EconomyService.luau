@@ -17,10 +17,23 @@ local EconomyService = {}
 
 local ctx: any
 local afterPush: { (player: Player) -> () } = {}
+local cashCallbacks: { (player: Player, spent: boolean, amount: number, kind: string, sku: string) -> () } =
+	{}
 
 -- Runs after every PlayerState push (tutorial progress, etc.).
 function EconomyService.onPushed(callback: (player: Player) -> ())
 	table.insert(afterPush, callback)
+end
+
+-- Runs for every Cash change (telemetry).
+function EconomyService.onCash(callback: (
+	player: Player,
+	spent: boolean,
+	amount: number,
+	kind: string,
+	sku: string
+) -> ())
+	table.insert(cashCallbacks, callback)
 end
 
 function EconomyService.context(): any
@@ -123,6 +136,9 @@ function EconomyService.logCash(
 	kind: string,
 	sku: string
 )
+	for _, callback in cashCallbacks do
+		callback(player, spent, amount, kind, sku)
+	end
 	local ok, err = pcall(function()
 		AnalyticsService:LogEconomyEvent(
 			player,

@@ -13,6 +13,7 @@ local Net = require(lib:WaitForChild("Net") :: ModuleScript) :: any
 local RateLimit = require(lib:WaitForChild("RateLimit") :: ModuleScript) :: any
 local StoreBuilder = require(lib:WaitForChild("StoreBuilder") :: ModuleScript) :: any
 local PlotService = require(script.Parent:WaitForChild("PlotService") :: ModuleScript) :: any
+local TelemetryService = require(script.Parent:WaitForChild("TelemetryService") :: ModuleScript) :: any
 
 local STREAM_SECONDS = 2 -- how long to wait for the destination to load on the player's side
 local MARGIN = 6 -- studs around the lot that still count, for lag
@@ -71,6 +72,7 @@ local function onTravel(player: Player, where: unknown)
 		(root.Parent :: Model):PivotTo(target)
 		root.AssemblyLinearVelocity = Vector3.zero
 		Net.remote("ActionResult"):FireClient(player, "travel", true, nil)
+		TelemetryService.note(player, "store", where == "store")
 	end
 end
 

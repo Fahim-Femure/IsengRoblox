@@ -48,8 +48,8 @@ local function onBuy(player: Player, shopItem: unknown)
 	end
 	local item = ctx.shop[id]
 	EconomyService.logCash(player, true, result.cost, data.cash, "Shop", id)
-	TelemetryService.purchase(player, data.stats.purchases)
 	if item.kind == "studio" then
+		TelemetryService.note(player, "built", item.refId)
 		PlotService.rebuild(player) -- new land and room
 	end
 	EconomyService.push(player)

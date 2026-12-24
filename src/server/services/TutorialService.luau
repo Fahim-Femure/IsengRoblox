@@ -61,13 +61,12 @@ function TutorialService.refresh(player: Player)
 		lastIndex[player] = index -- first look after joining: do not re-log earlier steps
 	elseif index > previous then
 		for done = previous, index - 1 do
-			TelemetryService.tutorialStep(player, done, steps[done].id)
+			TelemetryService.note(player, "tutorial", done, steps[done].id, done == #steps)
 		end
 		lastIndex[player] = index
 	end
 	if step == nil then
 		data.tutorial.done = true
-		print("[Playtest] " .. player.Name .. " finished the tutorial")
 		Net.remote("TutorialState"):FireClient(player, nil)
 		return
 	end

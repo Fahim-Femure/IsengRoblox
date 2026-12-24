@@ -33,6 +33,7 @@ local EconomyService = require(script.Parent:WaitForChild("EconomyService") :: M
 local PlotService = require(script.Parent:WaitForChild("PlotService") :: ModuleScript) :: any
 local SaveService = require(script.Parent:WaitForChild("SaveService") :: ModuleScript) :: any
 local StudioService = require(script.Parent:WaitForChild("StudioService") :: ModuleScript) :: any
+local TelemetryService = require(script.Parent:WaitForChild("TelemetryService") :: ModuleScript) :: any
 
 local TICK_SECONDS = 1
 local MAX_FAILED = 5 -- times the technician starts over for one client
@@ -44,7 +45,16 @@ local NOT_FIT = { GEAR = "NOT_SERVABLE", INPUT = "NO_INPUT", SPEAKER = "NO_SPEAK
 -- `npc` speaks for the client, `group` is who walks around in the world (ClientGroup).
 type Guest = { npc: any, group: any, place: number } -- place in the waiting line
 -- `patch`: what the technician still has to do for this client, nil before they looked at it.
-type Active = { session: any, archetype: any, npc: any, group: any, patch: { any }?, failed: number }
+-- `since`: when they were let in.
+type Active = {
+	since: number,
+	session: any,
+	archetype: any,
+	npc: any,
+	group: any,
+	patch: { any }?,
+	failed: number,
+}
 type PlayerClients = {
 	queue: any,
 	guests: { [number]: Guest },
@@ -249,6 +259,7 @@ local function settle(player: Player, data: any, a: Active)
 	result.name = a.npc.name
 	result.archetypeId = a.archetype.id
 	result.studioId = studioId
+	TelemetryService.note(player, "settled", result)
 	Net.remote("SessionResult"):FireClient(player, result)
 	clearActive(player, studioId)
 	StudioService.push(player, studioId, nil)
@@ -292,6 +303,7 @@ local function accept(
 	Queue.take(st.queue, id)
 	st.guests[id] = nil
 	local active: Active = {
+		since = os.clock(),
 		session = Session.new(id, archetype.id, studioId),
 		archetype = Style.apply(archetype, Actions.styleOf(data, studioId), studioId), -- as they are in this studio
 		npc = guest.npc,
@@ -453,11 +465,13 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 			ClientGroup.toQueue(group, place)
 			st.guests[w.id] = { npc = people[1].npc, group = group, place = place }
 			w.arrivedAt = now + comingIn(group) -- patience starts in the line
+			TelemetryService.note(player, "came", w.archetypeId)
 		end
 		changed = true
 	end
 	for _, w in r.left do
 		sendAway(st, w.id)
+		TelemetryService.note(player, "lost", w.archetypeId)
 		changed = true
 	end
 	if #r.left > 0 then
@@ -488,9 +502,18 @@ local function onAccept(player: Player, clientId: unknown, studio: unknown)
 	if not (st and data and id and studioId) then
 		return
 	end
+	local arrivedAt = nil
+	for _, w in st.queue.waiting do
+		arrivedAt = if w.id == id then w.arrivedAt else arrivedAt
+	end
 	local ok, err, defId = accept(player, st, data, id, studioId)
 	Net.remote("ActionResult"):FireClient(player, "accept", ok, err, defId)
+	if not ok then
+		TelemetryService.note(player, "refused", err)
+	end
 	if ok then
+		local kind = st.active[studioId].archetype.id
+		TelemetryService.note(player, "accepted", kind, os.clock() - (arrivedAt or os.clock()))
 		push(player)
 		StudioService.push(player, studioId, nil)
 		EconomyService.push(player)
@@ -506,7 +529,12 @@ local function onDecline(player: Player, clientId: unknown)
 	if not (st and id) then
 		return
 	end
+	local kind = nil
+	for _, w in st.queue.waiting do
+		kind = if w.id == id then w.archetypeId else kind
+	end
 	if Queue.decline(st.queue, id) then
+		TelemetryService.note(player, "declined", kind)
 		sendAway(st, id)
 		closeRanks(st)
 		push(player)
@@ -535,6 +563,9 @@ local function onStart(player: Player, studio: unknown)
 	end
 	local ok, err = start(player, active)
 	Net.remote("ActionResult"):FireClient(player, "start", ok, err)
+	if ok then
+		TelemetryService.note(player, "started", os.clock() - active.since)
+	end
 	push(player)
 end
 
