@@ -59,7 +59,7 @@ Warna konektor (ART.md §4) tidak dipakai. Jarak warna aksen ke warna konektor t
 - Tombol HUD **Shop** diganti **Music Store** di tempat yang sama. Di toko tombol itu menjadi **Back to studio**.
 - Panel section di HP memakai tab ikon tegak di kiri dan menampilkan Cash serta Reputation sendiri, karena panel menutupi dompet HUD. Area joystick dan tombol lompat tetap kosong.
 - Kartu barang mendatar di HP dan tegak di desktop. Pembelian lewat kartu; kasir hanya hiasan.
-- **Atap** (permintaan pemilik): tepi padat selebar 4 di atas perabot, tengahnya kaca pelana 48 × 36. Tidak ada balok di atas lorong. Dinding naik dari 12 ke 16 supaya kamera orang ketiga punya ruang.
+- **Atap** (diminta dan disetujui pemilik): tepi padat selebar 4 di atas perabot, tengahnya kaca pelana 48 × 36. Tidak ada balok di atas lorong. Dinding naik dari 12 ke 16 supaya kamera orang ketiga punya ruang.
 - Papan Cables & Power menempel di muka depan meja, supaya tidak menutupi section belakang.
 - Dari pintu, papan Microphones baru terlihat saat kamera menoleh ke kanan.
 
