@@ -153,7 +153,7 @@ satisfaction = 0.5 * signalFit        -- studioSignalScore terhadap target klien
 ### 5.1 Struktur
 - Setiap pemain punya **plot pribadi** satu lantai yang melebar ke samping: setiap studio baru membuka satu lahan baru, sampai 5 studio (D24, menggantikan D23). Satu server berisi beberapa plot berdampingan di jalan bersama (nilai awal 6). Hanya pemiliknya yang bisa mengubah plot; pemain lain hanya bisa melihat fasad dan pajangan (D21, `MAP.md`).
 - Satu plot bisa berisi hingga 5 studio pada versi awal.
-- Studio terdiri dari **rak slot**: slot alat, slot mixer, slot power, slot dekorasi.
+- Alat, mixer, power, dan dekorasi **ditaruh bebas** di lantai studio dan bisa diputar (D36). Hanya pintu yang harus tetap kosong.
 
 ### 5.2 Tahap studio
 1. **Garage Booth:** 1 mic, 1 kabel XLR, mixer sangat kecil. Tutorial.

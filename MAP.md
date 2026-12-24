@@ -24,7 +24,7 @@ Semua angka di bawah adalah **nilai awal**. Denah boleh mengubahnya, asal alasan
 | **Area pajangan** | 6 slot `SM_Display_Pedestal` menghadap jalan, ditambah satu slot khusus Mythical (pajangan "Kolam Pasang", D18) | ±40 × 16 |
 | Lobi / resepsionis | antrean klien, papan kebutuhan klien | ±24 × 16 |
 | Studio 1–5 | Garage Booth → Pro Studio (GDD 5.2); studio terbuka bertahap, ukurannya membesar per tahap | 16×16 (S1) sampai 32×28 (S5) |
-| Gudang / toko | titik beli alat (M1) | ±12 × 12 |
+| Gudang / toko | titik beli alat (M1); diganti Music Store bersama (D36) | ±12 × 12 |
 | Spawn pemilik | titik spawn pemain di plotnya | — |
 
 Perkiraan ukuran plot: **±120 × 100 stud**. Denah harus memastikan:
@@ -109,6 +109,9 @@ Revisi pemilik atas D23. Gedung 5 lantai dibatalkan karena plotnya terasa sempit
 | Slot Mythical (pulau Kolam Pasang) | 12 × 12 | 130, 4 |
 | Spawn pemilik | 8 × 8 | 128, 28 |
 | Plot penuh | 260 × 88 | — |
+| Antrean klien (D36) | 3 tempat, 5 stud terpisah | 139–149, 40 |
+| Stasiun klien (D36) | 13 × 10, di celah kiri dan kanan plot | −8 dan 268, 7 |
+| Lingkaran bangun ruangan berikutnya (D36) | radius 3,6 | 8 stud di depan ruangan |
 
 ### 7.5 Hasil ART2D dan gerbang persetujuan
 - **R1** (disetujui pemilik): denah plot penuh, 5 tahap pertumbuhan + tampak 3/4 tahap 1, 3, 5, diagram kamera & POV. File di `art/concept/map/expand/`, halaman Figma "Plot melebar (D24)".

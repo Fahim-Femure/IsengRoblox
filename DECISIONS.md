@@ -633,3 +633,33 @@ Dasar: empat masukan pemilik setelah main sendiri: (1) tahap awal terlalu cepat,
 7. **Mode kursor.** Saat zoom penuh, Alt membebaskan kursor dan Alt lagi menguncinya. Kursor juga bebas selama toko, daftar klien, pemilih plot, atau close-up kabel terbuka. Tombol Windows/Command diterima juga, karena keyboard yang ditukar (misalnya lewat PowerToys, seperti di laptop pemilik) mengirim Alt sebagai tombol itu.
 8. **Simpanan versi 2.** Simpanan versi 1 yang sudah pernah menyelesaikan satu sesi tetap utuh dan tidak mendapat modal lagi. Yang belum pernah, mulai dari awal dengan pembukaan baru.
 9. **Diuji di Studio (24 Des 2026, simpanan tiruan):** desktop dan Galaxy S22 Ultra (simulator), termasuk plot di seberang jalan, permintaan klaim yang tidak sah, 12 kasus kabel, pembelian Practice Room, dan pemain lama yang kembali. Mode kursor diukur lewat Windows: terkunci = kursor dikurung 1 × 1 piksel, setelah Alt = bebas. **Belum diuji:** dua pemain berebut plot yang sama, dan HP sungguhan.
+
+## 2026-12-24 — D36. Penempatan bebas, klien berjalan, kota, dan Music Store
+
+Dasar: enam masukan pemilik setelah main sendiri. Poin 1 dan 2 permintaan pemilik. Rincian lain diputuskan sesi utama; pemilik boleh membatalkan.
+
+1. **Music Store terpusat (ide pemilik, belum dibangun).** Satu gedung toko bersama di kota menggantikan daftar Shop.
+   - Pemain berjalan kaki ke sana atau menekan tombol teleport. Tiap jenis barang punya section sendiri, dan gambar barangnya harus terlihat saat membeli.
+   - Desain dibuat sesi Figma dari prompt `HANDOFF_MUSIC_STORE.md`: cabang `art-2d-concepts`, commit `e784358`, ringkasan di `art/concept/music-store/README.md` cabang itu. Menurut ringkasan itu, denah dan bentuk gedung sudah disetujui pemilik; interior, perabot, dan UI menunggu review pemilik.
+   - Tempat: lahan 64 × 64 di ujung barat jalan (plaza di D25). Saat gedung dibangun, jalan dan pohon kota di ujung itu harus digeser. Practice Room tidak dijual di toko.
+   - Sampai toko itu ada, daftar Shop tetap dipakai dan sekarang bergambar.
+2. **Sesi klien 20 detik** (sebelumnya 45, D27 K7). Bayaran per sesi tidak diubah, jadi Cash per menit naik kira-kira dua kali. Periksa saat playtest.
+3. **Klien berjalan dan mengantre.**
+   - Klien keluar dari gedung "City Station" di samping plot, lewat trotoar dan gerbang, lalu berdiri di antrean `WAIT HERE` di promenade. Tidak ada yang muncul atau hilang di depan pemain.
+   - Klien boleh diterima saat masih berjalan. Sesi baru bisa dimulai setelah ia sampai di studio.
+   - Di studio ia berdiri di belakang mic kalau ada tempat, kalau tidak di lantai kosong terdekat, dan berjalan memutari alat.
+   - Setelah selesai, ditolak, atau bosan menunggu, ia pulang ke stasiun. Kesabaran dihitung sejak sampai di antrean.
+   - Server hanya mengirim jalur dan waktu mulai; gerakannya dihitung di layar tiap pemain.
+4. **Penempatan alat bebas** (mengganti D27 K3; titik slot dihapus).
+   - Alat boleh di mana saja di lantai studio dan diputar per 15 derajat. Batasnya: di dalam ruangan, tidak menimpa alat lain, dan 4 stud di belakang pintu tetap kosong. Karpet boleh di bawah alat, poster menempel ke dinding terdekat.
+   - Tombol baru **Gear** berisi barang yang belum dipasang dan alat yang sudah berdiri di studio itu. Memindahkan alat tidak mencabut kabelnya.
+   - Kabel memutari semua alat di lantai, tiap kabel di jalurnya sendiri. Jalur kabel belum bisa dibentuk sendiri oleh pemain.
+   - Close-up bisa diputar (tarik), didekatkan (roda mouse atau cubit), dan otomatis memuat semua colokan di bagian layar yang kosong.
+   - **Simpanan versi 3.** Alat di slot lama tetap di tempatnya, atau bergeser sedikit kalau aturan baru memintanya. Kabel tetap tersambung.
+5. **Ruangan berikutnya terlihat dan bisa dibeli di lahannya.** Lahan sebelah menampilkan garis bentuk ruangan, papan harga dengan kemajuan pemain, dan lingkaran tempat menahan E (atau mengetuk di HP) untuk membangun. Setelah tutorial, HUD menampilkan target yang sama, dengan tombol `Build it` saat syaratnya terpenuhi.
+6. **Suasana kota** dibuat dari part dan terrain tanpa aset impor: pohon, semak, bukit, gedung latar, trotoar, lampu jalan, zebra cross, bangku, dan langit. Lahan kosong berumput dan berpohon. Pohon jalan dijauhkan dari tengah plot supaya kamera tidak terhalang.
+7. **Diuji di Studio (24 Des 2026, simpanan tiruan):**
+   - Desktop dengan mouse asli: pilih plot, beli dan pasang 5 alat, sambung kabel, pindah dan putar alat bersama kabelnya, tempat terlarang ditolak, satu sesi penuh sampai dibayar, tolak klien, dan membangun Practice Room di lahannya.
+   - Galaxy S22 Ultra dan iPhone 16 (simulator): seret, ketuk, putar, pasang, tarik kabel, dan putar pandangan dengan jari.
+   - 196 tes lulus. Bagian kota berisi sekitar 2.300 part; di laptop pemilik tetap 60 fps.
+   - **Belum diuji:** HP sungguhan (kelancaran dan cubit dua jari), dua pemain sekaligus, dan simpanan lama asli di DataStore (pindahannya diuji lewat tes otomatis).

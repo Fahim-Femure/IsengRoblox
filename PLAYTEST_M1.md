@@ -34,6 +34,7 @@ Sebelum diuji lewat publish: atur jumlah pemain maksimum per server ke **6**, ka
 - Kalau penguji buntu **3 menit**, catat langkah tutorialnya, lalu boleh berkata: "Coba baca kotak biru di atas."
 - Perhatikan khusus: apakah penguji menemukan tombol **Wire**, dan apakah ia menarik kabel atau mengetuk colokan (D34).
 - Perhatikan juga: apakah memilih plot terasa jelas, dan apakah membeli serta memasang 5 alat terasa seru atau terlalu panjang (D35).
+- Perhatikan juga: apakah penguji menemukan tombol **Gear**, bisa memutar alat, dan mencoba menata ulang studionya tanpa disuruh (D36).
 - Setelah 15 menit tanyakan: **"Menurutmu tujuan game ini apa?"** Catat jawabannya persis.
 
 **Tercatat otomatis di Output** (baris `[Playtest]`):
@@ -51,7 +52,7 @@ Klik kanan di Output → Select All → Copy, lalu simpan per penguji sebelum se
 3. Menyambung kabel terasa memuaskan. *(gerbang M0)*
 4. Menyambung kabel terasa seperti pekerjaan yang membosankan. *(gerbang M0)*
 5. Mencolok kabel daya terasa merepotkan. *(keputusan K2)*
-6. Menunggu sesi 45 detik terasa terlalu lama.
+6. Menunggu sesi 20 detik terasa terlalu lama.
 7. Saya ingin membuka studio berikutnya.
 8. Saya mau main lagi besok.
 

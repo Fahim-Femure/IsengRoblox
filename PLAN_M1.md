@@ -22,11 +22,11 @@ Klien datang → pemain menyiapkan studio → sesi berjalan → dibayar → beli
 |---|---|---|
 | K1 | **Kabel dibeli per jenis, lalu jumlahnya tak terbatas.** Membeli "XLR Premium" sekali membukanya untuk semua sambungan. | Menghitung stok kabel menambah urusan administrasi (pilar 2). Uang tetap habis untuk naik kualitas. |
 | K2 | **Daya** mengikuti hasil playtest M0 (pertanyaan Q5). Default kalau Q5 ≥ 4: daya tersambung otomatis saat alat dipasang di slot. | D3 |
-| K3 | **Alat dipasang di slot rak yang tetap per studio** (GDD 5.1). Tap slot kosong → pilih alat dari inventaris. Tidak ada penempatan bebas. | Ramah HP, mudah divalidasi server, cocok dengan kit modular. |
+| K3 | *(Diganti D36: alat ditaruh bebas.)* **Alat dipasang di slot rak yang tetap per studio** (GDD 5.1). Tap slot kosong → pilih alat dari inventaris. Tidak ada penempatan bebas. | Ramah HP, mudah divalidasi server, cocok dengan kit modular. |
 | K4 | **Save memakai ProfileStore** (loleris, Wally `lm-loleris/profilestore` 1.0.3). Satu file modul di-vendor ke `src/server/vendor/`, dengan versi dan lisensi dicatat. Lisensinya dicek dulu sebelum di-vendor. | Session locking, sudah dipakai luas, punya `store.Mock` untuk uji. Commit terakhir Jul 2025: dipantau, ada rencana cadangan (§7). |
 | K5 | **Telemetri memakai `AnalyticsService`**: `LogOnboardingFunnelStepEvent` untuk tutorial, `LogEconomyEvent` untuk Cash, `LogCustomEvent` untuk titik berhenti. Ditambah log `[Playtest]` di Output untuk uji lokal. | API resmi, dicek 2026-12-09. Metode lama `Fire*` sudah deprecated. |
 | K6 | **Peta M1 = greybox plot D25 tahap 1–2 saja** (lahan 80 → 116: lobi, toko, S1, S2, halaman depan, promenade), 6 plot per server, dari blok polos. Tahap 3–5 hanya berupa lahan cadangan berpagar. | Sesuai lingkup M1 (Garage Booth → Practice Room). Ukuran tahap berikutnya sudah dicadangkan D25. |
-| K7 | **Satu sesi = 45 detik** (config), dimulai dengan tombol "Start session" setelah klien masuk studio. Klien yang tidak bisa dilayani boleh ditolak tanpa penalti di M1. | Loop menit-ke-menit GDD 2 (30–120 dtk). Pembelian pertama harus terjadi dalam 30–60 dtk (GDD 7.3). |
+| K7 | **Satu sesi = 45 detik** (config; 20 detik sejak D36), dimulai dengan tombol "Start session" setelah klien masuk studio. Klien yang tidak bisa dilayani boleh ditolak tanpa penalti di M1. | Loop menit-ke-menit GDD 2 (30–120 dtk). Pembelian pertama harus terjadi dalam 30–60 dtk (GDD 7.3). |
 
 ## 2. Lingkup
 
@@ -205,6 +205,7 @@ Audit dikerjakan sesi utama dengan daftar periksa `roblox-security`; agen `roblo
 - **Practice Room di HP:** semua colokan di kedua studio bebas dari HUD di Galaxy S22 Ultra dan iPhone 7 (simulator).
 - **Uji main oleh pemilik (24 Des 2026, D34):** kabel gagal disambung dan tampilan terasa seperti kamera terbang. Keduanya diperbaiki: main sebagai karakter, kabel ditarik, klik lama dan meleset diterima.
 - **Awal permainan baru (24 Des 2026, D35):** pilih plot → modal 400 Cash → beli dan pasang 5 alat → klien pertama. Starter kit dihapus. Lobi dan toko dibangun di tahap 2, kabel berbentuk tabung dengan kepala colokan, dan Alt membuka mode kursor saat zoom penuh. Total 157 tes lulus.
+- **Masukan kedua pemilik (24 Des 2026, D36):** sesi 20 detik, klien berjalan dari stasiun dan mengantre, alat ditaruh bebas dan bisa diputar (simpanan versi 3), Practice Room dibangun di lahannya, serta kota dengan pohon dan gedung. Total 196 tes lulus. Music Store: desain selesai di cabang `art-2d-concepts`, belum dibangun di game.
 - **Belum diverifikasi:** dua pemain berebut plot yang sama, gangguan DataStore sungguhan di server Roblox, kelancaran di HP sungguhan, dan lebih dari dua pemain.
 - **Belum dibuat:** pajangan band istimewa, isi studio S3–S5.
 
