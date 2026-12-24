@@ -1,9 +1,11 @@
 --!strict
--- Tap a port, then tap another port to connect (GDD 3.5), per studio on the player's plot (M1).
+-- Drag a cable from port to port, or tap one port and then the other (GDD 3.5), per studio on the
+-- player's plot (M1). The player walks around as usual; the rack view is a close-up for wiring.
 -- Also routes taps on slot pads and placed items to PlacementController. Renders server state and
 -- sends intents; a local mirror graph per studio only predicts which ports fit.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -23,8 +25,12 @@ local HudController = require(script.Parent:WaitForChild("HudController") :: Mod
 local PlacementController = require(script.Parent:WaitForChild("PlacementController") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
 
-local TAP_MAX_MOVE = 12 -- px; more is a camera drag, not a tap
-local TAP_MAX_TIME = 0.35 -- s
+local TAP_MAX_MOVE = 12 -- px; more is a drag (of a cable or of the camera), not a tap
+-- px around a port that still count as the port
+local SNAP_MOUSE = 26
+local SNAP_TOUCH = 40
+local MAX_REACH = 150 -- studs from the camera
+local FOLLOW_SECONDS = 0.25 -- how often the HUD checks which studio the player is in
 
 -- Rack view, in studs above the studio floor and in front of a slot's centre.
 local EYE_HEIGHT = 14.5
@@ -370,10 +376,10 @@ local function onHint(studioId: any, hint: any)
 end
 
 -- Views -------------------------------------------------------------------------
--- Rack view: a fixed camera outside the active studio's open front (GDD 10.2), character
--- see-through. Free view: the default follow camera.
+-- Walking: the usual follow camera behind the player's character. Rack view: a fixed close-up from
+-- the active studio's open front (GDD 10.2) with the character see-through; moving ends it.
 
-local rackView = true
+local rackView = false
 
 local function setCharacterGhost(ghost: boolean)
 	local character = player.Character
@@ -453,7 +459,12 @@ local function applyView()
 	end
 	setCharacterGhost(rackView and floor ~= nil)
 	HudController.setRackControls(rackView and floor ~= nil)
-	HudController.setView(if rackView then "Rack" else "Walk")
+	HudController.setView(if rackView then "Walk" else "Wire") -- the button says what it does
+end
+
+local function setRackView(on: boolean)
+	rackView = on
+	applyView()
 end
 
 local function setActive(studioId: string)
@@ -466,7 +477,7 @@ end
 
 -- Input ------------------------------------------------------------------------
 
-local function hitAt(screenPos: Vector2): Instance?
+local function hitAt(screenPos: Vector2): RaycastResult?
 	local folder = plotFolder
 	local camera = Workspace.CurrentCamera
 	if not folder or not camera then
@@ -476,35 +487,103 @@ local function hitAt(screenPos: Vector2): Instance?
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { folder }
-	local hit = Workspace:Raycast(ray.Origin, ray.Direction * 300, params)
-	return if hit then hit.Instance else nil
+	return Workspace:Raycast(ray.Origin, ray.Direction * 300, params)
 end
 
-local function onPortTap(studioId: string, ref: PortRef)
-	setActive(studioId)
-	local mirror = mirrorOf(studioId)
-	local current = selected
-	if current == nil or selectedStudio ~= studioId then
-		selected, selectedStudio = ref, studioId
-		showCandidates(studioId, ref)
-		if Graph.connectionAt(mirror, ref) then
-			HudController.showMessage("Tap " .. describe(studioId, ref) .. " again to unplug it.", "info")
+local function samePort(a: PortRef, b: PortRef): boolean
+	return a.deviceId == b.deviceId and a.portId == b.portId
+end
+
+local function fits(studioId: string, from: PortRef, to: PortRef): boolean
+	local check = predict(studioId, from, to)
+	return check ~= nil and check.ok
+end
+
+-- The placed item a part belongs to, whatever part of it was hit.
+local function itemModelOf(inst: Instance?): Instance?
+	local current = inst
+	while current and current ~= plotFolder do
+		if current:IsA("Model") and typeof(current:GetAttribute("ItemId")) == "string" then
+			return current
 		end
-		return
+		current = current.Parent
 	end
+	return nil
+end
+
+-- The port meant by a point on the screen: the one under it, else the nearest one within `snap`
+-- pixels. While a cable is held (`from`) only ports it fits count as near, and pointing at a device
+-- means its first port that fits.
+local function portAt(screenPos: Vector2, snap: number, studio: string?, from: PortRef?): (string?, PortRef?)
+	local camera = Workspace.CurrentCamera
+	if not camera then
+		return nil, nil
+	end
+	local hit = hitAt(screenPos)
+	local inst = if hit then hit.Instance else nil
+	if inst and portKeyOf(inst) then
+		return inst:GetAttribute("StudioId") :: string,
+			{
+				deviceId = inst:GetAttribute("DeviceId") :: string,
+				portId = inst:GetAttribute("PortId") :: string,
+			}
+	end
+	local best, bestStudio, bestDistance = nil :: PortRef?, nil :: string?, snap
+	for _, part in portParts do
+		local p, onScreen = camera:WorldToScreenPoint(part.Position)
+		if onScreen and p.Z < MAX_REACH then
+			local distance = (Vector2.new(p.X, p.Y) - screenPos).Magnitude
+			if distance < bestDistance then
+				local studioId = part:GetAttribute("StudioId") :: string
+				local ref = {
+					deviceId = part:GetAttribute("DeviceId") :: string,
+					portId = part:GetAttribute("PortId") :: string,
+				}
+				if
+					from == nil
+					or (studioId == studio and (samePort(from, ref) or fits(studioId, from, ref)))
+				then
+					best, bestStudio, bestDistance = ref, studioId, distance
+				end
+			end
+		end
+	end
+	if best then
+		return bestStudio, best
+	end
+	local item = itemModelOf(inst)
+	if from and studio and item and item:GetAttribute("StudioId") == studio then
+		local deviceId = item:GetAttribute("ItemId") :: string
+		local def = Graph.getDef(mirrorOf(studio), deviceId)
+		for _, port in if def then def.ports else {} do
+			local ref = { deviceId = deviceId, portId = port.id }
+			if fits(studio, from, ref) then
+				return studio, ref
+			end
+		end
+	end
+	return nil, nil
+end
+
+local function deselect()
 	selected, selectedStudio = nil, nil
 	clearCandidates()
-	if current.deviceId == ref.deviceId and current.portId == ref.portId then
-		if Graph.connectionAt(mirror, ref) then
-			(remotes:WaitForChild("RequestDisconnect") :: RemoteEvent):FireServer(
-				studioId,
-				ref.deviceId,
-				ref.portId
-			)
-		end
-		return
-	end
-	local check, cableId = predict(studioId, current, ref)
+end
+
+local function hold(studioId: string, ref: PortRef)
+	setActive(studioId)
+	selected, selectedStudio = ref, studioId
+	showCandidates(studioId, ref)
+end
+
+-- The cable stays in hand when a tap or drop hits nothing, so a near miss costs nothing.
+local function missed()
+	HudController.showMessage("Tap a green port to connect, or the white one to let go.", "info")
+end
+
+local function plug(studioId: string, from: PortRef, to: PortRef)
+	deselect()
+	local check, cableId = predict(studioId, from, to)
 	if not cableId then
 		HudController.showMessage(messages.errors.CONNECTOR_MISMATCH, "error")
 		return
@@ -515,69 +594,213 @@ local function onPortTap(studioId: string, ref: PortRef)
 	end
 	(remotes:WaitForChild("RequestConnect") :: RemoteEvent):FireServer(
 		studioId,
-		current.deviceId,
-		current.portId,
-		ref.deviceId,
-		ref.portId,
+		from.deviceId,
+		from.portId,
+		to.deviceId,
+		to.portId,
 		cableId
 	)
 end
 
-local function onTap(screenPos: Vector2)
-	local inst = hitAt(screenPos)
-	if not inst then
-		selected, selectedStudio = nil, nil
-		clearCandidates()
+local function onPortTap(studioId: string, ref: PortRef)
+	local current = selected
+	if current == nil or selectedStudio ~= studioId then
+		hold(studioId, ref)
+		if Graph.connectionAt(mirrorOf(studioId), ref) then
+			HudController.showMessage("Tap " .. describe(studioId, ref) .. " again to unplug it.", "info")
+		end
 		return
 	end
-	local studioId = inst:GetAttribute("StudioId")
-	if typeof(studioId) ~= "string" then
-		selected, selectedStudio = nil, nil
-		clearCandidates()
+	if not samePort(current, ref) then
+		plug(studioId, current, ref)
 		return
 	end
-	local d, p = inst:GetAttribute("DeviceId"), inst:GetAttribute("PortId")
-	if typeof(d) == "string" and typeof(p) == "string" then
-		onPortTap(studioId, { deviceId = d, portId = p })
-		return
-	end
-	selected, selectedStudio = nil, nil
-	clearCandidates()
-	local slotId, slotKind, itemId =
-		inst:GetAttribute("SlotId"), inst:GetAttribute("SlotKind"), inst:GetAttribute("ItemId")
-	if typeof(slotId) ~= "string" then
-		return
-	end
-	setActive(studioId)
-	if typeof(slotKind) == "string" then
-		PlacementController.onSlotTapped(studioId, slotId, slotKind)
-	elseif typeof(itemId) == "string" then
-		PlacementController.onItemTapped(studioId, slotId, itemId)
+	deselect()
+	if Graph.connectionAt(mirrorOf(studioId), ref) then
+		(remotes:WaitForChild("RequestDisconnect") :: RemoteEvent):FireServer(
+			studioId,
+			ref.deviceId,
+			ref.portId
+		)
 	end
 end
 
+local function onTap(screenPos: Vector2, snap: number)
+	local studioId, ref = portAt(screenPos, snap, selectedStudio, selected)
+	if studioId and ref then
+		onPortTap(studioId, ref)
+		return
+	end
+	local hit = hitAt(screenPos)
+	local inst = if hit then hit.Instance else nil
+	local slotKind = inst and inst:GetAttribute("SlotKind")
+	if inst and typeof(slotKind) == "string" then
+		local slotStudio = inst:GetAttribute("StudioId") :: string
+		deselect()
+		setActive(slotStudio)
+		PlacementController.onSlotTapped(slotStudio, inst:GetAttribute("SlotId") :: string, slotKind)
+		return
+	end
+	if selected then
+		missed()
+		return
+	end
+	local item = itemModelOf(inst)
+	if item then
+		local itemStudio = item:GetAttribute("StudioId") :: string
+		setActive(itemStudio)
+		PlacementController.onItemTapped(
+			itemStudio,
+			item:GetAttribute("SlotId") :: string,
+			item:GetAttribute("ItemId") :: string
+		)
+	end
+end
+
+type Press = {
+	input: InputObject,
+	pos: Vector2,
+	snap: number,
+	studioId: string?,
+	port: PortRef?, -- the port the press started on
+	dragging: boolean,
+}
+
+local press: Press? = nil
+local pointer: Vector2? = nil -- where the mouse or the dragging finger is
+
 local function bindInput()
-	local starts: { [InputObject]: { pos: Vector3, t: number } } = {}
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if processed then
+		local t = input.UserInputType
+		local isTouch = t == Enum.UserInputType.Touch
+		if processed or press or not (isTouch or t == Enum.UserInputType.MouseButton1) then
 			return
 		end
-		local t = input.UserInputType
-		if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
-			starts[input] = { pos = input.Position, t = os.clock() }
+		local pos = Vector2.new(input.Position.X, input.Position.Y)
+		local snap = if isTouch then SNAP_TOUCH else SNAP_MOUSE
+		local studioId, port = portAt(pos, snap, nil, nil)
+		pointer = pos
+		press = { input = input, pos = pos, snap = snap, studioId = studioId, port = port, dragging = false }
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		local current = press
+		local isMouse = input.UserInputType == Enum.UserInputType.MouseMovement
+		if not (isMouse or (current and current.input == input)) then
+			return
+		end
+		local pos = Vector2.new(input.Position.X, input.Position.Y)
+		pointer = pos
+		if current and current.port and not current.dragging then
+			if (pos - current.pos).Magnitude > TAP_MAX_MOVE then
+				current.dragging = true
+				hold(current.studioId :: string, current.port)
+			end
 		end
 	end)
 	UserInputService.InputEnded:Connect(function(input)
-		local start = starts[input]
-		if not start then
+		local current = press
+		if not current or current.input ~= input then
 			return
 		end
-		starts[input] = nil
-		local moved = (input.Position - start.pos).Magnitude
-		if moved <= TAP_MAX_MOVE and os.clock() - start.t <= TAP_MAX_TIME then
-			onTap(Vector2.new(input.Position.X, input.Position.Y))
+		press = nil
+		local pos = Vector2.new(input.Position.X, input.Position.Y)
+		if current.dragging then
+			local from = current.port :: PortRef
+			local studioId, target = portAt(pos, current.snap, current.studioId, from)
+			if studioId ~= nil and studioId == current.studioId and target and not samePort(from, target) then
+				plug(studioId, from, target)
+			else
+				missed()
+			end
+		elseif (pos - current.pos).Magnitude <= TAP_MAX_MOVE then
+			onTap(pos, current.snap)
+		end
+		if input.UserInputType == Enum.UserInputType.Touch then
+			pointer = nil -- no finger, no cable end to draw
 		end
 	end)
+end
+
+-- The cable in the player's hand: from the held port to the pointer, or to the port it would go in.
+local previewEnd: Part
+local previewBeam: Beam
+
+local function buildPreview()
+	previewEnd = Instance.new("Part")
+	previewEnd.Name = "CableInHand"
+	previewEnd.Anchored = true
+	previewEnd.CanCollide = false
+	previewEnd.CanQuery = false
+	previewEnd.CanTouch = false
+	previewEnd.Transparency = 1
+	previewEnd.Size = Vector3.one * 0.1
+	local tip = Instance.new("Attachment")
+	tip.Parent = previewEnd
+	previewBeam = Instance.new("Beam")
+	previewBeam.Attachment1 = tip
+	previewBeam.Width0 = 0.22
+	previewBeam.Width1 = 0.22
+	previewBeam.FaceCamera = true
+	previewBeam.Transparency = NumberSequence.new(0.25)
+	previewBeam.Enabled = false
+	previewBeam.Parent = previewEnd
+	previewEnd.Parent = Workspace
+end
+
+local function drawPreview()
+	local from, studioId, at = selected, selectedStudio, pointer
+	local camera = Workspace.CurrentCamera
+	local part = if from and studioId then portParts[key(studioId, from)] else nil
+	local start = part and part:FindFirstChild("CableAttachment")
+	if not (from and studioId and at and camera and part and start) then
+		previewBeam.Enabled = false
+		return
+	end
+	local snap = if press then press.snap else SNAP_MOUSE
+	local _, target = portAt(at, snap, studioId, from)
+	local targetPart = if target and not samePort(from, target) then portParts[key(studioId, target)] else nil
+	local tip: Vector3
+	if targetPart then
+		tip = targetPart.Position
+	else
+		local hit = hitAt(at)
+		local ray = camera:ScreenPointToRay(at.X, at.Y)
+		local reach = (part.Position - ray.Origin).Magnitude
+		tip = if hit then hit.Position else ray.Origin + ray.Direction * reach
+	end
+	previewEnd.Position = tip
+	local port = Graph.getPort(mirrorOf(studioId), from)
+	local style = port and portStyles.styles[port.connector]
+	local c = if style then style.color else { 255, 255, 255 }
+	previewBeam.Color = ColorSequence.new(Color3.fromRGB(c[1], c[2], c[3]))
+	previewBeam.Attachment0 = start :: Attachment
+	previewBeam.Enabled = true
+end
+
+-- The HUD follows the studio the player walks into, and walking ends the close-up.
+local function followPlayer()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not (humanoid and root and root:IsA("BasePart")) then
+		return
+	end
+	if rackView then
+		if humanoid.MoveDirection.Magnitude > 0 then
+			setRackView(false)
+		end
+		return
+	end
+	for _, studio in studioList do
+		local floor = studioFloor(studio.id)
+		if floor then
+			local p = floor.CFrame:PointToObjectSpace(root.Position)
+			if math.abs(p.X) <= floor.Size.X / 2 and math.abs(p.Z) <= floor.Size.Z / 2 then
+				setActive(studio.id)
+				return
+			end
+		end
+	end
 end
 
 function WiringController.init()
@@ -588,6 +811,7 @@ function WiringController.init()
 	cableFolder = Instance.new("Folder")
 	cableFolder.Name = "LocalCables"
 	cableFolder.Parent = Workspace
+	buildPreview()
 end
 
 function WiringController.start()
@@ -615,8 +839,7 @@ function WiringController.start()
 		end
 	end)
 	HudController.onViewToggle(function()
-		rackView = not rackView
-		applyView()
+		setRackView(not rackView)
 	end)
 
 	local plots = Workspace:WaitForChild("Plots")
@@ -657,6 +880,11 @@ function WiringController.start()
 	hintRemote.OnClientEvent:Connect(onHint)
 
 	bindInput()
+	RunService.RenderStepped:Connect(drawPreview)
+	while true do
+		task.wait(FOLLOW_SECONDS)
+		followPlayer()
+	end
 end
 
 return WiringController

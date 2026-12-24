@@ -26,7 +26,7 @@ local steps: { Types.TutorialStep } = {
 	},
 	{
 		id = "wire_up",
-		text = "Connect the mic and guitar to the mixer, the mixer to the speaker, and plug in power.",
+		text = "Tap Wire. Drag cables: mic and guitar to mixer, mixer to speaker, power to both.",
 		condition = { kind = "ready" }, -- every device the client needs reaches the speaker
 	},
 	{
