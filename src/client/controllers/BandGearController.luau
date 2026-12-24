@@ -160,7 +160,7 @@ local function pieceRow(piece: any, slot: number?): any
 		tag = Panel.gradeTag(grade),
 		text = Bands.gearName(piece.band),
 		sub = string.format(
-			"#%03d of %s · worth %s\n%s",
+			"#%03d of %s, worth %s\n%s",
 			piece.serial,
 			HudView.withCommas(grade.supply),
 			HudView.withCommas(Collection.worth(piece.band)),

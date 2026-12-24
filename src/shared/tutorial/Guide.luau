@@ -154,7 +154,7 @@ function steps.wire_up(f: Facts): Guide
 				target = { kind = "port", at = other },
 			}
 		end
-		return say("Drop the cable on a green socket, or tap the white one to let go.")
+		return say("Drop the cable on a green socket, or tap the orange one to let go.")
 	end
 	return {
 		text = if hint.kind == "POWER"

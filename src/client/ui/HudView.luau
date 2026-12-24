@@ -606,7 +606,7 @@ HudView.BANNER_H = 62
 
 local STUDIO_TEXT: { [string]: { wide: string, narrow: string } } = {
 	free = { wide = "Free", narrow = "Free" },
-	walking = { wide = "Coming in", narrow = "···" },
+	walking = { wide = "Coming in", narrow = "..." },
 	setup = { wide = "Low signal", narrow = "Low" },
 	ready = { wide = "Ready", narrow = "Ready" },
 }
@@ -819,7 +819,9 @@ function HudView.goal(parent: Instance, goal: Goal, w: number, build: () -> ()):
 		x += textW + 34
 	end
 	part("pick", color.accent, goal.cash, goal.price)
-	part("star", color.warn, goal.reputation, goal.minReputation)
+	if goal.minReputation > 0 then
+		part("star", color.warn, goal.reputation, goal.minReputation)
+	end
 	if goal.ready then
 		local b, face = Theme.key(frame, "Upgrade", color.accent, color.accentShade, 10)
 		b.Position = UDim2.fromOffset(px(w - 119), px(7))

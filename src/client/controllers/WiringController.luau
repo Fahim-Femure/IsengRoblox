@@ -56,7 +56,8 @@ local CABLE_ROOM = 2.8 -- studs in front of a port, for its plug and the bend of
 local WHEEL_STEP = 1.18 -- closer per notch of the mouse wheel
 local REDRAW_SECONDS = 0.05 -- between redraws of the cables while an item is being moved
 
-local SELECTED = Color3.fromRGB(0xFA, 0xF6, 0xEF)
+local SELECTED = Color3.fromRGB(0xF2, 0xA3, 0x3A)
+local GLOW_SIZE = 1.45 -- of the light around a socket, next to the socket
 local FITS = Color3.fromRGB(0x5C, 0xC0, 0x6A)
 local FITS_WARN = Color3.fromRGB(0xE8, 0xB0, 0x3A)
 
@@ -203,17 +204,22 @@ local function setBox(part: BasePart, color: Color3?)
 		return
 	end
 	if not box then
-		local b = Instance.new("SelectionBox")
-		b.Name = "Candidate"
-		b.Adornee = part
-		b.LineThickness = 0.09
-		b.SurfaceTransparency = 0.75
-		b.Parent = part
-		box = b
+		-- Light in the shape of the socket itself: a bigger copy of it that nobody can touch.
+		local shell = part:Clone()
+		shell:ClearAllChildren()
+		for name in shell:GetAttributes() do
+			shell:SetAttribute(name, nil)
+		end
+		shell.Name = "Candidate"
+		shell.Size = part.Size * GLOW_SIZE
+		shell.Material = Enum.Material.Neon
+		shell.Transparency = 0.45
+		shell.CanQuery = false
+		shell.CastShadow = false
+		shell.Parent = part
+		box = shell
 	end
-	local sel = box :: SelectionBox
-	sel.Color3 = color
-	sel.SurfaceColor3 = color
+	(box :: BasePart).Color = color
 end
 
 local function clearCandidates()
@@ -752,7 +758,7 @@ end
 
 -- The cable stays in hand when a tap or drop hits nothing, so a near miss costs nothing.
 local function missed()
-	HudController.showMessage("Tap a green port to connect, or the white one to let go.", "info")
+	HudController.showMessage("Tap a green socket to connect, or the orange one to let go.", "info")
 end
 
 local function plug(studioId: string, from: PortRef, to: PortRef)

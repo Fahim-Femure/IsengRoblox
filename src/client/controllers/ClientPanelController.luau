@@ -223,17 +223,17 @@ local function render()
 				tag = if grade then Panel.gradeTag(grade) else nil,
 				text = if grade
 					then archetype.displayName
-					else string.format("%s · %s", w.name, archetype.displayName),
+					else string.format("%s, %s", w.name, archetype.displayName),
 				sub = string.format(
-					"%s\n~%d Cash · %s%s",
+					"%s\nAbout %d Cash, %s%s",
 					needsText(archetype),
 					there.basePay,
 					if w.walking
 						then "on the way"
 						else string.format("leaves in %d:%02d", leaves // 60, leaves % 60),
 					if verdict == "UNFIT"
-						then " · " .. why
-						elseif verdict == "OK" and several then " · to " .. shortName(studioId) .. match
+						then ", " .. why
+						elseif verdict == "OK" and several then ", to " .. shortName(studioId) .. match
 						else ""
 				),
 				model = UiModels.npc(w.name, w.archetypeId),
@@ -427,7 +427,7 @@ local function onSessionResult(result: any)
 	local rep = result.reputationDelta
 	HudController.showMessage(
 		string.format(
-			"%s %s paid %d Cash · Rep %s%d",
+			"%s %s paid %d Cash. Reputation %s%d",
 			TIER_TEXT[result.tier] or "Session done",
 			tostring(result.name),
 			result.pay,

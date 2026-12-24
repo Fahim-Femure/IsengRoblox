@@ -275,7 +275,7 @@ function GuideController.setStep(new: any?)
 		goalUntil = os.clock() + GOAL_SECONDS
 		GuideView.fresh()
 		HudController.showMessage(
-			"Your studio is open! More sessions bring Cash and reputation for a second room.",
+			"Your studio is open! A few more sessions pay for your second room.",
 			"success",
 			OPEN_SECONDS
 		)

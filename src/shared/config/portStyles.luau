@@ -13,5 +13,4 @@ local styles: { [string]: PortStyle } = {
 
 return {
 	styles = styles,
-	ringColor = { 0xFA, 0xF6, 0xEF }, -- light outline ring on every marker (ART.md §4)
 }

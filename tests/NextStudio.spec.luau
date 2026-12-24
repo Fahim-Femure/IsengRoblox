@@ -18,24 +18,37 @@ end
 return function(T)
 	T.describe("NextStudio", function()
 		T.it("is ready exactly when the purchase goes through", function()
-			for _, cash in { 0, 1199, 1200, 5000 } do
-				for _, reputation in { 0, 9, 10, 50 } do
-					local data = Starter.furnished(ctx)
-					data.city.sessions = 1
-					data.cash, data.reputation = cash, reputation
-					local goal = NextStudio.goal(stateOf(data))
-					T.eq(goal.studioId, "practice_room")
-					local bought = Actions.buy(data, ctx, "unlock_practice_room") ~= nil
-					T.eq(goal.ready, bought, cash .. " Cash, " .. reputation .. " reputation")
+			for _, id in { "practice_room", "band_room" } do
+				local price, minimum = ctx.studios[id].price, ctx.studios[id].minReputation
+				for _, cash in { 0, price - 1, price, price * 4 } do
+					for _, reputation in { 0, math.max(0, minimum - 1), minimum, 5000 } do
+						local data = Starter.furnished(ctx)
+						data.city.sessions = 1
+						if id == "band_room" then
+							data.studios.practice_room = { unlocked = true, connections = {} }
+						end
+						data.cash, data.reputation = cash, reputation
+						local goal = NextStudio.goal(stateOf(data))
+						T.eq(goal.studioId, id)
+						local bought = Actions.buy(data, ctx, "unlock_" .. id) ~= nil
+						T.eq(goal.ready, bought, cash .. " Cash, " .. reputation .. " reputation")
+					end
 				end
 			end
 		end)
 
+		T.it("the second room takes Cash alone, and not more than the player started with", function()
+			local room = ctx.studios.practice_room
+			T.eq(room.minReputation, 0)
+			T.truthy(room.price <= ctx.economy.startingCash)
+		end)
+
 		T.it("says what is missing", function()
-			local goal = NextStudio.goal({ cash = 200, reputation = 4, studios = { "garage_booth" } })
-			T.eq(NextStudio.missing(goal), "The Practice Room needs 1000 more Cash and 6 more reputation.")
-			goal = NextStudio.goal({ cash = 200, reputation = 40, studios = { "garage_booth" } })
-			T.eq(NextStudio.missing(goal), "The Practice Room needs 1000 more Cash.")
+			local goal = NextStudio.goal({ cash = 150, reputation = 0, studios = { "garage_booth" } })
+			T.eq(NextStudio.missing(goal), "The Practice Room needs 250 more Cash.")
+			local two = { "garage_booth", "practice_room" }
+			goal = NextStudio.goal({ cash = 500, reputation = 50, studios = two })
+			T.eq(NextStudio.missing(goal), "The Band Room needs 5,500 more Cash and 100 more reputation.")
 		end)
 
 		T.it("is over when every room is built", function()

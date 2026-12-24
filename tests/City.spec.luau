@@ -251,7 +251,7 @@ return function(T)
 
 		T.it("what is missing, and what every bonus does, in words", function()
 			local needs = City.needs(ready().city, 3, 900)
-			T.eq(CityText.progress(needs), "Studios 3/4 · Reputation 900/1,500 · Sessions 300/300")
+			T.eq(CityText.progress(needs), "Studios 3/4, Reputation 900/1,500, Sessions 300/300")
 			for _, bonus in config.bonuses do
 				local before = ""
 				for level = 1, City.MAX_LEVEL do

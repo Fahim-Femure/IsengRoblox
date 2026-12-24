@@ -247,9 +247,9 @@ local shop: { Types.ShopItem } = {
 		id = "unlock_practice_room",
 		kind = "studio",
 		refId = "practice_room",
-		baseCost = 1200,
+		baseCost = 400,
 		growth = 1,
-		minReputation = 10,
+		minReputation = 0,
 	},
 	{
 		id = "unlock_band_room",

@@ -15,7 +15,7 @@ function CityText.progress(needs: { City.Need }): string
 		local have = Store.withCommas(math.min(need.have, need.need))
 		table.insert(parts, NEEDS[need.id] .. " " .. have .. "/" .. Store.withCommas(need.need))
 	end
-	return table.concat(parts, " · ")
+	return table.concat(parts, ", ")
 end
 
 local function percent(share: number): string

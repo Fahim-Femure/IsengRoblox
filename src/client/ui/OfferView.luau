@@ -112,7 +112,7 @@ local function action(
 	local text = if offer.left == 0
 		then "Sold out"
 		else string.format(
-			"%s · need %s more",
+			"%s Cash, %s short",
 			Store.withCommas(offer.price),
 			Store.withCommas(offer.price - cash)
 		)

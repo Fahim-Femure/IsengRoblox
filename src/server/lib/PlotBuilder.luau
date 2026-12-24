@@ -27,6 +27,7 @@ local Collection =
 local Inventory = require(studioFolder:WaitForChild("Inventory") :: ModuleScript) :: any
 local Layout = require(studioFolder:WaitForChild("Layout") :: ModuleScript) :: any
 local Robux = require(Shared:WaitForChild("robux"):WaitForChild("Robux") :: ModuleScript) :: any
+local Store = require(Shared:WaitForChild("store"):WaitForChild("Store") :: ModuleScript) :: any
 local Style = require(Shared:WaitForChild("clients"):WaitForChild("Style") :: ModuleScript) :: any
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 local AssetLibrary = require(script.Parent:WaitForChild("AssetLibrary") :: ModuleScript) :: any
@@ -35,13 +36,13 @@ local Trees = require(script.Parent:WaitForChild("Trees") :: ModuleScript) :: an
 local VipTag = require(script.Parent:WaitForChild("VipTag") :: ModuleScript) :: any
 
 local PORT_SIZE = Layout.PORT_SIZE
-local RING_THICKNESS = 0.04
 local WALL_HEIGHT = 9
 local LOW_WALL = 3
 local DOOR_WIDTH = Layout.DOOR_WIDTH
 local WALL_THICK = Layout.WALL
 local STREET_HALF = 12 -- street is 24 wide, centred on world z = 0
 local GROUND = 0.4 -- top of the plot's land
+local SOCKET_PLATE = Color3.fromHex("#8B868F") -- behind the sockets: neither the black nor the yellow ones vanish on it
 local FLOOR_TOP = 0.65 -- top of a studio floor
 
 local CREAM = Color3.fromRGB(0xFA, 0xF6, 0xEF)
@@ -114,7 +115,7 @@ local function boxIn(
 	return part(name, size, frame * CFrame.new(center), color, parent)
 end
 
--- One port marker: colour + shape per connector and a light outline ring (ART.md §4).
+-- One port marker: colour + shape per connector (ART.md §4).
 local function makePort(port: any, cf: CFrame, parent: Instance): BasePart
 	local style = portStyles.styles[port.connector]
 	local color = if style then rgb(style.color) else Color3.new(1, 1, 1)
@@ -145,18 +146,11 @@ local function makePort(port: any, cf: CFrame, parent: Instance): BasePart
 	p.CanCollide = false
 	p.Color = color
 	p.Material = Enum.Material.SmoothPlastic
-	local ring = Instance.new("SelectionBox")
-	ring.Name = "Ring"
-	ring.Adornee = p
-	ring.Color3 = rgb(portStyles.ringColor)
-	ring.LineThickness = RING_THICKNESS
-	ring.SurfaceTransparency = 1
-	ring.Parent = p
 	local attachment = Instance.new("Attachment")
 	attachment.Name = "CableAttachment"
 	attachment.Parent = p
 	local styleLabel = if style then style.label else port.connector
-	local portLabel = label(p, port.label .. " · " .. styleLabel, 1.1, 0.7, 40)
+	local portLabel = label(p, port.label .. " (" .. styleLabel .. ")", 1.1, 0.7, 40)
 	portLabel.Name = "PortLabel"
 	portLabel.Enabled = false -- shown by the client only while highlighted
 	p.Parent = parent
@@ -453,12 +447,12 @@ local function buildSaleSign(frame: CFrame, parcel: any, studio: any, folder: Fo
 	board.CanCollide = false
 	boardText(
 		board,
-		string.format(
-			"FOR SALE\n%s · %d Cash · Rep %d",
-			studio.displayName,
-			studio.price,
-			studio.minReputation
-		)
+		string.format("FOR SALE\n%s\n%s Cash", studio.displayName, Store.withCommas(studio.price))
+			.. (
+				if studio.minReputation > 0
+					then string.format(" and %s reputation", Store.withCommas(studio.minReputation))
+					else ""
+			)
 	)
 end
 
@@ -831,10 +825,11 @@ local function buildItem(sframe: CFrame, studio: any, placed: any, def: any, fol
 		half,
 		barY + 0.65,
 		barZ + PORT_SIZE / 2,
-		CHARCOAL,
+		SOCKET_PLATE,
 		model
 	)
 	bar.CanCollide = false
+	bar.Material = Enum.Material.Metal
 	for index, port in def.ports do
 		-- first port on the left as seen from the street (+X is right to left there)
 		local px = ((count + 1) / 2 - index) * spacing

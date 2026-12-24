@@ -42,7 +42,7 @@ local function render()
 		table.insert(rows, {
 			text = quest.text,
 			sub = string.format(
-				"%s Cash + %d Reputation\n%s · new in %s",
+				"%s Cash and %d reputation\n%s, new in %s",
 				HudView.withCommas(quest.cash),
 				quest.reputation,
 				(SPAN :: any)[quest.span],

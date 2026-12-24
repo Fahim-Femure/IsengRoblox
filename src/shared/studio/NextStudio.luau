@@ -1,5 +1,6 @@
 --!strict
 -- The next room a player can build and how far they are (D36). Display only: Actions.buy decides.
+local Store = require("../store/Store")
 local studios = require("../config/studios")
 
 export type Goal = {
@@ -42,10 +43,10 @@ end
 function NextStudio.missing(goal: Goal): string
 	local parts = {}
 	if goal.cash < goal.price then
-		table.insert(parts, string.format("%d more Cash", goal.price - goal.cash))
+		table.insert(parts, Store.withCommas(goal.price - goal.cash) .. " more Cash")
 	end
 	if goal.reputation < goal.minReputation then
-		table.insert(parts, string.format("%d more reputation", goal.minReputation - goal.reputation))
+		table.insert(parts, Store.withCommas(goal.minReputation - goal.reputation) .. " more reputation")
 	end
 	if #parts == 0 then
 		return "You can build the " .. goal.name .. " now."

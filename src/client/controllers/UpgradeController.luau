@@ -62,8 +62,9 @@ local function render()
 		.. " / "
 		.. HudView.withCommas(g.price)
 		.. " Cash"
-	lines.reputation.Text =
-		string.format("Reputation %d / %d", math.min(g.reputation, g.minReputation), g.minReputation)
+	lines.reputation.Text = if g.minReputation > 0
+		then string.format("Reputation %d / %d", math.min(g.reputation, g.minReputation), g.minReputation)
+		else "No reputation needed"
 	lines.hint.Text = if g.ready
 		then "Stand here to build it!"
 		elseif g.pay > 1 then string.format(

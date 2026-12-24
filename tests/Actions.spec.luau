@@ -69,13 +69,14 @@ return function(T)
 
 		T.it("studio unlocks once, with reputation", function()
 			local data = fresh()
-			data.cash = 5000
-			T.eq(select(2, Actions.buy(data, ctx, "unlock_practice_room")), "LOCKED")
-			data.reputation = 10
+			data.cash = 9000
 			T.truthy(Actions.buy(data, ctx, "unlock_practice_room"))
 			T.truthy(data.studios.practice_room.unlocked)
-			T.eq(data.cash, 5000 - 1200)
+			T.eq(data.cash, 9000 - ctx.studios.practice_room.price)
 			T.eq(select(2, Actions.buy(data, ctx, "unlock_practice_room")), "ALREADY_OWNED")
+			T.eq(select(2, Actions.buy(data, ctx, "unlock_band_room")), "LOCKED")
+			data.reputation = ctx.studios.band_room.minReputation
+			T.truthy(Actions.buy(data, ctx, "unlock_band_room"))
 		end)
 	end)
 

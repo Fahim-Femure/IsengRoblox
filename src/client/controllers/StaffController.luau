@@ -62,7 +62,7 @@ local function render()
 		local known = StaffController.find(person.id)
 		if known then
 			local row: any = {
-				text = person.npc.name .. " · " .. person.title .. (if known.level > 1
+				text = person.npc.name .. ", " .. person.title .. (if known.level > 1
 					then " " .. known.level
 					else ""),
 				model = UiModels.staff(person.id),
