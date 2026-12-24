@@ -554,3 +554,17 @@ Diputuskan sesi utama saat audit gelombang D; pemilik boleh membatalkan. (D28 ad
 1. **Gitar akustik didahulukan.** Sebelum sesi pertama selesai, pembelian yang menyisakan Cash kurang dari harga gitar ditolak (`economy.firstPurchase`). Alasan: tanpa gitar tidak ada klien yang bisa dilayani, sehingga pemain tidak punya pemasukan dan buntu permanen.
 2. **Sesi pertama hanya bisa dimulai saat semua alat klien sampai ke speaker.** Setelah itu pemain bebas memulai dengan studio yang belum beres, dan dibayar rendah. Alasan: tutorial tidak boleh "tamat" tanpa pernah menyambung kabel.
 3. **Playtest M0 digabung ke `PLAYTEST_M1.md`.** Pertanyaan gerbang M0 (Q3–Q5) dijawab dengan build M1, karena sistem kabelnya sama.
+
+---
+
+## 2026-12-24 — D31. Model 3D dipasang di game
+
+Diminta pemilik ("Ya, pasang"). Rincian teknis diputuskan sesi utama; pemilik boleh membatalkan. (D28 dan D30 ada di cabang `main` dan `art-3d-blender`.)
+
+1. **Model hanya tampilan.** Balok dari config tetap menjadi lapisan tabrakan, sentuh, dan jangkauan, tetapi tidak terlihat. Kalau folder `Assets` tidak ada di place, balok itu muncul lagi sebagai greybox.
+2. **Folder `Assets` ada di place Studio, bukan di repo.** Cara mengimpornya: `art/blender/README.md` di cabang `art-3d-blender`. Saat server mulai, folder dipindah ke ServerStorage supaya klien tidak memuat seluruh pustaka.
+3. **Alat diperbesar 1,25–2,4 kali** dari ukuran di konsep (`deviceVisuals.scale`). Pada ukuran asli, colokan mixer dan power strip terlalu kecil untuk disentuh di HP.
+4. **Colokan berjajar di panel kecil di depan alat**, bukan di posisi `PORT_*` pada model. Banyak port asli ada di belakang alat dan tidak terlihat dari Rack view. `ports.json` tetap disimpan untuk dipakai nanti.
+5. **Tier alat mengikuti tahap studio** tempat alat dipasang: Garage Booth = T1, Practice Room = T2 (D8).
+6. **Arah plot dibetulkan.** Greybox lama terbalik kiri-kanan dari D25; sekarang x = 0 ada di kiri dilihat dari jalan.
+7. **NPC klien memakai model `CH_*`** (D28) dan berdiri diam. Animasi menyusul.

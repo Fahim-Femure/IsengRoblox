@@ -6,6 +6,8 @@ local archetypes = require("../src/shared/config/archetypes")
 local decor = require("../src/shared/config/decor")
 local economy = require("../src/shared/config/economy")
 local plot = require("../src/shared/config/plot")
+local tints = require("../src/shared/config/assetTints")
+local visuals = require("../src/shared/config/deviceVisuals")
 local shop = require("../src/shared/config/shop")
 local studios = require("../src/shared/config/studios")
 local tutorial = require("../src/shared/config/tutorial")
@@ -188,6 +190,38 @@ return function(T)
 				if step.condition.defId then
 					T.truthy(catalog.devices[step.condition.defId], step.id)
 				end
+			end
+		end)
+
+		T.it("visuals: every shop item has a model, and tints are valid colours (D31)", function()
+			for _, item in shop do
+				if item.kind == "device" or item.kind == "decor" then
+					local v = visuals[item.refId]
+					T.truthy(v, "visual for " .. item.refId)
+					T.truthy(string.match(v.asset, "^SM_[%w_]+$"), item.refId .. " asset name")
+					T.truthy(v.scale > 0 and v.size[1] > 0 and v.size[2] > 0 and v.size[3] > 0, item.refId)
+					T.eq(v.stand ~= nil, v.standHeight ~= nil, item.refId .. " stand needs a height")
+				end
+			end
+			for name, colours in tints do
+				for suffix, colour in colours do
+					T.truthy(string.match(suffix, "^_%a+%d*$"), name .. suffix)
+					T.truthy(string.match(colour, "^#%x%x%x%x%x%x$"), name .. suffix .. " " .. colour)
+				end
+			end
+		end)
+
+		T.it("plot: parcels cover the land each stage owns, without overlap (D25)", function()
+			local covered = 0
+			for index, stage in plot.stages do
+				local parcel = plot.parcels[index]
+				covered += parcel.width
+				T.truthy(parcel.x >= stage.xMin and parcel.x + parcel.width <= stage.xMax, "parcel " .. index)
+				T.eq(covered, stage.xMax - stage.xMin, "land up to stage " .. index)
+			end
+			for _, s in studios do
+				T.eq(s.size[1] % 4, 0, s.id .. " width fits the 4-stud wall modules")
+				T.eq(s.size[2] % 4, 0, s.id .. " depth fits the 4-stud wall modules")
 			end
 		end)
 

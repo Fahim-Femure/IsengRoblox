@@ -19,6 +19,7 @@ local economy = require(config:WaitForChild("economy") :: ModuleScript) :: any
 local npcList = require(config:WaitForChild("npcs") :: ModuleScript) :: any
 
 local lib = script.Parent.Parent:WaitForChild("lib")
+local AssetLibrary = require(lib:WaitForChild("AssetLibrary") :: ModuleScript) :: any
 local Guard = require(lib:WaitForChild("Guard") :: ModuleScript) :: any
 local Net = require(lib:WaitForChild("Net") :: ModuleScript) :: any
 local RateLimit = require(lib:WaitForChild("RateLimit") :: ModuleScript) :: any
@@ -104,7 +105,26 @@ local function pickNpc(archetypeId: string, waitingId: number): any
 	return list[(waitingId - 1) % #list + 1]
 end
 
--- Yields while Roblox builds the rig: callers must re-check their state afterwards.
+local function nameTag(figure: Model, name: string)
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "NameTag"
+	gui.Size = UDim2.fromScale(4, 0.9)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 3.4, 0)
+	gui.MaxDistance = 80
+	gui.LightInfluence = 0
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundTransparency = 1
+	text.Font = Enum.Font.GothamBold
+	text.TextScaled = true
+	text.TextColor3 = Color3.fromRGB(0xFA, 0xF6, 0xEF)
+	text.TextStrokeTransparency = 0.4
+	text.Text = name
+	text.Parent = gui
+	gui.Parent = figure:FindFirstChild(figure.Name .. "_UpperTorso") or figure
+end
+
+-- May yield while Roblox builds a rig: callers must re-check their state afterwards.
 local function spawnNpc(player: Player, studioId: string, npc: any): Model?
 	local plot = PlotService.folderOf(player)
 	local studios = plot and plot:FindFirstChild("Studios")
@@ -113,6 +133,14 @@ local function spawnNpc(player: Player, studioId: string, npc: any): Model?
 	if not (floor and floor:IsA("BasePart")) then
 		return nil
 	end
+	-- In front of the instruments, facing the street and the rack view.
+	local spot = floor.CFrame * CFrame.new(0, floor.Size.Y / 2, -floor.Size.Z / 2 + 8)
+	local figure = AssetLibrary.clone("CH_" .. npc.id .. "_" .. npc.name, spot, nil, npcFolder)
+	if figure then
+		nameTag(figure, npc.name)
+		return figure
+	end
+	-- Models not imported: a plain Roblox rig in the NPC's colours.
 	local desc = Instance.new("HumanoidDescription")
 	local skin, top, bottom = Color3.fromHex(npc.skin), Color3.fromHex(npc.top), Color3.fromHex(npc.bottom)
 	desc.HeadColor = skin

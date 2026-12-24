@@ -1,7 +1,7 @@
 --!strict
 -- Regular client NPCs for the M1 archetypes (D28; source: art/concept/common/ROSTER_COMMON.md,
--- c01-c15). Greybox body colours only: torso/arms = top layer, legs = bottoms, head = skin tone.
--- Clothing meshes/templates and the original face decal replace this later (D28).
+-- c01-c15). Shown as the model CH_<id>_<name> from the Assets folder (D31); the colours are for the
+-- plain rig used when that model is not imported: torso/arms = top, legs = bottom, head = skin.
 export type NpcDef = {
 	id: string,
 	name: string,

@@ -1,12 +1,13 @@
 --!strict
--- Builds one player's plot as a greybox from config (MAP.md §7, D24-D25, D27 K6): reserved land,
--- owned stage land, zones, unlocked studios with their rack slots and placed items, and a fenced
--- "for sale" lot for the next studio. Final modular art replaces the blocks later (ART.md).
+-- Builds one player's plot from config (MAP.md §7, D24-D25, D27 K6): land per stage, lobby and
+-- front yard, unlocked studios with their slots and placed items, and the lot of the next studio.
+-- Blocks carry collision, taps and reach; the imported models are laid over them (D31). Without
+-- the Assets folder the blocks stay visible as a greybox.
 --
--- Plot frame: local x along the street (0..260), local z away from the street (0..88).
--- Devices face the promenade (local -Z), so ports face a player standing in front of them.
+-- Plot frame: origin at the street edge, +Z away from the street. Models and items face the street
+-- (-Z), so ports face a player standing in front of them.
 -- Attributes for the client: ports carry StudioId/DeviceId/PortId, slot pads StudioId/SlotId/SlotKind,
--- placed items StudioId/SlotId/ItemId; every part carries OwnerUserId on the plot folder.
+-- placed items StudioId/SlotId/ItemId; the plot folder carries OwnerUserId and Stage.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -15,6 +16,7 @@ local portStyles = require(config:WaitForChild("portStyles") :: ModuleScript) ::
 local plotConfig = require(config:WaitForChild("plot") :: ModuleScript) :: any
 local visuals = require(config:WaitForChild("deviceVisuals") :: ModuleScript) :: any
 local Inventory = require(Shared:WaitForChild("studio"):WaitForChild("Inventory") :: ModuleScript) :: any
+local AssetLibrary = require(script.Parent:WaitForChild("AssetLibrary") :: ModuleScript) :: any
 
 local PORT_SIZE = 1
 local RING_THICKNESS = 0.04
@@ -23,6 +25,9 @@ local LOW_WALL = 3
 local DOOR_WIDTH = 8
 local WALL_THICK = 0.6
 local STREET_HALF = 12 -- street is 24 wide, centred on world z = 0
+local GROUND = 0.4 -- top of the plot's land
+local FLOOR_TOP = 0.65 -- top of a studio floor
+local DESK_SIZE = Vector3.new(3, 2.42, 1.6) -- SM_Rack_Slot at scale 1
 
 local CREAM = Color3.fromRGB(0xFA, 0xF6, 0xEF)
 
@@ -144,6 +149,50 @@ function PlotBuilder.portKey(studioId: string, deviceId: string, portId: string)
 	return studioId .. "/" .. deviceId .. "/" .. portId
 end
 
+-- Plot coordinates --------------------------------------------------------------
+-- Config x runs left to right as seen from the street. A plot frame looks away from the street
+-- (+Z), so its own X runs the other way: every plot x is flipped here, once.
+local PLOT_W = plotConfig.size[1]
+
+local function plotBox(
+	frame: CFrame,
+	name: string,
+	x0: number,
+	y0: number,
+	z0: number,
+	x1: number,
+	y1: number,
+	z1: number,
+	color: Color3,
+	parent: Instance
+): Part
+	return boxIn(frame, name, PLOT_W - x1, y0, z0, PLOT_W - x0, y1, z1, color, parent)
+end
+
+local function plotPoint(frame: CFrame, x: number, y: number, z: number): CFrame
+	return frame * CFrame.new(PLOT_W - x, y, z)
+end
+
+-- Turns a block into a pure collider once a model stands in its place.
+local function hide(p: BasePart, tappable: boolean?)
+	p.Transparency = 1
+	p.CastShadow = false
+	p.CanQuery = tappable == true
+end
+
+local function hideIf(model: Model?, blocks: { BasePart })
+	if model then
+		for _, p in blocks do
+			hide(p)
+		end
+	end
+end
+
+local hex = Color3.fromHex
+local CHALK, SAND, CONCRETE = hex("#FAF6EF"), hex("#D8C09C"), hex("#9A948C")
+local WALNUT, OAK, TEAL, CHARCOAL = hex("#6F4429"), hex("#B9844F"), hex("#2E8C86"), hex("#2B2A2E")
+local AQUA = hex("#4FE3E0")
+
 -- World frame of plot `index` (0-based): 3 plots north of the street facing south, 3 south facing north.
 function PlotBuilder.plotFrame(index: number): CFrame
 	local w, gap = plotConfig.size[1], plotConfig.plotGap
@@ -180,156 +229,399 @@ local function ownedStage(data: any, ctx: any): number
 	return stage
 end
 
-local function buildZones(frame: CFrame, folder: Folder, stage: number)
-	local depth = plotConfig.size[2]
-	-- reserved land (whole plot) and owned land (this stage)
-	boxIn(
-		frame,
-		"ReservedLand",
-		0,
-		0,
-		0,
-		plotConfig.size[1],
-		0.15,
-		depth,
-		Color3.fromRGB(0x8E, 0x8A, 0x80),
-		folder
+-- Land, lobby and front yard ----------------------------------------------------
+
+local function disc(
+	frame: CFrame,
+	x: number,
+	y: number,
+	z: number,
+	radius: number,
+	color: Color3,
+	parent: Instance
+)
+	local p = part(
+		"SpawnRing",
+		Vector3.new(0.1, radius * 2, radius * 2),
+		plotPoint(frame, x, y, z) * CFrame.Angles(0, 0, math.pi / 2),
+		color,
+		parent
 	)
-	local land = plotConfig.stages[stage]
-	boxIn(
-		frame,
-		"OwnedLand",
-		land.xMin,
-		0.15,
-		0,
-		land.xMax,
-		0.3,
-		depth,
-		Color3.fromRGB(0xA9, 0x8E, 0x6C),
-		folder
-	)
-	local z = plotConfig.zones
-	local function zone(name: string, zoneDef: any, color: Color3, text: string?)
-		local x0, z0 = zoneDef.position[1], zoneDef.position[2]
-		local p =
-			boxIn(frame, name, x0, 0.3, z0, x0 + zoneDef.size[1], 0.45, z0 + zoneDef.size[2], color, folder)
-		if text then
-			label(p, text, 2, 1.2, 120)
-		end
-		return p
-	end
-	-- the promenade and front yard follow the owned land only
-	local fy, pr = z.frontYard, z.promenade
-	boxIn(
-		frame,
-		"FrontYard",
-		land.xMin,
-		0.3,
-		fy.position[2],
-		land.xMax,
-		0.4,
-		fy.position[2] + fy.size[2],
-		Color3.fromRGB(0x9C, 0xB0, 0x7C),
-		folder
-	)
-	boxIn(
-		frame,
-		"Promenade",
-		land.xMin,
-		0.3,
-		pr.position[2],
-		land.xMax,
-		0.45,
-		pr.position[2] + pr.size[2],
-		Color3.fromRGB(0xD8, 0xCF, 0xBE),
-		folder
-	)
-	zone("MythicSlot", z.mythicSlot, Color3.fromRGB(0x7A, 0x9E, 0xB8), "Mythic display")
-	zone("Spawn", z.spawn, Color3.fromRGB(0xE8, 0xB0, 0x3A), nil)
-	zone("Lobby", z.lobby, Color3.fromRGB(0xC9, 0xB8, 0x9C), "Lobby")
-	local shop = zone("ShopCounter", z.shop, Color3.fromRGB(0x5C, 0x8F, 0x6A), "Shop")
-	shop.Name = "ShopCounter"
+	p.Shape = Enum.PartType.Cylinder
+	p.CanCollide = false
 end
 
-local function buildItem(frame: CFrame, studioId: string, slot: any, placed: any, def: any, folder: Instance)
+local function buildLobby(frame: CFrame, folder: Folder)
+	local g = GROUND
+	local wall, wood = hex("#F3E7D1"), OAK
+	local blocks = {
+		plotBox(frame, "LobbyFloor", 132, g, 44, 172, g + 0.3, 56, CHALK, folder),
+		plotBox(frame, "LobbyFloorBack", 132, g, 56, 160, g + 0.3, 64, CHALK, folder),
+		plotBox(frame, "LobbyBack", 132, g, 63.4, 160, g + 9, 64, wall, folder),
+		plotBox(frame, "LobbyLeft", 132, g, 44, 132.6, g + 9, 63.4, wall, folder),
+		plotBox(frame, "LobbyRight", 160, g, 56, 160.6, g + 9, 64, wall, folder),
+		plotBox(frame, "LobbyLow", 132.6, g, 44, 140, g + 3, 44.6, wall, folder),
+		plotBox(frame, "LobbyLow", 148, g, 44, 160, g + 3, 44.6, wall, folder),
+		plotBox(frame, "Reception", 138, g, 56, 152, g + 3, 58, wood, folder),
+		plotBox(frame, "ShopBack", 160, g, 55.4, 172, g + 9, 56, wood, folder),
+		plotBox(frame, "ShopRight", 171.4, g, 44, 172, g + 9, 55.4, wood, folder),
+		plotBox(frame, "ShopCounter", 161, g, 44.8, 169, g + 2.8, 46.2, wood, folder),
+		plotBox(frame, "ShopShelf", 162, g, 47.4, 170, g + 4.6, 48.6, wood, folder),
+		plotBox(frame, "ShopShelf", 162, g, 51.4, 170, g + 4.6, 52.6, wood, folder),
+	}
+	local lobby = plotConfig.lobbyAsset
+	hideIf(AssetLibrary.clone(lobby.name, plotPoint(frame, lobby.x, g, 44), nil, folder), blocks)
+	label(blocks[3], "Lobby", 6, 1.2, 120)
+	label(blocks[9], "Shop", 6, 1.2, 120)
+end
+
+-- Text on the street side of a board.
+local function boardText(board: BasePart, value: string)
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "BoardText"
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.LightInfluence = 0
+	local text = Instance.new("TextLabel")
+	text.BackgroundTransparency = 1
+	text.Size = UDim2.fromScale(0.94, 0.9)
+	text.Position = UDim2.fromScale(0.03, 0.05)
+	text.Font = Enum.Font.GothamBold
+	text.TextScaled = true
+	text.TextColor3 = CHARCOAL
+	text.Text = value
+	text.Parent = gui
+	gui.Parent = board
+end
+
+local function buildFrontYard(frame: CFrame, ownerName: string, folder: Folder)
+	local g = GROUND
+	for _, path in plotConfig.paths do
+		plotBox(frame, "Path", path[1], g, 0, path[2], g + 0.12, 20, CHALK, folder)
+	end
+	for _, pylon in plotConfig.pylons do
+		local a, b = pylon[1], pylon[2]
+		plotBox(frame, "GatePylon", a, g, 16, b, g + 12, 19, WALNUT, folder)
+		plotBox(frame, "GateSign", a - 1.5, g + 12, 15.6, b + 1.5, g + 16, 19.4, OAK, folder)
+		local face =
+			plotBox(frame, "GateSignFace", a - 1, g + 12.5, 15.4, b + 1, g + 15.5, 15.6, CHALK, folder)
+		boardText(face, ownerName .. "\nSTUDIO")
+	end
+	local ped = plotConfig.pedestals
+	for _, x in ped.x do
+		local block = plotBox(
+			frame,
+			"Pedestal",
+			x - 1.3,
+			g,
+			ped.z - 1.3,
+			x + 1.3,
+			g + 1.1,
+			ped.z + 1.3,
+			CHARCOAL,
+			folder
+		)
+		hideIf(AssetLibrary.clone(ped.asset, plotPoint(frame, x, g, ped.z), nil, folder), { block })
+	end
+	local m = plotConfig.zones.mythicSlot
+	local mx, mz = m.position[1], m.position[2]
+	local island = plotBox(
+		frame,
+		"MythicSlot",
+		mx + 1,
+		g,
+		mz + 1,
+		mx + m.size[1] - 1,
+		g + 0.4,
+		mz + m.size[2] - 1,
+		CHALK,
+		folder
+	)
+	label(island, "Mythic display", 2, 1, 60)
+	local s = plotConfig.zones.spawn
+	local sx, sz = s.position[1] + s.size[1] / 2, s.position[2] + s.size[2] / 2
+	disc(frame, sx, g + 0.05, sz, 4, TEAL, folder)
+	disc(frame, sx, g + 0.1, sz, 3.4, CHALK, folder)
+end
+
+-- Neon outline of the studio that comes next (D24).
+local function buildHologram(frame: CFrame, studio: any, folder: Folder)
+	local place = plotConfig.studios[studio.id]
+	if not place then
+		return
+	end
+	local x0, z0 = place.position[1], place.position[2]
+	local x1, z1 = x0 + studio.size[1], z0 + studio.size[2]
+	local y0, y1, t = GROUND + 0.1, GROUND + WALL_HEIGHT, 0.09
+	local function beam(ax: number, ay: number, az: number, bx: number, by: number, bz: number)
+		local p = plotBox(frame, "Hologram", ax - t, ay - t, az - t, bx + t, by + t, bz + t, AQUA, folder)
+		p.Material = Enum.Material.Neon
+		p.Transparency = 0.35
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CastShadow = false
+	end
+	for _, y in { y0, y1 } do
+		beam(x0, y, z0, x1, y, z0)
+		beam(x0, y, z1, x1, y, z1)
+		beam(x0, y, z0, x0, y, z1)
+		beam(x1, y, z0, x1, y, z1)
+	end
+	for _, x in { x0, x1 } do
+		for _, z in { z0, z1 } do
+			beam(x, y0, z, x, y1, z)
+		end
+	end
+end
+
+local function buildSaleSign(frame: CFrame, parcel: any, studio: any, folder: Folder)
+	local cx = parcel.x + parcel.width / 2
+	local g = GROUND
+	local board = plotBox(frame, "SaleSign", cx - 6, g + 4, 8.3, cx + 6, g + 7, 8.5, CHALK, folder)
+	board.Transparency = 1
+	board.CanCollide = false
+	boardText(
+		board,
+		string.format(
+			"FOR SALE\n%s · %d Cash · Rep %d",
+			studio.displayName,
+			studio.price,
+			studio.minReputation
+		)
+	)
+end
+
+local function buildLand(frame: CFrame, stage: number, nextStudio: any?, ownerName: string, parent: Instance)
+	local folder = Instance.new("Folder")
+	folder.Name = "Land"
+	local depth = plotConfig.size[2]
+	for index, parcel in plotConfig.parcels do
+		local x0, x1 = parcel.x, parcel.x + parcel.width
+		local owned = index <= stage
+		local ground = plotBox(
+			frame,
+			if owned then "OwnedLand" else "ReservedLand",
+			x0,
+			0,
+			0,
+			x1,
+			GROUND,
+			depth,
+			if owned then CONCRETE else SAND,
+			folder
+		)
+		local suffix = if owned then "_Owned" elseif index == stage + 1 then "_ForSale" else nil
+		if suffix then
+			local at = plotPoint(frame, x0 + parcel.width / 2, GROUND, 0)
+			hideIf(AssetLibrary.clone("SM_Parcel_" .. index .. suffix, at, nil, folder), { ground })
+		end
+	end
+	buildLobby(frame, folder)
+	buildFrontYard(frame, ownerName, folder)
+	if nextStudio then
+		buildHologram(frame, nextStudio, folder)
+		buildSaleSign(frame, plotConfig.parcels[stage + 1], nextStudio, folder)
+	end
+	folder.Parent = parent
+end
+
+-- Studios -----------------------------------------------------------------------
+
+-- Frame of a studio: x from its right wall (as seen from the street), z from its front.
+local function studioFrame(frame: CFrame, studio: any): CFrame
+	local pos = plotConfig.studios[studio.id].position
+	return frame * CFrame.new(PLOT_W - pos[1] - studio.size[1], 0, pos[2])
+end
+
+-- Floor, walls and the low glazed front (D25). Built once; only the items inside change.
+local function buildShell(sframe: CFrame, studio: any, folder: Folder)
+	local place = plotConfig.studios[studio.id]
+	local w, d = studio.size[1], studio.size[2]
+	local wall, trim = hex(place.wall), hex(place.trim)
+	local floor = boxIn(sframe, "StudioFloor", 0, GROUND, 0, w, FLOOR_TOP - 0.01, d, hex(place.floor), folder)
+	floor:SetAttribute("StudioId", studio.id)
+	label(floor, studio.displayName, 12, 2, 150)
+	local top = GROUND + WALL_HEIGHT
+	local walls = {
+		boxIn(sframe, "WallBack", 0, GROUND, d - WALL_THICK, w, top, d, wall, folder),
+		boxIn(sframe, "WallLeft", 0, GROUND, 0, WALL_THICK, top, d, wall, folder),
+		boxIn(sframe, "WallRight", w - WALL_THICK, GROUND, 0, w, top, d, wall, folder),
+	}
+
+	-- Modules are 4 wide; a wall module's face is its front (-Z) and it is 0.4 thick around z = 0.
+	local shell = Instance.new("Folder")
+	shell.Name = "Shell"
+	local complete = true
+	local function module(name: string, cf: CFrame)
+		if not AssetLibrary.clone(name, sframe * cf, nil, shell) then
+			complete = false
+		end
+	end
+	for x = 2, w - 2, 4 do
+		module(place.wallAsset, CFrame.new(x, GROUND, d - 0.2))
+		for z = 2, d - 2, 4 do
+			module(place.floorAsset, CFrame.new(x, FLOOR_TOP, z))
+		end
+	end
+	for z = 2, d - 2, 4 do
+		module(place.wallAsset, CFrame.new(0.2, GROUND, z) * CFrame.Angles(0, -math.pi / 2, 0))
+		module(place.wallAsset, CFrame.new(w - 0.2, GROUND, z) * CFrame.Angles(0, math.pi / 2, 0))
+	end
+	for i = 1, place.panels do
+		module("SM_AcousticPanel", CFrame.new(w * i / (place.panels + 1), GROUND + 5.2, d - 0.45))
+	end
+	if complete then
+		for _, p in walls do
+			hide(p)
+		end
+	end
+	shell.Parent = folder
+
+	-- Front: low wall, sill, mullions and top rail on both sides of the door gap (MAP.md §7.3).
+	local doorX0, doorX1 = w / 2 - DOOR_WIDTH / 2, w / 2 + DOOR_WIDTH / 2
+	local low = GROUND + LOW_WALL
+	for _, span in { { WALL_THICK, doorX0 }, { doorX1, w - WALL_THICK } } do
+		local a, b = span[1], span[2]
+		boxIn(sframe, "WallFront", a, GROUND, 0, b, low, WALL_THICK, wall, folder)
+		boxIn(sframe, "Sill", a, low, -0.1, b, low + 0.25, WALL_THICK + 0.1, trim, folder)
+		boxIn(sframe, "TopRail", a, top - 0.4, 0.1, b, top, 0.5, trim, folder)
+		for x = a + 3, b - 2, 4 do
+			boxIn(sframe, "Mullion", x - 0.15, low + 0.25, 0.15, x + 0.15, top - 0.4, 0.45, trim, folder)
+		end
+	end
+	for _, x in { doorX0, doorX1 - 0.4 } do
+		boxIn(sframe, "DoorPost", x, GROUND, 0, x + 0.4, top, WALL_THICK, trim, folder)
+	end
+end
+
+-- Where an item stands: its base centre, facing the street, or flat on the nearest side wall.
+local function itemFrame(sframe: CFrame, studio: any, slot: any, v: any): CFrame
+	local w = studio.size[1]
+	local x, z = w - slot.position[1], slot.position[2]
+	if v.wall then
+		if x < w / 2 then
+			return sframe * CFrame.new(0.5, FLOOR_TOP + v.elevation, z) * CFrame.Angles(0, -math.pi / 2, 0)
+		end
+		return sframe * CFrame.new(w - 0.5, FLOOR_TOP + v.elevation, z) * CFrame.Angles(0, math.pi / 2, 0)
+	end
+	return sframe * CFrame.new(x, FLOOR_TOP + v.elevation, z)
+end
+
+local function buildItem(sframe: CFrame, studio: any, slot: any, placed: any, def: any, folder: Instance)
 	local v = visuals[placed.defId] or { size = { 2, 2, 2 }, elevation = 0, color = { 200, 200, 200 } }
+	local tier = "_T" .. studio.stage
 	local model = Instance.new("Model")
 	model.Name = placed.itemId
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
-	model:SetAttribute("StudioId", studioId)
+	model:SetAttribute("StudioId", studio.id)
 	model:SetAttribute("SlotId", slot.id)
 	model:SetAttribute("ItemId", placed.itemId)
 	model.Parent = folder
 	local sx, sy, sz = v.size[1], v.size[2], v.size[3]
-	local base = 0.65 + v.elevation -- studio floor top + table height
-	local x, z = slot.position[1], slot.position[2]
-	if v.elevation > 0 and def then
-		boxIn(
-			frame,
-			"Table",
-			x - sx / 2 - 0.5,
-			0.65,
-			z - sz / 2 - 0.5,
-			x + sx / 2 + 0.5,
-			base,
-			z + sz / 2 + 0.5,
-			Color3.fromRGB(0x6B, 0x4E, 0x37),
-			model
-		)
+	local at = itemFrame(sframe, studio, slot, v)
+	local depth = sz
+
+	if v.elevation > 0 and not v.wall then
+		local dw, dd = math.max(DESK_SIZE.X, sx), math.max(DESK_SIZE.Z, sz)
+		local desk = boxIn(at, "Table", -dw / 2, -v.elevation, -dd / 2, dw / 2, 0, dd / 2, WALNUT, model)
+		local deskAt = at * CFrame.new(0, -v.elevation, 0)
+		hideIf(AssetLibrary.clone("SM_Rack_Slot" .. tier, deskAt, v.elevation / DESK_SIZE.Y, model), { desk })
+		depth = dd
 	end
-	local body = boxIn(
-		frame,
-		"Body",
-		x - sx / 2,
-		base,
-		z - sz / 2,
-		x + sx / 2,
-		base + sy,
-		z + sz / 2,
-		rgb(v.color),
-		model
-	)
-	body:SetAttribute("StudioId", studioId)
+
+	local body = boxIn(at, "Body", -sx / 2, 0, -sz / 2, sx / 2, sy, sz / 2, rgb(v.color), model)
+	body:SetAttribute("StudioId", studio.id)
 	body:SetAttribute("SlotId", slot.id)
 	body:SetAttribute("ItemId", placed.itemId)
 	model.PrimaryPart = body
-	label(body, if def then def.displayName else placed.defId, sy / 2 + 1.2, 1, 60)
+	if def then -- decor needs no name tag
+		label(body, def.displayName, sy / 2 + 1.2, 1, 60)
+	end
+	if v.asset then
+		local suffix = if v.tiered then tier else ""
+		local lift = if v.stand then v.standHeight * v.scale else 0
+		local visual = AssetLibrary.clone(v.asset .. suffix, at * CFrame.new(0, lift, 0), v.scale, model)
+		if visual then
+			hide(body, true)
+			if v.stand then
+				AssetLibrary.clone(v.stand .. suffix, at, v.scale, model)
+			end
+		end
+	end
 	if not def then
 		return -- decor: no ports
 	end
-	local portY = base + math.min(sy / 2, 1.2)
-	local frontZ = z - sz / 2 - PORT_SIZE / 2
+
+	-- Ports sit on a patch bar in front of the item: big enough to tap and always facing the
+	-- rack view, whatever side the real sockets are on (D31).
+	local count = #def.ports
+	local spacing = math.max(PORT_SIZE * 1.05, math.min(sx / count, PORT_SIZE * 1.5))
+	local barY = if v.elevation > 0 then -0.9 else 0.75
+	local barZ = -depth / 2 - PORT_SIZE / 2 - 0.1
+	local half = count * spacing / 2 + 0.1
+	local bar = boxIn(
+		at,
+		"PatchBar",
+		-half,
+		barY - 0.65,
+		barZ + 0.1,
+		half,
+		barY + 0.65,
+		barZ + PORT_SIZE / 2,
+		CHARCOAL,
+		model
+	)
+	bar.CanCollide = false
 	for index, port in def.ports do
-		local px = x - sx / 2 + (index - 0.5) * sx / #def.ports
-		local p = makePort(port, frame * CFrame.new(px, portY, frontZ), model)
-		p:SetAttribute("StudioId", studioId)
+		-- first port on the left as seen from the street (+X is right to left there)
+		local px = ((count + 1) / 2 - index) * spacing
+		local p = makePort(port, at * CFrame.new(px, barY, barZ), model)
+		p:SetAttribute("StudioId", studio.id)
 		p:SetAttribute("DeviceId", placed.itemId)
 		p:SetAttribute("PortId", port.id)
 	end
 end
 
-local function buildStudio(frame: CFrame, studio: any, data: any, ctx: any, parent: Instance)
-	local place = plotConfig.studios[studio.id]
-	local ox, oz = place.position[1], place.position[2]
-	local w, d = studio.size[1], studio.size[2]
-	local sframe = frame * CFrame.new(ox, 0, oz) -- studio local: x 0..w, z 0..d, front (z = 0) faces the promenade
-	local folder = Instance.new("Folder")
-	folder.Name = studio.id
-	folder:SetAttribute("StudioId", studio.id)
-	folder.Parent = parent
-	local wall = Color3.fromRGB(0xE6, 0xDD, 0xCE)
-	local floor =
-		boxIn(sframe, "StudioFloor", 0, 0.45, 0, w, 0.65, d, Color3.fromRGB(0x8A, 0x6E, 0x52), folder)
-	floor:SetAttribute("StudioId", studio.id)
-	label(floor, studio.displayName, 12, 2, 150)
-	-- back and side walls full height; front wall low with a door gap (MAP.md §7.3, no roof)
-	boxIn(sframe, "WallBack", 0, 0.65, d - WALL_THICK, w, WALL_HEIGHT, d, wall, folder)
-	boxIn(sframe, "WallLeft", 0, 0.65, 0, WALL_THICK, WALL_HEIGHT, d, wall, folder)
-	boxIn(sframe, "WallRight", w - WALL_THICK, 0.65, 0, w, WALL_HEIGHT, d, wall, folder)
-	local doorX0, doorX1 = w / 2 - DOOR_WIDTH / 2, w / 2 + DOOR_WIDTH / 2
-	boxIn(sframe, "WallFrontLeft", 0, 0.65, 0, doorX0, LOW_WALL, WALL_THICK, wall, folder)
-	boxIn(sframe, "WallFrontRight", doorX1, 0.65, 0, w, LOW_WALL, WALL_THICK, wall, folder)
+local function buildSlotPad(sframe: CFrame, studio: any, slot: any, folder: Instance)
+	local x, z = studio.size[1] - slot.position[1], slot.position[2]
+	local pad = boxIn(
+		sframe,
+		"SlotPad_" .. slot.id,
+		x - 1,
+		FLOOR_TOP,
+		z - 1,
+		x + 1,
+		FLOOR_TOP + 0.15,
+		z + 1,
+		Color3.fromRGB(0xCF, 0xC6, 0xB4),
+		folder
+	)
+	pad.CanCollide = false
+	pad.Transparency = 0.2
+	pad:SetAttribute("StudioId", studio.id)
+	pad:SetAttribute("SlotId", slot.id)
+	pad:SetAttribute("SlotKind", slot.kind)
+	label(pad, "+ " .. slot.kind, 1.2, 0.6, 30)
+end
 
+local function buildStudio(frame: CFrame, studio: any, data: any, ctx: any, parent: Instance)
+	local sframe = studioFrame(frame, studio)
+	local folder = parent:FindFirstChild(studio.id)
+	if not folder then
+		local created = Instance.new("Folder")
+		created.Name = studio.id
+		created:SetAttribute("StudioId", studio.id)
+		buildShell(sframe, studio, created)
+		created.Parent = parent
+		folder = created
+	end
+	local old = (folder :: Instance):FindFirstChild("Items")
+	if old then
+		old:Destroy()
+	end
+	local items = Instance.new("Folder")
+	items.Name = "Items"
 	local placedBySlot: { [string]: any } = {}
 	for _, p in Inventory.placedIn(data.inventory, studio.id) do
 		placedBySlot[p.slotId] = p
@@ -337,71 +629,12 @@ local function buildStudio(frame: CFrame, studio: any, data: any, ctx: any, pare
 	for _, slot in studio.slots do
 		local placed = placedBySlot[slot.id]
 		if placed then
-			buildItem(sframe, studio.id, slot, placed, ctx.catalog.devices[placed.defId], folder)
+			buildItem(sframe, studio, slot, placed, ctx.catalog.devices[placed.defId], items)
 		else
-			local x, z = slot.position[1], slot.position[2]
-			local pad = boxIn(
-				sframe,
-				"SlotPad_" .. slot.id,
-				x - 1,
-				0.65,
-				z - 1,
-				x + 1,
-				0.8,
-				z + 1,
-				Color3.fromRGB(0xCF, 0xC6, 0xB4),
-				folder
-			)
-			pad.CanCollide = false
-			pad.Transparency = 0.2
-			pad:SetAttribute("StudioId", studio.id)
-			pad:SetAttribute("SlotId", slot.id)
-			pad:SetAttribute("SlotKind", slot.kind)
-			label(pad, "+ " .. slot.kind, 1.2, 0.6, 30)
+			buildSlotPad(sframe, studio, slot, items)
 		end
 	end
-end
-
-local function buildForSale(frame: CFrame, studio: any, parent: Instance)
-	local place = plotConfig.studios[studio.id]
-	if not place then
-		return
-	end
-	local ox, oz = place.position[1], place.position[2]
-	local w, d = studio.size[1], studio.size[2]
-	local sframe = frame * CFrame.new(ox, 0, oz)
-	local folder = Instance.new("Folder")
-	folder.Name = "ForSale_" .. studio.id
-	folder.Parent = parent
-	local fence = Color3.fromRGB(0x6B, 0x5A, 0x48)
-	boxIn(sframe, "Fence", 0, 0.3, 0, w, 2.5, 0.3, fence, folder)
-	boxIn(sframe, "Fence", 0, 0.3, d - 0.3, w, 2.5, d, fence, folder)
-	boxIn(sframe, "Fence", 0, 0.3, 0, 0.3, 2.5, d, fence, folder)
-	boxIn(sframe, "Fence", w - 0.3, 0.3, 0, w, 2.5, d, fence, folder)
-	local sign = boxIn(
-		sframe,
-		"SaleSign",
-		w / 2 - 3,
-		0.3,
-		1,
-		w / 2 + 3,
-		5,
-		1.4,
-		Color3.fromRGB(0xD9, 0x4A, 0x3A),
-		folder
-	)
-	label(
-		sign,
-		string.format(
-			"FOR SALE · %s · %d Cash · rep %d",
-			studio.displayName,
-			studio.price,
-			studio.minReputation
-		),
-		3.5,
-		2.2,
-		150
-	)
+	items.Parent = folder
 end
 
 export type Built = {
@@ -409,41 +642,48 @@ export type Built = {
 	spawnCFrame: CFrame,
 }
 
--- (Re)builds the whole plot for `owner` into `parent`. Replaces an existing folder of the same name.
+-- Builds or updates the plot of `owner` in `parent`. Land and studio shells stay as they are while
+-- the stage does not change; the items of every unlocked studio are always rebuilt.
 function PlotBuilder.build(owner: Player, index: number, data: any, ctx: any, parent: Instance): Built
-	local existing = parent:FindFirstChild(tostring(owner.UserId))
-	if existing then
-		existing:Destroy()
-	end
 	local frame = PlotBuilder.plotFrame(index)
-	local folder = Instance.new("Folder")
-	folder.Name = tostring(owner.UserId)
-	folder:SetAttribute("OwnerUserId", owner.UserId)
-	folder:SetAttribute("PlotIndex", index)
-
 	local stage = ownedStage(data, ctx)
-	buildZones(frame, folder, stage)
-	local studiosFolder = Instance.new("Folder")
-	studiosFolder.Name = "Studios"
-	studiosFolder.Parent = folder
-	local nextLocked: any = nil
+	local folder = parent:FindFirstChild(tostring(owner.UserId))
+	if folder and (folder:GetAttribute("PlotIndex") ~= index or folder:GetAttribute("Stage") ~= stage) then
+		folder:Destroy()
+		folder = nil
+	end
+	if not folder then
+		local created = Instance.new("Folder")
+		created.Name = tostring(owner.UserId)
+		created:SetAttribute("OwnerUserId", owner.UserId)
+		created:SetAttribute("PlotIndex", index)
+		created:SetAttribute("Stage", stage)
+		local nextStudio: any = nil
+		for _, studio in ctx.studios do
+			if studio.stage == stage + 1 then
+				nextStudio = studio
+			end
+		end
+		buildLand(frame, stage, nextStudio, owner.DisplayName, created)
+		local studiosFolder = Instance.new("Folder")
+		studiosFolder.Name = "Studios"
+		studiosFolder.Parent = created
+		folder = created
+	end
+	local plot = folder :: Folder
+	local studios = plot:FindFirstChild("Studios") :: Instance
 	for _, studio in ctx.studios do
 		local s = data.studios[studio.id]
 		if s and s.unlocked then
-			buildStudio(frame, studio, data, ctx, studiosFolder)
-		elseif studio.stage == stage + 1 then
-			nextLocked = studio
+			buildStudio(frame, studio, data, ctx, studios)
 		end
 	end
-	if nextLocked then
-		buildForSale(frame, nextLocked, folder)
-	end
+	plot.Parent = parent
 
 	local sp = plotConfig.zones.spawn
-	local spawnPos = frame * Vector3.new(sp.position[1] + sp.size[1] / 2, 4, sp.position[2] + sp.size[2] / 2)
-	local lookAt = frame * Vector3.new(sp.position[1] + sp.size[1] / 2, 4, 80)
-	folder.Parent = parent
-	return { folder = folder, spawnCFrame = CFrame.lookAt(spawnPos, lookAt) }
+	local x, z = sp.position[1] + sp.size[1] / 2, sp.position[2] + sp.size[2] / 2
+	local spawnCFrame = CFrame.lookAt(plotPoint(frame, x, 4, z).Position, plotPoint(frame, x, 4, 80).Position)
+	return { folder = plot, spawnCFrame = spawnCFrame }
 end
 
 return PlotBuilder

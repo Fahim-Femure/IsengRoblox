@@ -186,6 +186,13 @@ Audit dikerjakan sesi utama dengan daftar periksa `roblox-security`; agen `roblo
   - Lebih dari satu pemain dalam satu server, dan tampilan HP.
   - Playtest 15 menit ke 3–5 orang (`PLAYTEST_M1.md`), yang sekaligus menjawab gerbang M0.
 
+## Status pemasangan model 3D (2026-12-24, D31)
+- `lib/AssetLibrary` mengambil salinan dari folder `Assets` dan memasang warna neon dari config `assetTints` (dibuat otomatis dari data Blender).
+- `lib/PlotBuilder` memakai model untuk lahan, lobi, toko, studio, alat, meja rak, dekorasi, dan pajangan kosong. Lahan dan dinding hanya dibangun ulang saat tahap plot berubah; pasang dan lepas alat hanya membangun ulang isi studio.
+- **Diuji di Studio (Play solo):** tutorial 1–6 sampai bayaran (52 Cash, Rep +1) dengan model 3D; semua jenis alat dan dekorasi M1 di Practice Room; papan DIJUAL dan hologram di tahap 1. Total 133 tes lulus.
+- **Belum diverifikasi:** tampilan dan kelancaran di HP, plot sisi selatan, dan lebih dari satu pemain dalam satu server.
+- **Belum dibuat:** animasi NPC, pajangan band istimewa, isi studio S3–S5.
+
 ## 4. Urutan dan laporan
 | Gelombang | Langkah | Hasil yang dilaporkan ke pemilik |
 |---|---|---|
