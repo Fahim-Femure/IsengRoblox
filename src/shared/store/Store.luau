@@ -73,6 +73,12 @@ function Store.nearest(x: number, z: number): (Item, number)
 	return best, bestDistance
 end
 
+-- The section a customer looks at: the one they stand in, or the one of the item within reach.
+function Store.sectionFor(x: number, z: number): Section?
+	local item, distance = Store.nearest(x, z)
+	return Store.sectionAt(x, z) or (if distance < store.near then Store.sectionOf(item.id) else nil)
+end
+
 function Store.sectionOf(itemId: string): Section?
 	for _, section in store.sections do
 		for _, item in section.items do

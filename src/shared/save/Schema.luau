@@ -5,12 +5,13 @@
 local Inventory = require("../studio/Inventory")
 local Layout = require("../studio/Layout")
 local Quests = require("../quests/Quests")
+local Style = require("../clients/Style")
 local economy = require("../config/economy")
 local legacySlots = require("./legacySlots")
 local staffList = require("../config/staff")
 local studioList = require("../config/studios")
 
-export type StudioSave = { unlocked: boolean, connections: { any } }
+export type StudioSave = { unlocked: boolean, connections: { any }, style: string? } -- style: version 4
 
 export type Data = {
 	version: number,
@@ -164,6 +165,7 @@ function Schema.migrate(raw: any): (Data?, string?)
 				studios[id] = {
 					unlocked = s.unlocked == true,
 					connections = if isMap(s.connections) then s.connections else {},
+					style = if typeof(s.style) == "string" and Style.get(s.style) then s.style else nil,
 				}
 			end
 		end

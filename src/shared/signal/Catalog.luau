@@ -58,6 +58,11 @@ function Catalog.firstPort(def: DeviceDef, direction: Types.Direction, signal: b
 	return nil
 end
 
+-- Whether a client who asks for `wanted` is served by this device: the same one, or one that stands for it.
+function Catalog.fills(def: DeviceDef, wanted: string): boolean
+	return def.id == wanted or (def.standsFor ~= nil and table.find(def.standsFor, wanted) ~= nil)
+end
+
 local function inRange(value: number, low: number, high: number): boolean
 	return value >= low and value <= high
 end

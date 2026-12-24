@@ -1,9 +1,7 @@
 --!strict
 -- The reception desk (M2 K7): a prompt for the owner opens the list of people to hire, and to send on a
 -- break. Display only: the server decides (RequestHire, RequestDuty).
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
@@ -11,6 +9,8 @@ local staffList = require(Shared:WaitForChild("config"):WaitForChild("staff") ::
 
 local ui = script.Parent.Parent:WaitForChild("ui")
 local HudView = require(ui:WaitForChild("HudView") :: ModuleScript) :: any
+local OwnPlot =
+	require(script.Parent.Parent:WaitForChild("world"):WaitForChild("OwnPlot") :: ModuleScript) :: any
 local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
 
@@ -19,7 +19,6 @@ local REACH = 12
 
 local StaffController = {}
 
-local player = Players.LocalPlayer
 local isOpen = false
 
 local function remote(name: string): RemoteEvent
@@ -101,24 +100,7 @@ function StaffController.start()
 			isOpen = false
 		end
 	end)
-	local plots = Workspace:WaitForChild("Plots")
-	local function look(inst: Instance)
-		if inst.Name == DESK and inst:IsA("BasePart") then
-			dress(inst)
-		end
-	end
-	local function adopt(plot: Instance)
-		if plot.Name == tostring(player.UserId) then
-			plot.DescendantAdded:Connect(look)
-			for _, inst in plot:GetDescendants() do
-				look(inst)
-			end
-		end
-	end
-	plots.ChildAdded:Connect(adopt)
-	for _, plot in plots:GetChildren() do
-		adopt(plot)
-	end
+	OwnPlot.watch(DESK, dress)
 end
 
 return StaffController

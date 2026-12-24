@@ -363,8 +363,9 @@ function StoreView.panel(
 		return frame
 	end
 
-	-- Larger screens: named tabs on top, up to four turning cards in a row.
+	-- Larger screens: named tabs on top, up to five turning cards in a row.
 	local pad, gap = 8, 8
+	local across = math.max(4, #section.items)
 	local tabs, tabsW = {}, pad
 	for _, other in store.sections do
 		local w = widthOf(other.name, "small") * 1.06 + 38
@@ -372,7 +373,7 @@ function StoreView.panel(
 		tabsW += w + 4
 	end
 	local w = math.max(760, tabsW + 44 + pad)
-	local cw = (w - 2 * pad - 3 * gap) / 4
+	local cw = (w - 2 * pad - (across - 1) * gap) / across
 	local h = pad + 44 + pad + 262 + pad
 	local x = math.max(8, (size.X - 116 - w) / 2 + 8)
 	local frame = Theme.box(parent, "Panel", x, math.max(8, (size.Y - h) / 2 + 20), w, h, color.panel, 12)

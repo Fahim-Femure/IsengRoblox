@@ -16,11 +16,13 @@ local AutoPatch = require(Shared:WaitForChild("signal"):WaitForChild("AutoPatch"
 local Fit = require(Shared:WaitForChild("clients"):WaitForChild("Fit") :: ModuleScript) :: any
 local Score = require(Shared:WaitForChild("signal"):WaitForChild("Score") :: ModuleScript) :: any
 local Session = require(Shared:WaitForChild("clients"):WaitForChild("Session") :: ModuleScript) :: any
+local Style = require(Shared:WaitForChild("clients"):WaitForChild("Style") :: ModuleScript) :: any
 local Sessions = require(Shared:WaitForChild("clients"):WaitForChild("Sessions") :: ModuleScript) :: any
 local archetypeList = require(config:WaitForChild("archetypes") :: ModuleScript) :: any
 local economy = require(config:WaitForChild("economy") :: ModuleScript) :: any
 local npcList = require(config:WaitForChild("npcs") :: ModuleScript) :: any
 local studioList = require(config:WaitForChild("studios") :: ModuleScript) :: any
+local styleConfig = require(config:WaitForChild("styles") :: ModuleScript) :: any
 
 local lib = script.Parent.Parent:WaitForChild("lib")
 local ClientFigures = require(lib:WaitForChild("ClientFigures") :: ModuleScript) :: any
@@ -84,6 +86,12 @@ end
 function ClientService.hasActive(player: Player): boolean
 	local st = states[player]
 	return st ~= nil and next(st.active) ~= nil
+end
+
+-- Whether somebody is in this studio, or on the way to it.
+function ClientService.isBusy(player: Player, studioId: string): boolean
+	local st = states[player]
+	return st ~= nil and st.active[studioId] ~= nil
 end
 
 function ClientService.isPlaying(player: Player): boolean
@@ -287,7 +295,7 @@ local function accept(
 	st.guests[id] = nil
 	local active: Active = {
 		session = Session.new(id, archetype.id, studioId),
-		archetype = archetype,
+		archetype = Style.apply(archetype, Actions.styleOf(data, studioId)), -- as they are in this studio
 		npc = guest.npc,
 		group = guest.group,
 		patch = nil,
@@ -380,6 +388,7 @@ local function receptionist(player: Player, st: PlayerClients, data: any, now: n
 				id = studio.id,
 				defIds = Actions.placedDefs(data, studio.id),
 				busy = active ~= nil,
+				style = Actions.styleOf(data, studio.id),
 			})
 		end
 	end
@@ -429,18 +438,14 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 	-- Until the first finished session (also after leaving halfway through it).
 	local force = if inTutorial then TUTORIAL_ARCHETYPE else nil
 	local changed = false
-	local gap = Queue.gap(economy.queue, studiosOf(data))
-	local servable = Actions.servable(data, archetypeList, st.active)
-	local r = Queue.tick(
-		st.queue,
-		now,
-		data.reputation,
-		archetypeList,
-		force,
-		gap,
-		servable,
-		Sessions.kinds(st.active)
-	)
+	local r = Queue.tick(st.queue, now, data.reputation, archetypeList, {
+		force = force,
+		gap = Queue.gap(economy.queue, studiosOf(data)),
+		servable = Actions.servable(data, archetypeList, st.active),
+		playing = Sessions.kinds(st.active),
+		drawn = Actions.drawn(data, archetypeList),
+		draw = styleConfig.draw,
+	})
 	local plotIndex = PlotService.indexOf(player)
 	for _, w in r.arrived do
 		if plotIndex then

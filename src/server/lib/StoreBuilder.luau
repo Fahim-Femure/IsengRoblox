@@ -474,7 +474,7 @@ local function buildFurniture()
 		guitarBay(z)
 	end
 	micCounter(23, "mic", true)
-	micCounter(29, "clock", false)
+	micCounter(29, "mic", false)
 	for i, icon in { "mixer", "mixer", "amp", "mixer" } do
 		mixerTable(12 + i * 8, icon)
 	end

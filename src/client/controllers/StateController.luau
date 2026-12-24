@@ -26,6 +26,11 @@ function StateController.ownsCable(cableId: string): boolean
 	return table.find(state.cables, cableId) ~= nil
 end
 
+-- What the player's studio is known for (config/styles): { style, cost }, or nil before styles open.
+function StateController.styleOf(studioId: string): any?
+	return if state then state.styles[studioId] else nil
+end
+
 function StateController.start()
 	local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("PlayerState") :: RemoteEvent
 	remote.OnClientEvent:Connect(function(newState)

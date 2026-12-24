@@ -2,9 +2,11 @@
 -- Which studio a waiting client goes to (M2 K2). The player's screen uses it to offer a studio; the
 -- server checks the one that was asked for by itself.
 local Fit = require("./Fit")
+local Style = require("./Style")
 local Types = require("../types")
 
-export type Room = { id: string, defIds: { string }, busy: boolean } -- defIds: the gear placed there
+-- defIds: the gear placed there; style: what the studio is known for (config/styles).
+export type Room = { id: string, defIds: { string }, busy: boolean, style: string? }
 export type Verdict = "OK" | "BUSY" | "UNFIT"
 
 local Assign = {}
@@ -23,7 +25,18 @@ local function firstFree(list: { Room }, current: string?): string?
 	return first
 end
 
--- `rooms` in the order of the plot; `current` is the studio the player looks at and goes first.
+-- What this client pays in that studio.
+function Assign.payIn(rooms: { Room }, archetype: Types.Archetype, studioId: string): number
+	for _, room in rooms do
+		if room.id == studioId then
+			return Style.apply(archetype, room.style).basePay
+		end
+	end
+	return archetype.basePay
+end
+
+-- `rooms` in the order of the plot; `current` is the studio the player looks at. The client goes where
+-- they pay most, else to `current`, else to the first.
 -- OK: free and fit for the client (Fit). BUSY: the only fit ones are taken. UNFIT: none is; then a free
 -- studio comes back, so the server can say what is missing.
 function Assign.choose(rooms: { Room }, archetype: Types.Archetype, current: string?): (string?, Verdict)
@@ -33,7 +46,19 @@ function Assign.choose(rooms: { Room }, archetype: Types.Archetype, current: str
 			table.insert(fits, room)
 		end
 	end
-	local free = firstFree(fits, current)
+	local bestPay = 0
+	for _, room in fits do
+		if not room.busy then
+			bestPay = math.max(bestPay, Style.apply(archetype, room.style).basePay)
+		end
+	end
+	local paying: { Room } = {}
+	for _, room in fits do
+		if Style.apply(archetype, room.style).basePay >= bestPay then
+			table.insert(paying, room)
+		end
+	end
+	local free = firstFree(paying, current)
 	if free then
 		return free, "OK"
 	elseif #fits > 0 then
@@ -52,8 +77,11 @@ function Assign.best(
 	for _, w in waiting do
 		local archetype = archetypes[w.archetypeId]
 		local studioId, verdict = Assign.choose(rooms, archetype, nil)
-		if verdict == "OK" and archetype.basePay > bestPay then
-			best, bestStudio, bestPay = w, studioId, archetype.basePay
+		if verdict == "OK" and studioId then
+			local pay = Assign.payIn(rooms, archetype, studioId)
+			if pay > bestPay then
+				best, bestStudio, bestPay = w, studioId, pay
+			end
 		end
 	end
 	return best, bestStudio

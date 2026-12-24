@@ -2,6 +2,7 @@
 -- Signal quality (GDD 3.4):
 --   pathScore = 100 * product(device quality) * product(1 - cable noise) * product(levelFactor) * roomFactor
 -- An incomplete path (disconnected, unpowered device, dead end) scores 0.
+local Catalog = require("./Catalog")
 local Graph = require("./Graph")
 local Types = require("../types")
 
@@ -119,7 +120,23 @@ function Score.traceDevice(graph: Graph, deviceId: string, options: Options?): P
 	return whole
 end
 
--- Weighted average of path scores for what a client needs. Missing devices score 0.
+type Pick = { deviceId: string, path: PathResult, quality: number }
+
+-- The one that plays better: all its cables in, then the higher score, then the one further along, then
+-- the better device.
+local function beats(a: Pick, b: Pick): boolean
+	if a.path.complete ~= b.path.complete then
+		return a.path.complete
+	elseif a.path.score ~= b.path.score then
+		return a.path.score > b.path.score
+	elseif #a.path.cableIds ~= #b.path.cableIds then
+		return #a.path.cableIds > #b.path.cableIds
+	end
+	return a.quality > b.quality
+end
+
+-- Weighted average of path scores for what a client needs. Missing devices score 0. Of several devices
+-- that would do, a client plays the one that sounds best as the cables are.
 function Score.evaluate(
 	graph: Graph,
 	requirement: Types.ClientRequirement,
@@ -129,23 +146,47 @@ function Score.evaluate(
 	local items: { Types.ItemEvaluation } = {}
 	local weighted, totalWeight = 0, 0
 
+	local count: { [string]: number } = {} -- of each kind of device, not used yet
+	for _, deviceId in graph.deviceOrder do
+		local defId = graph.devices[deviceId].defId
+		count[defId] = (count[defId] or 0) + 1
+	end
+	local wanted: { [string]: number } = {} -- by the items still to come
 	for _, item in requirement.items do
-		local deviceId: string? = nil
-		for _, candidate in Graph.devicesOfDef(graph, item.defId) do
-			if not used[candidate] then
-				deviceId = candidate
-				break
+		wanted[item.defId] = (wanted[item.defId] or 0) + 1
+	end
+
+	for _, item in requirement.items do
+		wanted[item.defId] -= 1
+		local best: Pick? = nil
+		for _, deviceId in graph.deviceOrder do
+			local def = Graph.getDef(graph, deviceId) :: Types.DeviceDef
+			-- One that stands in must not be missing afterwards for whoever asks for exactly that.
+			local spare = def.id == item.defId or count[def.id] > (wanted[def.id] or 0)
+			if not used[deviceId] and spare and Catalog.fills(def, item.defId) then
+				local pick = {
+					deviceId = deviceId,
+					path = Score.traceDevice(graph, deviceId, options),
+					quality = def.qualityFactor,
+				}
+				if best == nil or beats(pick, best) then
+					best = pick
+				end
 			end
 		end
 
-		local path: PathResult? = nil
-		if deviceId then
-			used[deviceId] = true
-			path = Score.traceDevice(graph, deviceId, options)
-			weighted += item.weight * (path :: PathResult).score
+		if best then
+			used[best.deviceId] = true
+			count[graph.devices[best.deviceId].defId] -= 1
+			weighted += item.weight * best.path.score
 		end
 		totalWeight += item.weight
-		table.insert(items, { defId = item.defId, weight = item.weight, deviceId = deviceId, path = path })
+		table.insert(items, {
+			defId = item.defId,
+			weight = item.weight,
+			deviceId = if best then best.deviceId else nil,
+			path = if best then best.path else nil,
+		})
 	end
 
 	return {

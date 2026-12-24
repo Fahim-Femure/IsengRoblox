@@ -18,8 +18,10 @@ local portStyles = require(config:WaitForChild("portStyles") :: ModuleScript) ::
 local plotConfig = require(config:WaitForChild("plot") :: ModuleScript) :: any
 local visuals = require(config:WaitForChild("deviceVisuals") :: ModuleScript) :: any
 local studioFolder = Shared:WaitForChild("studio")
+local Actions = require(Shared:WaitForChild("game"):WaitForChild("Actions") :: ModuleScript) :: any
 local Inventory = require(studioFolder:WaitForChild("Inventory") :: ModuleScript) :: any
 local Layout = require(studioFolder:WaitForChild("Layout") :: ModuleScript) :: any
+local Style = require(Shared:WaitForChild("clients"):WaitForChild("Style") :: ModuleScript) :: any
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 local AssetLibrary = require(script.Parent:WaitForChild("AssetLibrary") :: ModuleScript) :: any
 local Trees = require(script.Parent:WaitForChild("Trees") :: ModuleScript) :: any
@@ -585,7 +587,7 @@ local function buildShell(sframe: CFrame, studio: any, folder: Folder)
 	local wall, trim = hex(place.wall), hex(place.trim)
 	local floor = boxIn(sframe, "StudioFloor", 0, GROUND, 0, w, FLOOR_TOP - 0.01, d, hex(place.floor), folder)
 	floor:SetAttribute("StudioId", studio.id)
-	label(floor, studio.displayName, 12, 2, 150)
+	label(floor, studio.displayName, 15, 2, 150) -- clear of the sign over the door
 	local top = GROUND + WALL_HEIGHT
 	local walls = {
 		boxIn(sframe, "WallBack", 0, GROUND, d - WALL_THICK, w, top, d, wall, folder),
@@ -737,6 +739,28 @@ local function buildItem(sframe: CFrame, studio: any, placed: any, def: any, fol
 	return model
 end
 
+-- Over the door, once styles are open: what the studio is known for, or that the owner can choose.
+local function buildStyleSign(sframe: CFrame, studio: any, data: any, ctx: any, folder: Instance)
+	if not Actions.stylesOpen(data, ctx) then
+		return
+	end
+	local style = Style.get(Actions.styleOf(data, studio.id))
+	local value = if style then style.id else "none"
+	local old = folder:FindFirstChild("StyleSign")
+	if old then
+		if old:GetAttribute("Style") == value then
+			return
+		end
+		old:Destroy()
+	end
+	local middle, top = studio.size[1] / 2, GROUND + WALL_HEIGHT
+	local face = if style then hex(style.accent) else CHALK
+	local board = boxIn(sframe, "StyleSign", middle - 4.4, top, 0, middle + 4.4, top + 2, 0.3, face, folder)
+	board:SetAttribute("Style", value)
+	board:SetAttribute("StudioId", studio.id)
+	boardText(board, if style then string.upper(style.displayName) else "PICK A STYLE")
+end
+
 local function buildStudio(frame: CFrame, studio: any, data: any, ctx: any, parent: Instance)
 	local sframe = studioFrame(frame, studio)
 	local folder = parent:FindFirstChild(studio.id)
@@ -755,6 +779,7 @@ local function buildStudio(frame: CFrame, studio: any, data: any, ctx: any, pare
 		created.Parent = folder
 		items = created
 	end
+	buildStyleSign(sframe, studio, data, ctx, folder :: Instance)
 	-- Only what changed is built again: moving one item leaves the rest, and its cables, alone.
 	local wanted: { [string]: string } = {}
 	local placedItems = Inventory.placedIn(data.inventory, studio.id)

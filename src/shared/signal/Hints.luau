@@ -40,12 +40,26 @@ type Candidate = { to: PortRef, cableId: string, levelFactor: number, hops: numb
 local MAX_HOPS = 4 -- devices between a source and the speaker
 local NOWHERE = math.huge
 
+local function isMixer(graph: Graph, deviceId: string): boolean
+	return (Graph.getDef(graph, deviceId) :: Types.DeviceDef).kind == "mixer"
+end
+
+local function hasMixer(graph: Graph): boolean
+	for _, deviceId in graph.deviceOrder do
+		if isMixer(graph, deviceId) then
+			return true
+		end
+	end
+	return false
+end
+
 -- How many devices a signal still passes after it goes in at `to`, by the cables there are or could be;
 -- NOWHERE if it cannot arrive. `seen`: the devices it came through.
 local function hopsFrom(graph: Graph, to: PortRef, cables: { string }, seen: { string }): number
 	local def = Graph.getDef(graph, to.deviceId) :: Types.DeviceDef
 	if def.isSink then
-		return 0
+		-- The speaker has one input. It is the mixer's, if there is one: whoever took it would play alone.
+		return if isMixer(graph, seen[#seen]) or not hasMixer(graph) then 0 else NOWHERE
 	end
 	local nextPort = if def.passThrough then def.passThrough[to.portId] else nil
 	if not nextPort or #seen >= MAX_HOPS or table.find(seen, to.deviceId) then

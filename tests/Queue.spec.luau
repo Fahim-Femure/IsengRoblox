@@ -65,7 +65,7 @@ return function(T)
 
 		T.it("force picks the next archetype (tutorial)", function()
 			local q = Queue.new(CONFIG, 0, 5)
-			Queue.tick(q, 5, 0, archetypes, "solo_acoustic")
+			Queue.tick(q, 5, 0, archetypes, { force = "solo_acoustic" })
 			T.eq(q.waiting[1].archetypeId, "solo_acoustic")
 		end)
 

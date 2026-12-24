@@ -2,6 +2,7 @@
 -- Where clients stand in a studio, and the way there from the door (D36, D42): each behind what they play
 -- if there is room, else on the nearest free floor. Gear can stand anywhere, but never in the doorway, so
 -- there is always a place. Studio coordinates, see studio/Layout.
+local Catalog = require("../signal/Catalog")
 local FloorRoute = require("../studio/FloorRoute")
 local Layout = require("../studio/Layout")
 local Types = require("../types")
@@ -17,6 +18,8 @@ local KEEP_OFF = 1 -- studs from the gear while walking
 local SOLO = { "mic_dynamic" } -- a client who comes alone sings
 
 local Stage = {}
+
+local catalog = Catalog.default()
 
 local function free(studio: Types.StudioDef, spot: Standing, boxes: { Layout.Box }): boolean
 	local body =
@@ -71,10 +74,11 @@ function Stage.spots(studio: Types.StudioDef, items: { Layout.Placed }, plays: {
 	for _, defId in plays do
 		local mine: Layout.Placed? = nil
 		local behind: Standing? = nil
-		local _, _, back = Layout.footprint(defId)
-		local reach = back + BEHIND + BODY.depth
 		for _, item in items do
-			if item.defId == defId and not taken[item] and not behind then
+			local def = catalog.devices[item.defId]
+			if def and Catalog.fills(def, defId) and not taken[item] and not behind then
+				local _, _, back = Layout.footprint(item.defId)
+				local reach = back + BEHIND + BODY.depth
 				local out = Layout.facing(item.spot.r)
 				local spot = {
 					x = item.spot.x - out.x * reach,

@@ -110,6 +110,45 @@ local archetypes: { Types.Archetype } = {
 			{ at = "bass", npcs = { "c19", "c25" } },
 		},
 	},
+	{
+		id = "synth_duo",
+		displayName = "Synth Duo",
+		items = {
+			{ defId = "synth", weight = 2 },
+			{ defId = "controller", weight = 1 },
+			{ defId = "mic_dynamic", weight = 1 },
+		},
+		targetSignal = 58,
+		environmentTarget = 3,
+		basePay = 140,
+		sessionSeconds = 20,
+		minReputation = 60,
+		members = {
+			{ at = "synth", npcs = { "c26", "c29" } },
+			{ at = "controller", npcs = { "c27", "c30", "c28" } },
+		},
+	},
+	{
+		id = "jazz_quartet",
+		displayName = "Jazz Quartet",
+		items = {
+			{ defId = "piano", weight = 2 },
+			{ defId = "mic_condenser", weight = 2 },
+			{ defId = "drum_kit", weight = 1 },
+			{ defId = "bass", weight = 1 },
+		},
+		targetSignal = 64,
+		environmentTarget = 6,
+		basePay = 290,
+		sessionSeconds = 20,
+		minReputation = 320,
+		members = {
+			{ at = "mic_condenser", npcs = { "c32", "c31" } },
+			{ at = "piano", npcs = { "c34" } },
+			{ at = "bass", npcs = { "c33" } },
+			{ at = "drum_kit", npcs = { "c23", "c36" } },
+		},
+	},
 }
 
 return archetypes

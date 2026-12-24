@@ -5,6 +5,8 @@
 --   lune run tools/pace 60 single    only one client at a time, as in M1, to compare
 --   lune run tools/pace 60 polite    never sends a client away
 --   lune run tools/pace 60 staff     hires the staff at the end of ROUTE, and plays on
+--   lune run tools/pace 90 rock/acoustic/podcast   gives the Garage, the Practice Room and the Band Room
+--                                    these styles once they open ("none" for a studio without)
 --   lune run tools/pace 60 away      the same, but then leaves the keyboard: what the staff earns alone
 --
 -- The player in here buys along ROUTE as soon as the Cash and reputation allow it, takes the best paying
@@ -23,10 +25,12 @@ local Score = require("../src/shared/signal/Score")
 local Session = require("../src/shared/clients/Session")
 local Sessions = require("../src/shared/clients/Sessions")
 local Walk = require("../src/shared/clients/Walk")
+local Style = require("../src/shared/clients/Style")
 local archetypes = require("../src/shared/config/archetypes")
 local economy = require("../src/shared/config/economy")
 local plot = require("../src/shared/config/plot")
 local studios = require("../src/shared/config/studios")
+local styles = require("../src/shared/config/styles")
 
 local HANDS = {
 	accept = 4, -- open the list, read, accept
@@ -74,6 +78,12 @@ local ROUTE = {
 		for_ = "podcast_duo",
 		buy = { "mic_dynamic" },
 	},
+	{
+		name = "Practice Room: for a synth duo",
+		studio = "practice_room",
+		for_ = "synth_duo",
+		buy = { "synth", "controller" },
+	},
 	{ name = "Band Room", studio = "band_room", buy = { "band_room" } },
 	{
 		name = "Band Room: gear for a trio",
@@ -102,6 +112,12 @@ local ROUTE = {
 		studio = "band_room",
 		for_ = "cover_band",
 		buy = { "mic_dynamic", "keyboard" },
+	},
+	{
+		name = "Band Room: for a jazz quartet",
+		studio = "band_room",
+		for_ = "jazz_quartet",
+		buy = { "piano", "mic_condenser" },
 	},
 }
 
@@ -158,13 +174,17 @@ local function placeSomewhere(data, itemId: string, studio)
 	error("no room in " .. studio.id)
 end
 
--- Plugs everything in for this client. Returns the number of cables pulled and plugged.
-local function wire(data, studioId: string, archetype): number
+local function plan(data, studioId: string, archetype)
 	local cables = {}
 	for id in data.cables do
 		table.insert(cables, id)
 	end
-	local steps = AutoPatch.plan(Actions.buildGraph(data, ctx, studioId), requirement(archetype), cables)
+	return AutoPatch.plan(Actions.buildGraph(data, ctx, studioId), requirement(archetype), cables)
+end
+
+-- Plugs everything in for this client. Returns the number of cables pulled and plugged.
+local function wire(data, studioId: string, archetype): number
+	local steps = plan(data, studioId, archetype)
 	for _, step in steps do
 		if step.kind == "unplug" then
 			assert(Actions.disconnect(data, studioId, step.at))
@@ -222,6 +242,7 @@ local function follow(data, step): number
 end
 
 local function play(seed: number, minutes: number, mode: string, route)
+	local wanted = string.split(mode, "/") -- styles, by stage
 	local single, polite = mode == "single", mode == "polite"
 	local data = Schema.template()
 	Actions.claim(data, ctx, PLOT_INDEX)
@@ -248,8 +269,14 @@ local function play(seed: number, minutes: number, mode: string, route)
 		Quests.refresh(data, BEGIN + now, seed, Actions.servable(data, archetypes, {}))
 		local gap = Queue.gap(economy.queue, #owned)
 		local servable = Actions.servable(data, archetypes, active)
-		local result =
-			Queue.tick(queue, now, data.reputation, archetypes, force, gap, servable, Sessions.kinds(active))
+		local result = Queue.tick(queue, now, data.reputation, archetypes, {
+			force = force,
+			gap = gap,
+			servable = servable,
+			playing = Sessions.kinds(active),
+			drawn = Actions.drawn(data, archetypes),
+			draw = styles.draw,
+		})
 		for _, w in result.arrived do
 			w.arrivedAt = now + walkToQueue(w.id % 2 + 1, table.find(queue.waiting, w) or 1)
 		end
@@ -283,17 +310,24 @@ local function play(seed: number, minutes: number, mode: string, route)
 			Sessions.close(active, id)
 		end
 
+		for _, studio in owned do
+			local style = Style.get(wanted[studio.stage])
+			if style and not Actions.styleOf(data, studio.id) then
+				Actions.setStyle(data, ctx, studio.id, style.id, active[studio.id] ~= nil)
+			end
+		end
 		local rooms = {}
 		for _, studio in owned do
 			table.insert(rooms, {
 				id = studio.id,
 				defIds = Actions.placedDefs(data, studio.id),
 				busy = active[studio.id] ~= nil,
+				style = Actions.styleOf(data, studio.id),
 			})
 		end
 		-- Takes a client in. Returns how long the wiring keeps the player busy.
 		local function admit(w, studioId: string, from: number): number
-			local archetype = archetypeById[w.archetypeId]
+			local archetype = Style.apply(archetypeById[w.archetypeId], Actions.styleOf(data, studioId))
 			Queue.take(queue, w.id)
 			local cables = wire(data, studioId, archetype)
 			Sessions.open(active, {
@@ -357,8 +391,16 @@ local function play(seed: number, minutes: number, mode: string, route)
 				for _, w in queue.waiting do
 					local archetype = archetypeById[w.archetypeId]
 					local id, verdict = Assign.choose(rooms, archetype, nil)
-					if id and verdict == "OK" and archetype.basePay > bestPay then
-						best, bestStudio, bestPay = w, id, archetype.basePay
+					local pay = if id then Assign.payIn(rooms, archetype, id) else 0
+					if id and verdict == "OK" then
+						-- Worth the work: Cash per second the client keeps the player busy.
+						local cables = if Actions.onDuty(data, "technician")
+							then 0
+							else #plan(data, id, archetype)
+						pay /= HANDS.accept + HANDS.start + HANDS.visit + cables * HANDS.cable
+					end
+					if id and verdict == "OK" and pay > bestPay then
+						best, bestStudio, bestPay = w, id, pay
 					elseif verdict == "UNFIT" then
 						hopeless = hopeless or w
 					end

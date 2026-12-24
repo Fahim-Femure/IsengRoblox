@@ -74,7 +74,8 @@ local function snapshot(player: Player, data: any, studioId: string, result: any
 	for _, item in evaluation.items do
 		local path = item.path
 		table.insert(items, {
-			defId = item.defId,
+			-- What they play, which may be better than what they asked for.
+			defId = if item.deviceId then graph.devices[item.deviceId].defId else item.defId,
 			weight = item.weight,
 			deviceId = item.deviceId,
 			complete = if path then path.complete else false,

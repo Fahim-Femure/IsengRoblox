@@ -298,6 +298,79 @@ local devices: { Types.DeviceDef } = {
 			{ id = "s6", direction = "out", connector = "POWER", signalClass = "POWER", label = "Socket 6" },
 		},
 	},
+	{
+		-- M2 wave C (D43). Better mics do for whoever asks for a dynamic one.
+		id = "mic_broadcast",
+		displayName = "Broadcast Mic",
+		short = "Mic",
+		kind = "source",
+		qualityFactor = 0.91,
+		channelsProvided = 1,
+		powerDraw = 0,
+		standsFor = { "mic_dynamic" },
+		ports = {
+			{ id = "out", direction = "out", connector = "XLR", signalClass = "MIC", label = "Out" },
+		},
+	},
+	{
+		id = "mic_condenser",
+		displayName = "Condenser Mic",
+		short = "Condenser",
+		kind = "source",
+		qualityFactor = 0.95,
+		channelsProvided = 1,
+		powerDraw = 0,
+		standsFor = { "mic_dynamic" },
+		ports = {
+			{ id = "out", direction = "out", connector = "XLR", signalClass = "MIC", label = "Out" },
+		},
+	},
+	{
+		id = "synth",
+		displayName = "Synth",
+		short = "Synth",
+		kind = "source",
+		qualityFactor = 0.9,
+		channelsProvided = 1,
+		powerDraw = 12,
+		ports = {
+			{ id = "out", direction = "out", connector = "TRS_QUARTER", signalClass = "LINE", label = "Out" },
+			{ id = "power", direction = "in", connector = "POWER", signalClass = "POWER", label = "Power" },
+		},
+	},
+	{
+		id = "controller",
+		displayName = "Beat Controller",
+		short = "Beats",
+		kind = "source",
+		qualityFactor = 0.88,
+		channelsProvided = 1,
+		powerDraw = 5,
+		ports = {
+			{ id = "out", direction = "out", connector = "TRS_QUARTER", signalClass = "LINE", label = "Out" },
+			{ id = "power", direction = "in", connector = "POWER", signalClass = "POWER", label = "Power" },
+		},
+	},
+	{
+		-- Line outputs, not mics: a Jazz Quartet needs four of the five mic inputs for the rest.
+		id = "piano",
+		displayName = "Piano",
+		short = "Piano",
+		kind = "source",
+		qualityFactor = 0.93,
+		channelsProvided = 2,
+		powerDraw = 0,
+		ports = {
+			{ id = "low", direction = "out", connector = "TRS_QUARTER", signalClass = "LINE", label = "Low" },
+			{
+				id = "high",
+				direction = "out",
+				connector = "TRS_QUARTER",
+				signalClass = "LINE",
+				label = "High",
+			},
+		},
+	},
 }
 
 return devices

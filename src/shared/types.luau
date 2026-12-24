@@ -27,6 +27,7 @@ export type DeviceDef = {
 	powerCapacity: number?, -- power strips only
 	passThrough: { [string]: string }?, -- input port id -> output port id
 	isSink: boolean?, -- a path ends here (mixer / interface)
+	standsFor: { string }?, -- devices it does as well as, or better than, for a client
 }
 
 export type CableDef = {
@@ -156,6 +157,8 @@ export type Archetype = {
 	sessionSeconds: number,
 	minReputation: number,
 	members: { Member }?, -- of a band, the one who speaks for it first; without: one client
+	-- Extra pay for a signal above the goal: a share per point, up to a limit (clients/Style).
+	overshoot: { perPoint: number, max: number }?,
 }
 
 export type StudioDef = {
@@ -167,6 +170,21 @@ export type StudioDef = {
 	minReputation: number,
 	size: { number }, -- x, z
 	guide: string, -- archetype whose needs it shows until it can serve somebody
+}
+
+-- What a studio is known for (GDD 5.3): `likes` pay `pay` times as much there, and bring one more change.
+export type StyleDef = {
+	id: string,
+	displayName: string,
+	accent: string,
+	icon: string,
+	likes: { string }, -- archetypes
+	pay: number,
+	text: { string }, -- two short lines for the player
+	targetSignal: number?, -- added to their signal goal
+	environmentTarget: number?, -- added to the comfort they expect
+	sessionSeconds: number?, -- their session takes this many times as long
+	overshoot: { perPoint: number, max: number }?,
 }
 
 export type StaffDef = {

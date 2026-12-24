@@ -196,6 +196,107 @@ local function strip6(): Model
 	return m
 end
 
+local function micStand(m: Model, height: number)
+	drum(m, "Foot", CHARCOAL, Vector3.zero, Vector3.new(0, 0.12, 0), 0.65)
+	drum(m, "Pole", SILVER, Vector3.new(0, 0.12, 0), Vector3.new(0, height, 0), 0.07)
+end
+
+-- A broadcast mic: a fat body lying level, with a ring round its middle.
+local function broadcast(): Model
+	local m = model("Broadcast")
+	micStand(m, 4.5)
+	box(m, "Yoke", SILVER, -0.36, 4.5, -0.06, 0.36, 4.62, 0.06)
+	drum(m, "Body", CHARCOAL, Vector3.new(0, 4.95, -0.55), Vector3.new(0, 0, 1.15), 0.33)
+	drum(m, "Grille", GRAPHITE, Vector3.new(0, 4.95, -0.7), Vector3.new(0, 0, 0.3), 0.36)
+	drum(m, "Ring", AMBER, Vector3.new(0, 4.95, -0.08), Vector3.new(0, 0, 0.12), 0.36)
+	return m
+end
+
+-- A condenser mic: a tall silver body in a square cradle, with a round pop shield in front.
+local function condenser(): Model
+	local m = model("Condenser")
+	micStand(m, 4.1)
+	for _, x in { -0.42, 0.42 } do
+		box(m, "Cradle", CHARCOAL, x - 0.05, 4.3, -0.05, x + 0.05, 5.3, 0.05)
+	end
+	for _, y in { 4.25, 5.25 } do
+		box(m, "Cradle", CHARCOAL, -0.47, y, -0.05, 0.47, y + 0.1, 0.05)
+	end
+	drum(m, "Body", SILVER, Vector3.new(0, 4.35, 0), Vector3.yAxis * 0.75, 0.27)
+	drum(m, "Grille", hex("#D8C09C"), Vector3.new(0, 5.1, 0), Vector3.yAxis * 0.65, 0.3)
+	beam(m, "Arm", SILVER, Vector3.new(0, 4.1, 0), Vector3.new(0, 4.6, -0.62), 0.06)
+	drum(m, "Shield", CHARCOAL, Vector3.new(0, 5, -0.66), Vector3.new(0, 0, 0.06), 0.45)
+	return m
+end
+
+local function crossLegs(m: Model, half: number, height: number)
+	beam(m, "Leg", SILVER, Vector3.new(-half, 0, 0), Vector3.new(half, height, 0), 0.14)
+	beam(m, "Leg", SILVER, Vector3.new(half, 0, 0.16), Vector3.new(-half, height, 0.16), 0.14)
+end
+
+-- A synth: shorter than the keyboard, with a raised panel full of knobs.
+local function synth(): Model
+	local m = model("Synth")
+	local violet = hex("#3D3A5A")
+	crossLegs(m, 1.1, 2.5)
+	box(m, "Case", violet, -1.8, 2.5, -0.75, 1.8, 2.85, 0.7)
+	box(m, "Panel", violet, -1.8, 2.85, -0.75, 1.8, 3.2, -0.1)
+	box(m, "Edge", hex("#6F4429"), -1.9, 2.45, -0.75, -1.8, 3.25, 0.7)
+	box(m, "Edge", hex("#6F4429"), 1.8, 2.45, -0.75, 1.9, 3.25, 0.7)
+	box(m, "White", CREAM, -1.7, 2.85, 0, 1.7, 2.9, 0.65)
+	for i = 0, 8 do
+		if i % 7 ~= 2 and i % 7 ~= 6 then
+			local x = -1.52 + i * 0.38
+			box(m, "Black", CHARCOAL, x - 0.07, 2.9, 0, x + 0.07, 2.96, 0.36)
+		end
+	end
+	for i = 0, 5 do
+		local tint = if i % 2 == 0 then AMBER else hex("#2E8C86")
+		drum(m, "Knob", tint, Vector3.new(-1.4 + i * 0.56, 3.2, -0.42), Vector3.yAxis * 0.12, 0.13)
+	end
+	return m
+end
+
+-- A beat controller: a square of coloured pads on a small stand.
+local function pads(): Model
+	local m = model("Pads")
+	local tints = { hex("#DE5A3E"), AMBER, hex("#2E8C86"), hex("#E9C24A") }
+	crossLegs(m, 0.8, 2.5)
+	box(m, "Case", CHARCOAL, -1.2, 2.5, -0.75, 1.2, 2.85, 0.75)
+	for i = 0, 3 do
+		for j = 0, 2 do
+			local x, z = -0.99 + i * 0.52, -0.35 + j * 0.37
+			box(m, "Pad", tints[(i + j) % 4 + 1], x, 2.85, z, x + 0.42, 2.93, z + 0.29)
+		end
+	end
+	for i = 0, 3 do
+		drum(m, "Knob", SILVER, Vector3.new(-0.75 + i * 0.5, 2.85, -0.57), Vector3.yAxis * 0.13, 0.11)
+	end
+	return m
+end
+
+-- An upright piano, its back to the audience like the other instruments.
+local function piano(): Model
+	local m = model("Piano")
+	local wood, dark = hex("#6F4429"), hex("#B9844F")
+	box(m, "Body", wood, -2.5, 0.2, -1.1, 2.5, 3.9, -0.1)
+	box(m, "Lid", dark, -2.6, 3.9, -1.15, 2.6, 4.1, 0)
+	box(m, "Front", dark, -2.2, 0.6, -1.14, 2.2, 3.5, -1.1)
+	box(m, "Bed", wood, -2.5, 2, -0.1, 2.5, 2.35, 1.05)
+	for _, x in { -2.5, 2.25 } do
+		box(m, "Leg", wood, x, 0, 0.75, x + 0.25, 2, 1)
+		box(m, "Foot", wood, x, 0, -1.1, x + 0.25, 0.2, 1.1)
+	end
+	box(m, "White", CREAM, -2.3, 2.35, 0.15, 2.3, 2.4, 1)
+	for i = 0, 11 do
+		if i % 7 ~= 2 and i % 7 ~= 6 then
+			local x = -2.1 + i * 0.38
+			box(m, "Black", CHARCOAL, x - 0.07, 2.4, 0.15, x + 0.07, 2.47, 0.65)
+		end
+	end
+	return m
+end
+
 -- The store in miniature, about 5.6 wide.
 local function store(): Model
 	local m = model("Store")
@@ -228,6 +329,11 @@ local BUILD: { [string]: () -> Model } = {
 	bass = bass,
 	mixer8 = mixer8,
 	strip6 = strip6,
+	broadcast = broadcast,
+	condenser = condenser,
+	synth = synth,
+	pads = pads,
+	piano = piano,
 	store = store,
 }
 

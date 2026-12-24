@@ -74,7 +74,7 @@ return function(T)
 		end)
 
 		T.it("NO_TARGET when no free input fits", function()
-			local g = Room.new({ "mic", "mixer", "strip" })
+			local g = Room.new({ "mic", "mixer", "strip", "speaker" })
 			Graph.addDevice(g, "micA", "mic_dynamic")
 			Graph.addDevice(g, "micB", "mic_dynamic")
 			assert(
@@ -85,9 +85,21 @@ return function(T)
 				Wiring.connect(g, Room.port("micB", "out"), Room.port("mixer", "in2"), "xlr_basic").ok,
 				"setup connect failed"
 			)
-			local hint = Hints.next(g, CLIENT)
+			for _, w in
+				{
+					{ "strip", "s1", "mixer", "power", "power_cord" },
+					{ "strip", "s2", "speaker", "power", "power_cord" },
+					{ "mixer", "main_out", "speaker", "in", "trs_basic" },
+				}
+			do
+				local ok = Wiring.connect(g, Room.port(w[1], w[2]), Room.port(w[3], w[4]), w[5]).ok
+				assert(ok, "setup connect failed")
+			end
+			local one = { defId = "mic_dynamic", weight = 1 }
+			local hint = Hints.next(g, { id = "x", displayName = "x", items = { one, one, one } })
 			T.eq(hint.kind, "NO_TARGET")
 			T.eq(hint.from.deviceId, "mic")
+			T.eq(Hints.next(g, { id = "x", displayName = "x", items = { one, one } }).kind, "DONE")
 		end)
 
 		T.it("NO_POWER_SOCKET when there is no strip", function()

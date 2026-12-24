@@ -2,6 +2,7 @@
 -- Client satisfaction (GDD 4.2):
 --   satisfaction = w.signal * signalFit + w.equipment * equipmentFit + w.environment * environmentFit
 -- Each fit is 0..1. Inputs are an Evaluation from signal/Score plus comfort points.
+local Catalog = require("../signal/Catalog")
 local Types = require("../types")
 
 export type Fits = { signal: number, equipment: number, environment: number }
@@ -16,6 +17,8 @@ export type Result = {
 
 local Satisfaction = {}
 
+local catalog = Catalog.default()
+
 local function ratio(value: number, target: number): number
 	if value ~= value then
 		return 0
@@ -26,19 +29,33 @@ local function ratio(value: number, target: number): number
 	return math.clamp(value / target, 0, 1)
 end
 
--- Can this studio host the client at all? Every required device (counting repeats) must be placed.
+-- Can this studio host the client at all? Every required device (counting repeats) must be placed, or one
+-- that stands for it.
 -- A client who can't be served leaves without paying and without a heavy penalty (GDD 4.2).
 function Satisfaction.canServe(placedDefIds: { string }, items: { Types.RequirementItem }): boolean
-	local available: { [string]: number } = {}
-	for _, defId in placedDefIds do
-		available[defId] = (available[defId] or 0) + 1
-	end
+	local left = table.clone(placedDefIds)
+	local open: { string } = {}
 	for _, item in items do
-		local left = available[item.defId] or 0
-		if left <= 0 then
+		local index = table.find(left, item.defId)
+		if index then
+			table.remove(left, index)
+		else
+			table.insert(open, item.defId)
+		end
+	end
+	for _, wanted in open do
+		local found: number? = nil
+		for index, defId in left do
+			local def = catalog.devices[defId]
+			if def and Catalog.fills(def, wanted) then
+				found = index
+				break
+			end
+		end
+		if not found then
 			return false
 		end
-		available[item.defId] = left - 1
+		table.remove(left, found)
 	end
 	return true
 end

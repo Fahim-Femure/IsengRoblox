@@ -111,7 +111,7 @@ return function(T)
 		T.it("a full line always has somebody to serve", function()
 			for seed = 1, 200 do
 				local q = Queue.new(CONFIG, 0, seed)
-				Queue.tick(q, 10, 100, archetypes, nil, nil, ONLY_SOLO)
+				Queue.tick(q, 10, 100, archetypes, { servable = ONLY_SOLO })
 				T.eq(#q.waiting, 3)
 				T.truthy(solos(q) >= 1, "seed " .. seed)
 			end
@@ -121,7 +121,7 @@ return function(T)
 			local others = 0
 			for seed = 1, 200 do
 				local q = Queue.new(CONFIG, 0, seed)
-				Queue.tick(q, 10, 100, archetypes, nil, nil, ONLY_SOLO)
+				Queue.tick(q, 10, 100, archetypes, { servable = ONLY_SOLO })
 				others += 3 - solos(q)
 			end
 			T.truthy(others > 200, "only " .. others .. " of 600")
@@ -129,7 +129,7 @@ return function(T)
 
 		T.it("without any gear everyone may come", function()
 			local q = Queue.new(CONFIG, 0, 4)
-			Queue.tick(q, 10, 100, archetypes, nil, nil, {})
+			Queue.tick(q, 10, 100, archetypes, { servable = {} })
 			T.eq(#q.waiting, 3)
 		end)
 	end)
@@ -149,13 +149,13 @@ return function(T)
 				0,
 				5
 			)
-			T.eq(#Queue.tick(q, 0, 0, archetypes, nil, 10).arrived, 1)
-			T.eq(#Queue.tick(q, 9, 0, archetypes, nil, 10).arrived, 0)
-			T.eq(#Queue.tick(q, 10, 0, archetypes, nil, 10).arrived, 1)
-			T.eq(#Queue.tick(q, 20, 0, archetypes, nil, 25).arrived, 1, "planned with the old gap")
+			T.eq(#Queue.tick(q, 0, 0, archetypes, { gap = 10 }).arrived, 1)
+			T.eq(#Queue.tick(q, 9, 0, archetypes, { gap = 10 }).arrived, 0)
+			T.eq(#Queue.tick(q, 10, 0, archetypes, { gap = 10 }).arrived, 1)
+			T.eq(#Queue.tick(q, 20, 0, archetypes, { gap = 25 }).arrived, 1, "planned with the old gap")
 			Queue.take(q, 1)
-			T.eq(#Queue.tick(q, 44, 0, archetypes, nil, 25).arrived, 0)
-			T.eq(#Queue.tick(q, 45, 0, archetypes, nil, 25).arrived, 1)
+			T.eq(#Queue.tick(q, 44, 0, archetypes, { gap = 25 }).arrived, 0)
+			T.eq(#Queue.tick(q, 45, 0, archetypes, { gap = 25 }).arrived, 1)
 		end)
 	end)
 end

@@ -42,10 +42,17 @@ local function snapshot(data: any): any
 		end
 	end
 	table.sort(cables)
-	local studios = {}
+	local studios, styles = {}, {}
+	local stylesOpen = Actions.stylesOpen(data, ctx)
 	for studioId, s in data.studios do
 		if s.unlocked then
 			table.insert(studios, studioId)
+			if stylesOpen and ctx.studios[studioId] then
+				styles[studioId] = {
+					style = Actions.styleOf(data, studioId),
+					cost = Actions.styleCost(data, ctx, studioId),
+				}
+			end
 		end
 	end
 	table.sort(studios)
@@ -84,6 +91,7 @@ local function snapshot(data: any): any
 		items = items,
 		cables = cables,
 		studios = studios,
+		styles = styles, -- by studio; empty before they open
 		shop = shop,
 		staff = staff,
 		quests = Quests.view(data, os.time()), -- empty before they begin

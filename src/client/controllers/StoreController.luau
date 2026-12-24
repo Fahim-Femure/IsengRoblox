@@ -245,7 +245,7 @@ local function look()
 		StoreWorld.update(nil, keyOf, lookOf)
 		return
 	end
-	local zone = Store.sectionAt(x, z)
+	local zone = Store.sectionFor(x, z)
 	if zone ~= here then
 		here = zone
 		drawBrowse()

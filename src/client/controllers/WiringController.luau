@@ -7,6 +7,7 @@
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -18,6 +19,7 @@ local config = Shared:WaitForChild("config")
 local CablePath = require(signal:WaitForChild("CablePath") :: ModuleScript) :: any
 local Catalog = require(signal:WaitForChild("Catalog") :: ModuleScript) :: any
 local Graph = require(signal:WaitForChild("Graph") :: ModuleScript) :: any
+local Style = require(Shared:WaitForChild("clients"):WaitForChild("Style") :: ModuleScript) :: any
 local Rules = require(signal:WaitForChild("Rules") :: ModuleScript) :: any
 local archetypeList = require(config:WaitForChild("archetypes") :: ModuleScript) :: any
 local messages = require(config:WaitForChild("messages") :: ModuleScript) :: any
@@ -328,12 +330,21 @@ end
 
 -- State ------------------------------------------------------------------------
 
+-- The client a studio is wired for, as they are there (clients/Style).
+local function guestOf(studioId: string): any?
+	local snap = snaps[studioId]
+	local archetype = snap and archetypes[snap.archetypeId]
+	local known = StateController.styleOf(studioId)
+	return archetype and Style.apply(archetype, if known then known.style else nil)
+end
+
 -- Where a required device stands on its way to the speaker (HudView.ItemStatus).
 local function statusOf(item: any): string
 	if item.deviceId == nil then
 		local state = StateController.get()
 		for _, owned in if state then state.items else {} do
-			if owned.defId == item.defId and owned.spot == nil then
+			local def = catalog.devices[owned.defId]
+			if def and owned.spot == nil and Catalog.fills(def, item.defId) then
 				return "place"
 			end
 		end
@@ -359,10 +370,12 @@ end
 
 local function showHud(studioId: string)
 	local snap = snaps[studioId]
-	local archetype = snap and archetypes[snap.archetypeId]
+	local archetype = guestOf(studioId)
 	if not archetype then
 		return
 	end
+	local known = StateController.styleOf(studioId)
+	local style = if known then Style.get(known.style) else nil
 	-- Two of the same share a line, and count together with devices that have several outputs.
 	local lines, lineOf = {}, {}
 	for _, item in snap.items do
@@ -395,6 +408,7 @@ local function showHud(studioId: string)
 		studioId = studioId,
 		archetypeId = archetype.id,
 		archetypeName = archetype.displayName,
+		styleName = if style then style.displayName else nil,
 		score = snap.signalScore,
 		goal = archetype.targetSignal,
 		lines = lines,
@@ -502,19 +516,27 @@ local function setCharacterGhost(ghost: boolean)
 	end
 end
 
--- The bars of the studio's open front, see-through in the close-up: they cross the view from above.
-local FRONT_BARS = { TopRail = true, Mullion = true, DoorPost = true }
+-- The bars of the studio's open front and the sign over its door, see-through in the close-up: they cross the view from above.
+local FRONT_BARS = { TopRail = true, Mullion = true, DoorPost = true, StyleSign = true }
 local clearedBars: { BasePart } = {}
+
+local function setClear(bar: BasePart, clear: boolean)
+	bar.LocalTransparencyModifier = if clear then 0.8 else 0
+	local writing = bar:FindFirstChildOfClass("SurfaceGui")
+	if writing then
+		writing.Enabled = not clear
+	end
+end
 
 local function clearFront(floor: BasePart?)
 	for _, bar in clearedBars do
-		bar.LocalTransparencyModifier = 0
+		setClear(bar, false)
 	end
 	table.clear(clearedBars)
 	local studio = floor and floor.Parent
 	for _, inst in if studio then studio:GetChildren() else {} do
 		if inst:IsA("BasePart") and (FRONT_BARS :: any)[inst.Name] then
-			inst.LocalTransparencyModifier = 0.8
+			setClear(inst, true)
 			table.insert(clearedBars, inst)
 		end
 	end
@@ -563,6 +585,7 @@ local function applyView()
 	else
 		WireCamera.close()
 	end
+	ProximityPromptService.Enabled = not on -- they would cover the ports
 	setCharacterGhost(on)
 	clearFront(if on then floor else nil)
 	HudController.setRackControls(on)
@@ -1025,7 +1048,7 @@ end
 -- Signal score of a studio and the goal of whoever plays there; 0 and 100 before anything is known.
 function WiringController.signalOf(studioId: string): (number, number)
 	local snap = snaps[studioId]
-	local archetype = snap and archetypes[snap.archetypeId]
+	local archetype = guestOf(studioId)
 	if not archetype then
 		return 0, 100
 	end

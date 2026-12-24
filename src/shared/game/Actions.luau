@@ -9,6 +9,7 @@ local Graph = require("../signal/Graph")
 local Inventory = require("../studio/Inventory")
 local Layout = require("../studio/Layout")
 local Satisfaction = require("../clients/Satisfaction")
+local Style = require("../clients/Style")
 local Types = require("../types")
 local Wiring = require("../signal/Wiring")
 local decorList = require("../config/decor")
@@ -17,6 +18,7 @@ local plotConfig = require("../config/plot")
 local shopList = require("../config/shop")
 local staffList = require("../config/staff")
 local studioList = require("../config/studios")
+local stylesConfig = require("../config/styles")
 
 export type Context = {
 	catalog: Types.Catalog,
@@ -41,6 +43,9 @@ export type ActionError =
 	| "NOT_A_DEVICE"
 	| "CABLE_LOCKED"
 	| "NEEDS_LOBBY"
+	| "NEEDS_BAND_ROOM"
+	| "SAME_STYLE"
+	| "BUSY"
 	| Layout.LayoutError
 
 local Actions = {}
@@ -208,6 +213,68 @@ end
 function Actions.onDuty(data: any, staffId: string): boolean
 	local person = data.staff[staffId]
 	return person ~= nil and person.on
+end
+
+-- What the studio is known for (config/styles), nil before the player chose.
+function Actions.styleOf(data: any, studioId: string): string?
+	local studio = data.studios[studioId]
+	return if studio then studio.style else nil
+end
+
+function Actions.stylesOpen(data: any, ctx: Context): boolean
+	for _, studio in ctx.studios do
+		if studio.stage >= stylesConfig.unlockStage and studioUnlocked(data, studio.id) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Cash for giving this studio a style now: nothing the first time.
+function Actions.styleCost(data: any, ctx: Context, studioId: string): number
+	return if Actions.styleOf(data, studioId) then Style.switchCost(ctx.studios[studioId].price) else 0
+end
+
+-- Gives a studio a style. `busy`: a client is in it, who came for what it is known for now. Returns the
+-- price, or nil with the reason.
+function Actions.setStyle(
+	data: any,
+	ctx: Context,
+	studioId: string,
+	styleId: string,
+	busy: boolean
+): (number?, ActionError?)
+	if not ctx.studios[studioId] or not studioUnlocked(data, studioId) then
+		return nil, "STUDIO_LOCKED"
+	elseif not Style.get(styleId) then
+		return nil, "UNKNOWN_ITEM"
+	elseif not Actions.stylesOpen(data, ctx) then
+		return nil, "NEEDS_BAND_ROOM"
+	elseif Actions.styleOf(data, studioId) == styleId then
+		return nil, "SAME_STYLE"
+	elseif busy then
+		return nil, "BUSY"
+	end
+	local cost = Actions.styleCost(data, ctx, studioId)
+	if not Economy.canAfford(data.cash, cost) then
+		return nil, "NOT_ENOUGH_CASH"
+	end
+	data.cash -= cost
+	data.studios[studioId].style = styleId
+	return cost, nil
+end
+
+-- The archetypes that like one of the player's studios.
+function Actions.drawn(data: any, archetypes: { Types.Archetype }): { [string]: boolean }
+	local set = {}
+	for studioId, studio in data.studios do
+		for _, archetype in archetypes do
+			if studio.unlocked and Style.isLiked(Actions.styleOf(data, studioId), archetype.id) then
+				set[archetype.id] = true
+			end
+		end
+	end
+	return set
 end
 
 local function touches(conn: SavedConnection, deviceId: string): boolean
@@ -440,7 +507,8 @@ export type Settlement = {
 }
 
 -- Pays a finished session (GDD 4.2, 7.2): satisfaction from the studio's evaluation for this
--- archetype and the studio's comfort, then Cash, reputation (never below 0) and stats.
+-- archetype (as clients/Style gives it) and the studio's comfort, then Cash, reputation (never below 0)
+-- and stats.
 function Actions.settle(
 	data: any,
 	ctx: Context,
@@ -449,7 +517,8 @@ function Actions.settle(
 	comfort: number
 ): Settlement
 	local r = Satisfaction.evaluate(evaluation, archetype, comfort, ctx.economy)
-	local pay = Economy.payout(archetype.basePay, r.satisfaction, ctx.economy.satisfactionMult)
+	local basePay = archetype.basePay * (1 + Style.overshoot(archetype, evaluation.signalScore))
+	local pay = Economy.payout(basePay, r.satisfaction, ctx.economy.satisfactionMult)
 	local before = data.reputation
 	data.cash += pay
 	data.reputation = math.max(0, before + (ctx.economy.reputation[r.tier] or 0))
@@ -500,8 +569,10 @@ function Actions.guideFor(
 	archetypes: { Types.Archetype }
 ): Types.Archetype
 	local defIds = Actions.placedDefs(data, studioId)
+	local style = Actions.styleOf(data, studioId)
 	local guide: Types.Archetype, best: Types.Archetype? = archetypes[1], nil
-	for _, archetype in archetypes do
+	for _, plain in archetypes do
+		local archetype = Style.apply(plain, style)
 		if archetype.id == ctx.studios[studioId].guide then
 			guide = archetype
 		end

@@ -21,6 +21,19 @@ export type Queue = {
 	seed: number,
 }
 
+-- What decides who comes next. `force`: this archetype, for the tutorial. `gap`: seconds from one arrival
+-- to the next, instead of the one for a single studio. `servable`: the archetypes the player has the gear
+-- for; the line is never full of clients who have to be sent away: if nobody in it can be served, the next
+-- one can. `playing`: the ones in a studio now (Queue.others). `drawn`: the ones who like a studio's style;
+-- they come `draw` times as often.
+export type Options = {
+	force: string?,
+	gap: number?,
+	servable: { [string]: boolean }?,
+	playing: { [string]: boolean }?,
+	drawn: { [string]: boolean }?,
+	draw: number?,
+}
 export type TickResult = { arrived: { Waiting }, left: { Waiting } }
 
 local MODULUS = 2147483647 -- Park-Miller minimal standard generator
@@ -103,22 +116,32 @@ function Queue.gap(config: QueueConfig, studios: number): number
 	return math.max(config.minArrivalSeconds or 0, config.arrivalSeconds / math.max(1, studios))
 end
 
+-- Every client once, and the drawn ones as often as they are likelier to come.
+local function tickets(
+	pool: { Types.Archetype },
+	drawn: { [string]: boolean },
+	draw: number
+): { Types.Archetype }
+	local list = {}
+	for _, archetype in pool do
+		for _ = 1, if drawn[archetype.id] then draw else 1 do
+			table.insert(list, archetype)
+		end
+	end
+	return list
+end
+
 -- Advance time: clients past their patience leave, new clients arrive while there is room.
--- `force` (optional) picks the archetype of the next arrival, e.g. for the tutorial. `gap` (optional):
--- seconds from one arrival to the next, instead of the one for a single studio. `servable` (optional):
--- the archetypes the player has the gear for. The line is never full of clients who have to be sent
--- away: if nobody in it can be served, the next one can. `playing` (optional): see Queue.others.
 function Queue.tick(
 	q: Queue,
 	now: number,
 	reputation: number,
 	archetypes: { Types.Archetype },
-	force: string?,
-	gap: number?,
-	servable: { [string]: boolean }?,
-	playing: { [string]: boolean }?
+	options: Options?
 ): TickResult
-	local wait = gap or q.config.arrivalSeconds
+	local o: Options = options or {}
+	local force, servable = o.force, o.servable
+	local wait = o.gap or q.config.arrivalSeconds
 	local left: { Waiting } = {}
 	for index = #q.waiting, 1, -1 do
 		local w = q.waiting[index]
@@ -137,7 +160,7 @@ function Queue.tick(
 			force = nil
 		else
 			local from = if servable then Queue.choices(q.waiting, pool, servable) else pool
-			from = Queue.others(q.waiting, from, playing or {})
+			from = tickets(Queue.others(q.waiting, from, o.playing or {}), o.drawn or {}, o.draw or 1)
 			local pick = math.floor(nextRandom(q) * #from) + 1
 			archetypeId = from[math.min(pick, #from)].id
 		end

@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catalog = require(Shared:WaitForChild("signal"):WaitForChild("Catalog") :: ModuleScript) :: any
 local Fit = require(Shared:WaitForChild("clients"):WaitForChild("Fit") :: ModuleScript) :: any
 local Assign = require(Shared:WaitForChild("clients"):WaitForChild("Assign") :: ModuleScript) :: any
+local Style = require(Shared:WaitForChild("clients"):WaitForChild("Style") :: ModuleScript) :: any
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 local archetypeList = require(Shared:WaitForChild("config"):WaitForChild("archetypes") :: ModuleScript) :: any
 local studioList = require(Shared:WaitForChild("config"):WaitForChild("studios") :: ModuleScript) :: any
@@ -91,6 +92,11 @@ local function whyNot(defIds: { string }, archetype: any): string
 	return "missing gear"
 end
 
+local function styleOf(studioId: string?): string?
+	local known = if studioId then StateController.styleOf(studioId) else nil
+	return if known then known.style else nil
+end
+
 -- The studio to offer a client, as Assign sees it (the server checks again), and what is wrong with it.
 local function studioFor(archetype: any): (string?, string, string)
 	local rooms = {}
@@ -103,7 +109,12 @@ local function studioFor(archetype: any): (string?, string, string)
 			end
 		end
 		gear[studio.id] = defIds
-		table.insert(rooms, { id = studio.id, defIds = defIds, busy = clientIn(studio.id) ~= nil })
+		table.insert(rooms, {
+			id = studio.id,
+			defIds = defIds,
+			busy = clientIn(studio.id) ~= nil,
+			style = styleOf(studio.id),
+		})
 	end
 	local studioId, verdict = Assign.choose(rooms, archetype, HudController.currentStudio())
 	return studioId, verdict, if verdict == "UNFIT" then whyNot(gear[studioId] or {}, archetype) else ""
@@ -130,7 +141,10 @@ local function playingIn(a: any): (number?, number)
 		return nil, 0
 	end
 	local left = math.max(0, ends - os.clock())
-	return left, if archetype then 1 - left / archetype.sessionSeconds else 0
+	if not archetype then
+		return left, 0
+	end
+	return left, 1 - left / Style.apply(archetype, styleOf(a.studioId)).sessionSeconds
 end
 
 local function render()
@@ -140,19 +154,23 @@ local function render()
 		local archetype = archetypes[w.archetypeId]
 		if archetype then
 			local studioId, verdict, why = studioFor(archetype)
+			local there = Style.apply(archetype, if verdict == "OK" then styleOf(studioId) else nil)
+			local match = if there ~= archetype
+				then " (" .. Style.get(styleOf(studioId)).displayName .. ")"
+				else ""
 			local leaves = math.floor(w.leavesIn)
 			table.insert(rows, {
 				text = string.format("%s · %s", w.name, archetype.displayName),
 				sub = string.format(
 					"%s\n~%d Cash · %s%s",
 					needsText(archetype),
-					archetype.basePay,
+					there.basePay,
 					if w.walking
 						then "on the way"
 						else string.format("leaves in %d:%02d", leaves // 60, leaves % 60),
 					if verdict == "UNFIT"
 						then " · " .. why
-						elseif verdict == "OK" and several then " · to " .. shortName(studioId)
+						elseif verdict == "OK" and several then " · to " .. shortName(studioId) .. match
 						else ""
 				),
 				model = UiModels.npc(w.name, w.archetypeId),

@@ -112,7 +112,7 @@ local function renderCard()
 		return
 	end
 	local client = hud.clients[card.studioId]
-	local words = { card.archetypeId, if client then client.name else "" }
+	local words = { card.archetypeId, if client then client.name else "", card.styleName or "" }
 	for _, line in card.lines do
 		table.insert(words, line.defId .. ":" .. line.status .. line.live)
 	end

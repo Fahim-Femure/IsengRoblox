@@ -51,6 +51,7 @@ export type CardState = {
 	studioId: string,
 	archetypeId: string,
 	archetypeName: string,
+	styleName: string?, -- what the studio is known for
 	score: number,
 	goal: number,
 	lines: { ItemLine },
@@ -555,7 +556,10 @@ function HudView.card(
 		ModelThumb.new(portrait, last and UiModels.device(last.defId))
 	end
 	tape(frame, if client then client.name else card.archetypeName, 61, 11, CARD_W - 67)
-	local sub = if client then card.archetypeName else "No client yet"
+	local sub = if client
+		then card.archetypeName
+		elseif card.styleName then card.styleName .. " studio"
+		else "No client yet"
 	Theme.textAt(frame, sub, "small", color.textMuted, 62, 39, CARD_W - 72, 17)
 	local meter = SignalMeter.new(frame, 10, 65, CARD_W - 20)
 	if dense then

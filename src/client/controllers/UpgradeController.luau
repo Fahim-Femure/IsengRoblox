@@ -1,9 +1,7 @@
 --!strict
 -- The next room (D36): what it costs and how far the player is, on the HUD once the tutorial is over,
 -- and on the pad in front of the empty lot, where it can be bought. The server decides (RequestBuy).
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local NextStudio = require(Shared:WaitForChild("studio"):WaitForChild("NextStudio") :: ModuleScript) :: any
@@ -12,6 +10,8 @@ local shopList = require(Shared:WaitForChild("config"):WaitForChild("shop") :: M
 local ui = script.Parent.Parent:WaitForChild("ui")
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 local HudView = require(ui:WaitForChild("HudView") :: ModuleScript) :: any
+local OwnPlot =
+	require(script.Parent.Parent:WaitForChild("world"):WaitForChild("OwnPlot") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
 local Theme = require(ui:WaitForChild("Theme") :: ModuleScript) :: any
 
@@ -21,7 +21,6 @@ local ASK_SECONDS = 3 -- between two tries to buy
 
 local UpgradeController = {}
 
-local player = Players.LocalPlayer
 local goal: any = nil -- NextStudio.Goal
 local pad: BasePart? = nil
 local prompt: ProximityPrompt? = nil
@@ -119,31 +118,13 @@ local function dress(part: BasePart)
 	render()
 end
 
-local function look(inst: Instance)
-	if inst.Name == "UpgradePad" and inst:IsA("BasePart") then
-		dress(inst)
-	end
-end
-
 function UpgradeController.start()
 	HudController.onUpgrade(buy)
 	StateController.onChanged(function(state)
 		goal = NextStudio.goal(state)
 		render()
 	end)
-	local plots = Workspace:WaitForChild("Plots")
-	local function adopt(plot: Instance)
-		if plot.Name == tostring(player.UserId) then
-			plot.DescendantAdded:Connect(look)
-			for _, inst in plot:GetDescendants() do
-				look(inst)
-			end
-		end
-	end
-	plots.ChildAdded:Connect(adopt)
-	for _, plot in plots:GetChildren() do
-		adopt(plot)
-	end
+	OwnPlot.watch("UpgradePad", dress)
 end
 
 return UpgradeController

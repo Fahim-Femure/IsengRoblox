@@ -110,6 +110,47 @@ local shop: { Types.ShopItem } = {
 		growth = 1.3,
 		minReputation = 150,
 	},
+	-- Better mics, electronics and the piano (D43)
+	{
+		id = "buy_mic_broadcast",
+		kind = "device",
+		refId = "mic_broadcast",
+		baseCost = 250,
+		growth = 1.25,
+		minReputation = 40,
+	},
+	{
+		id = "buy_mic_condenser",
+		kind = "device",
+		refId = "mic_condenser",
+		baseCost = 400,
+		growth = 1.25,
+		minReputation = 150,
+	},
+	{
+		id = "buy_synth",
+		kind = "device",
+		refId = "synth",
+		baseCost = 350,
+		growth = 1.25,
+		minReputation = 60,
+	},
+	{
+		id = "buy_controller",
+		kind = "device",
+		refId = "controller",
+		baseCost = 250,
+		growth = 1.25,
+		minReputation = 60,
+	},
+	{
+		id = "buy_piano",
+		kind = "device",
+		refId = "piano",
+		baseCost = 1200,
+		growth = 1.3,
+		minReputation = 250,
+	},
 	-- Cables: one purchase unlocks the type (D27 K1)
 	{
 		id = "unlock_xlr_premium",

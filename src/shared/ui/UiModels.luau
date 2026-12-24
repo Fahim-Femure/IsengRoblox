@@ -83,6 +83,21 @@ function UiModels.npc(name: string, archetypeId: string): string?
 	return nil
 end
 
+-- Model name of a client of this kind; of a band, one who speaks for it.
+function UiModels.speaker(archetypeId: string): string?
+	for _, archetype in archetypes do
+		if archetype.id == archetypeId then
+			local first = if archetype.members then archetype.members[1].npcs[1] else nil
+			for _, npc in npcs do
+				if npc.archetypeId == archetypeId and (first == nil or npc.id == first) then
+					return "CH_" .. npc.id .. "_" .. npc.name
+				end
+			end
+		end
+	end
+	return nil
+end
+
 -- Model name of somebody who works for the player (config/staff).
 function UiModels.staff(staffId: string): string?
 	for _, person in staff do
