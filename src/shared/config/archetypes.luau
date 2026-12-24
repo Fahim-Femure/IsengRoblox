@@ -13,7 +13,7 @@ local archetypes: { Types.Archetype } = {
 		targetSignal = 55,
 		environmentTarget = 2,
 		basePay = 40,
-		sessionSeconds = 45,
+		sessionSeconds = 20,
 		minReputation = 0,
 	},
 	{
@@ -26,7 +26,7 @@ local archetypes: { Types.Archetype } = {
 		targetSignal = 60,
 		environmentTarget = 2,
 		basePay = 45,
-		sessionSeconds = 45,
+		sessionSeconds = 20,
 		minReputation = 5,
 	},
 	{
@@ -40,7 +40,7 @@ local archetypes: { Types.Archetype } = {
 		targetSignal = 50,
 		environmentTarget = 3,
 		basePay = 70,
-		sessionSeconds = 45,
+		sessionSeconds = 20,
 		minReputation = 12,
 	},
 }
