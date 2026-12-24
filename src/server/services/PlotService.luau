@@ -85,6 +85,16 @@ function PlotService.rebuild(player: Player)
 	end
 end
 
+-- After the player put something on a pedestal or took it down. Much less than a rebuild: the studios, and
+-- the clients in them, are not touched.
+function PlotService.refreshDisplays(player: Player)
+	local index = indexOf[player]
+	local data = SaveService.get(player)
+	if index ~= nil and data then
+		PlotBuilder.refreshDisplays(player, index, data, plotsFolder)
+	end
+end
+
 local function placeCharacter(player: Player, character: Model)
 	local root = character:WaitForChild("HumanoidRootPart", 10)
 	local cf = spawnOf[player]

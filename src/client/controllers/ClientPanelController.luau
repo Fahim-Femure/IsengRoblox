@@ -15,6 +15,7 @@ local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: M
 local bandConfig = require(Shared:WaitForChild("config"):WaitForChild("bands") :: ModuleScript) :: any
 local studioList = require(Shared:WaitForChild("config"):WaitForChild("studios") :: ModuleScript) :: any
 
+local BandGearController = require(script.Parent:WaitForChild("BandGearController") :: ModuleScript) :: any
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
 local StaffController = require(script.Parent:WaitForChild("StaffController") :: ModuleScript) :: any
@@ -150,14 +151,6 @@ local function playingIn(a: any): (number?, number)
 	return left, 1 - left / Style.apply(archetype, styleOf(a.studioId), a.studioId).sessionSeconds
 end
 
-local function tagOf(grade: any): any
-	return {
-		text = grade.displayName,
-		color = Color3.fromHex(grade.color),
-		ink = Color3.fromHex(grade.ink),
-	}
-end
-
 -- What special bands there are and how likely they are to come. The chances are the ones Encore uses.
 local function showBands()
 	local state = StateController.get()
@@ -177,11 +170,18 @@ local function showBands()
 			end
 		end
 		table.insert(rows, {
-			tag = tagOf(grade),
+			tag = Panel.gradeTag(grade),
 			text = string.format("%g%% chance", grade.chance * 100),
 			sub = string.format("%s. Met %d of %d.", grade.when, seen, all),
 		})
 	end
+	table.insert(rows, 2, {
+		text = "Your collection",
+		sub = "Gear you bought from them",
+		button = "Open",
+		enabled = true,
+		onClick = BandGearController.openCollection,
+	})
 	Panel.open(BANDS_TITLE, rows)
 end
 
@@ -192,6 +192,21 @@ local function render()
 	table.sort(waiting, function(a, b) -- a special band first, then as they stand in line
 		return if a.special ~= b.special then a.special else a.id < b.id
 	end)
+	local offer = BandGearController.offer()
+	if offer and not (waiting[1] and waiting[1].special) then -- they play now, or have just played
+		table.insert(rows, {
+			tag = Panel.gradeTag(Bands.gradeOf(offer.bandId)),
+			text = Bands.gearName(offer.bandId),
+			sub = "For sale. " .. BandGearController.timeText(),
+			model = UiModels.gear(offer.bandId),
+			button = "Look",
+			enabled = true,
+			onClick = function()
+				panelOpen = false
+				BandGearController.open()
+			end,
+		})
+	end
 	for _, w in waiting do
 		local archetype = archetypes[w.archetypeId]
 		if archetype then
@@ -205,7 +220,7 @@ local function render()
 			local leaves = math.floor(w.leavesIn)
 			local grade = Bands.gradeOf(archetype.id)
 			table.insert(rows, {
-				tag = if grade then tagOf(grade) else nil,
+				tag = if grade then Panel.gradeTag(grade) else nil,
 				text = if grade
 					then archetype.displayName
 					else string.format("%s · %s", w.name, archetype.displayName),
@@ -230,9 +245,16 @@ local function render()
 					remote("RequestAccept"):FireServer(w.id, studioId)
 				end,
 				-- Too easy to hit by mistake for somebody who may not come back; they leave by themselves.
-				secondButton = if grade then nil else "Decline",
+				-- Instead there is what they sell.
+				secondButton = if not grade then "Decline" elseif offer then "Offer" else nil,
+				secondCalm = grade ~= nil,
 				onSecond = function()
-					remote("RequestDecline"):FireServer(w.id)
+					if grade then
+						panelOpen = false
+						BandGearController.open()
+					else
+						remote("RequestDecline"):FireServer(w.id)
+					end
 				end,
 			})
 		end

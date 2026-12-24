@@ -54,7 +54,15 @@ local MESSAGES: { [string]: string } = {
 	BAD_STATE = "Not now.",
 	NOT_HERE = "Your client is still walking in.",
 	NOT_READY = "Not everything reaches the speaker yet. Tap Suggest connection.",
+	SOLD_OUT = "They are all sold. There will be no more of these.",
+	OFFLINE = "The sale did not go through, and you paid nothing. Try again.",
+	ONE_PER_VISIT = "They sell one piece per visit.",
+	NO_PEDESTAL = "All your pedestals are taken. Take something down first.",
+	WRONG_PEDESTAL = "It does not belong there.",
+	NOT_OWNED = "That isn't yours.",
 }
+-- The same code can mean something else for another action.
+local OTHER: { [string]: string } = { bandGear_GONE = "That offer is over." }
 
 -- Next to the buttons while placing.
 local SHORT: { [string]: string } = {
@@ -521,8 +529,8 @@ function PlacementController.start()
 		if ok and action == "setUp" and Panel.isOpen(GEAR_TITLE) then
 			Panel.close() -- it was asked for from the banner; the list still offers what is placed now
 		end
-		if ok and (action == "buy" or action == "travel") then
-			return -- StoreController says what was bought
+		if ok and (action == "buy" or action == "travel" or action == "bandGear") then
+			return -- StoreController and BandGearController say what was bought
 		elseif ok then
 			local done = {
 				build = "Your new room is ready! Walk in and place your gear.",
@@ -534,6 +542,7 @@ function PlacementController.start()
 				questsPaid = "Finished quests you had not claimed were paid out.",
 				place = "Placed!",
 				unplace = "Back in your gear.",
+				display = "Your pedestals are up to date.",
 				setUp = "All set up! Tap Gear any time to move things.",
 				accept = "Your client is walking in. Check the cables, then Start session.",
 				start = "Session started!",
@@ -541,7 +550,8 @@ function PlacementController.start()
 			HudController.showMessage(done[action] or "Done.", "success")
 		elseif typeof(err) == "string" then
 			local name = if typeof(defId) == "string" then nameOf(defId) else "gear"
-			HudController.showMessage((string.gsub(MESSAGES[err] or "Can't do that.", "%%s", name)), "error")
+			local text = OTHER[action .. "_" .. err] or MESSAGES[err] or "Can't do that."
+			HudController.showMessage((string.gsub(text, "%%s", name)), "error")
 		end
 	end)
 end

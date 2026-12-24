@@ -18,6 +18,7 @@ local plotConfig = require(Shared:WaitForChild("config"):WaitForChild("plot") ::
 
 local lib = script.Parent
 local AssetLibrary = require(lib:WaitForChild("AssetLibrary") :: ModuleScript) :: any
+local GradeTag = require(lib:WaitForChild("GradeTag") :: ModuleScript) :: any
 local PlotBuilder = require(lib:WaitForChild("PlotBuilder") :: ModuleScript) :: any
 
 local SPEED = plotConfig.visitors.speed
@@ -118,36 +119,9 @@ local function decorate(figure: Model, show: Show, leads: boolean)
 	light.Brightness = 1.6
 	light.Shadows = false
 	light.Parent = head
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "BandTag"
-	gui.Size = UDim2.fromScale(7, 2)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, 4.4, 0)
-	gui.MaxDistance = 160
-	gui.LightInfluence = 0
-	local pill = Instance.new("TextLabel")
-	pill.AnchorPoint = Vector2.new(0.5, 0)
-	pill.Position = UDim2.fromScale(0.5, 0)
-	pill.Size = UDim2.fromScale(0.56, 0.42)
-	pill.BackgroundColor3 = tint
-	pill.Font = Enum.Font.GothamBold
-	pill.TextScaled = true
-	pill.TextColor3 = Color3.fromHex(show.grade.ink)
-	pill.Text = show.grade.displayName
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.5, 0)
-	corner.Parent = pill
-	pill.Parent = gui
-	local name = Instance.new("TextLabel")
-	name.Position = UDim2.fromScale(0, 0.46)
-	name.Size = UDim2.fromScale(1, 0.54)
-	name.BackgroundTransparency = 1
-	name.Font = Enum.Font.GothamBold
-	name.TextScaled = true
-	name.TextColor3 = Color3.fromRGB(0xFA, 0xF6, 0xEF)
-	name.TextStrokeTransparency = 0.3
-	name.Text = show.name
-	name.Parent = gui
-	gui.Parent = head
+	if head then
+		GradeTag.add(head, show.grade, show.name, nil, 4.4, 160)
+	end
 end
 
 -- The figure of an NPC, not in the world yet. May yield while Roblox builds a plain rig.

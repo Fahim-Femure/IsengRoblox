@@ -3,7 +3,9 @@
 -- a studio's signal graph from what is placed. Pure: no Instances, no remotes. Server services call
 -- these after validating the request; they are the only code that changes a player's data.
 local Acoustics = require("../studio/Acoustics")
+local Bands = require("../clients/Bands")
 local Catalog = require("../signal/Catalog")
+local Collection = require("../collection/Collection")
 local Economy = require("../economy/Economy")
 local Fit = require("../clients/Fit")
 local Graph = require("../signal/Graph")
@@ -51,6 +53,7 @@ export type ActionError =
 	| "NEEDS_BIGGER_STUDIO"
 	| "BUSY"
 	| "BAD_STATE"
+	| Collection.ShowError
 	| Layout.LayoutError
 
 local Actions = {}
@@ -262,6 +265,51 @@ end
 function Actions.onDuty(data: any, staffId: string): boolean
 	local person = data.staff[staffId]
 	return person ~= nil and person.on
+end
+
+-- What a special band asks this player for its gear; nil if it is no such band.
+function Actions.bandGearCost(data: any, bandId: string): number?
+	local grade = Bands.gradeOf(bandId)
+	if not grade then
+		return nil
+	end
+	return if next(data.collection.items) == nil then grade.firstPrice or grade.price else grade.price
+end
+
+-- The same, or nil with the reason it cannot be bought.
+function Actions.bandGearPrice(data: any, bandId: string): (number?, ActionError?)
+	local cost = Actions.bandGearCost(data, bandId)
+	if not cost then
+		return nil, "UNKNOWN_ITEM"
+	elseif not Economy.canAfford(data.cash, cost) then
+		return nil, "NOT_ENOUGH_CASH"
+	end
+	return cost, nil
+end
+
+-- Buys a piece of band gear with a number that nobody else has (collection/Deal). Returns its key.
+function Actions.buyBandGear(data: any, bandId: string, serial: number, time: number): (string?, ActionError?)
+	local price, err = Actions.bandGearPrice(data, bandId)
+	if not price then
+		return nil, err
+	end
+	local key = Collection.add(data.collection, bandId, serial, time)
+	if not key then
+		return nil, "ALREADY_OWNED"
+	end
+	data.cash -= price
+	return key, nil
+end
+
+-- Puts a piece on a pedestal in front of the plot: `slot`, 0 to take it down, nil for the first free one.
+function Actions.display(data: any, key: string, slot: number?): (boolean, ActionError?)
+	if slot == 0 then
+		if Collection.hide(data.collection, key) then
+			return true, nil
+		end
+		return false, "NOT_OWNED"
+	end
+	return Collection.show(data.collection, key, slot)
 end
 
 -- What the studio is known for (config/styles), nil before the player chose.

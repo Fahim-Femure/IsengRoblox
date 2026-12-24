@@ -15,15 +15,19 @@
 --                                     (config/staff)
 --   RequestStyle(studioId, styleId)   what a studio is known for (config/styles)
 --   RequestClaimQuest(span, index)    "daily" or "weekly", and its place in that list
+--   RequestBandGear()                 buys what the special band on the plot offers (BandOffer)
+--   RequestDisplay(key, slot?)        a piece of band gear to a pedestal, 0 = take it down, nil = any free one
 -- Server -> client:
 --   SignalState(studioId, snapshot)   wiring + signal score of one studio
 --   HintResult(studioId, hint)
 --   PlayerState(state)                cash, reputation, inventory, cables, studios and their styles, shop
 --                                     prices, staff, quests
---   ActionResult(action, ok, errorCode?, defId?)   a bought room answers "build", other purchases "buy"
+--   ActionResult(action, ok, errorCode?, defId?)   a bought room answers "build", other purchases "buy";
+--                                     "bandGear" sends the key of the piece as the last one
 --   ClientState(state)                waiting clients + the one in each studio (active, a list)
 --   SessionResult(result)             pay, reputation change, tier of a finished session
 --   TutorialState(step?)              current tutorial step, nil when done
+--   BandOffer(offer?)                 what a special band sells, nil when there is no offer
 --   PlotState(state)                  choosing = pick a plot; granted = starting Cash just received
 --   SaveNotice(kind)                  loading or saving fails, or works again (messages.save)
 export type RemoteName =
@@ -53,6 +57,9 @@ export type RemoteName =
 	| "RequestClaimQuest"
 	| "RequestStyle"
 	| "RequestTrain"
+	| "RequestBandGear"
+	| "RequestDisplay"
+	| "BandOffer"
 
 local NAMES: { RemoteName } = {
 	"RequestConnect",
@@ -81,6 +88,9 @@ local NAMES: { RemoteName } = {
 	"RequestClaimQuest",
 	"RequestStyle",
 	"RequestTrain",
+	"RequestBandGear",
+	"RequestDisplay",
+	"BandOffer",
 }
 
 return NAMES

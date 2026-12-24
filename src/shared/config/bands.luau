@@ -15,13 +15,19 @@ export type Grade = {
 	pay: number, -- times what their kind of client pays ...
 	minPay: number, -- ... who counts as paying this much at least
 	prestiged: boolean?, -- only after the first move to another city
+	price: number, -- Cash for a piece of their gear (collection/Collection)
+	-- What the very first piece of a player costs instead. The first band comes for certain, around minute
+	-- 26; players then have some 600 Cash (tools/pace), and should be able to take something home.
+	firstPrice: number?,
+	supply: number, -- that many of each piece, in all servers together (D16)
 	when: string, -- in the info panel
 }
 export type Member = { name: string, at: string } -- at: the device they stand at
 export type Band = {
 	id: string,
 	name: string,
-	model: string, -- members are CH_<model>_<name>
+	model: string, -- members are CH_<model>_<name>, their gear on its pedestal is SM_Display_<model>
+	item: { word: string, asset: string }, -- the piece of gear they sell
 	grade: string,
 	base: string,
 	city: string?, -- plays only there
@@ -39,6 +45,9 @@ local grades: { Grade } = {
 		stage = 2,
 		pay = 3,
 		minPay = 70,
+		price = 3000,
+		firstPrice = 750,
+		supply = 5000,
 		when = "From your 2nd studio",
 	},
 	{
@@ -50,6 +59,8 @@ local grades: { Grade } = {
 		stage = 3,
 		pay = 5,
 		minPay = 170,
+		price = 20000,
+		supply = 1500,
 		when = "From your 3rd studio",
 	},
 	{
@@ -61,6 +72,8 @@ local grades: { Grade } = {
 		stage = 3,
 		pay = 8,
 		minPay = 230,
+		price = 120000,
+		supply = 500,
 		when = "From your 3rd studio, one per city",
 	},
 	{
@@ -73,6 +86,8 @@ local grades: { Grade } = {
 		pay = 15,
 		minPay = 350,
 		prestiged = true,
+		price = 500000,
+		supply = 50,
 		when = "After your first move to a new city",
 	},
 }
@@ -82,6 +97,7 @@ local list: { Band } = {
 		id = "brittle_coil",
 		name = "Brittle Coil",
 		model = "BrittleCoil",
+		item = { word = "Guitar", asset = "SM_Guitar_Rare_BrittleCoil" },
 		grade = "rare",
 		base = "punk_trio",
 		members = {
@@ -94,6 +110,7 @@ local list: { Band } = {
 		id = "tin_basilisk",
 		name = "Tin Basilisk",
 		model = "TinBasilisk",
+		item = { word = "Guitar", asset = "SM_Guitar_Rare_TinBasilisk" },
 		grade = "rare",
 		base = "metal_four",
 		members = {
@@ -107,6 +124,7 @@ local list: { Band } = {
 		id = "brine_fins",
 		name = "Brine Fins",
 		model = "BrineFins",
+		item = { word = "Guitar", asset = "SM_Guitar_Rare_BrineFins" },
 		grade = "rare",
 		base = "punk_trio",
 		members = {
@@ -120,6 +138,7 @@ local list: { Band } = {
 		id = "saffron_quay",
 		name = "Saffron Quay",
 		model = "SaffronQuay",
+		item = { word = "Amp", asset = "SM_Amp_Rare_SaffronQuay" },
 		grade = "rare",
 		base = "garage_duo",
 		members = {
@@ -132,6 +151,7 @@ local list: { Band } = {
 		id = "cobalt_tea_room",
 		name = "Cobalt Tea Room",
 		model = "CobaltTeaRoom",
+		item = { word = "Guitar", asset = "SM_Guitar_Rare_CobaltTeaRoom" },
 		grade = "rare",
 		base = "solo_acoustic",
 		members = {
@@ -144,6 +164,7 @@ local list: { Band } = {
 		id = "vault_daybreak",
 		name = "Vault Daybreak",
 		model = "VaultDaybreak",
+		item = { word = "Mixer", asset = "SM_Mixer_Rare_VaultDaybreak" },
 		grade = "rare",
 		base = "synth_duo",
 		members = {
@@ -155,6 +176,7 @@ local list: { Band } = {
 		id = "gumdrop_signal",
 		name = "Gumdrop Signal",
 		model = "GumdropSignal",
+		item = { word = "Mic", asset = "SM_Mic_Rare_GumdropSignal" },
 		grade = "rare",
 		base = "podcast_duo",
 		members = {
@@ -167,6 +189,7 @@ local list: { Band } = {
 		id = "willow_bench",
 		name = "Willow Bench",
 		model = "WillowBench",
+		item = { word = "Guitar", asset = "SM_Guitar_Rare_WillowBench" },
 		grade = "rare",
 		base = "solo_acoustic",
 		members = {
@@ -178,6 +201,7 @@ local list: { Band } = {
 		id = "ember_turbine",
 		name = "Ember Turbine",
 		model = "EmberTurbine",
+		item = { word = "Guitar", asset = "SM_Guitar_Epic_EmberTurbine" },
 		grade = "epic",
 		base = "metal_four",
 		members = {
@@ -191,6 +215,7 @@ local list: { Band } = {
 		id = "moonlit_tram",
 		name = "Moonlit Tram",
 		model = "MoonlitTram",
+		item = { word = "Guitar", asset = "SM_Guitar_Epic_MoonlitTram" },
 		grade = "epic",
 		base = "solo_acoustic",
 		members = {
@@ -202,6 +227,7 @@ local list: { Band } = {
 		id = "sugar_satellite",
 		name = "Sugar Satellite",
 		model = "SugarSatellite",
+		item = { word = "Mic", asset = "SM_Mic_Epic_SugarSatellite" },
 		grade = "epic",
 		base = "podcast_duo",
 		members = {
@@ -214,6 +240,7 @@ local list: { Band } = {
 		id = "juniper_ferry",
 		name = "Juniper Ferry",
 		model = "JuniperFerry",
+		item = { word = "Guitar", asset = "SM_Guitar_Epic_JuniperFerry" },
 		grade = "epic",
 		base = "solo_acoustic",
 		members = {
@@ -225,6 +252,7 @@ local list: { Band } = {
 		id = "copper_howl",
 		name = "Copper Howl",
 		model = "CopperHowl",
+		item = { word = "Guitar", asset = "SM_Guitar_Legend_CopperHowl" },
 		grade = "legendary",
 		base = "metal_four",
 		city = "rock",
@@ -239,6 +267,7 @@ local list: { Band } = {
 		id = "lantern_quarter",
 		name = "Lantern Quarter",
 		model = "LanternQuarter",
+		item = { word = "Mic", asset = "SM_Mic_Legend_LanternQuarter" },
 		grade = "legendary",
 		base = "jazz_quartet",
 		city = "jazz",
@@ -253,6 +282,7 @@ local list: { Band } = {
 		id = "neon_abacus",
 		name = "Neon Abacus",
 		model = "NeonAbacus",
+		item = { word = "Synth", asset = "SM_Synth_Legend_NeonAbacus" },
 		grade = "legendary",
 		base = "synth_duo",
 		city = "electronic",
@@ -266,6 +296,7 @@ local list: { Band } = {
 		id = "starling_avenue",
 		name = "Starling Avenue",
 		model = "StarlingAvenue",
+		item = { word = "Guitar", asset = "SM_Guitar_Legend_StarlingAvenue" },
 		grade = "legendary",
 		base = "pop_group",
 		city = "pop",
@@ -280,6 +311,7 @@ local list: { Band } = {
 		id = "tidebell",
 		name = "Tidebell",
 		model = "Tidebell",
+		item = { word = "Lyre", asset = "SM_Lyre_Mythic_Tidebell" },
 		grade = "mythical",
 		base = "solo_acoustic",
 		members = {
@@ -295,6 +327,7 @@ return {
 	list = list,
 	everySeconds = 480, -- of play between two tries
 	firstSeconds = 600, -- the first one, a rare one, comes for certain this long after the second studio
+	offerSeconds = 120, -- how long they still sell their gear after they played
 	patienceSeconds = 300, -- in the line; others wait economy.queue.patienceSeconds
 	firstCity = "rock", -- where everyone begins; moving comes with M3 wave C
 }

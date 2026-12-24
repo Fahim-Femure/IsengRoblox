@@ -65,6 +65,26 @@ function Bands.gradeOf(archetypeId: string): config.Grade?
 	return gradeOfBand[archetypeId]
 end
 
+-- The name of the gear a band sells.
+function Bands.gearName(bandId: string): string
+	for _, band in config.list do
+		if band.id == bandId then
+			return band.name .. " " .. band.item.word
+		end
+	end
+	return bandId
+end
+
+-- Model name of the gear a band sells, on its pedestal.
+function Bands.displayOf(bandId: string): string
+	for _, band in config.list do
+		if band.id == bandId then
+			return "SM_Display_" .. band.model
+		end
+	end
+	return "SM_Display_Pedestal"
+end
+
 -- The ordinary kind of client this one is, or plays like.
 function Bands.kindOf(archetype: Types.Archetype): string
 	return archetype.base or archetype.id

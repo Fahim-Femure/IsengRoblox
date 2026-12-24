@@ -7,6 +7,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Actions = require(Shared:WaitForChild("game"):WaitForChild("Actions") :: ModuleScript) :: any
 
+local Collection =
+	require(Shared:WaitForChild("collection"):WaitForChild("Collection") :: ModuleScript) :: any
 local Quests = require(Shared:WaitForChild("quests"):WaitForChild("Quests") :: ModuleScript) :: any
 
 local lib = script.Parent.Parent:WaitForChild("lib")
@@ -114,6 +116,8 @@ local function snapshot(data: any): any
 		staff = staff,
 		quests = Quests.view(data, os.time()), -- empty before they begin
 		bandsMet = data.bands.met, -- times each special band came
+		collection = Collection.list(data.collection), -- gear bought from them, the rarest first
+		collectionValue = Collection.value(data.collection),
 	}
 end
 

@@ -4,6 +4,7 @@
 -- them in ViewportFrames, so it needs no uploaded images. A missing model only leaves an empty picture.
 local Bands = require("../clients/Bands")
 local archetypes = require("../config/archetypes")
+local bands = require("../config/bands")
 local cables = require("../config/cables")
 local npcs = require("../config/npcs")
 local shop = require("../config/shop")
@@ -89,6 +90,16 @@ function UiModels.npc(name: string, archetypeId: string): string?
 	return nil
 end
 
+-- Model name of the gear a special band sells.
+function UiModels.gear(bandId: string): string?
+	for _, band in bands.list do
+		if band.id == bandId then
+			return band.item.asset
+		end
+	end
+	return nil
+end
+
 -- Model name of a client of this kind; of a band, one who speaks for it.
 function UiModels.speaker(archetypeId: string): string?
 	for _, archetype in archetypes do
@@ -150,6 +161,9 @@ function UiModels.all(): { string }
 			spoken[npc.archetypeId] = true
 			add(npc.model)
 		end
+	end
+	for _, band in bands.list do
+		add(band.item.asset)
 	end
 	for _, person in staff do
 		add(UiModels.staff(person.id))

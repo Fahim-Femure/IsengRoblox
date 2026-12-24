@@ -593,6 +593,10 @@ function HudController.setStorePanel(panel: GuiObject?)
 	end
 end
 
+function HudController.isInStore(): boolean
+	return hud.inStore
+end
+
 function HudController.isPicking(): boolean
 	return hud.picker ~= nil
 end
@@ -615,7 +619,11 @@ end
 
 -- True while something is open that needs the mouse (CursorController).
 function HudController.needsCursor(): boolean
-	return hud.picker ~= nil or hud.rack or hud.storePanel or panels:FindFirstChild("Panel") ~= nil
+	return hud.picker ~= nil
+		or hud.rack
+		or hud.storePanel
+		or panels:FindFirstChild("Panel") ~= nil
+		or panels:FindFirstChild("Offer") ~= nil
 end
 
 -- The signal of the studio on screen (HudView.CardState).

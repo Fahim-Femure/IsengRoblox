@@ -8,6 +8,7 @@
 --   staff         hires and trains the staff along the way (HIRE)
 --   away          the same, and leaves the keyboard at the end of the route: what the staff earns alone
 --   nobands       without the special bands, to compare
+--   collect       buys the gear of every special band as soon as the Cash is there, before anything else
 --   stage3        stops the route at the studio of this stage, and plays on
 --   rock/acoustic/podcast   styles for the studios in their order, once they open ("none" for one without)
 --
@@ -343,7 +344,17 @@ local function play(seed: number, minutes: number, words, route)
 	local reached, income = {}, {}
 	local declined = 0
 	local quested, questTimes = 0, {} -- Cash from quests, and when each was done
-	local bands = { came = {}, played = 0, cash = 0, first = nil :: number? }
+	-- `could`: how often the Cash for their gear was there when they had played, and of how many
+	local bands = {
+		came = {},
+		played = 0,
+		cash = 0,
+		first = nil :: number?,
+		could = {},
+		of = {},
+		bought = 0,
+		purse = nil :: number?,
+	}
 	local chance = seed
 	local function roll(): number
 		chance = (chance * 48271) % 2147483647
@@ -421,6 +432,15 @@ local function play(seed: number, minutes: number, words, route)
 			if Bands.gradeOf(entry.archetype.id) then
 				bands.played += 1
 				bands.cash += paid.pay
+				local grade = (Bands.gradeOf(entry.archetype.id) :: any).id
+				local can = Actions.bandGearPrice(data, entry.archetype.id) ~= nil
+				bands.purse = bands.purse or data.cash
+				bands.of[grade] = (bands.of[grade] or 0) + 1
+				bands.could[grade] = (bands.could[grade] or 0) + (if can then 1 else 0)
+				if words.collect and can then
+					bands.bought += 1
+					Actions.buyBandGear(data, entry.archetype.id, bands.bought, now)
+				end
 			end
 			local kind = Bands.kindOf(entry.archetype)
 			Quests.record(data, { pay = paid.pay, tier = paid.tier, archetypeId = kind })
@@ -663,7 +683,19 @@ if not words.nobands then
 		end
 		table.insert(parts, string.format("%.1f %s", n / SEEDS, grade.id))
 	end
+	local buys, purses = {}, {}
+	for _, grade in bandConfig.grades do
+		local could, of = 0, 0
+		for _, run in runs do
+			could += run.bands.could[grade.id] or 0
+			of += run.bands.of[grade.id] or 0
+		end
+		if of > 0 then
+			table.insert(buys, string.format("%s %d of %d", grade.id, could, of))
+		end
+	end
 	for _, run in runs do
+		table.insert(purses, run.bands.purse)
 		played += run.bands.played
 		earned += run.bands.cash
 		first += (run.bands.first or 0) / 60
@@ -677,4 +709,7 @@ if not words.nobands then
 			first / SEEDS
 		)
 	)
+	print("  Cash for their gear was there: " .. table.concat(buys, ", ") .. " (all runs together)")
+	table.sort(purses)
+	print("  Cash in hand after the first band played, in each run: " .. table.concat(purses, " "))
 end

@@ -17,6 +17,8 @@ export type Row = {
 	onClick: (() -> ())?,
 	secondButton: string?,
 	onSecond: (() -> ())?,
+	secondCalm: boolean?, -- it does no harm: not in red
+	dark: boolean?, -- the picture as a dark shape only
 }
 
 local MIN_WIDTH = 490 -- px, so that a row has room for its text on a small phone
@@ -29,6 +31,15 @@ local Panel = {}
 local current: Frame? = nil
 local currentTitle: string? = nil
 local currentList: ScrollingFrame? = nil
+
+-- The grade of a special band (config/bands) as the pill of a row.
+function Panel.gradeTag(grade: any): any
+	return {
+		text = grade.displayName,
+		color = Color3.fromHex(grade.color),
+		ink = Color3.fromHex(grade.ink),
+	}
+end
 
 function Panel.close()
 	if current then
@@ -129,7 +140,7 @@ function Panel.open(title: string, rows: { Row }, onClosed: (() -> ())?)
 			picture.BackgroundColor3 = Color3.fromRGB(0xE3, 0xD3, 0xB6)
 			style.corner(picture, 8)
 			picture.Parent = r
-			ModelThumb.new(picture, row.model)
+			ModelThumb.new(picture, row.model, row.dark)
 			left = 68
 		end
 		local buttons = 10
@@ -194,8 +205,8 @@ function Panel.open(title: string, rows: { Row }, onClosed: (() -> ())?)
 			b2.Text = second
 			b2.Font = Enum.Font.GothamBold
 			b2.TextScaled = true
-			b2.TextColor3 = style.cream
-			b2.BackgroundColor3 = style.bad
+			b2.TextColor3 = if row.secondCalm then style.panel else style.cream
+			b2.BackgroundColor3 = if row.secondCalm then style.mid else style.bad
 			style.corner(b2, 10)
 			local pad2 = Instance.new("UIPadding")
 			pad2.PaddingLeft = UDim.new(0, 8)
@@ -209,6 +220,10 @@ function Panel.open(title: string, rows: { Row }, onClosed: (() -> ())?)
 		end
 	end
 
+	local offer = HudController.gui():FindFirstChild("Offer") -- the card of BandGearController
+	if offer then
+		offer:Destroy()
+	end
 	frame.Parent = HudController.gui()
 	if refresh then
 		list.CanvasPosition = scroll

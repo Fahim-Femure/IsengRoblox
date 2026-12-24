@@ -66,6 +66,9 @@ type PlayerClients = {
 	deskFree: number, -- when the receptionist has time again
 }
 
+-- A special band is on its way to the line, has played, or went home without playing.
+export type BandEvent = "came" | "played" | "left"
+
 local ClientService = {}
 
 local archetypes: { [string]: any } = Bands.directory
@@ -75,6 +78,7 @@ local npcById: { [string]: any } = {}
 local states: { [Player]: PlayerClients } = {}
 local startedCallbacks: { (player: Player) -> () } = {}
 local settledCallbacks: { (player: Player, result: any) -> () } = {}
+local bandCallbacks: { (player: Player, event: BandEvent, bandId: string) -> () } = {}
 
 local function requirementOf(archetype: any): any
 	return { id = archetype.id, displayName = archetype.displayName, items = archetype.items }
@@ -88,6 +92,19 @@ end
 -- Called after every settled session (tutorial, telemetry).
 function ClientService.onSettled(callback: (player: Player, result: any) -> ())
 	table.insert(settledCallbacks, callback)
+end
+
+-- Called when a special band comes and goes (BandGearService).
+function ClientService.onBand(callback: (player: Player, event: BandEvent, bandId: string) -> ())
+	table.insert(bandCallbacks, callback)
+end
+
+local function tellBand(player: Player, event: BandEvent, archetypeId: string)
+	if Bands.gradeOf(archetypeId) then
+		for _, callback in bandCallbacks do
+			task.spawn(callback, player, event, archetypeId)
+		end
+	end
 end
 
 -- The needs of the client in this studio, if there is one.
@@ -278,6 +295,7 @@ local function settle(player: Player, data: any, a: Active)
 	for _, callback in settledCallbacks do
 		task.spawn(callback, player, result)
 	end
+	tellBand(player, "played", result.archetypeId)
 end
 
 -- Takes a client from the line into a studio. False with a code, and the device in question, if it
@@ -447,6 +465,7 @@ local function welcome(player: Player, st: PlayerClients, w: any, plotIndex: num
 	st.guests[w.id] = { npc = people[1].npc, group = group, place = place }
 	w.arrivedAt = now + comingIn(group) -- patience starts in the line
 	TelemetryService.note(player, "came", w.archetypeId)
+	tellBand(player, "came", w.archetypeId)
 end
 
 -- A special band is in the line or in a studio.
@@ -527,6 +546,7 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 	for _, w in r.left do
 		sendAway(st, w.id)
 		TelemetryService.note(player, "lost", w.archetypeId)
+		tellBand(player, "left", w.archetypeId)
 		changed = true
 	end
 	if #r.left > 0 then
@@ -590,6 +610,7 @@ local function onDecline(player: Player, clientId: unknown)
 	end
 	if Queue.decline(st.queue, id) then
 		TelemetryService.note(player, "declined", kind)
+		tellBand(player, "left", kind :: any)
 		sendAway(st, id)
 		closeRanks(st)
 		push(player)

@@ -50,6 +50,14 @@ function SaveService.onRemoving(callback: (player: Player) -> ())
 	table.insert(removingCallbacks, callback)
 end
 
+-- Saves now instead of at the next auto-save, after something the player should not lose. Returns at once.
+function SaveService.save(player: Player)
+	local profile = profiles[player]
+	if profile then
+		profile:Save()
+	end
+end
+
 local function replaceContents(target: { [any]: any }, source: { [any]: any })
 	for key in target do
 		target[key] = nil

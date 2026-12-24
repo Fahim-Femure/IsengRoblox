@@ -19,11 +19,15 @@ local plotConfig = require(config:WaitForChild("plot") :: ModuleScript) :: any
 local visuals = require(config:WaitForChild("deviceVisuals") :: ModuleScript) :: any
 local studioFolder = Shared:WaitForChild("studio")
 local Actions = require(Shared:WaitForChild("game"):WaitForChild("Actions") :: ModuleScript) :: any
+local Bands = require(Shared:WaitForChild("clients"):WaitForChild("Bands") :: ModuleScript) :: any
+local Collection =
+	require(Shared:WaitForChild("collection"):WaitForChild("Collection") :: ModuleScript) :: any
 local Inventory = require(studioFolder:WaitForChild("Inventory") :: ModuleScript) :: any
 local Layout = require(studioFolder:WaitForChild("Layout") :: ModuleScript) :: any
 local Style = require(Shared:WaitForChild("clients"):WaitForChild("Style") :: ModuleScript) :: any
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 local AssetLibrary = require(script.Parent:WaitForChild("AssetLibrary") :: ModuleScript) :: any
+local GradeTag = require(script.Parent:WaitForChild("GradeTag") :: ModuleScript) :: any
 local Trees = require(script.Parent:WaitForChild("Trees") :: ModuleScript) :: any
 
 local PORT_SIZE = Layout.PORT_SIZE
@@ -266,7 +270,7 @@ local function disc(
 	p.CanCollide = false
 end
 
-local function boardText(board: BasePart, value: string, tint: Color3?)
+local function boardText(board: BasePart, value: string, tint: Color3?): SurfaceGui
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "BoardText"
 	gui.Face = Enum.NormalId.Front
@@ -283,6 +287,7 @@ local function boardText(board: BasePart, value: string, tint: Color3?)
 	text.Text = value
 	text.Parent = gui
 	gui.Parent = board
+	return gui
 end
 
 -- Built from blocks: the imported lobby has the old corner shop in the same mesh (D37).
@@ -325,37 +330,6 @@ local function buildFrontYard(frame: CFrame, ownerName: string, folder: Folder)
 			plotBox(frame, "GateSignFace", a - 1, g + 12.5, 15.4, b + 1, g + 15.5, 15.6, CHALK, folder)
 		boardText(face, ownerName .. "\nSTUDIO")
 	end
-	local ped = plotConfig.pedestals
-	for _, x in ped.x do
-		local block = plotBox(
-			frame,
-			"Pedestal",
-			x - 1.3,
-			g,
-			ped.z - 1.3,
-			x + 1.3,
-			g + 1.1,
-			ped.z + 1.3,
-			CHARCOAL,
-			folder
-		)
-		hideIf(AssetLibrary.clone(ped.asset, plotPoint(frame, x, g, ped.z), nil, folder), { block })
-	end
-	local m = plotConfig.zones.mythicSlot
-	local mx, mz = m.position[1], m.position[2]
-	local island = plotBox(
-		frame,
-		"MythicSlot",
-		mx + 1,
-		g,
-		mz + 1,
-		mx + m.size[1] - 1,
-		g + 0.4,
-		mz + m.size[2] - 1,
-		CHALK,
-		folder
-	)
-	label(island, "Mythic display", 2, 1, 60)
 	local random = Random.new(7)
 	for _, x in plotConfig.planters.x do
 		local pz = plotConfig.planters.z
@@ -873,6 +847,123 @@ function PlotBuilder.doorway(index: number, studio: any): CFrame
 	)
 end
 
+-- The number on the plate of a display model. `size` and `at`: of the plate, as the model has it at scale 1.
+local function numberPlate(
+	base: CFrame,
+	scale: number,
+	size: Vector3,
+	at: Vector3,
+	text: string,
+	parent: Instance
+)
+	local plate = part("NumberPlate", size * scale, base * CFrame.new(at * scale), hex("#C9CDD2"), parent)
+	plate.CanCollide = false
+	plate.CanQuery = false
+	plate.CastShadow = false
+	boardText(plate, text).PixelsPerStud = 160
+end
+
+-- The pedestals along the street and the pool between the paths, each with the piece of band gear its owner
+-- shows there (collection/Collection). Only what changed is built again.
+local function buildDisplays(frame: CFrame, data: any, plot: Instance)
+	local folder = plot:FindFirstChild("Displays")
+	if not folder then
+		local created = Instance.new("Folder")
+		created.Name = "Displays"
+		created.Parent = plot
+		folder = created
+	end
+	local ped, pool = plotConfig.pedestals, plotConfig.zones.mythicSlot
+	for slot = 1, Collection.POOL do
+		local key = data.collection.shown[tostring(slot)] or ""
+		local name = "Slot" .. slot
+		local old = (folder :: Instance):FindFirstChild(name)
+		if old and old:GetAttribute("Shows") == key then
+			continue
+		elseif old then
+			old:Destroy()
+		end
+		local group = Instance.new("Folder")
+		group.Name = name
+		group:SetAttribute("Shows", key)
+		local item = data.collection.items[key]
+		local grade = if item then Bands.gradeOf(item.band) else nil
+		local isPool = slot == Collection.POOL
+		local x = if isPool then pool.position[1] + pool.size[1] / 2 else ped.x[slot]
+		local z = if isPool then pool.position[2] + pool.size[2] / 2 else ped.z
+		local block: Part
+		if isPool then
+			local w, d = pool.size[1] / 2 - 1, pool.size[2] / 2 - 1
+			block = plotBox(frame, "Pedestal", x - w, GROUND, z - d, x + w, GROUND + 0.4, z + d, CHALK, group)
+		else
+			local r = 1.3 * ped.scale
+			block = plotBox(
+				frame,
+				"Pedestal",
+				x - r,
+				GROUND,
+				z - r,
+				x + r,
+				GROUND + 1.1 * ped.scale,
+				z + r,
+				CHARCOAL,
+				group
+			)
+		end
+		block:SetAttribute("Slot", slot)
+		local base = plotPoint(frame, x, GROUND + (if isPool then 0.4 else 0), z)
+		local scale = if isPool then pool.scale else ped.scale
+		if grade then
+			local model = AssetLibrary.clone(Bands.displayOf(item.band), base, scale, group)
+			if not isPool then
+				hideIf(model, { block })
+			end
+			local top = if isPool then 5.7 else 4.8
+			local text = string.format("#%03d / %d", item.serial, grade.supply)
+			if isPool then
+				numberPlate(
+					base,
+					scale,
+					Vector3.new(0.9, 0.24, 0.02),
+					Vector3.new(0, 0.24, -1.715),
+					text,
+					group
+				)
+			else
+				numberPlate(
+					base,
+					scale,
+					Vector3.new(0.84, 0.3, 0.02),
+					Vector3.new(0, 0.45, -1.33),
+					text,
+					group
+				)
+			end
+			GradeTag.add(
+				block,
+				grade,
+				Bands.gearName(item.band),
+				text,
+				top * scale + 1.4 - block.Size.Y / 2,
+				70
+			)
+		elseif isPool then
+			label(block, "Mythic display", 2, 1, 60)
+		else
+			hideIf(AssetLibrary.clone(ped.asset, base, scale, group), { block })
+		end
+		group.Parent = folder
+	end
+end
+
+-- Builds again what stands in front of the plot of `owner`, and nothing else.
+function PlotBuilder.refreshDisplays(owner: Player, index: number, data: any, parent: Instance)
+	local plot = parent:FindFirstChild(tostring(owner.UserId))
+	if plot then
+		buildDisplays(PlotBuilder.plotFrame(index), data, plot)
+	end
+end
+
 export type Built = {
 	folder: Folder,
 	spawnCFrame: CFrame,
@@ -914,6 +1005,7 @@ function PlotBuilder.build(owner: Player, index: number, data: any, ctx: any, pa
 			buildStudio(frame, studio, data, ctx, studios)
 		end
 	end
+	buildDisplays(frame, data, plot)
 	plot.Parent = parent
 
 	local sp = plotConfig.zones.spawn

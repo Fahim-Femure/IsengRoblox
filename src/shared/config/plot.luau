@@ -24,14 +24,20 @@ local plot = {
 	zones = {
 		frontYard = { position = { 0, 0 }, size = { 260, 20 } },
 		promenade = { position = { 0, 20 }, size = { 260, 24 } },
-		mythicSlot = { position = { 130, 4 }, size = { 12, 12 } },
+		mythicSlot = { position = { 130, 4 }, size = { 12, 12 }, scale = 1.6 }, -- scale: of what stands in it
 		spawn = { position = { 128, 28 }, size = { 8, 8 } },
 		lobby = { position = { 132, 44 }, size = { 28, 20 } },
 	},
 	-- Front yard furniture (D25): paths = x range from street to promenade; pylons = x range.
 	paths = { { 122, 130 }, { 142, 150 } },
 	pylons = { { 118, 121 }, { 151, 154 } },
-	pedestals = { x = { 102, 109.2, 116.4, 155.6, 162.8, 170 }, z = 10, asset = "SM_Display_Pedestal" },
+	pedestals = {
+		x = { 102, 109.2, 116.4, 155.6, 162.8, 170 },
+		order = { 3, 4, 2, 5, 1, 6 }, -- which one a new piece goes on first: beside the gate it is seen most
+		z = 10,
+		asset = "SM_Display_Pedestal",
+		scale = 1.25,
+	},
 	planters = { x = { 98.6, 173.4 }, z = 17 }, -- a small tree at each end of the front yard
 	-- The lobby is built with this studio stage; until then its place is an empty lot (D35).
 	lobbyStage = 2,
