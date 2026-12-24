@@ -638,11 +638,11 @@ Dasar: empat masukan pemilik setelah main sendiri: (1) tahap awal terlalu cepat,
 
 Dasar: enam masukan pemilik setelah main sendiri. Poin 1 dan 2 permintaan pemilik. Rincian lain diputuskan sesi utama; pemilik boleh membatalkan.
 
-1. **Music Store terpusat (ide pemilik, belum dibangun).** Satu gedung toko bersama di kota menggantikan daftar Shop.
+1. **Music Store terpusat (ide pemilik; sudah dibangun, lihat D37).** Satu gedung toko bersama di kota menggantikan daftar Shop.
    - Pemain berjalan kaki ke sana atau menekan tombol teleport. Tiap jenis barang punya section sendiri, dan gambar barangnya harus terlihat saat membeli.
    - Desain dibuat sesi Figma dari prompt `HANDOFF_MUSIC_STORE.md`: cabang `art-2d-concepts`, commit `e784358`, ringkasan di `art/concept/music-store/README.md` cabang itu. Menurut ringkasan itu, denah dan bentuk gedung sudah disetujui pemilik; interior, perabot, dan UI menunggu review pemilik.
    - Tempat: lahan 64 × 64 di ujung barat jalan (plaza di D25). Saat gedung dibangun, jalan dan pohon kota di ujung itu harus digeser. Practice Room tidak dijual di toko.
-   - Sampai toko itu ada, daftar Shop tetap dipakai dan sekarang bergambar.
+   - Sampai toko itu ada, daftar Shop tetap dipakai dan sekarang bergambar. (Daftar itu dihapus di D37.)
 2. **Sesi klien 20 detik** (sebelumnya 45, D27 K7). Bayaran per sesi tidak diubah, jadi Cash per menit naik kira-kira dua kali. Periksa saat playtest.
 3. **Klien berjalan dan mengantre.**
    - Klien keluar dari gedung "City Station" di samping plot, lewat trotoar dan gerbang, lalu berdiri di antrean `WAIT HERE` di promenade. Tidak ada yang muncul atau hilang di depan pemain.
@@ -663,3 +663,27 @@ Dasar: enam masukan pemilik setelah main sendiri. Poin 1 dan 2 permintaan pemili
    - Galaxy S22 Ultra dan iPhone 16 (simulator): seret, ketuk, putar, pasang, tarik kabel, dan putar pandangan dengan jari.
    - 196 tes lulus. Bagian kota berisi sekitar 2.300 part; di laptop pemilik tetap 60 fps.
    - **Belum diuji:** HP sungguhan (kelancaran dan cubit dua jari), dua pemain sekaligus, dan simpanan lama asli di DataStore (pindahannya diuji lewat tes otomatis).
+
+## 2026-12-24 — D37. Music Store dibangun
+
+Dasar: pemilik menyetujui desain Figma dan meminta tokonya dibangun. Acuan: `art/concept/music-store/` di cabang `art-2d-concepts` (commit `96ad042`). Rincian di luar desain diputuskan sesi utama; pemilik boleh membatalkan.
+
+1. **Satu gedung bersama di ujung barat jalan,** lahan 64 × 64, di antara plot 1 dan plot 4. Dindingnya bata, atapnya kaca, pintunya menghadap jalan. Semuanya dibuat dari part dengan ukuran dari desain, tanpa aset impor (sekitar 470 part).
+2. **Alat, kabel, dan dekorasi hanya bisa dibeli di toko.** Server menolak pembelian kalau karakter pemain tidak ada di lahan toko. Practice Room tetap dibeli di lahannya.
+3. **Dua cara ke toko:** jalan kaki, atau tombol **Music Store** di HUD. Di toko tombol itu menjadi **Back to studio**. Perpindahan ditutup tirai singkat, dan server yang memilih tujuan serta memindahkan pemain. Pemain yang memegang kabel atau alat harus menyelesaikannya dulu.
+4. **Dua cara membeli:** dekati atau ketuk satu barang untuk membuka kartunya, atau tekan **Browse** di sebuah section untuk melihat isinya. Dari situ section lain bisa dibuka lewat tab. Setiap barang bergambar 3D dan menunjukkan harga, syarat reputasi, atau "Coming soon".
+5. **Toko kecil 12 × 12 di plot dihapus** (sesuai desain). Lobi tahap 2 dibangun ulang dari part tanpa toko itu.
+6. **Stasiun barat pindah ke belakang toko,** di sisi plot 4. Klien plot 1 dan plot 4 yang datang dari barat keluar dari sana.
+7. **Berbeda dari desain:**
+   - Kartu barang terbuka pada jarak 4,5 stud, bukan 6. Dengan 6, tombol Browse hampir tidak pernah terlihat.
+   - Barang dipajang sedikit lebih besar daripada di lembar desain, supaya terbaca dari kamera orang ketiga.
+   - Label harga muncul dalam jarak 20 stud, dan nama kabel di label dipendekkan.
+   - Tombol **Gear** (D36) tetap ada di HUD studio. Di toko hanya ada Clients dan Back to studio.
+   - Di layar HP panel section dimulai di kanan tombol bawaan Roblox. Kalau layar terlalu sempit, tombol HUD di kanan disembunyikan selama panel terbuka.
+8. **Pengaman ketukan (`client/ui/Taps`).** Di Studio 0.750, tombol yang baru digambar kadang terlihat normal tetapi tidak menerima klik, misalnya seluruh HUD setelah pulang dari toko. Penyebabnya di mesin Roblox: tombol itu tidak ada di `GetGuiObjectsAtPosition`. Modul ini memeriksa setiap tombol baru dan memasang ulang bingkainya kalau tidak terdaftar.
+9. **Diuji di Studio (24 Des 2026):**
+   - Desktop dengan mouse asli, tanpa kode uji: pilih plot, ke toko, beli kelima alat awal, pulang, pasang satu alat.
+   - Dengan simpanan tiruan: pembelian di luar toko ditolak, semua section, kabel premium, pesan saat memegang kabel atau alat, lobi tahap 2, serta klien untuk plot 1 dan plot 4 dari kedua arah.
+   - Simulator iPhone 7, iPhone 16, dan iPad Air: HUD, kartu, dan panel section.
+   - 205 tes lulus.
+   - **Belum diuji:** HP sungguhan, dua pemain sekaligus di toko, dan berjalan kaki dari plot sampai ke toko. Apakah masalah di poin 8 juga terjadi di aplikasi Roblox, bukan hanya di Studio, belum diketahui.

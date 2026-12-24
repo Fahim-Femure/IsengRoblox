@@ -274,7 +274,7 @@ Dekorasi, poster, lampu panggung, skin alat, tema ruangan. Tidak memengaruhi gam
 ## 10. UI/UX
 
 ### 10.1 Layar utama
-- HUD: cash, reputasi, tombol antrean klien, tombol toko, quest.
+- HUD: cash, reputasi, tombol antrean klien, tombol Music Store, tombol Gear, quest.
 - Panel klien: kebutuhan, perkiraan bayaran, tombol terima/tolak.
 - Panel studio: kualitas sinyal (indikator warna), daftar masalah dengan petunjuk.
 

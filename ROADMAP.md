@@ -33,7 +33,7 @@ Lingkup:
 - `ClientService`: 3 archetype (Solo Acoustic, Podcast Duo, Garage Duo; D11), antrean, kebutuhan, kepuasan (GDD 4.2).
 - `EconomyService`: cash, payout, biaya item dengan growth (GDD 7).
 - Toko item, pembelian, penempatan alat bebas di studio (D36).
-- Music Store: gedung toko bersama dengan section per jenis barang, gambar barang, dan tombol teleport (D36). Desainnya ada di cabang `art-2d-concepts`; interior dan UI menunggu review pemilik.
+- Music Store: gedung toko bersama dengan section per jenis barang, gambar barang, dan tombol teleport (D36, dibangun di D37).
 - Tutorial 5 menit pertama.
 - `SaveService`: simpan/muat dengan versi skema.
 - HUD dan panel klien.

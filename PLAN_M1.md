@@ -205,7 +205,8 @@ Audit dikerjakan sesi utama dengan daftar periksa `roblox-security`; agen `roblo
 - **Practice Room di HP:** semua colokan di kedua studio bebas dari HUD di Galaxy S22 Ultra dan iPhone 7 (simulator).
 - **Uji main oleh pemilik (24 Des 2026, D34):** kabel gagal disambung dan tampilan terasa seperti kamera terbang. Keduanya diperbaiki: main sebagai karakter, kabel ditarik, klik lama dan meleset diterima.
 - **Awal permainan baru (24 Des 2026, D35):** pilih plot → modal 400 Cash → beli dan pasang 5 alat → klien pertama. Starter kit dihapus. Lobi dan toko dibangun di tahap 2, kabel berbentuk tabung dengan kepala colokan, dan Alt membuka mode kursor saat zoom penuh. Total 157 tes lulus.
-- **Masukan kedua pemilik (24 Des 2026, D36):** sesi 20 detik, klien berjalan dari stasiun dan mengantre, alat ditaruh bebas dan bisa diputar (simpanan versi 3), Practice Room dibangun di lahannya, serta kota dengan pohon dan gedung. Total 196 tes lulus. Music Store: desain selesai di cabang `art-2d-concepts`, belum dibangun di game.
+- **Masukan kedua pemilik (24 Des 2026, D36):** sesi 20 detik, klien berjalan dari stasiun dan mengantre, alat ditaruh bebas dan bisa diputar (simpanan versi 3), Practice Room dibangun di lahannya, serta kota dengan pohon dan gedung. Total 196 tes lulus.
+- **Music Store (24 Des 2026, D37):** gedung toko bersama dengan 7 section menggantikan daftar Shop dan toko kecil di plot. Pemain ke sana lewat teleport atau jalan kaki, dan membeli lewat kartu barang atau panel section. `ShopController` diganti `StoreController`; aturan toko ada di `shared/store/Store` dan `config/store`. Total 205 tes lulus.
 - **Belum diverifikasi:** dua pemain berebut plot yang sama, gangguan DataStore sungguhan di server Roblox, kelancaran di HP sungguhan, dan lebih dari dua pemain.
 - **Belum dibuat:** pajangan band istimewa, isi studio S3–S5.
 

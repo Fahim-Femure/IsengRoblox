@@ -24,7 +24,7 @@ Semua angka di bawah adalah **nilai awal**. Denah boleh mengubahnya, asal alasan
 | **Area pajangan** | 6 slot `SM_Display_Pedestal` menghadap jalan, ditambah satu slot khusus Mythical (pajangan "Kolam Pasang", D18) | ±40 × 16 |
 | Lobi / resepsionis | antrean klien, papan kebutuhan klien | ±24 × 16 |
 | Studio 1–5 | Garage Booth → Pro Studio (GDD 5.2); studio terbuka bertahap, ukurannya membesar per tahap | 16×16 (S1) sampai 32×28 (S5) |
-| Gudang / toko | titik beli alat (M1); diganti Music Store bersama (D36) | ±12 × 12 |
+| Gudang / toko | dihapus dari plot; alat dibeli di Music Store bersama (D37) | — |
 | Spawn pemilik | titik spawn pemain di plotnya | — |
 
 Perkiraan ukuran plot: **±120 × 100 stud**. Denah harus memastikan:
@@ -68,7 +68,7 @@ Revisi pemilik atas D23. Gedung 5 lantai dibatalkan karena plotnya terasa sempit
 
 ### 7.1 Konsep
 - **Satu tahap = satu lahan baru.** Membeli studio berikutnya membuka satu lahan di samping lahan yang sudah dimiliki, lalu studionya dibangun di lahan itu.
-  - Tahap 1: lahan awal 80 (S1 Garage Booth, halaman pajangan, spawn; tempat lobi dan toko masih kosong, dibangun di tahap 2, D35).
+  - Tahap 1: lahan awal 80 (S1 Garage Booth, halaman pajangan, spawn; tempat lobi masih kosong, dibangun di tahap 2, D35).
   - Tahap 2 kanan (S2), tahap 3 kiri (S3), tahap 4 kanan (S4), tahap 5 kiri (S5). Urutan selang-seling ini menjaga spawn tetap di tengah.
   - Lahan dimiliki per tahap: 80 → 116 → 156 → 204 → 260 (kedalaman tetap 88).
 - **Lahan dicadangkan penuh di server sejak awal** (260 × 88), jadi plot tetangga tidak pernah tumpang tindih. Yang berubah hanya lahan yang dimiliki pemain.
@@ -80,11 +80,11 @@ Revisi pemilik atas D23. Gedung 5 lantai dibatalkan karena plotnya terasa sempit
 |---|---|---|
 | Halaman depan (publik) | 0–20 | 6 pedestal pajangan (3 + 3), pulau Kolam Pasang (slot Mythical) di antara 2 jalan masuk, 2 pilon gerbang dengan papan nama per tier |
 | Promenade (halaman dalam) | 20–44 | jalur terbuka lebar 24 di sepanjang plot, spawn pemilik di tengah |
-| Studio, lobi, toko | 44–88 | semua menghadap promenade; halaman belakang + pagar 3 di z 88 |
+| Studio, lobi | 44–88 | semua menghadap promenade; halaman belakang + pagar 3 di z 88 |
 
 ### 7.3 Aturan POV (wajib untuk greybox dan kit modular)
 1. Satu lantai: semua permukaan jalan di ketinggian 0. Tidak ada tangga, lift, atau lantai atas.
-2. Tanpa atap dan plafon di studio, lobi, dan toko. Tidak ada balok atau papan di atas jalur jalan; gerbang berupa 2 pilon tanpa palang atas.
+2. Tanpa atap dan plafon di studio dan lobi. Tidak ada balok atau papan di atas jalur jalan; gerbang berupa 2 pilon tanpa palang atas.
 3. Dinding studio setinggi 9 (modul D10) di sisi belakang dan samping. Sisi yang menghadap promenade berupa dinding rendah 3 + kaca sampai 9, supaya isi studio terlihat dari luar.
 4. Promenade lebar 24 di sepanjang plot memberi ruang kamera orang ketiga. Semua studio menghadap promenade.
 5. Pintu lebar 8 (D22). Gang antar-studio dan jarak ke tepi lahan minimal 4.
@@ -103,12 +103,12 @@ Revisi pemilik atas D23. Gedung 5 lantai dibatalkan karena plotnya terasa sempit
 | S4 Recording Studio | 40 × 32 (ruang rekam + ruang kontrol) | 216, 44 |
 | S5 Pro Studio | 48 × 36 (ruang rekam + ruang kontrol) | 4, 44 |
 | Lobi / resepsionis | 28 × 20 | 132, 44 |
-| Toko alat | 12 × 12 | 160, 44 |
 | Halaman depan (publik) | 260 × 20 | 0, 0 |
 | Promenade | 260 × 24 | 0, 20 |
 | Slot Mythical (pulau Kolam Pasang) | 12 × 12 | 130, 4 |
 | Spawn pemilik | 8 × 8 | 128, 28 |
 | Plot penuh | 260 × 88 | — |
+| Music Store bersama (D37) | lahan 64 × 64, di luar plot | ujung barat jalan, di antara plot 1 dan 4 |
 | Antrean klien (D36) | 3 tempat, 5 stud terpisah | 139–149, 40 |
 | Stasiun klien (D36) | 13 × 10, di celah kiri dan kanan plot | −8 dan 268, 7 |
 | Lingkaran bangun ruangan berikutnya (D36) | radius 3,6 | 8 stud di depan ruangan |

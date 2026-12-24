@@ -1,5 +1,7 @@
 # HANDOFF — Desain Music Store (untuk sesi Figma)
 
+**Selesai:** desain disetujui pemilik dan tokonya sudah dibangun (`DECISIONS.md` D37). Berkas ini disimpan sebagai arsip.
+
 Prompt siap tempel untuk sesi desain. Ide pemilik, 24 Des 2026 (`DECISIONS.md` D36). Salin semua teks di bawah garis.
 
 ---

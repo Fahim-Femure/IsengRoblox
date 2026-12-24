@@ -35,6 +35,7 @@ Sebelum diuji lewat publish: atur jumlah pemain maksimum per server ke **6**, ka
 - Perhatikan khusus: apakah penguji menemukan tombol **Wire**, dan apakah ia menarik kabel atau mengetuk colokan (D34).
 - Perhatikan juga: apakah memilih plot terasa jelas, dan apakah membeli serta memasang 5 alat terasa seru atau terlalu panjang (D35).
 - Perhatikan juga: apakah penguji menemukan tombol **Gear**, bisa memutar alat, dan mencoba menata ulang studionya tanpa disuruh (D36).
+- Perhatikan juga: apakah penguji menemukan tombol **Music Store** dan **Back to studio**, dan apakah ia membeli lewat kartu barang atau lewat **Browse** (D37).
 - Setelah 15 menit tanyakan: **"Menurutmu tujuan game ini apa?"** Catat jawabannya persis.
 
 **Tercatat otomatis di Output** (baris `[Playtest]`):
