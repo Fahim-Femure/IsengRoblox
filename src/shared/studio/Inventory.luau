@@ -35,7 +35,8 @@ end
 
 export type Placed = { itemId: string, defId: string, spot: Spot }
 
-local function numberOf(itemId: string): number
+-- Items are numbered in the order they were bought.
+function Inventory.numberOf(itemId: string): number
 	return tonumber(string.match(itemId, "%d+")) or 0
 end
 
@@ -49,7 +50,7 @@ function Inventory.placedIn(inv: Inventory, studioId: string): { Placed }
 		end
 	end
 	table.sort(list, function(a, b)
-		local na, nb = numberOf(a.itemId), numberOf(b.itemId)
+		local na, nb = Inventory.numberOf(a.itemId), Inventory.numberOf(b.itemId)
 		if na ~= nb then
 			return na < nb
 		end

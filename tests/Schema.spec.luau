@@ -44,13 +44,11 @@ return function(T)
 			d.cash = 1234
 			d.reputation = 7
 			d.cables.xlr_premium = true
-			d.tutorial.acks.welcome = true
 			d.stats.sessions = 3
 			local m = Schema.migrate(d)
 			T.eq(m.cash, 1234)
 			T.eq(m.reputation, 7)
 			T.truthy(m.cables.xlr_premium)
-			T.truthy(m.tutorial.acks.welcome)
 			T.eq(m.stats.sessions, 3)
 			T.eq(#Inventory.placedIn(m.inventory, "garage_booth"), Starter.ITEMS)
 			T.eq(m.plot, 3)
@@ -95,7 +93,6 @@ return function(T)
 			T.eq(m.cash, 0)
 			T.eq(next(m.inventory.items), nil)
 			T.eq(m.funded, false)
-			T.eq(m.tutorial.acks.welcome, nil)
 		end)
 
 		T.it("a save that lost its gear gets the starting Cash again", function()

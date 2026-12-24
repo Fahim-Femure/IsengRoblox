@@ -18,6 +18,7 @@ export type Report = {
 	before: { sessions: number, stage: number, played: number }, -- when they joined; played in seconds
 	marks: { [string]: number }, -- the first time of something, seconds since joining
 	step: string?, -- the last tutorial step done
+	steps: { [string]: number }, -- when each was done, seconds since joining
 	studios: { { id: string, at: number, played: number } }, -- played: seconds in all sessions together
 	clients: { [string]: ClientCount },
 	refused: { [string]: number }, -- clients who could not be let in, by reason
@@ -41,6 +42,7 @@ export type Report = {
 
 local MAX_CABLE_GAP = 25 -- a longer one was a break, not a cable
 local MAX_LIST = 80
+local MAX_LINE = 700 -- Studio's log cuts a line at 1023 characters, with its own words in front
 
 local SessionReport = {}
 
@@ -50,6 +52,7 @@ function SessionReport.new(now: number, before: { sessions: number, stage: numbe
 		before = before,
 		marks = {},
 		step = nil,
+		steps = {},
 		studios = {},
 		clients = {},
 		refused = {},
@@ -89,6 +92,12 @@ function SessionReport.mark(r: Report, now: number, name: string): boolean
 	end
 	r.marks[name] = now - r.start
 	return true
+end
+
+-- A tutorial step was done.
+function SessionReport.step(r: Report, now: number, stepId: string)
+	r.step = stepId
+	r.steps[stepId] = now - r.start
 end
 
 local function endPause(r: Report, now: number)
@@ -231,6 +240,7 @@ function SessionReport.summary(r: Report, now: number, finish: Finish): any
 		finish = finish,
 		marks = rounded(r.marks),
 		step = r.step,
+		steps = rounded(r.steps),
 		studios = studios,
 		clients = r.clients,
 		refused = r.refused,
@@ -255,6 +265,18 @@ function SessionReport.summary(r: Report, now: number, finish: Finish): any
 		pause = { seconds = round(pause.seconds), at = round(pause.at), after = pause.after },
 		last = { what = r.last.what, ago = round(now - r.last.at) },
 	}
+end
+
+-- The summary as lines to print, short enough for Studio's log: "[PlaytestData] id#print part/parts <...>".
+-- `print`: how often this session has been printed. tools/lib/Playtests puts them together again.
+function SessionReport.lines(id: string, print: number, json: string): { string }
+	local parts = math.ceil(#json / MAX_LINE)
+	local list = {}
+	for part = 1, parts do
+		local text = string.sub(json, (part - 1) * MAX_LINE + 1, part * MAX_LINE)
+		table.insert(list, string.format("[PlaytestData] %s#%d %d/%d <%s>", id, print, part, parts, text))
+	end
+	return list
 end
 
 return SessionReport

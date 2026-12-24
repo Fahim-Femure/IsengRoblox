@@ -20,9 +20,9 @@ local function decode(text: string): any
 end
 
 local argument = process.args[1]
-local sessions = {}
+local sessions, broken = {}, 0
 if argument and not tonumber(argument) then
-	sessions = Playtests.read(fs.readFile(argument), decode)
+	sessions, broken = Playtests.read(fs.readFile(argument), decode)
 else
 	local days = tonumber(argument) or 1
 	local folder = (process.env.LOCALAPPDATA or "") .. "/Roblox/logs"
@@ -35,7 +35,9 @@ else
 		if string.find(name, "_Studio_", 1, true) then
 			local changed = fs.metadata(path).modifiedAt
 			if changed and changed.unixTimestamp >= since then
-				for _, s in Playtests.read(fs.readFile(path), decode) do
+				local found, unread = Playtests.read(fs.readFile(path), decode)
+				broken += unread
+				for _, s in found do
 					if (s.at or 0) >= since then
 						table.insert(sessions, s)
 					end
@@ -57,4 +59,7 @@ end)
 print(Playtests.describe(long))
 if #long < #sessions then
 	print(string.format("\n%d sessions shorter than a minute left out.", #sessions - #long))
+end
+if broken > 0 then
+	print(string.format("\n%d sessions could not be read: their lines in the log are not complete.", broken))
 end

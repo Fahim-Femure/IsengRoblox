@@ -1,61 +1,42 @@
--- Reads the lines TelemetryService prints ("[PlaytestData] {...}") and puts several sessions side by side.
+-- Reads the lines TelemetryService prints (SessionReport.lines) and puts several sessions side by side.
 -- Pure: the caller reads the files and brings the JSON decoder.
 local Playtests = {}
 
-local TAG = "[PlaytestData] "
 local STAGES = { "practice_room", "band_room", "recording_studio", "pro_studio" }
 
--- The first {...} of a text, with its braces in balance; strings in it may hold braces too.
-local function object(text: string): string?
-	local depth, quoted, escaped = 0, false, false
-	for i = 1, #text do
-		local c = string.sub(text, i, i)
-		if escaped then
-			escaped = false
-		elseif quoted then
-			escaped = c == "\\"
-			quoted = c ~= '"'
-		elseif c == '"' then
-			quoted = true
-		elseif c == "{" then
-			depth += 1
-		elseif c == "}" then
-			depth -= 1
-			if depth == 0 then
-				return string.sub(text, 1, i)
+-- The sessions in a log, in the order they began, and how many could not be read. A session prints more
+-- than once; the last print that is whole counts.
+function Playtests.read(log: string, decode: (string) -> any): ({ any }, number)
+	local order, byId, prints = {}, {}, {}
+	for id, print, part, parts, text in
+		string.gmatch(log, "%[PlaytestData%] (%S+)#(%d+) (%d+)/(%d+) <([^>\n]*)>")
+	do
+		if byId[id] == nil then
+			byId[id] = false
+			table.insert(order, id)
+		end
+		local key = id .. "#" .. print
+		local pieces = prints[key] or {}
+		prints[key] = pieces
+		pieces[tonumber(part) :: number] = text
+		if #pieces == tonumber(parts) then
+			local ok, data = pcall(function()
+				return decode(table.concat(pieces)) -- fails if a part is missing in between
+			end)
+			if ok and typeof(data) == "table" then
+				byId[id] = data
 			end
 		end
 	end
-	return nil
-end
-
--- The sessions in a log, in the order they began. A session prints more than once; the last line counts.
-function Playtests.read(log: string, decode: (string) -> any): { any }
-	local order, byId = {}, {}
-	local at = 1
-	while true do
-		local from, to = string.find(log, TAG, at, true)
-		if not (from and to) then
-			break
-		end
-		local stop = string.find(log, "\n", to, true) or #log + 1
-		local text = object(string.sub(log, to + 1, stop - 1))
-		local ok, data = pcall(function()
-			return decode(text :: string)
-		end)
-		if text and ok and typeof(data) == "table" and data.id then
-			if not byId[data.id] then
-				table.insert(order, data.id)
-			end
-			byId[data.id] = data
-		end
-		at = stop
-	end
-	local list = {}
+	local list, broken = {}, 0
 	for _, id in order do
-		table.insert(list, byId[id])
+		if byId[id] then
+			table.insert(list, byId[id])
+		else
+			broken += 1
+		end
 	end
-	return list
+	return list, broken
 end
 
 local function median(list: { number }): number?
@@ -82,6 +63,12 @@ local function total(map: any): number
 	return n
 end
 
+-- Seconds from one tutorial step to the next.
+local function between(s: any, from: string, to: string): number?
+	local steps = s.steps or {} -- sessions printed before D46 have none
+	return if steps[from] and steps[to] then steps[to] - steps[from] else nil
+end
+
 -- One line per number, one column per session, and the middle one of all at the end.
 local ROWS: { { name: string, form: string, of: (any) -> any } } = {
 	{
@@ -103,6 +90,27 @@ local ROWS: { { name: string, form: string, of: (any) -> any } } = {
 		form = "%.0f",
 		of = function(s)
 			return if s.marks.buy and s.marks.plot then s.marks.buy - s.marks.plot else nil
+		end,
+	},
+	{
+		name = "buying the first gear (s)",
+		form = "%.0f",
+		of = function(s)
+			return between(s, "claim_plot", "buy_gear")
+		end,
+	},
+	{
+		name = "placing the first gear (s)",
+		form = "%.0f",
+		of = function(s)
+			return between(s, "buy_gear", "place_gear")
+		end,
+	},
+	{
+		name = "pressed Set up at (s)",
+		form = "%.0f",
+		of = function(s)
+			return s.marks.setUp
 		end,
 	},
 	{

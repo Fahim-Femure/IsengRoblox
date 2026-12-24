@@ -174,7 +174,7 @@ function PlotController.start()
 		drawOutline(nil)
 		HudController.setPicker(nil)
 		if typeof(s.granted) == "number" and s.granted > 0 then
-			HudController.showMessage(string.format("You got %d Cash to start!", s.granted), "success", 6)
+			HudController.showMessage(string.format("You got %d Cash to start!", s.granted), "success", 4)
 		end
 	end)
 end

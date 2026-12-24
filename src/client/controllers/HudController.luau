@@ -94,10 +94,10 @@ local function isCompact(): boolean
 	return UserInputService.TouchEnabled and gui.AbsoluteSize.Y < PHONE_HEIGHT and not hud.rack
 end
 
--- True while a message hides the tutorial below it (small screens): not one that waits for its OK.
+-- True while a message hides the tutorial below it (small screens): not one with a button.
 local function messageCovers(): boolean
 	local step = hud.tutorial
-	return parts.messageCovers == true and parts.message.Visible and not (step and step.needsAck)
+	return parts.messageCovers == true and parts.message.Visible and not (step and step.button)
 end
 
 -- Rendering ------------------------------------------------------------------------
@@ -203,9 +203,17 @@ local function renderTutorial()
 		end)
 		holder.Size = UDim2.fromOffset(px(parts.bannerW), px(h))
 	elseif step then
-		local h = HudView.tutorial(holder, step, parts.bannerW, function(stepId: string)
-			press("Ack", stepId)
-		end)
+		-- In the store the way back comes first.
+		local h = HudView.tutorial(
+			holder,
+			step,
+			parts.bannerW,
+			if hud.inStore
+				then nil
+				else function()
+					press("SetUp", nil)
+				end
+		)
 		holder.Size = UDim2.fromOffset(px(parts.bannerW), px(h))
 	end
 end
@@ -482,8 +490,9 @@ function HudController.onUpgrade(callback: () -> ())
 	callbacks.Upgrade = callback
 end
 
-function HudController.onTutorialAck(callback: (stepId: string) -> ())
-	callbacks.Ack = callback
+-- The button of a tutorial step.
+function HudController.onSetUp(callback: () -> ())
+	callbacks.SetUp = callback
 end
 
 -- State ----------------------------------------------------------------------------

@@ -1,4 +1,6 @@
 -- The report of one play session (PLAN_M2 wave E), and what tools/report makes of it.
+local serde = require("@lune/serde")
+
 local Playtests = require("../tools/lib/Playtests")
 local SessionReport = require("../src/server/lib/SessionReport")
 
@@ -17,6 +19,18 @@ return function(T)
 			T.eq(r.marks.buy, 60)
 			T.eq(r.spent.Shop, 130)
 			T.eq(r.bought[2], "buy_mixer_2ch@1.2")
+		end)
+
+		T.it("keeps when each step of the opening was done", function()
+			local r = SessionReport.new(100, BEFORE)
+			SessionReport.step(r, 110, "claim_plot")
+			SessionReport.step(r, 170, "buy_gear")
+			SessionReport.step(r, 190, "place_gear")
+			local s = SessionReport.summary(r, 200, FINISH)
+			T.eq(s.step, "place_gear", "the last one")
+			T.eq(s.steps.claim_plot, 10)
+			T.eq(s.steps.buy_gear, 70)
+			T.eq(s.steps.place_gear, 90)
 		end)
 
 		T.it("counts clients by kind", function()
@@ -91,25 +105,82 @@ return function(T)
 			return s
 		end
 
-		T.it("reads the lines in a log, the last one of each session", function()
-			local json = {
-				[ [[{"id":"a","seconds":300}]] ] = { id = "a", seconds = 300 },
-				[ [[{"id":"a","seconds":600}]] ] = { id = "a", seconds = 600 },
-				[ [[{"id":"b","seconds":90}]] ] = { id = "b", seconds = 90 },
-			}
-			local log = table.concat({
-				[[2026-12-24T15:31:53.333Z,1,2,6 [FLog::CreatorOutput] [PlaytestData] {"id":"a","seconds":300}]],
-				"something else",
-				[[[PlaytestData] {"id":"b","seconds":90}]],
-				[[  22:18:28.553  [PlaytestData] {"id":"a","seconds":600}  -  Server - TelemetryService:80]],
-				[[[PlaytestData] {broken]],
-			}, "\n")
-			local found = Playtests.read(log, function(text)
-				return assert(json[text], "not json: " .. text)
-			end)
+		-- What Studio does to a printed line: something in front, and nothing past 1023 characters.
+		local function logged(lines)
+			local out = {}
+			for _, text in lines do
+				local whole = "2026-12-24T16:48:34.574Z,36550.574219,6314,6,Info [FLog::CreatorOutput] "
+					.. text
+				table.insert(out, string.sub(whole, 1, 1023))
+				table.insert(out, "2026-12-24T16:48:34.574Z,36550.574219,6314,6 [FLog::Other] something else")
+			end
+			return table.concat(out, "\n")
+		end
+
+		local function json(id, seconds, padding)
+			return serde.encode("json", { id = id, seconds = seconds, bought = { string.rep("x", padding) } })
+		end
+
+		local function decode(text)
+			return serde.decode("json", text)
+		end
+
+		T.it("a long session survives the log, which cuts lines at 1023 characters", function()
+			local lines = SessionReport.lines("a", 1, json("a", 1800, 6000))
+			local found, broken = Playtests.read(logged(lines), decode)
+			T.eq(#found, 1)
+			T.eq(found[1].seconds, 1800)
+			T.eq(#found[1].bought[1], 6000)
+			T.eq(broken, 0)
+		end)
+
+		T.it("the last whole print of each session counts, in the order they began", function()
+			local a1 = SessionReport.lines("a", 1, json("a", 300, 2000))
+			local b1 = SessionReport.lines("b", 1, json("b", 90, 10))
+			local a2 = SessionReport.lines("a", 2, json("a", 600, 2000))
+			local a3 = SessionReport.lines("a", 3, json("a", 900, 2000))
+			table.remove(a3) -- Studio was closed in the middle of it
+			local log = table.concat({ logged(a1), logged(b1), logged(a2), logged(a3) }, "\n")
+			local found, broken = Playtests.read(log, decode)
 			T.eq(#found, 2)
 			T.eq(found[1].id, "a")
 			T.eq(found[1].seconds, 600)
+			T.eq(found[2].id, "b")
+			T.eq(broken, 0)
+		end)
+
+		T.it("a session that cannot be read is counted, not passed over in silence", function()
+			local lines = SessionReport.lines("a", 1, json("a", 300, 2000))
+			table.remove(lines, 1)
+			local found, broken = Playtests.read(logged(lines), decode)
+			T.eq(#found, 0)
+			T.eq(broken, 1)
+		end)
+
+		T.it("also reads what was copied from the Output window", function()
+			local lines = {}
+			for _, text in SessionReport.lines("a", 1, json("a", 300, 2000)) do
+				table.insert(lines, "  22:18:28.553  " .. text .. "  -  Server - TelemetryService:80")
+			end
+			T.eq(#Playtests.read(table.concat(lines, "\r\n"), decode), 1)
+		end)
+
+		T.it("shows how long buying and placing the first gear took, each on its own", function()
+			local r = SessionReport.new(0, BEFORE)
+			SessionReport.step(r, 5, "claim_plot")
+			SessionReport.step(r, 69, "buy_gear")
+			SessionReport.step(r, 331, "place_gear")
+			SessionReport.mark(r, 330, "setUp")
+			local s = SessionReport.summary(r, 400, FINISH)
+			s.id = "a"
+			local function row(name)
+				return string.match(Playtests.describe({ s }), name .. "%s+(%S+)")
+			end
+			T.eq(row("buying the first gear %(s%)"), "64")
+			T.eq(row("placing the first gear %(s%)"), "262")
+			T.eq(row("pressed Set up at %(s%)"), "330")
+			s.steps = nil -- printed by a build that did not keep them
+			T.eq(row("placing the first gear %(s%)"), "-")
 		end)
 
 		T.it("sums up several testers", function()

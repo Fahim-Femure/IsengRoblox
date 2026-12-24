@@ -221,7 +221,7 @@ export type ShopItem = {
 }
 
 export type TutorialCondition = {
-	kind: "claimed" | "ack" | "ownsAll" | "placedAll" | "accepted" | "ready" | "sessions",
+	kind: "claimed" | "ownsAll" | "placedAll" | "accepted" | "ready" | "sessions",
 	defIds: { string }?, -- ownsAll, placedAll
 	min: number?,
 }
@@ -230,6 +230,7 @@ export type TutorialStep = {
 	id: string,
 	text: string,
 	playingText: string?, -- shown instead while the client plays
+	button: string?, -- a key that does the step for the player (RequestSetUp)
 	condition: TutorialCondition,
 }
 

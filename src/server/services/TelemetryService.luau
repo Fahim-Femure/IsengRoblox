@@ -24,7 +24,7 @@ local PRINT_SECONDS = 300 -- so a crash loses little
 
 local TelemetryService = {}
 
-type Entry = { report: any, id: string, printed: number }
+type Entry = { report: any, id: string, printed: number, prints: number }
 local entries: { [Player]: Entry } = {}
 local count = 0
 
@@ -67,8 +67,11 @@ local function summaryOf(player: Player, entry: Entry): any?
 	return summary
 end
 
-local function printData(summary: any)
-	print("[PlaytestData] " .. HttpService:JSONEncode(summary))
+local function printData(entry: Entry, summary: any)
+	entry.prints += 1
+	for _, line in SessionReport.lines(entry.id, entry.prints, HttpService:JSONEncode(summary)) do
+		print(line)
+	end
 end
 
 -- Runs `fn(report, now)` for this player, if there is one.
@@ -126,6 +129,10 @@ local notes: { [string]: (r: any, now: number, player: Player, a: any, b: any, c
 	hint = function(r)
 		r.hints += 1
 	end,
+	-- the first gear was placed for the player
+	setUp = function(r, now)
+		SessionReport.mark(r, now, "setUp")
+	end,
 	-- whether they are in the Music Store now
 	store = function(r, now, _, inside)
 		SessionReport.store(r, now, inside)
@@ -139,7 +146,7 @@ local notes: { [string]: (r: any, now: number, player: Player, a: any, b: any, c
 	end,
 	-- how many steps are done, the id of the last one, whether that was all
 	tutorial = function(r, now, player, index, stepId, done)
-		r.step = stepId
+		SessionReport.step(r, now, stepId)
 		safe(function()
 			AnalyticsService:LogOnboardingFunnelStepEvent(player, index, stepId)
 		end)
@@ -160,10 +167,10 @@ local function finish(player: Player)
 	local entry = entries[player]
 	local summary = entry and summaryOf(player, entry)
 	entries[player] = nil
-	if not summary then
+	if not (entry and summary) then
 		return
 	end
-	printData(summary)
+	printData(entry, summary)
 	say(
 		player,
 		string.format(
@@ -202,6 +209,7 @@ function TelemetryService.init()
 		entries[player] = {
 			id = string.format("%d-%d", os.time(), count),
 			printed = os.clock(),
+			prints = 0,
 			report = SessionReport.new(os.clock(), {
 				sessions = data.stats.sessions,
 				stage = Actions.stageOf(data, EconomyService.context()),
@@ -248,7 +256,7 @@ function TelemetryService.start()
 				safe(function()
 					local summary = summaryOf(player, entry)
 					if summary then
-						printData(summary)
+						printData(entry, summary)
 					end
 				end)
 			end

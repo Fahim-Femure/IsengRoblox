@@ -20,7 +20,7 @@ export type Data = {
 	studios: { [string]: StudioSave },
 	inventory: Inventory.Inventory,
 	cables: { [string]: boolean },
-	tutorial: { acks: { [string]: boolean }, done: boolean },
+	tutorial: { done: boolean },
 	stats: {
 		sessions: number,
 		revenue: number,
@@ -54,7 +54,7 @@ function Schema.template(): Data
 		studios = studios,
 		inventory = Inventory.new(),
 		cables = cables,
-		tutorial = { acks = {}, done = false },
+		tutorial = { done = false },
 		stats = { sessions = 0, revenue = 0, purchases = 0, accepted = 0, seconds = 0 },
 		plot = nil,
 		funded = false,
@@ -216,13 +216,6 @@ function Schema.migrate(raw: any): (Data?, string?)
 	end
 
 	if isMap(raw.tutorial) then
-		if isMap(raw.tutorial.acks) then
-			for id, v in raw.tutorial.acks do
-				if typeof(id) == "string" and v == true then
-					data.tutorial.acks[id] = true
-				end
-			end
-		end
 		data.tutorial.done = raw.tutorial.done == true
 	end
 

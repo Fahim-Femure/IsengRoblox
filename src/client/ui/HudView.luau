@@ -80,7 +80,7 @@ export type ClientBanner = {
 	progress: number?, -- 0..1 while playing
 	timeLeft: string?,
 }
-export type TutorialStep = { id: string, text: string, index: number, total: number, needsAck: boolean }
+export type TutorialStep = { id: string, text: string, index: number, total: number, button: string? }
 
 local STATUS: { [string]: { text: string, color: Color3 } } = {
 	live = { text = "Live", color = color.good },
@@ -724,24 +724,27 @@ function HudView.clientBanner(
 	return fill
 end
 
--- The current tutorial step; returns its height.
-function HudView.tutorial(parent: Instance, step: TutorialStep, w: number, ack: (string) -> ()): number
-	local textW = w - 24 - (if step.needsAck then 66 else 0)
+-- The current tutorial step, with its button if it has one and there is something to `press`. Returns its
+-- height.
+function HudView.tutorial(parent: Instance, step: TutorialStep, w: number, press: (() -> ())?): number
+	local button = if press then step.button else nil
+	local keyW = if button then widthOf(button, "item") + 24 else 0
+	local textW = w - 24 - (if button then keyW + 10 else 0)
 	local lines = lineCount(step.text, "body", textW)
 	local textH = lines * 17 + 4
-	local rowH = if step.needsAck then math.max(textH, KEY_H) else textH
+	local rowH = if button then math.max(textH, KEY_H) else textH
 	local h = rowH + 29
 	local frame = Theme.box(parent, "Step", 0, 0, w, h, color.face, 14)
 	Theme.stroke(frame, color.faceLine)
 	wrap(Theme.textAt(frame, step.text, "body", color.ink, 12, 8, textW, rowH), lines)
-	if step.needsAck then
-		local ok, face = Theme.key(frame, "Ok", color.accent, color.accentShade, 10)
-		ok.Position = UDim2.fromOffset(px(w - 64), px(8))
-		ok.Size = UDim2.fromOffset(px(56), px(KEY_H))
-		centered(face, "OK", "item", color.ink)
-		ok.Activated:Connect(function()
-			Theme.pop(ok)
-			ack(step.id)
+	if button and press then
+		local b, face = Theme.key(frame, "Button", color.accent, color.accentShade, 10)
+		b.Position = UDim2.fromOffset(px(w - keyW - 8), px(8))
+		b.Size = UDim2.fromOffset(px(keyW), px(KEY_H))
+		centered(face, button, "item", color.ink)
+		b.Activated:Connect(function()
+			Theme.pop(b)
+			press()
 		end)
 	end
 	local each = (w - 24 - (step.total - 1) * 4) / step.total

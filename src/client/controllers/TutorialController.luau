@@ -1,22 +1,25 @@
 --!strict
--- Tutorial banner (GDD 9): passes the current step to the HUD; "ack" steps get an OK button. The
--- server decides which step is current from game state.
+-- Tutorial banner (GDD 9): passes the current step to the HUD. A step with a button can be left to the
+-- server, from the banner or from the gear list. The server decides which step is current from game state.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
+local PlacementController = require(script.Parent:WaitForChild("PlacementController") :: ModuleScript) :: any
 
 local TutorialController = {}
 
 function TutorialController.start()
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
-	local ack = remotes:WaitForChild("RequestTutorialAck") :: RemoteEvent
-	HudController.onTutorialAck(function(stepId: string)
-		ack:FireServer(stepId)
-	end)
+	local request = remotes:WaitForChild("RequestSetUp") :: RemoteEvent
+	local function setUp()
+		request:FireServer()
+	end
+	HudController.onSetUp(setUp)
 	local state = remotes:WaitForChild("TutorialState") :: RemoteEvent
 	state.OnClientEvent:Connect(function(step: any)
 		if typeof(step) ~= "table" then
 			HudController.setTutorial(nil)
+			PlacementController.offerSetUp(nil)
 			return
 		end
 		HudController.setTutorial({
@@ -24,8 +27,9 @@ function TutorialController.start()
 			text = step.text,
 			index = step.index,
 			total = step.total,
-			needsAck = step.needsAck == true,
+			button = step.button,
 		})
+		PlacementController.offerSetUp(if step.button then setUp else nil)
 	end)
 end
 

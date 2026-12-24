@@ -11,21 +11,14 @@ local steps: { Types.TutorialStep } = {
 		condition = { kind = "claimed" },
 	},
 	{
-		id = "welcome",
-		text = string.format(
-			"This plot is yours! You have %d Cash to furnish your Garage Booth.",
-			economy.startingCash
-		),
-		condition = { kind = "ack" },
-	},
-	{
 		id = "buy_gear",
-		text = "Go to the Music Store. Buy a mic, guitar, mixer, speaker and power strip.",
+		text = "This plot is yours! Go to the Music Store. Buy a mic, guitar, mixer, speaker and power strip.",
 		condition = { kind = "ownsAll", defIds = economy.firstGear },
 	},
 	{
 		id = "place_gear",
-		text = "Back in your studio, tap Gear and place everything wherever you like.",
+		text = "Back in your studio, tap Gear and place everything where you like, or let us set it up.",
+		button = "Set up",
 		condition = { kind = "placedAll", defIds = economy.firstGear },
 	},
 	{

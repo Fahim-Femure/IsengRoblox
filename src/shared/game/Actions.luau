@@ -50,6 +50,7 @@ export type ActionError =
 	| "TOP_LEVEL"
 	| "NEEDS_BIGGER_STUDIO"
 	| "BUSY"
+	| "BAD_STATE"
 	| Layout.LayoutError
 
 local Actions = {}
@@ -381,6 +382,39 @@ function Actions.place(
 	end
 	item.spot = { studio = studioId, x = spot.x, z = spot.z, r = spot.r }
 	return true, nil
+end
+
+-- Places the first gear that the player owns and has not placed, for whoever would rather get on with
+-- the first client. Only before the first session. Returns how many items were placed.
+function Actions.setUp(data: any, ctx: Context): (number?, ActionError?)
+	local layout = ctx.economy.firstLayout
+	local studio = ctx.studios[layout.studio]
+	local count = 0
+	for _, defId in if data.stats.sessions == 0 then ctx.economy.firstGear else {} do
+		local loose: string? = nil
+		local standing = false
+		for itemId, item in data.inventory.items do
+			if item.defId == defId then
+				standing = standing or item.spot ~= nil
+				-- The oldest copy, so that the result does not depend on the order of the table.
+				if loose == nil or Inventory.numberOf(itemId) < Inventory.numberOf(loose) then
+					loose = itemId
+				end
+			end
+		end
+		if loose and not standing then
+			local at = layout.spots[defId]
+			local wish = { x = at[1], z = at[2], r = 0 }
+			local spot = Layout.nearest(studio, defId, wish, gearIn(data, studio.id, nil))
+			if spot and Actions.place(data, ctx, loose, studio.id, spot.x, spot.z, spot.r) then
+				count += 1
+			end
+		end
+	end
+	if count == 0 then
+		return nil, "BAD_STATE"
+	end
+	return count, nil
 end
 
 -- Take an item back into the player's gear, unplugging its cables. Returns the studio it stood in.

@@ -92,10 +92,29 @@ local function onUnplace(player: Player, item: unknown)
 	reply(player, "unplace", studioId ~= nil, if studioId then nil else "NOT_PLACED")
 end
 
+-- "Set up" in the opening: places the first gear for the player.
+local function onSetUp(player: Player)
+	if not RateLimit.allow(player, "RequestSetUp", 1, 2) then
+		return
+	end
+	local data = SaveService.get(player)
+	if not data then
+		return
+	end
+	local count, err = Actions.setUp(data, EconomyService.context())
+	if count then
+		TelemetryService.note(player, "setUp")
+		PlotService.rebuild(player)
+		EconomyService.push(player)
+	end
+	reply(player, "setUp", count ~= nil, err)
+end
+
 function ShopService.start()
 	Net.remote("RequestBuy").OnServerEvent:Connect(onBuy)
 	Net.remote("RequestPlace").OnServerEvent:Connect(onPlace)
 	Net.remote("RequestUnplace").OnServerEvent:Connect(onUnplace)
+	Net.remote("RequestSetUp").OnServerEvent:Connect(onSetUp)
 end
 
 return ShopService

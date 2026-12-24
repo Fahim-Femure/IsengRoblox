@@ -5,7 +5,6 @@ local steps = require("../src/shared/config/tutorial")
 local function progress()
 	return {
 		claimed = false,
-		acks = {},
 		owned = {},
 		placed = {},
 		accepted = 0,
@@ -30,8 +29,6 @@ return function(T)
 			local p = progress()
 			T.eq(currentId(p), "claim_plot")
 			p.claimed = true
-			T.eq(currentId(p), "welcome")
-			p.acks.welcome = true
 			T.eq(currentId(p), "buy_gear")
 			for _, defId in economy.firstGear do
 				T.eq(currentId(p), "buy_gear", "still missing " .. defId)
@@ -52,11 +49,17 @@ return function(T)
 
 		T.it("steps about a list show how far the player is", function()
 			local p = progress()
-			p.claimed, p.acks.welcome = true, true
+			p.claimed = true
 			T.eq(string.sub(text(p), -5), "(0/5)")
 			p.owned.mic_dynamic = 2 -- a second copy is not another item of the list
 			p.owned.poster_band = 1
 			T.eq(string.sub(text(p), -5), "(1/5)")
+		end)
+
+		T.it("only placing the gear can be handed over with a button", function()
+			for _, step in steps do
+				T.eq(step.button, if step.id == "place_gear" then "Set up" else nil, step.id)
+			end
 		end)
 
 		T.it("the last step talks about the pay while the client plays", function()
@@ -70,7 +73,7 @@ return function(T)
 
 		T.it("a returning player skips what they already did", function()
 			local p = progress()
-			p.claimed, p.acks.welcome = true, true
+			p.claimed = true
 			for _, defId in economy.firstGear do
 				p.owned[defId], p.placed[defId] = 1, 1
 			end
@@ -81,7 +84,7 @@ return function(T)
 
 		T.it("an earlier unmet step comes first even if later ones are met", function()
 			local p = progress()
-			p.claimed, p.acks.welcome = true, true
+			p.claimed = true
 			p.accepted = 1
 			T.eq(currentId(p), "buy_gear")
 		end)

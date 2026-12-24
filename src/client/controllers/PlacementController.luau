@@ -67,6 +67,7 @@ local SHORT: { [string]: string } = {
 local TURN_DELAY, TURN_EVERY = 0.35, 0.07 -- seconds: holding the turn key keeps turning
 local GRAB = 1.6 -- studs around an item where a finger still picks it up
 local ANSWER_SECONDS = 3 -- for the server to answer
+local GEAR_TITLE = "Your gear"
 
 export type Host = {
 	studio: () -> string, -- the studio the player is in, or was in last
@@ -100,6 +101,7 @@ local decor: { [string]: any } = {}
 local studios: { [string]: any } = {}
 local host: Host
 local placing: Placing? = nil
+local setUp: (() -> ())? = nil -- places the first gear for the player, while that is on offer
 
 local function remote(name: string): RemoteEvent
 	return ReplicatedStorage:WaitForChild("Remotes"):WaitForChild(name) :: RemoteEvent
@@ -358,6 +360,22 @@ function PlacementController.openList(closeUpBefore: boolean?)
 		return nameOf(a) < nameOf(b)
 	end)
 	local rows = {}
+	local placeAll = setUp
+	if placeAll and #order > 0 then
+		table.insert(rows, {
+			text = "Set up everything",
+			sub = "You can move it later",
+			button = "Set up",
+			enabled = true,
+			onClick = function()
+				Panel.close()
+				if closeUpBefore ~= nil then
+					host.setCloseUp(closeUpBefore)
+				end
+				placeAll()
+			end,
+		})
+	end
 	for _, defId in order do
 		table.insert(rows, {
 			text = nameOf(defId) .. (if count[defId] > 1 then " ×" .. count[defId] else ""),
@@ -396,7 +414,7 @@ function PlacementController.openList(closeUpBefore: boolean?)
 			end,
 		})
 	end
-	Panel.open("Your gear", rows, function()
+	Panel.open(GEAR_TITLE, rows, function()
 		if closeUpBefore ~= nil then
 			host.setCloseUp(closeUpBefore)
 		end
@@ -434,6 +452,11 @@ function PlacementController.onItemTapped(itemId: string)
 			end,
 		},
 	})
+end
+
+-- `fn`: asks for the first gear to be placed; nil once that is no longer possible.
+function PlacementController.offerSetUp(fn: (() -> ())?)
+	setUp = fn
 end
 
 function PlacementController.setHost(value: Host)
@@ -495,6 +518,9 @@ function PlacementController.start()
 				placing.waiting = nil
 			end
 		end
+		if ok and action == "setUp" and Panel.isOpen(GEAR_TITLE) then
+			Panel.close() -- it was asked for from the banner; the list still offers what is placed now
+		end
 		if ok and (action == "buy" or action == "travel") then
 			return -- StoreController says what was bought
 		elseif ok then
@@ -508,6 +534,7 @@ function PlacementController.start()
 				questsPaid = "Finished quests you had not claimed were paid out.",
 				place = "Placed!",
 				unplace = "Back in your gear.",
+				setUp = "All set up! Tap Gear any time to move things.",
 				accept = "Your client is walking in. Check the cables, then Start session.",
 				start = "Session started!",
 			}

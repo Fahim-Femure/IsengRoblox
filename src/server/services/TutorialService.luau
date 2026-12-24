@@ -1,6 +1,6 @@
 --!strict
 -- First-5-minutes tutorial (GDD 9). The current step is derived from game state (shared Tutorial),
--- re-checked after every state push, and sent to the client. "ack" steps are confirmed by the player.
+-- re-checked after every state push, and sent to the client.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -8,9 +8,7 @@ local Tutorial = require(Shared:WaitForChild("tutorial"):WaitForChild("Tutorial"
 local steps = require(Shared:WaitForChild("config"):WaitForChild("tutorial") :: ModuleScript) :: any
 
 local lib = script.Parent.Parent:WaitForChild("lib")
-local Guard = require(lib:WaitForChild("Guard") :: ModuleScript) :: any
 local Net = require(lib:WaitForChild("Net") :: ModuleScript) :: any
-local RateLimit = require(lib:WaitForChild("RateLimit") :: ModuleScript) :: any
 local ClientService = require(script.Parent:WaitForChild("ClientService") :: ModuleScript) :: any
 local EconomyService = require(script.Parent:WaitForChild("EconomyService") :: ModuleScript) :: any
 local PlotService = require(script.Parent:WaitForChild("PlotService") :: ModuleScript) :: any
@@ -33,7 +31,6 @@ local function progressOf(player: Player, data: any): any
 	end
 	return {
 		claimed = PlotService.hasPlot(player),
-		acks = data.tutorial.acks,
 		owned = owned,
 		placed = placed,
 		-- The client itself is not saved: after leaving mid-visit the player accepts a new one.
@@ -75,26 +72,8 @@ function TutorialService.refresh(player: Player)
 		text = Tutorial.textOf(step, ClientService.isPlaying(player), progress),
 		index = index,
 		total = #steps,
-		needsAck = step.condition.kind == "ack",
+		button = step.button,
 	})
-end
-
-local function onAck(player: Player, stepId: unknown)
-	if not RateLimit.allow(player, "RequestTutorialAck", 2, 4) then
-		return
-	end
-	local data = SaveService.get(player)
-	local id = Guard.id(stepId)
-	if not (data and id) then
-		return
-	end
-	for _, step in steps do
-		if step.id == id and step.condition.kind == "ack" then
-			data.tutorial.acks[id] = true
-			TutorialService.refresh(player)
-			return
-		end
-	end
 end
 
 function TutorialService.init()
@@ -114,10 +93,6 @@ function TutorialService.init()
 		ready[player] = nil
 		lastIndex[player] = nil
 	end)
-end
-
-function TutorialService.start()
-	Net.remote("RequestTutorialAck").OnServerEvent:Connect(onAck)
 end
 
 return TutorialService

@@ -1,8 +1,11 @@
 local Actions = require("../src/shared/game/Actions")
+local AutoPatch = require("../src/shared/signal/AutoPatch")
 local Inventory = require("../src/shared/studio/Inventory")
 local Schema = require("../src/shared/save/Schema")
 local Score = require("../src/shared/signal/Score")
 local Starter = require("./lib/Starter")
+local archetypes = require("../src/shared/config/archetypes")
+local economy = require("../src/shared/config/economy")
 
 local ctx = Actions.context()
 
@@ -73,6 +76,81 @@ return function(T)
 			T.truthy(data.studios.practice_room.unlocked)
 			T.eq(data.cash, 5000 - 1200)
 			T.eq(select(2, Actions.buy(data, ctx, "unlock_practice_room")), "ALREADY_OWNED")
+		end)
+	end)
+
+	T.describe("Actions.setUp", function()
+		-- Everything for the first client is bought, nothing is placed yet.
+		local function bought()
+			local data = Starter.furnished(ctx)
+			for _, itemId in ID do
+				Actions.unplace(data, ctx, itemId)
+			end
+			return data
+		end
+
+		T.it("places all of the first gear, ready for the cables of the first client", function()
+			local data = bought()
+			T.eq(Actions.setUp(data, ctx), 5)
+			T.truthy(Actions.firstGearPlaced(data, ctx))
+			local solo = archetypes[1]
+			T.eq(solo.id, "solo_acoustic")
+			local graph = Actions.buildGraph(data, ctx, "garage_booth")
+			T.eq(AutoPatch.finish(graph, solo, economy.starterCables).kind, "DONE")
+		end)
+
+		T.it("leaves what the player placed where it stands", function()
+			local data = bought()
+			T.truthy(Actions.place(data, ctx, ID.src1, "garage_booth", 12, 14, 45))
+			T.eq(Actions.setUp(data, ctx), 4)
+			local spot = data.inventory.items[ID.src1].spot
+			T.eq(spot.x, 12)
+			T.eq(spot.z, 14)
+			T.eq(spot.r, 45)
+		end)
+
+		T.it("finds room wherever the player put the rest", function()
+			local seed = 7
+			local function random(n)
+				seed = (seed * 48271) % 2147483647
+				return seed % n
+			end
+			local byHand = 0
+			for try = 1, 200 do
+				local data = bought()
+				for _, itemId in { "i1", "i2", "i3", "i4", "i5" } do
+					if random(3) > 0 then
+						local x, z, turn = 1 + random(23), 1 + random(23), random(24) * 15
+						if Actions.place(data, ctx, itemId, "garage_booth", x, z, turn) then
+							byHand += 1
+						end
+					end
+				end
+				Actions.setUp(data, ctx)
+				T.truthy(Actions.firstGearPlaced(data, ctx), "try " .. try)
+			end
+			T.truthy(byHand > 200, "the player really was in the way: " .. byHand)
+		end)
+
+		T.it("a second copy stays in the player's gear", function()
+			local data = bought()
+			local extra = Inventory.add(data.inventory, "mic_dynamic")
+			T.eq(Actions.setUp(data, ctx), 5)
+			T.eq(data.inventory.items[ID.src1].spot ~= nil, true, "the first one is used")
+			T.eq(data.inventory.items[extra].spot, nil)
+		end)
+
+		T.it("does nothing without gear, a second time, or after the first session", function()
+			local empty = Schema.template()
+			Actions.claim(empty, ctx, 0)
+			T.eq(select(2, Actions.setUp(empty, ctx)), "BAD_STATE")
+			local data = bought()
+			Actions.setUp(data, ctx)
+			T.eq(select(2, Actions.setUp(data, ctx)), "BAD_STATE")
+			local later = bought()
+			later.stats.sessions = 1
+			T.eq(select(2, Actions.setUp(later, ctx)), "BAD_STATE")
+			T.eq(later.inventory.items[ID.src1].spot, nil)
 		end)
 	end)
 
@@ -332,8 +410,6 @@ return function(T)
 	end)
 
 	T.describe("Actions.servable", function()
-		local archetypes = require("../src/shared/config/archetypes")
-
 		local function names(set)
 			local list = {}
 			for id in set do

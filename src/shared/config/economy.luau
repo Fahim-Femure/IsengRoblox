@@ -10,6 +10,18 @@ local economy = {
 	-- no way to earn (Actions.buy).
 	firstGear = { "mic_dynamic", "guitar_acoustic", "mixer_2ch", "speaker_small", "power_strip_4" },
 
+	-- Where "Set up" puts that gear (x, z in the studio, see studio/Layout), or as near as there is room.
+	firstLayout = {
+		studio = "garage_booth",
+		spots = {
+			mic_dynamic = { 6, 14 },
+			guitar_acoustic = { 12, 14 },
+			mixer_2ch = { 8, 20 },
+			speaker_small = { 21, 20 },
+			power_strip_4 = { 13, 22 },
+		} :: { [string]: { number } },
+	},
+
 	-- satisfaction 0..1 maps linearly onto this payout multiplier (GDD 7.2).
 	satisfactionMult = { min = 0.5, max = 1.5 },
 

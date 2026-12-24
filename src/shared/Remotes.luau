@@ -9,7 +9,7 @@
 --   RequestPlace(itemId, studioId, x, z, turn)   also moves an item that is placed already
 --   RequestUnplace(itemId)
 --   RequestAccept(clientId, studioId), RequestDecline(clientId), RequestStartSession(studioId)
---   RequestTutorialAck(stepId)
+--   RequestSetUp()                    places the first gear, before the first session
 --   RequestClaimPlot(plotIndex)       0-based; only while the player has no plot
 --   RequestHire(staffId), RequestTrain(staffId), RequestDuty(staffId, on)   the people in the lobby
 --                                     (config/staff)
@@ -40,7 +40,7 @@ export type RemoteName =
 	| "RequestAccept"
 	| "RequestDecline"
 	| "RequestStartSession"
-	| "RequestTutorialAck"
+	| "RequestSetUp"
 	| "ClientState"
 	| "SessionResult"
 	| "TutorialState"
@@ -68,7 +68,7 @@ local NAMES: { RemoteName } = {
 	"RequestAccept",
 	"RequestDecline",
 	"RequestStartSession",
-	"RequestTutorialAck",
+	"RequestSetUp",
 	"ClientState",
 	"SessionResult",
 	"TutorialState",
