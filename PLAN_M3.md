@@ -1,6 +1,6 @@
 # PLAN — Milestone 3: Band istimewa, prestige, monetisasi
 
-Status: **K1–K10 disetujui pemilik 25 Des 2026 (D47).** Gelombang A selesai (D48).
+Status: **K1–K10 disetujui pemilik 25 Des 2026 (D47).** Gelombang A (D48) dan B (D49) selesai.
 
 Cabang: `m3-prestige`, dibuat dari `m2-alpha` (K1).
 
@@ -91,6 +91,7 @@ Setiap gelombang berakhir dengan tes, uji di Studio (desktop dan simulator iPhon
 - Nomor seri global: satu penghitung per alat, dinaikkan dengan `UpdateAsync`. Nomor diambil dulu, baru alat diberikan. Kalau server mati di tengah jalan, satu nomor terlewat, tetapi tidak pernah ada nomor ganda.
 - Memajang di 6 pedestal dan slot Mythical, dengan pelat nomor seri yang terlihat pemain lain.
 - Katalog koleksi dan valuasinya (GDD 16.4). Simpanan versi 5.
+- **Selesai 25 Des 2026 (D49).** Pengukuran 6 plot penuh pajangan dipindah ke gelombang D, bersama uji versi Private.
 
 ### Gelombang C — Prestige
 - Papan "Pindah kota" di lobi, dengan layar yang menulis jelas apa yang hilang dan apa yang tetap, dan konfirmasi dua langkah.
@@ -126,6 +127,6 @@ Setiap gelombang berakhir dengan tes, uji di Studio (desktop dan simulator iPhon
 |---|---|
 | Playtest M2 menemukan masalah besar di penyambungan kabel | M3 tidak mengubah sistem kabel, jadi perbaikannya bisa digabung tanpa membongkar M3. |
 | Nomor seri tidak bisa diuji penuh di Studio, karena akses DataStore dimatikan | Logikanya diuji dengan penyimpanan tiruan. Uji sungguhan di versi Private pada gelombang D. |
-| Pajangan dan efek memberatkan HP | Partikel dan lampu diatur config dan dimatikan di kualitas rendah. 6 plot penuh pajangan diukur di gelombang B. |
+| Pajangan dan efek memberatkan HP | Partikel dan lampu diatur config dan dimatikan di kualitas rendah. 6 plot penuh pajangan diukur di gelombang D. |
 | Kebijakan Roblox berubah | Dicek 25 Des 2026: `paid-random-items`, `developer-products`, `passes`, `MarketplaceService`, `PolicyService`. Dicek ulang di gelombang D. |
 | Pemain ragu pindah kota karena semua hilang | Layar konfirmasi menulis bonus yang didapat. Simulator harus menunjukkan kota kedua selesai jelas lebih cepat daripada kota pertama. |

@@ -948,3 +948,30 @@ Rincian diputuskan sesi utama di dalam K2–K5; pemilik boleh membatalkan.
 10. **Belum dibuat:** peluang Epic lebih besar untuk gaya studio yang cocok (GDD 16.0). Kota dan prestige belum ada, jadi sekarang hanya Copper Howl yang bisa datang di antara band Legendary, dan Tidebell belum bisa.
 11. **Dicek dengan `tools/pace`:** ±3 Rare per 75 menit, seperti rencana. Band mempercepat progres 4–5% (Pro Studio di menit ke-196, tanpa band ke-204).
 12. **Diuji di Studio:** desktop dan simulator iPhone 7. Band pertama datang lewat undian asli. Legendary dan Mythical dipanggil skrip. Tiga sesi band dibayar (273, 273, dan 2.326 Cash). 337 tes lulus. **Belum diuji:** HP sungguhan, sesi Mythical sampai dibayar, band yang pulang karena tidak diterima (hanya lewat tes), dan undian selama berjam-jam di Studio.
+
+## 2026-12-25 — D49. Koleksi dan pajangan (M3 gelombang B)
+
+Rincian diputuskan sesi utama; pemilik boleh membatalkan.
+
+1. **Satu alat khas per kunjungan,** dengan Cash. Tawarannya berlaku sejak band datang sampai 2 menit setelah mereka bermain. Band yang pulang tanpa bermain membawa pulang tawarannya. Setelah pertunjukan, kartunya terbuka sendiri kalau layar sedang kosong.
+
+   | Grade | Harga | Pasokan | Nilai katalog |
+   |---|---|---|---|
+   | Rare | 3.000 | 5.000 | 3.000 |
+   | Epic | 20.000 | 1.500 | 36.500 |
+   | Legendary | 120.000 | 500 | 379.500 |
+   | Mythical | 500.000 | 50 | 5.000.000 |
+
+   Nilai katalog = harga × √(5.000 / pasokan) (GDD 16.4), bukan dari harga trading.
+2. **Barang pertama pemain berharga 750 Cash** kalau Rare. Menurut `tools/pace`, band pertama yang dijamin datang bertemu pemain yang memegang ±600 Cash. Tanpa harga ini, perkenalan fitur ini hanya memamerkan barang yang tidak terbeli.
+3. **Nomor seri** (`server/lib/SerialBook`): satu penghitung per band di DataStore `BandGearSerials_v1`, dinaikkan dengan `UpdateAsync`.
+   - Kalau panggilan gagal, nomornya mungkin terlewat, tetapi tidak pernah diberikan dua kali.
+   - Kalau isi DataStore rusak, penjualan berhenti. Penghitung tidak mulai lagi dari 1.
+   - Dites dengan 6 server tiruan yang berebut 20 nomor.
+4. **Pembelian** (`shared/collection/Deal`): Cash baru dipotong bersamaan dengan alat diberikan, setelah nomornya ada. Permintaan ganda, uang yang terpakai di tengah jalan, dan pemain yang keluar tidak pernah membuat pemain membayar tanpa barang. Sesudahnya langsung disimpan.
+5. **Pajangan:** 6 pedestal, dan kolam di antara dua jalan masuk khusus untuk alat Mythical. Alat baru langsung berdiri di pedestal kosong yang paling dekat gerbang. Dekati pedestal dan tekan E (atau ketuk) untuk mengganti. Pelat nomor dan nama terlihat pemain lain. Pedestal diperbesar 1,25 kali dan kolam 1,6 kali supaya terbaca dari kamera orang ketiga.
+6. **Katalog** ada di Clients → Special bands → Your collection: semua 17 alat, yang belum dimiliki tampil sebagai siluet.
+7. **Alat dari band yang belum dikenal server tetap disimpan.** Saat game diperbarui, server lama masih berjalan. Tanpa aturan ini, pemain yang masuk ke server lama kehilangan alat band baru.
+8. **Hati-hati di Studio:** kalau **Enable Studio Access to API Services** dinyalakan, pembelian di Studio memakai nomor seri asli. Selama mati, nomornya hanya hitungan sementara.
+9. **Dicek dengan `tools/pace`:** pemain yang membeli setiap alat begitu mampu mencapai Pro Studio di menit ke-224, bukan 196. Hitungan ini dibuat sebelum harga khusus di poin 2.
+10. **Diuji di Studio:** desktop dan simulator iPhone 7. Rare, Legendary, dan Mythical dibeli dan dipajang; memindah dan menurunkan pajangan; klik ganda di Buy; Cash kurang; dan 486 permintaan aneh ke dua remote baru, yang menghasilkan satu pembelian sah tanpa error. Sesi Mythical dibayar (menutup catatan D48 poin 12). 356 tes lulus. **Belum diuji:** nomor seri di DataStore sungguhan (menunggu versi Private di gelombang D), pajangan dilihat pemain kedua, 6 plot penuh pajangan, dan HP sungguhan.
