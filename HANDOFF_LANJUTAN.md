@@ -31,12 +31,15 @@ Semua alat dan ruangan sejak Band Room masih berbentuk balok (`src/shared/ui/Sto
 **Belum pernah diuji:** HP sungguhan, beberapa pemain sungguhan sekaligus dengan isi M2, dan orang selain pemilik. Playtest M1 dilewati atas keputusan pemilik (D42).
 
 ## 4. Pekerjaan berikutnya
+**Dibagi dua sejak 25 Des 2026 (pemilik):** pengujian (poin 1–3) dikerjakan di akun lain, build M3 (poin 5) di sesi terpisah. Pencatatan sudah dicoba pemilik dan jalan. Sesi pengujian mulai dari persiapan di `PLAYTEST_M2.md` §1, lalu penguji pertama. Sebelum sesi, tutup panel Studio selain Rojo: area game yang pendek memunculkan tampilan layar kecil.
+
 1. **Pemilik menjalankan playtest** dengan 3–5 orang memakai `PLAYTEST_M2.md`, minimal satu di HP sungguhan. Jawab pertanyaan pemilik tentang langkahnya satu per satu.
 2. **Baca hasilnya** dengan `lune run tools/report` (log Studio di komputer ini) dan tabel wawancara, lalu bandingkan dengan §6 di `PLAYTEST_M2.md`.
 3. **Setel angka:** isi `HANDS` di `tools/pace.luau` dengan waktu dari laporan, jalankan simulator, lalu ubah harga di `config/shop.luau` dan `config/studios.luau` atau bayaran di `config/archetypes.luau`. Catat sebagai keputusan baru.
 4. **Yang bisa dikerjakan tanpa menunggu playtest:**
    - Perintah desain ART2D untuk alat gelombang C dan D. Id, colokan, dan ukurannya ada di `config/devices.luau` dan `config/deviceVisuals.luau`.
-5. Gabungkan `m2-alpha` ke `main` setelah pemilik setuju, lalu buat `PLAN_M3.md` (prestige dan monetisasi, lihat `ROADMAP.md`).
+5. **M3:** rencananya di `PLAN_M3.md` (draf, menunggu persetujuan K1–K10).
+6. Gabungkan `m2-alpha` ke `main` setelah playtest dan persetujuan pemilik.
 
 **Sesi desain ART2D** (di akun lama) mengerjakan cabang `art-2d-concepts`. Gambar drum kit dan bass menunggu persetujuan pemilik; keyboard, mixer 8ch, power strip 6, dan ruangan Band Room belum digambar. Perintahnya: `HANDOFF_ART2D_M2.md`. Alat gelombang C dan D belum punya perintah desain.
 

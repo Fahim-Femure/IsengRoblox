@@ -70,6 +70,8 @@ Kriteria penerimaan:
 ---
 
 ## Milestone 3 — Prestige dan monetisasi (± 4–6 minggu)
+Rencana rinci: `PLAN_M3.md` (draf).
+
 **Tujuan:** menyelesaikan loop jangka panjang dan pendapatan.
 
 Lingkup:
