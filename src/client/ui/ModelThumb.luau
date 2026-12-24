@@ -11,7 +11,7 @@ local FOV = 20
 local DEVICE_VIEW = Vector3.new(-0.62, 0.36, -0.7).Unit -- from the front (-Z), a little above
 local NPC_VIEW = Vector3.new(-0.42, 0.16, -0.9).Unit
 local SILHOUETTE = Color3.fromRGB(0x2B, 0x2A, 0x2E)
-local BUST_ZOOM = 1.45 -- frame height in head heights
+local BUST_ZOOM = 1.15 -- frame height in head heights
 
 local ModelThumb = {}
 

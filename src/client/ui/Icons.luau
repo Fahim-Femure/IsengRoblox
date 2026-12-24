@@ -454,7 +454,7 @@ function Icons.line(
 end
 
 -- Path2D has no fill: shrinking copies of the outline, each stroked wide enough to meet the next.
-local RINGS = { 0.86, 0.6, 0.34, 0.1 }
+local RINGS = { 0.78, 0.5, 0.2 }
 
 function Icons.solid(parent: Instance, name: string, x: number, y: number, size: number, color: Color3): Frame
 	local f = holder(parent, "Icon_" .. name, x, y, size)
@@ -470,7 +470,7 @@ function Icons.solid(parent: Instance, name: string, x: number, y: number, size:
 			table.insert(points, cx + (outline[i] - cx) * ring)
 			table.insert(points, cy + (outline[i + 1] - cy) * ring)
 		end
-		Icons.path(f, points, GRID, GRID, color, 3.4 * size / GRID * Theme.scale(), true)
+		Icons.path(f, points, GRID, GRID, color, 5 * size / GRID * Theme.scale(), true)
 	end
 	return f
 end

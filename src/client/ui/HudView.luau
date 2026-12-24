@@ -74,6 +74,21 @@ local function wrap(label: TextLabel)
 	label.LineHeight = math.clamp(17 * Theme.scale() / label.TextSize, 0.75, 1)
 end
 
+-- How many lines a text takes in a column, breaking between words as TextWrapped does.
+local function lineCount(value: string, style: string, w: number): number
+	local lines, line = 1, ""
+	for _, word in string.split(value, " ") do
+		local longer = if line == "" then word else line .. " " .. word
+		if line ~= "" and widthOf(longer, style) > w then
+			lines += 1
+			line = word
+		else
+			line = longer
+		end
+	end
+	return lines
+end
+
 -- Wallet -------------------------------------------------------------------------
 
 function HudView.withCommas(n: number): string
@@ -363,9 +378,9 @@ end
 -- The current tutorial step; returns its height.
 function HudView.tutorial(parent: Instance, step: TutorialStep, w: number, ack: (string) -> ()): number
 	local textW = w - 24 - (if step.needsAck then 66 else 0)
-	-- Two lines normally; three on narrow phones. Wrapping leaves some room unused at line ends.
-	local lines = math.clamp(math.ceil(widthOf(step.text, "body") * 1.08 / textW), 1, 3)
-	local rowH = if step.needsAck then math.max(lines * 17, KEY_H) else lines * 17
+	-- A little higher than its lines, or the last one is cut.
+	local textH = lineCount(step.text, "body", textW) * 17 + 4
+	local rowH = if step.needsAck then math.max(textH, KEY_H) else textH
 	local h = rowH + 29
 	local frame = Theme.box(parent, "Step", 0, 0, w, h, color.face, 14)
 	Theme.stroke(frame, color.faceLine)

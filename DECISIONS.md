@@ -585,4 +585,4 @@ Desain diminta dan disetujui pemilik ("Pasang ke game"). Sumber desain: file Fig
    - Baris alat menampilkan status singkat (`Plug in`, `No power`, `No output`, `Place it`, `Not owned`, `Live`), bukan skor per alat.
    - Snapshot `SignalState` mengirim `archetypeId`, bukan `clientName`.
 6. **Tidak diubah:** panel Shop, Clients, dan Placement.
-7. **Sudah diperiksa:** tes Lune, lint, format, `rojo build`, dan tata letak enam ukuran layar lewat modul HUD asli yang dijalankan di luar Roblox. **Belum diperiksa di Studio atau HP:** cahaya dan sudut gambar 3D, ukuran font sebenarnya, dan posisi terhadap tombol Roblox.
+7. **Sudah diperiksa:** tes Lune, lint, format, `rojo build`; tata letak enam ukuran layar lewat modul HUD asli yang dijalankan di luar Roblox; Play di Studio (desktop, langkah tutorial 1): kartu, gambar 3D, font, dompet, `Premium` terkunci, `Suggest`, Clients, Shop, dan Rack/Walk. **Belum diperiksa di Studio:** banner klien aktif dan sesi berjalan, serta layar HP (Device Simulator atau HP sungguhan).
