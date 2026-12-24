@@ -18,6 +18,7 @@ local Bands = require(Shared:WaitForChild("clients"):WaitForChild("Bands") :: Mo
 local City = require(Shared:WaitForChild("city"):WaitForChild("City") :: ModuleScript) :: any
 local Encore = require(Shared:WaitForChild("clients"):WaitForChild("Encore") :: ModuleScript) :: any
 local Fit = require(Shared:WaitForChild("clients"):WaitForChild("Fit") :: ModuleScript) :: any
+local Robux = require(Shared:WaitForChild("robux"):WaitForChild("Robux") :: ModuleScript) :: any
 local Session = require(Shared:WaitForChild("clients"):WaitForChild("Session") :: ModuleScript) :: any
 local Style = require(Shared:WaitForChild("clients"):WaitForChild("Style") :: ModuleScript) :: any
 local Sessions = require(Shared:WaitForChild("clients"):WaitForChild("Sessions") :: ModuleScript) :: any
@@ -35,6 +36,7 @@ local Guard = require(lib:WaitForChild("Guard") :: ModuleScript) :: any
 local Net = require(lib:WaitForChild("Net") :: ModuleScript) :: any
 local RateLimit = require(lib:WaitForChild("RateLimit") :: ModuleScript) :: any
 local EconomyService = require(script.Parent:WaitForChild("EconomyService") :: ModuleScript) :: any
+local PassService = require(script.Parent:WaitForChild("PassService") :: ModuleScript) :: any
 local PlotService = require(script.Parent:WaitForChild("PlotService") :: ModuleScript) :: any
 local SaveService = require(script.Parent:WaitForChild("SaveService") :: ModuleScript) :: any
 local StudioService = require(script.Parent:WaitForChild("StudioService") :: ModuleScript) :: any
@@ -281,7 +283,8 @@ local function settle(player: Player, data: any, a: Active)
 	local ctx = EconomyService.context()
 	local studioId = a.session.studioId
 	local evaluation = evaluateActive(data, a)
-	local result = Actions.settle(data, ctx, a.archetype, evaluation, Actions.comfort(data, ctx, studioId))
+	local comfort, perks = Actions.comfort(data, ctx, studioId), PassService.perksOf(player)
+	local result = Actions.settle(data, ctx, a.archetype, evaluation, comfort, perks)
 	EconomyService.logCash(player, false, result.pay, data.cash, "Session", a.archetype.id)
 	result.name = if Bands.gradeOf(a.archetype.id) then a.archetype.displayName else a.npc.name
 	result.archetypeId = a.archetype.id
@@ -358,8 +361,9 @@ local function start(player: Player, active: Active): (boolean, string?)
 	return ok, err
 end
 
--- The technician sees to one studio at a time: the first with a client who does not play yet.
-local function technician(player: Player, st: PlayerClients, data: any)
+-- Whoever plugs in the cables for the player, `speed` per second (Actions.wiringSpeed), sees to one studio at
+-- a time: the first with a client who does not play yet.
+local function technician(player: Player, st: PlayerClients, data: any, speed: number)
 	local ctx = EconomyService.context()
 	for _, studio in studioList do
 		local active = st.active[studio.id]
@@ -376,7 +380,7 @@ local function technician(player: Player, st: PlayerClients, data: any)
 				patch = AutoPatch.plan(graph, requirementOf(active.archetype), cables)
 				active.patch = patch
 			end
-			for _ = 1, math.min(#patch, Actions.workOf(data, ctx, "technician") * TICK_SECONDS) do
+			for _ = 1, math.min(#patch, speed * TICK_SECONDS) do
 				local step = table.remove(patch, 1)
 				local done
 				if step.kind == "unplug" then
@@ -400,12 +404,17 @@ end
 
 -- The receptionist does one thing at a time: starts whoever can play well, or takes the best client in the
 -- line that a free studio is fit for. True if something changed.
-local function receptionist(player: Player, st: PlayerClients, data: any, now: number): boolean
+local function receptionist(
+	player: Player,
+	st: PlayerClients,
+	data: any,
+	now: number,
+	wiring: boolean
+): boolean
 	if now < st.deskFree then
 		return false
 	end
 	local rooms = {}
-	local wiring = Actions.onDuty(data, "technician")
 	for _, studio in studioList do
 		local saved = data.studios[studio.id]
 		local active = st.active[studio.id]
@@ -511,6 +520,7 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 	end
 	-- Nobody comes before there is a plot, nor to a studio that cannot take its first client yet.
 	local servable = Actions.servable(data, archetypeList, st.active)
+	local perks = PassService.perksOf(player)
 	if not (PlotService.hasPlot(player) and Actions.isOpen(data, EconomyService.context(), servable)) then
 		st.queue.nextArrival = now + economy.queue.firstArrivalSeconds
 	end
@@ -519,7 +529,10 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 	local changed = false
 	local r = Queue.tick(st.queue, now, data.reputation, archetypeList, {
 		force = force,
-		gap = Queue.gap(economy.queue, studiosOf(data)) * City.gapMult(data.city),
+		gap = Queue.gap(economy.queue, studiosOf(data)) * City.gapMult(data.city) * Robux.gapMult(
+			data.boosts
+		),
+		extra = Robux.places(perks),
 		servable = servable,
 		playing = Sessions.kinds(st.active),
 		drawn = Actions.drawn(data, archetypeList),
@@ -554,11 +567,12 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 	for _, a in Sessions.finished(st.active, now) do
 		settle(player, data, a)
 	end
-	if Actions.onDuty(data, "technician") then
-		technician(player, st, data)
+	local speed = Actions.wiringSpeed(data, EconomyService.context(), perks)
+	if speed then
+		technician(player, st, data, speed)
 	end
 	if Actions.onDuty(data, "receptionist") then
-		changed = receptionist(player, st, data, now) or changed
+		changed = receptionist(player, st, data, now, speed ~= nil) or changed
 	end
 	if changed or Sessions.isPlaying(st.active) then
 		push(player)
@@ -642,6 +656,14 @@ local function onStart(player: Player, studio: unknown)
 		TelemetryService.note(player, "started", os.clock() - active.since)
 	end
 	push(player)
+end
+
+-- The next ordinary client comes at once, if there is room in the line.
+function ClientService.hurry(player: Player)
+	local st = states[player]
+	if st then
+		st.queue.nextArrival = math.min(st.queue.nextArrival, os.clock())
+	end
 end
 
 -- Everybody goes home at once, unpaid: the player leaves this city (CityService).

@@ -16,6 +16,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local config = Shared:WaitForChild("config")
 local portStyles = require(config:WaitForChild("portStyles") :: ModuleScript) :: any
 local plotConfig = require(config:WaitForChild("plot") :: ModuleScript) :: any
+local economy = require(config:WaitForChild("economy") :: ModuleScript) :: any
 local visuals = require(config:WaitForChild("deviceVisuals") :: ModuleScript) :: any
 local studioFolder = Shared:WaitForChild("studio")
 local Actions = require(Shared:WaitForChild("game"):WaitForChild("Actions") :: ModuleScript) :: any
@@ -25,11 +26,13 @@ local Collection =
 	require(Shared:WaitForChild("collection"):WaitForChild("Collection") :: ModuleScript) :: any
 local Inventory = require(studioFolder:WaitForChild("Inventory") :: ModuleScript) :: any
 local Layout = require(studioFolder:WaitForChild("Layout") :: ModuleScript) :: any
+local Robux = require(Shared:WaitForChild("robux"):WaitForChild("Robux") :: ModuleScript) :: any
 local Style = require(Shared:WaitForChild("clients"):WaitForChild("Style") :: ModuleScript) :: any
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 local AssetLibrary = require(script.Parent:WaitForChild("AssetLibrary") :: ModuleScript) :: any
 local GradeTag = require(script.Parent:WaitForChild("GradeTag") :: ModuleScript) :: any
 local Trees = require(script.Parent:WaitForChild("Trees") :: ModuleScript) :: any
+local VipTag = require(script.Parent:WaitForChild("VipTag") :: ModuleScript) :: any
 
 local PORT_SIZE = Layout.PORT_SIZE
 local RING_THICKNESS = 0.04
@@ -329,7 +332,7 @@ local function buildCityBoard(frame: CFrame, city: any, inLobby: boolean, folder
 end
 
 -- Built from blocks: the imported lobby has the old corner shop in the same mesh (D37).
-local function buildLobby(frame: CFrame, accent: Color3, folder: Folder)
+local function buildLobby(frame: CFrame, accent: Color3, trim: Color3, folder: Folder)
 	local g = GROUND
 	local wall = CREAM_WALL
 	plotBox(frame, "LobbyFloor", 132, g, 44, 160, g + 0.25, 64, CHALK, folder)
@@ -341,9 +344,9 @@ local function buildLobby(frame: CFrame, accent: Color3, folder: Folder)
 		plotBox(frame, "LobbyLow", x[1], g, 44, x[2], g + 3, 44.6, wall, folder)
 		plotBox(frame, "LobbySill", x[1], g + 3, 43.9, x[2], g + 3.25, 44.7, accent, folder)
 	end
-	plotBox(frame, "LobbyTrim", 132, g + 9, 63.2, 160, g + 9.4, 64.1, accent, folder)
-	plotBox(frame, "LobbyTrim", 131.9, g + 9, 44, 132.8, g + 9.4, 63.2, accent, folder)
-	plotBox(frame, "LobbyTrim", 159.2, g + 9, 44, 160.1, g + 9.4, 63.2, accent, folder)
+	plotBox(frame, "LobbyTrim", 132, g + 9, 63.2, 160, g + 9.4, 64.1, trim, folder)
+	plotBox(frame, "LobbyTrim", 131.9, g + 9, 44, 132.8, g + 9.4, 63.2, trim, folder)
+	plotBox(frame, "LobbyTrim", 159.2, g + 9, 44, 160.1, g + 9.4, 63.2, trim, folder)
 	plotBox(frame, "Reception", 138, g, 57, 154, g + 2.9, 59, OAK, folder)
 	plotBox(frame, "ReceptionTop", 137.6, g + 2.9, 56.7, 154.4, g + 3.2, 59.3, WALNUT, folder)
 	boardText(plotBox(frame, "LobbyBoard", 139, g + 4.6, 63.1, 153, g + 7.8, 63.4, accent, folder), "STAFF")
@@ -355,7 +358,7 @@ local function buildLobby(frame: CFrame, accent: Color3, folder: Folder)
 end
 
 -- Text on the street side of a board.
-local function buildFrontYard(frame: CFrame, ownerName: string, city: any, folder: Folder)
+local function buildFrontYard(frame: CFrame, ownerName: string, city: any, vip: boolean, folder: Folder)
 	local g = GROUND
 	for _, path in plotConfig.paths do
 		plotBox(frame, "Path", path[1], g, 0, path[2], g + 0.12, 20, CHALK, folder)
@@ -363,7 +366,23 @@ local function buildFrontYard(frame: CFrame, ownerName: string, city: any, folde
 	for _, pylon in plotConfig.pylons do
 		local a, b = pylon[1], pylon[2]
 		plotBox(frame, "GatePylon", a, g, 16, b, g + 12, 19, WALNUT, folder)
-		plotBox(frame, "GateSign", a - 1.5, g + 12, 15.6, b + 1.5, g + 16, 19.4, OAK, folder)
+		local sign = plotBox(frame, "GateSign", a - 1.5, g + 12, 15.6, b + 1.5, g + 16, 19.4, OAK, folder)
+		if vip then
+			sign.Color = VipTag.GOLD
+			plotBox(frame, "GateBase", a - 0.3, g, 15.7, b + 0.3, g + 1.2, 19.3, VipTag.GOLD, folder)
+			plotBox(
+				frame,
+				"GateBand",
+				a - 0.15,
+				g + 10.9,
+				15.85,
+				b + 0.15,
+				g + 11.5,
+				19.15,
+				VipTag.GOLD,
+				folder
+			)
+		end
 		local face =
 			plotBox(frame, "GateSignFace", a - 1, g + 12.5, 15.4, b + 1, g + 15.5, 15.6, CHALK, folder)
 		boardText(face, ownerName .. "\n" .. string.upper(city.name))
@@ -377,18 +396,23 @@ local function buildFrontYard(frame: CFrame, ownerName: string, city: any, folde
 	local s = plotConfig.zones.spawn
 	local sx, sz = s.position[1] + s.size[1] / 2, s.position[2] + s.size[2] / 2
 	disc(frame, sx, g + 0.05, sz, 4, hex(city.accent), folder)
+	if vip then
+		disc(frame, sx, g + 0.02, sz, 4.5, VipTag.GOLD, folder)
+	end
 	disc(frame, sx, g + 0.1, sz, 3.4, CHALK, folder)
 end
 
 -- The waiting line for clients (D36), along the promenade: a sign, a strip on the ground and a rope
 -- behind it.
-local function buildQueue(frame: CFrame, accent: Color3, folder: Folder)
+local function buildQueue(frame: CFrame, accent: Color3, rope: Color3, extra: number, folder: Folder)
 	local v = plotConfig.visitors
 	local g = GROUND
-	local z, first, last = v.queue[1][2], v.queue[1][1], v.queue[#v.queue][1]
+	local places = economy.queue.maxSize + 1 + extra -- one for a special band
+	local z, first, last = v.queue[1][2], v.queue[1][1], v.queue[places][1]
 	local x0, x1 = first - 2.4, last + 2.4
 	plotBox(frame, "QueueMat", x0, g, z - 1.6, x1, g + 0.06, z + 1.6, accent, folder).CanCollide = false
-	for _, spot in v.queue do
+	for i = 1, places do
+		local spot = v.queue[i]
 		local mark =
 			plotBox(frame, "QueueMark", spot[1] - 1, g, z - 1, spot[1] + 1, g + 0.1, z + 1, CHALK, folder)
 		mark.CanCollide = false
@@ -411,9 +435,9 @@ local function buildQueue(frame: CFrame, accent: Color3, folder: Folder)
 		)
 		post.CanCollide = false
 	end
-	local rope =
-		plotBox(frame, "QueueRope", x0, g + 2.55, back - 0.07, x1, g + 2.7, back + 0.07, TOMATO, folder)
-	rope.CanCollide = false
+	local line =
+		plotBox(frame, "QueueRope", x0, g + 2.55, back - 0.07, x1, g + 2.7, back + 0.07, rope, folder)
+	line.CanCollide = false
 	local sx, sz = v.sign[1], v.sign[2]
 	plotBox(frame, "QueueSignPost", sx - 0.15, g, sz - 0.15, sx + 0.15, g + 4.2, sz + 0.15, WALNUT, folder)
 	local board =
@@ -506,11 +530,12 @@ local function buildLand(
 	ownerName: string,
 	city: any,
 	hasMoved: boolean,
+	perks: { [string]: boolean },
 	parent: Instance
 )
 	local folder = Instance.new("Folder")
 	folder.Name = "Land"
-	local accent = hex(city.accent)
+	local accent, vip = hex(city.accent), perks.vip == true
 	local depth = plotConfig.size[2]
 	for index, parcel in plotConfig.parcels do
 		local x0, x1 = parcel.x, parcel.x + parcel.width
@@ -538,7 +563,7 @@ local function buildLand(
 		end
 	end
 	if stage >= plotConfig.lobbyStage then
-		buildLobby(frame, accent, folder)
+		buildLobby(frame, accent, if vip then VipTag.GOLD else accent, folder)
 		buildCityBoard(frame, city, true, folder)
 	else
 		local lot = plotConfig.emptyLot
@@ -559,8 +584,8 @@ local function buildLand(
 			buildCityBoard(frame, city, false, folder)
 		end
 	end
-	buildFrontYard(frame, ownerName, city, folder)
-	buildQueue(frame, accent, folder)
+	buildFrontYard(frame, ownerName, city, vip, folder)
+	buildQueue(frame, accent, if vip then VipTag.GOLD else TOMATO, Robux.places(perks), folder)
 	if nextStudio then
 		buildSaleSign(frame, plotConfig.parcels[stage + 1], nextStudio, folder)
 		buildNextRoom(frame, nextStudio, folder)
@@ -1021,10 +1046,19 @@ export type Built = {
 }
 
 -- Builds or updates the plot of `owner` in `parent`. Land and studio shells stay as they are while
--- the stage and the city do not change; of the gear only what moved is built again.
-function PlotBuilder.build(owner: Player, index: number, data: any, ctx: any, parent: Instance): Built
+-- the stage, the city and the passes do not change; of the gear only what moved is built again.
+-- `perks`: the passes the owner has now (config/robux).
+function PlotBuilder.build(
+	owner: Player,
+	index: number,
+	data: any,
+	ctx: any,
+	parent: Instance,
+	perks: { [string]: boolean }
+): Built
 	local frame = PlotBuilder.plotFrame(index)
 	local stage = ownedStage(data, ctx)
+	local look = string.format("%s%d", if perks.vip then "vip" else "", Robux.places(perks))
 	local folder = parent:FindFirstChild(tostring(owner.UserId))
 	if
 		folder
@@ -1032,6 +1066,7 @@ function PlotBuilder.build(owner: Player, index: number, data: any, ctx: any, pa
 			folder:GetAttribute("PlotIndex") ~= index
 			or folder:GetAttribute("Stage") ~= stage
 			or folder:GetAttribute("City") ~= data.city.id
+			or folder:GetAttribute("Look") ~= look
 		)
 	then
 		folder:Destroy()
@@ -1044,6 +1079,7 @@ function PlotBuilder.build(owner: Player, index: number, data: any, ctx: any, pa
 		created:SetAttribute("PlotIndex", index)
 		created:SetAttribute("Stage", stage)
 		created:SetAttribute("City", data.city.id)
+		created:SetAttribute("Look", look)
 		local nextStudio: any = nil
 		for _, studio in ctx.studios do
 			if studio.stage == stage + 1 then
@@ -1051,7 +1087,7 @@ function PlotBuilder.build(owner: Player, index: number, data: any, ctx: any, pa
 			end
 		end
 		local city = City.get(data.city.id)
-		buildLand(frame, stage, nextStudio, owner.DisplayName, city, data.city.moves > 0, created)
+		buildLand(frame, stage, nextStudio, owner.DisplayName, city, data.city.moves > 0, perks, created)
 		local studiosFolder = Instance.new("Folder")
 		studiosFolder.Name = "Studios"
 		studiosFolder.Parent = created

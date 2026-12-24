@@ -90,7 +90,8 @@ local function action(
 	x: number,
 	y: number,
 	w: number,
-	buy: () -> ()
+	buy: () -> (),
+	getCash: (() -> ())?
 )
 	if offer.left ~= 0 and cash >= offer.price then
 		local b, face = Theme.key(parent, "Buy", color.accent, color.accentShade, 8)
@@ -115,6 +116,19 @@ local function action(
 			Store.withCommas(offer.price),
 			Store.withCommas(offer.price - cash)
 		)
+	if getCash and offer.left ~= 0 then
+		local keyW = widthOf("Get Cash", "item") + 26
+		local b, face = Theme.key(parent, "GetCash", color.accent, color.accentShade, 8)
+		b.Position = UDim2.fromOffset(px(x + w - keyW), px(y))
+		b.Size = UDim2.fromOffset(px(keyW), px(KEY_H))
+		local word = Theme.textAt(face, "Get Cash", "item", color.ink, 0, 0, keyW, KEY_H - 3)
+		word.TextXAlignment = Enum.TextXAlignment.Center
+		b.Activated:Connect(function()
+			Theme.pop(b)
+			getCash()
+		end)
+		w -= keyW + 8
+	end
 	local frame = Theme.box(parent, "Action", x, y, w, KEY_H, color.well, 8)
 	Theme.stroke(frame, color.line)
 	local label = Theme.text(frame, text, "item", color.textMuted)
@@ -122,14 +136,16 @@ local function action(
 	Theme.fit(label, "item", w - 16)
 end
 
--- The card in the middle of the screen. `short`: a phone. Returns it and a function that sets the time.
+-- The card in the middle of the screen. `short`: a phone. `getCash`: opens the shop when the Cash is not
+-- enough, nil if it sells none. Returns the card and a function that sets the time.
 function OfferView.card(
 	parent: Instance,
 	offer: Offer,
 	cash: number,
 	short: boolean,
 	buy: () -> (),
-	close: () -> ()
+	close: () -> (),
+	getCash: (() -> ())?
 ): (Frame, (seconds: number?) -> ())
 	local size = if short then WIDE else TALL
 	local w, h = size.X, size.Y
@@ -166,7 +182,7 @@ function OfferView.card(
 	Theme.textAt(frame, left, "body", color.text, x, infoY, textW / 2, 18)
 	local time = Theme.textAt(frame, "", "body", color.warn, x + textW / 2, infoY, textW / 2, 18)
 	time.TextXAlignment = Enum.TextXAlignment.Right
-	action(frame, offer, cash, x, h - KEY_H - 12, textW, buy)
+	action(frame, offer, cash, x, h - KEY_H - 12, textW, buy, getCash)
 	local function setTime(seconds: number?)
 		time.Text = OfferView.timeText(seconds)
 	end

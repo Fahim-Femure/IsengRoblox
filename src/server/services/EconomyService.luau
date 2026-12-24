@@ -14,6 +14,7 @@ local Quests = require(Shared:WaitForChild("quests"):WaitForChild("Quests") :: M
 
 local lib = script.Parent.Parent:WaitForChild("lib")
 local Net = require(lib:WaitForChild("Net") :: ModuleScript) :: any
+local PassService = require(script.Parent:WaitForChild("PassService") :: ModuleScript) :: any
 local SaveService = require(script.Parent:WaitForChild("SaveService") :: ModuleScript) :: any
 
 local EconomyService = {}
@@ -43,7 +44,7 @@ function EconomyService.context(): any
 	return ctx
 end
 
-local function snapshot(data: any): any
+local function snapshot(data: any, perks: { [string]: boolean }): any
 	local items = {}
 	for itemId, item in data.inventory.items do
 		table.insert(items, { id = itemId, defId = item.defId, spot = item.spot })
@@ -121,6 +122,10 @@ local function snapshot(data: any): any
 		collectionValue = Collection.value(data.collection),
 		priceCut = City.priceCut(data.city), -- shop prices have it already; for the tags in the store
 		canSetUp = Actions.canSetUp(data, ctx),
+		tutorialDone = data.tutorial.done, -- nothing is sold for Robux before
+		perks = perks, -- passes, by key
+		boosts = data.boosts, -- seconds of play left, by key
+		autoWire = Actions.wiringSpeed(data, ctx, perks) ~= nil,
 		city = {
 			id = data.city.id,
 			moves = data.city.moves,
@@ -138,7 +143,7 @@ end
 function EconomyService.push(player: Player)
 	local data = SaveService.get(player)
 	if data then
-		Net.remote("PlayerState"):FireClient(player, snapshot(data))
+		Net.remote("PlayerState"):FireClient(player, snapshot(data, PassService.perksOf(player)))
 		for _, callback in afterPush do
 			task.spawn(callback, player)
 		end

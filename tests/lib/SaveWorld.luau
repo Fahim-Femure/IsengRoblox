@@ -225,8 +225,33 @@ function SaveWorld.new(): any
 		server.SaveService.init()
 		server.SaveService.start()
 
+		-- Another real service of the game on this server. `fakes`: every module it requires that is not
+		-- plain logic, by name; `roblox`: Roblox services besides the ones above.
+		function server.service(name: string, fakes: { [string]: any }, roblox: { [string]: any }): any
+			for key, value in roblox do
+				services[key] = value
+			end
+			local others = table.clone(environment)
+			others.require = function(target: any)
+				local module = fakes[target.Name] or modules[target.Name]
+				return assert(module, "SaveWorld: no module " .. target.Name)
+			end
+			others.Enum = {
+				ProductPurchaseDecision = { PurchaseGranted = "granted", NotProcessedYet = "later" },
+			}
+			local service = load("src/server/services/" .. name .. ".luau", others)
+			if service.init then
+				service.init()
+			end
+			if service.start then
+				task.spawn(service.start)
+			end
+			return service
+		end
+
 		function server.join(userId: number): any
-			local player: any = { UserId = userId, Name = "P" .. userId, Parent = players }
+			local player: any =
+				{ UserId = userId, Name = "P" .. userId, Parent = players, CharacterAdded = signal() }
 			function player:Kick(message: string)
 				server.kicked[userId] = message
 				server.leave(player)

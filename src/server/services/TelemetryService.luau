@@ -144,6 +144,11 @@ local notes: { [string]: (r: any, now: number, player: Player, a: any, b: any, c
 		say(player, string.format("built %s after %.1f minutes of play", studioId, played / 60))
 		event(player, "StudioBuiltMinutes", played / 60, fields(studioId))
 	end,
+	-- key of a pass or product (config/robux), Robux paid (0: a pass, which does not say)
+	robux = function(_, _, player, key, paid)
+		say(player, "bought " .. key)
+		event(player, "RobuxPurchase", paid, fields(key))
+	end,
 	-- the new city, how often the player moved in all, Brand Equity earned
 	moved = function(_, _, player, cityId, moves, equity)
 		local played = SaveService.get(player).stats.seconds

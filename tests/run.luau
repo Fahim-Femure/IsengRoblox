@@ -40,6 +40,5 @@ for _, line in failures do
 end
 print(string.format("\n%d passed, %d failed, %d spec files", passed, failed, #specFiles))
 
-if failed > 0 or #specFiles == 0 then
-	process.exit(1)
-end
+-- Always ends here: the services some specs run (tests/lib/SaveWorld) have loops that never do.
+process.exit(if failed > 0 or #specFiles == 0 then 1 else 0)

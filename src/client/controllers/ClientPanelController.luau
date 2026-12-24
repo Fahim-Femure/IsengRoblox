@@ -296,10 +296,12 @@ local function updateBanner()
 		return
 	end
 	if a.state == "waiting" then
+		local state = StateController.get()
 		HudController.setClientBanner({
 			title = titleOf(a) .. " is walking in",
 			hint = if StaffController.isOnDuty("technician")
 				then "The technician plugs everything in"
+				elseif state and state.autoWire then "Auto-Patch plugs everything in"
 				else "Check the cables meanwhile",
 			walking = true,
 		})

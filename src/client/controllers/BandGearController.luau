@@ -21,6 +21,7 @@ local OwnPlot =
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
 local PlacementController = require(script.Parent:WaitForChild("PlacementController") :: ModuleScript) :: any
+local RobuxController = require(script.Parent:WaitForChild("RobuxController") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
 local WiringController = require(script.Parent:WaitForChild("WiringController") :: ModuleScript) :: any
 
@@ -36,6 +37,7 @@ local endsAt: number? = nil -- local clock time the offer ends
 local card: Frame? = nil
 local setTime: ((number?) -> ())? = nil
 local slotShown: number? = nil -- the open list is about this pedestal
+local wantsCash = false -- the player went from the card to the shop
 
 local function remote(name: string): RemoteEvent
 	return ReplicatedStorage:WaitForChild("Remotes"):WaitForChild(name) :: RemoteEvent
@@ -80,7 +82,14 @@ function BandGearController.open()
 		function()
 			remote("RequestBandGear"):FireServer()
 		end,
-		closeCard
+		closeCard,
+		if RobuxController.hasCash()
+			then function()
+				local now = StateController.get()
+				wantsCash = true
+				RobuxController.open(math.max(1, offer.price - now.cash))
+			end
+			else nil
 	)
 	card, setTime = frame, time
 	time(secondsLeft())
@@ -261,6 +270,9 @@ function BandGearController.start()
 	remote("ActionResult").OnClientEvent:Connect(function(name, ok, _, key)
 		if name == "bandGear" and ok and typeof(key) == "string" then
 			onBought(key)
+		elseif name == "robux" and ok and wantsCash then
+			wantsCash = false
+			BandGearController.open() -- back to what the Cash was for
 		end
 	end)
 	StateController.onChanged(function()

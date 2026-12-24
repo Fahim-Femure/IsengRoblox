@@ -21,6 +21,7 @@ local PlotBuilder = require(lib:WaitForChild("PlotBuilder") :: ModuleScript) :: 
 local Scenery = require(lib:WaitForChild("Scenery") :: ModuleScript) :: any
 local RateLimit = require(lib:WaitForChild("RateLimit") :: ModuleScript) :: any
 local EconomyService = require(script.Parent:WaitForChild("EconomyService") :: ModuleScript) :: any
+local PassService = require(script.Parent:WaitForChild("PassService") :: ModuleScript) :: any
 local SaveService = require(script.Parent:WaitForChild("SaveService") :: ModuleScript) :: any
 
 local PlotService = {}
@@ -78,7 +79,8 @@ function PlotService.rebuild(player: Player)
 	if index == nil or data == nil then
 		return
 	end
-	local built = PlotBuilder.build(player, index, data, EconomyService.context(), plotsFolder)
+	local perks = PassService.perksOf(player)
+	local built = PlotBuilder.build(player, index, data, EconomyService.context(), plotsFolder, perks)
 	spawnOf[player] = built.spawnCFrame
 	for _, callback in rebuiltCallbacks do
 		task.spawn(callback, player)

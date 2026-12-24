@@ -19,6 +19,7 @@ local Net = require(script.Parent.Parent:WaitForChild("lib"):WaitForChild("Net")
 local STORE_NAME = "PlayerData_v1"
 local KEY_PREFIX = "Player_"
 local RETRY_SECONDS = 30 -- after a failed save; ProfileStore alone would wait for the next auto-save
+local SAVE_SECONDS = 30 -- how long saveAsync waits for an answer
 local LOAD_FAILS_BEFORE_NOTICE = 2 -- a single failed load call is over in a second or two
 
 type Loaded = (player: Player, data: any) -> ()
@@ -56,6 +57,31 @@ function SaveService.save(player: Player)
 	if profile then
 		profile:Save()
 	end
+end
+
+-- The player's data as it is in the data store, nil without a session.
+function SaveService.lastSaved(player: Player): any?
+	local profile = profiles[player]
+	return if profile then profile.LastSavedData else nil
+end
+
+-- Saves now and yields until a save went through, the session is over, or nothing was heard for a while. It
+-- can be a save that was on its way already: look at lastSaved for what it had.
+function SaveService.saveAsync(player: Player)
+	local profile = profiles[player]
+	if not profile then
+		return
+	end
+	local done = false
+	local connection = profile.OnAfterSave:Connect(function()
+		done = true
+	end)
+	profile:Save()
+	local stop = os.clock() + SAVE_SECONDS
+	while not done and profiles[player] == profile and os.clock() < stop do
+		task.wait(0.1)
+	end
+	connection:Disconnect()
 end
 
 local function replaceContents(target: { [any]: any }, source: { [any]: any })

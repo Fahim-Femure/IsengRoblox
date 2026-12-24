@@ -64,6 +64,7 @@ local hud: any = {
 	tutorial = nil, -- HudView.TutorialStep
 	goal = nil, -- HudView.Goal, shown once the tutorial is over
 	quests = nil, -- how many can be claimed; nil before there are any
+	shop = false, -- there is something to buy for Robux
 	picker = nil, -- HudView.PickerState while the player chooses a plot
 	placing = nil, -- HudView.PlacerState while the player places an item
 	message = nil, -- { value, kind, untilTime } while a message is up
@@ -157,12 +158,14 @@ local function renderStudios()
 	end
 end
 
--- Not in the close-up, where the space is needed for the ports.
+-- The two square keys. Not in the close-up, where the space is needed for the ports.
 local function renderQuests()
 	if not parts then
 		return
 	end
-	parts.questKey.Visible = hud.quests ~= nil and not (hud.rack or hud.inStore or hud.picker or hud.placing)
+	local free = not (hud.rack or hud.inStore or hud.picker or hud.placing)
+	parts.questKey.Visible = hud.quests ~= nil and free
+	parts.shopKey.Visible = hud.shop and free
 	parts.setQuests(hud.quests or 0)
 end
 
@@ -279,6 +282,11 @@ local function build()
 	end)
 	p.questKey.AnchorPoint = Vector2.new(1, 0)
 	p.questKey.Position = UDim2.new(1, -margin - px(HudView.TILE_W) - gap, 0, keysY)
+	p.shopKey = HudView.shopKey(root, function()
+		press("Shop", nil)
+	end)
+	p.shopKey.AnchorPoint = Vector2.new(1, 0)
+	p.shopKey.Position = p.questKey.Position + UDim2.fromOffset(0, px(HudView.KEY_H) + gap)
 
 	local cardY = topbar + gap
 	local studiosW = HudView.studiosWidth(#hud.studios)
@@ -464,6 +472,10 @@ function HudController.onQuests(callback: () -> ())
 	callbacks.Quests = callback
 end
 
+function HudController.onShop(callback: () -> ())
+	callbacks.Shop = callback
+end
+
 function HudController.onGear(callback: () -> ())
 	callbacks.Gear = callback
 end
@@ -507,6 +519,12 @@ end
 -- How many quests can be claimed, nil to hide the key.
 function HudController.setQuests(count: number?)
 	hud.quests = count
+	renderQuests()
+end
+
+-- Shows the key of the shop for Robux, below the quests.
+function HudController.setShop(on: boolean)
+	hud.shop = on
 	renderQuests()
 end
 

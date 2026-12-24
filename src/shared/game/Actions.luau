@@ -13,6 +13,7 @@ local Graph = require("../signal/Graph")
 local Inventory = require("../studio/Inventory")
 local Layout = require("../studio/Layout")
 local Quests = require("../quests/Quests")
+local Robux = require("../robux/Robux")
 local Satisfaction = require("../clients/Satisfaction")
 local Score = require("../signal/Score")
 local Style = require("../clients/Style")
@@ -300,6 +301,46 @@ function Actions.buyBonus(data: any, bonusId: string): (number?, ActionError?)
 	data.cash += City.startCash(data.city) - before
 	gatherCrew(data)
 	return cost, nil
+end
+
+-- What a product bought for Robux brings (config/robux). Once per call: robux/Receipts sees to it that a
+-- purchase calls it once. Never yields.
+function Actions.grantProduct(data: any, productKey: string): boolean
+	local product = Robux.get(productKey)
+	if not product then
+		return false
+	end
+	data.cash += product.cash or 0
+	if product.minutes then
+		data.boosts[productKey] = (data.boosts[productKey] or 0) + product.minutes * 60
+	end
+	return true
+end
+
+-- Runs the boosts down while the player plays. Returns the ones that ended.
+function Actions.tickBoosts(data: any, seconds: number): { string }
+	local over = {}
+	for key, left in data.boosts do
+		if left > seconds then
+			data.boosts[key] = left - seconds
+		else
+			table.insert(over, key)
+		end
+	end
+	for _, key in over do
+		data.boosts[key] = nil
+	end
+	return over
+end
+
+-- Cables per second that somebody else plugs in for the player: the technician, or the Auto-Patch pass once
+-- the first session has taught them how. Nil if they do it themselves.
+function Actions.wiringSpeed(data: any, ctx: Context, perks: Robux.Perks): number?
+	if perks.autopatch and data.stats.sessions > 0 then
+		local work = ctx.staff.technician.work
+		return work[#work]
+	end
+	return if Actions.onDuty(data, "technician") then Actions.workOf(data, ctx, "technician") else nil
 end
 
 function Actions.studioCount(data: any, ctx: Context): number
@@ -753,17 +794,21 @@ export type Settlement = {
 
 -- Pays a finished session (GDD 4.2, 7.2): satisfaction from the studio's evaluation for this
 -- archetype (as clients/Style gives it) and the studio's comfort, then Cash, reputation (never below 0)
--- and stats.
+-- and stats. `perks`: the passes the player has now (robux/Robux). They and boosts bring Cash, but neither
+-- reputation nor anything towards Brand Equity.
 function Actions.settle(
 	data: any,
 	ctx: Context,
 	archetype: Types.Archetype,
 	evaluation: Types.Evaluation,
-	comfort: number
+	comfort: number,
+	perks: Robux.Perks?
 ): Settlement
 	local r = Satisfaction.evaluate(evaluation, archetype, comfort, ctx.economy)
 	local basePay = archetype.basePay * (1 + Style.overshoot(archetype, evaluation.signalScore))
-	local mods = { prestige = City.payBonus(data.city) }
+	local mods: Economy.PayoutMods = { prestige = City.payBonus(data.city) }
+	local earned = Economy.payout(basePay, r.satisfaction, ctx.economy.satisfactionMult, mods)
+	mods.pass = Robux.payShare(perks or {}, data.boosts)
 	local pay = Economy.payout(basePay, r.satisfaction, ctx.economy.satisfactionMult, mods)
 	local before = data.reputation
 	data.cash += pay
@@ -775,7 +820,7 @@ function Actions.settle(
 	data.stats.sessions += 1
 	data.stats.revenue += pay
 	data.city.sessions += 1
-	data.city.revenue += pay
+	data.city.revenue += earned
 	return {
 		pay = pay,
 		reputationDelta = data.reputation - before,

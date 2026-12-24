@@ -259,6 +259,19 @@ function HudView.questKey(parent: Instance, press: () -> ()): (TextButton, (numb
 	end
 end
 
+-- The key of the shop for Robux, a square below the quests.
+function HudView.shopKey(parent: Instance, press: () -> ()): TextButton
+	local b, face = Theme.key(parent, "Shop", color.panel, color.well, 14)
+	b.Size = UDim2.fromOffset(px(KEY_H), px(KEY_H))
+	Theme.stroke(b, color.line)
+	Icons.line(face, "shop", 12, 10, 24, color.accent, 2.2)
+	b.Activated:Connect(function()
+		Theme.pop(b)
+		press()
+	end)
+	return b
+end
+
 -- `room` is the height there is for the column; the pictures shrink to fit it.
 function HudView.keys(parent: Instance, state: KeysState, room: number, press: (string) -> ()): (Frame, Keys)
 	local tileH = math.min(TILE_H, math.floor((room - KEY_H) / 3 - GAP))

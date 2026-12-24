@@ -23,10 +23,11 @@
 --   SignalState(studioId, snapshot)   wiring + signal score of one studio
 --   HintResult(studioId, hint)
 --   PlayerState(state)                cash, reputation, inventory, cables, studios and their styles, shop
---                                     prices, staff, quests, city and bonuses
+--                                     prices, staff, quests, city and bonuses, passes and boosts
 --   ActionResult(action, ok, errorCode?, defId?)   a bought room answers "build", other purchases "buy";
 --                                     "bandGear" sends the key of the piece as the last one, "move"
---                                     the Brand Equity earned
+--                                     the Brand Equity earned; "robux" and "boostOver" the key of a pass
+--                                     or product (config/robux)
 --   ClientState(state)                waiting clients + the one in each studio (active, a list)
 --   SessionResult(result)             pay, reputation change, tier of a finished session
 --   TutorialState(step?)              current tutorial step, nil when done

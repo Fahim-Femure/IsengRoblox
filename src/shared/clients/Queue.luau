@@ -32,8 +32,9 @@ export type Queue = {
 -- to the next, instead of the one for a single studio. `servable`: the archetypes the player has the gear
 -- for; the line is never full of clients who have to be sent away: if nobody in it can be served, the next
 -- one can. `playing`: the ones in a studio now (Queue.others). `drawn`: the ones who like a studio's style;
--- they come `draw` times as often.
+-- they come `draw` times as often. `extra`: places in the line on top of the usual ones.
 export type Options = {
+	extra: number?,
 	force: string?,
 	gap: number?,
 	servable: { [string]: boolean }?,
@@ -187,7 +188,8 @@ function Queue.tick(
 	local arrived: { Waiting } = {}
 	local pool = Queue.eligible(archetypes, reputation)
 	local line = ordinary(q)
-	while now >= q.nextArrival and #line < q.config.maxSize and #pool > 0 do
+	local places = q.config.maxSize + (o.extra or 0)
+	while now >= q.nextArrival and #line < places and #pool > 0 do
 		local archetypeId: string
 		if force then
 			archetypeId = force
@@ -206,7 +208,7 @@ function Queue.tick(
 		q.nextArrival += wait
 	end
 	-- A full queue does not bank arrivals: the next one comes a full gap after room appears.
-	if #line >= q.config.maxSize and q.nextArrival < now then
+	if #line >= places and q.nextArrival < now then
 		q.nextArrival = now + wait
 	end
 	return { arrived = arrived, left = left }

@@ -13,6 +13,7 @@
 --   cities        moves to the next city as soon as that is allowed, and spends the Brand Equity on the
 --                 cheapest bonus; "cities=pay" on one bonus only, "cities=none" on nothing
 --   late          with cities: finishes the whole route before moving
+--   robux=cash2x+rush   these passes and boosts (config/robux) on all the time
 --   runs2         as many runs; several scenarios at the same time then take less time
 --   rock/acoustic/podcast   styles for the studios in their order, once they open ("none" for one without)
 --
@@ -29,6 +30,7 @@ local City = require("../src/shared/city/City")
 local Encore = require("../src/shared/clients/Encore")
 local Queue = require("../src/shared/clients/Queue")
 local Quests = require("../src/shared/quests/Quests")
+local Robux = require("../src/shared/robux/Robux")
 local Route = require("../src/shared/clients/Route")
 local Schema = require("../src/shared/save/Schema")
 local Session = require("../src/shared/clients/Session")
@@ -372,6 +374,10 @@ local function play(seed: number, minutes: number, words, route)
 	local single, polite = words.single, words.polite
 	local data = Schema.template()
 	Actions.claim(data, ctx, PLOT_INDEX)
+	for key in words.robux do
+		local product = Robux.get(key)
+		data.boosts[key] = if product and product.minutes then 1 else nil
+	end
 	local queue = Queue.new(economy.queue, 0, seed)
 	local active = Sessions.new()
 	local freeAt, nextStep, viewed = 20, 1, "garage_booth" -- choosing a plot takes a moment
@@ -438,7 +444,7 @@ local function play(seed: number, minutes: number, words, route)
 		end
 		local force = if data.city.sessions == 0 then "solo_acoustic" else nil
 		Quests.refresh(data, BEGIN + now, seed, Actions.servable(data, archetypes, {}))
-		local gap = Queue.gap(economy.queue, #owned) * City.gapMult(data.city)
+		local gap = Queue.gap(economy.queue, #owned) * City.gapMult(data.city) * Robux.gapMult(data.boosts)
 		local servable = Actions.servable(data, archetypes, active)
 		local result = Queue.tick(queue, now, data.reputation, archetypes, {
 			force = force,
@@ -447,6 +453,7 @@ local function play(seed: number, minutes: number, words, route)
 			playing = Sessions.kinds(active),
 			drawn = Actions.drawn(data, archetypes),
 			draw = styles.draw,
+			extra = Robux.places(words.robux),
 		})
 		if not words.nobands then
 			local here = false
@@ -488,7 +495,8 @@ local function play(seed: number, minutes: number, words, route)
 				ctx,
 				entry.archetype,
 				evaluate(data, id, entry.archetype),
-				Actions.comfort(data, ctx, id)
+				Actions.comfort(data, ctx, id),
+				words.robux
 			)
 			local minute = now // 60 + 1
 			income[minute] = (income[minute] or 0) + data.cash - before
@@ -540,9 +548,10 @@ local function play(seed: number, minutes: number, words, route)
 				Style.apply(archetypeById[w.archetypeId], Actions.styleOf(data, studioId), studioId)
 			Queue.take(queue, w.id)
 			local cables = wire(data, studioId, archetype)
-			local helped = Actions.onDuty(data, "technician")
-			if helped then -- one studio after the other
-				techFree = math.max(techFree, from) + cables / Actions.workOf(data, ctx, "technician")
+			local speed = Actions.wiringSpeed(data, ctx, words.robux)
+			local helped = speed ~= nil
+			if speed then -- one studio after the other
+				techFree = math.max(techFree, from) + cables / speed
 			end
 			local there = math.max(from, w.arrivedAt) + walkToStudio(ctx.studios[studioId])
 			Sessions.open(active, {
@@ -609,7 +618,7 @@ local function play(seed: number, minutes: number, words, route)
 					local pay = if id then Assign.payIn(rooms, archetype, id) else 0
 					if id and verdict == "OK" then
 						-- Worth the work: Cash per second the client keeps the player busy.
-						local cables = if Actions.onDuty(data, "technician")
+						local cables = if Actions.wiringSpeed(data, ctx, words.robux)
 							then 0
 							else #plan(data, id, archetype)
 						pay /= HANDS.accept + HANDS.start + HANDS.visit + cables * HANDS.cable
@@ -644,13 +653,18 @@ local function play(seed: number, minutes: number, words, route)
 end
 
 local minutes = tonumber(process.args[1]) or 60
-local words: any, lastStage = { styles = {} }, 5
+local words: any, lastStage = { styles = {}, robux = {} }, 5
 for i = 2, #process.args do
 	local word = process.args[i]
 	local stage = tonumber(string.match(word, "^stage(%d)$"))
 	local how = string.match(word, "^cities=?(%a*)$")
+	local bought = string.match(word, "^robux=([%w_+]+)$")
 	if stage then
 		lastStage = stage
+	elseif bought then
+		for _, key in string.split(bought, "+") do
+			words.robux[key] = true
+		end
 	elseif how then
 		words.cities = if how == "" then "all" else how
 	elseif string.find(word, "/") then

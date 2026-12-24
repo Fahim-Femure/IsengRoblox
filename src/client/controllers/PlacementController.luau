@@ -70,8 +70,15 @@ local OTHER: { [string]: string } = {
 	move_UNKNOWN_ITEM = "You can't move there now.",
 }
 
--- StoreController, BandGearController and CityController say these themselves.
-local QUIET: { [string]: boolean } = { buy = true, travel = true, bandGear = true, move = true }
+-- StoreController, BandGearController, CityController and RobuxController say these themselves.
+local QUIET: { [string]: boolean } = {
+	buy = true,
+	travel = true,
+	bandGear = true,
+	move = true,
+	robux = true,
+	boostOver = true,
+}
 
 -- Next to the buttons while placing.
 local SHORT: { [string]: string } = {

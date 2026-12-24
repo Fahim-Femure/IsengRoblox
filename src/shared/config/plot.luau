@@ -114,8 +114,9 @@ local plot = {
 		sidewalk = -2.5, -- z they walk on beside the street
 		gates = { 126, 146 }, -- x of the two paths into the plot; clients take the one nearer to their goal
 		yard = 27, -- z where a path ends and the ways part; past the owner's spawn point on either side
-		-- The waiting line, first place first: economy.queue.maxSize, and one for a special band.
-		queue = { { 139, 40 }, { 144, 40 }, { 149, 40 }, { 154, 40 } },
+		-- The waiting line, first place first: economy.queue.maxSize, one for a special band, and the extra
+		-- one of config/robux, which only its owners see.
+		queue = { { 139, 40 }, { 144, 40 }, { 149, 40 }, { 154, 40 }, { 159, 40 } },
 		sign = { 134.4, 42.9 }, -- beside the first place
 		-- A band shares one place in the line: its members stand here from it, towards the street (D42).
 		beside = { { 0, 0 }, { 1.3, -3.2 }, { 0, -6.4 }, { 1.3, -9.6 } },

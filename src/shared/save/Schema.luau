@@ -8,6 +8,8 @@ local Encore = require("../clients/Encore")
 local Inventory = require("../studio/Inventory")
 local Layout = require("../studio/Layout")
 local Quests = require("../quests/Quests")
+local Receipts = require("../robux/Receipts")
+local Robux = require("../robux/Robux")
 local Style = require("../clients/Style")
 local economy = require("../config/economy")
 local legacySlots = require("./legacySlots")
@@ -38,6 +40,8 @@ export type Data = {
 	bands: Encore.State, -- when special bands come, and who has been here (version 5)
 	collection: Collection.State, -- the gear they sold, and what is on show (version 5)
 	city: City.State, -- where the player is, and what stays when they move (version 5)
+	boosts: Robux.Boosts, -- bought, seconds left of each (version 5)
+	receipts: { string }, -- purchases paid out already, the newest last (version 5)
 }
 
 local CURRENT_VERSION = 5
@@ -69,6 +73,8 @@ function Schema.template(): Data
 		bands = Encore.new(),
 		collection = Collection.new(),
 		city = City.new(),
+		boosts = {},
+		receipts = {},
 	}
 end
 
@@ -174,6 +180,8 @@ function Schema.migrate(raw: any): (Data?, string?)
 		bands = Encore.restore(raw.bands),
 		collection = Collection.restore(raw.collection),
 		city = City.new(),
+		boosts = Robux.restoreBoosts(raw.boosts),
+		receipts = Robux.restoreReceipts(raw.receipts, Receipts.KEEP),
 	}
 
 	if isMap(raw.studios) then
