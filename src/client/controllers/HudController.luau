@@ -615,6 +615,27 @@ function HudController.isInStore(): boolean
 	return hud.inStore
 end
 
+-- A key by name, for the marker of the tutorial (GuideController). They are made anew all the time.
+local WHERE: { [string]: { string } } = {
+	Build = { "PlotPicker", "Build" },
+	Next = { "PlotPicker", "Next" },
+	Clients = { "Keys", "Clients" },
+	Travel = { "Keys", "Travel" },
+	Gear = { "Keys", "Gear" },
+	View = { "Keys", "View" },
+	Place = { "Placer", "Place" },
+	SetUp = { "Banners", "Tutorial", "Step", "Button" },
+	Goal = { "Banners", "Tutorial" },
+	Start = { "Banners", "ActiveClient", "Client", "StartSession" },
+}
+function HudController.find(name: string): GuiObject?
+	local at: Instance? = root
+	for _, child in WHERE[name] do
+		at = at and at:FindFirstChild(child)
+	end
+	return if at and at:IsA("GuiObject") then at else nil
+end
+
 function HudController.isPicking(): boolean
 	return hud.picker ~= nil
 end
@@ -752,6 +773,11 @@ end
 -- `paint` (HudView.Paint): for news that should not be missed.
 function HudController.showMessage(value: string, kind: MessageKind, seconds: number?, paint: any?)
 	if not parts then
+		return
+	end
+	-- On a phone a message takes the place of the tutorial, and that has moved on by itself: its next step says
+	-- that the last one worked.
+	if kind == "success" and hud.tutorial and parts.messageCovers then
 		return
 	end
 	messageToken += 1

@@ -229,8 +229,6 @@ export type TutorialCondition = {
 
 export type TutorialStep = {
 	id: string,
-	text: string,
-	playingText: string?, -- shown instead while the client plays
 	button: string?, -- a key that does the step for the player (RequestSetUp)
 	condition: TutorialCondition,
 }

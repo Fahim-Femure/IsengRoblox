@@ -81,7 +81,15 @@ export type ClientBanner = {
 	progress: number?, -- 0..1 while playing
 	timeLeft: string?,
 }
-export type TutorialStep = { id: string, text: string, index: number, total: number, button: string? }
+-- `lines`: room for this many lines of text, however short it is.
+export type TutorialStep = {
+	id: string,
+	text: string,
+	index: number,
+	total: number,
+	button: string?,
+	lines: number?,
+}
 
 local STATUS: { [string]: { text: string, color: Color3 } } = {
 	live = { text = "Live", color = color.good },
@@ -744,7 +752,7 @@ function HudView.tutorial(parent: Instance, step: TutorialStep, w: number, press
 	local button = if press then step.button else nil
 	local keyW = if button then widthOf(button, "item") + 24 else 0
 	local textW = w - 24 - (if button then keyW + 10 else 0)
-	local lines = lineCount(step.text, "body", textW)
+	local lines = math.max(lineCount(step.text, "body", textW), step.lines or 1)
 	local textH = lines * 17 + 4
 	local rowH = if button then math.max(textH, KEY_H) else textH
 	local h = rowH + 29

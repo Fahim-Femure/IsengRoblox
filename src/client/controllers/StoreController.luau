@@ -47,7 +47,7 @@ local here: any = nil -- section the player stands in
 local inside = false
 local travelling = false
 local justBought: string? = nil
-local asked: { item: any, at: number }? = nil
+local asked: { item: any, at: number, needed: boolean }? = nil
 
 local cardFrame: Frame? = nil
 local panelFrame: Frame? = nil
@@ -78,7 +78,7 @@ local function buy(which: any)
 	if asked and os.clock() - asked.at < ANSWER_SECONDS then
 		return
 	end
-	asked = { item = which, at = os.clock() }
+	asked = { item = which, at = os.clock(), needed = lookOf(which).state == "needed" }
 	remote("RequestBuy"):FireServer(which.shop)
 end
 
@@ -231,6 +231,51 @@ local function keyOf(which: any): string
 	return look .. Store.price(which, state) .. "@" .. Theme.scale()
 end
 
+-- What the first client still needs, the nearest first (tutorial/Guide Needed).
+function StoreController.needed(): { any }
+	local wanted: { [string]: boolean } = {}
+	for _, entry in me().shop do
+		wanted[entry.id] = entry.needed or nil
+	end
+	local root = rootPart()
+	local x, z = 0, 0
+	if root then
+		x, z = Store.toLot(root.Position.X, root.Position.Z)
+	end
+	local list = {}
+	for _, s in store.sections do
+		for _, which in s.items do
+			if which.shop and wanted[which.shop] then
+				table.insert(list, {
+					id = which.id,
+					defId = which.ref,
+					name = which.name,
+					section = s.id,
+					item = which,
+					away = Store.distance(which, x, z),
+				})
+			end
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.away < b.away
+	end)
+	return list
+end
+
+-- The item whose card opens by itself, and how far it is. While the first client needs something, only that
+-- opens its card; the rest waits for a tap.
+local NEEDED_REACH = 2 -- studs further than for other items
+local function offered(x: number, z: number): (any, number, boolean)
+	local first = StoreController.needed()[1]
+	if first then
+		local near = first.away < store.near + NEEDED_REACH
+		return first.item, if near then 0 else math.huge, near
+	end
+	local near, distance = Store.nearest(x, z)
+	return near, distance, false
+end
+
 -- Follows the player: which section, which item, which tags.
 local function look()
 	local root = rootPart()
@@ -251,17 +296,20 @@ local function look()
 		drawBrowse()
 	end
 	if not section then
-		local near, distance = Store.nearest(x, z)
+		local near, distance, wanted = offered(x, z)
 		if dismissed and (near.id ~= dismissed or distance > store.near) then
 			dismissed = nil
 		end
 		local current = item
 		if current then
 			local away = Store.distance(current, x, z)
+			if wanted and near == current then
+				away = 0
+			end
 			if away > store.leave or (not byTap and away > store.near + SWITCH) then
 				byTap = false
 				StoreController.show(nil)
-			elseif not byTap and near ~= current and distance < store.near and distance < away - SWITCH then
+			elseif near ~= current and not byTap and distance < store.near and distance < away - SWITCH then
 				StoreController.show(near)
 			end
 		elseif distance < store.near and dismissed == nil then
@@ -319,6 +367,32 @@ local function travel()
 	end
 end
 
+-- For the tutorial (GuideController) -------------------------------------------------
+
+-- What is open: the card of an item, or a section, by id.
+function StoreController.open(): { card: string?, section: string? }
+	return {
+		card = if item and not section then item.id else nil,
+		section = if section then section.id else nil,
+	}
+end
+
+-- "Buy" on the open card; "SectionBuy" of an item, "SectionTab" of a section or "SectionClose" in the open
+-- section.
+function StoreController.find(name: string, of: string?): GuiObject?
+	if name == "SectionClose" then
+		return if panelFrame then panelFrame:FindFirstChild("Close") :: GuiObject? else nil
+	end
+	local at: Instance? = if name == "Buy" then cardFrame else panelFrame
+	if name ~= "Buy" and at and of then
+		at = at:FindFirstChild(of)
+	end
+	if name ~= "SectionTab" and at then
+		at = at:FindFirstChild("Buy")
+	end
+	return if at and at:IsA("GuiObject") then at else nil
+end
+
 function StoreController.init()
 	gui = Instance.new("ScreenGui")
 	gui.Name = "MusicStore"
@@ -366,6 +440,12 @@ function StoreController.start()
 			if justBought == which.id then
 				justBought = nil
 				redraw()
+			end
+			-- One is enough for the first client: the card makes way for the next thing.
+			if request.needed and item == which then
+				dismissed = which.id
+				byTap = false
+				StoreController.show(nil)
 			end
 		end)
 	end)

@@ -238,6 +238,7 @@ local function render()
 				),
 				model = UiModels.npc(w.name, w.archetypeId),
 				button = if verdict == "BUSY" then "Busy" else "Accept",
+				mark = if verdict == "OK" then "PanelAccept" else nil,
 				enabled = verdict ~= "BUSY" and studioId ~= nil,
 				onClick = function()
 					Panel.close()
@@ -435,6 +436,26 @@ local function onSessionResult(result: any)
 		),
 		if result.tier == "poor" then "warn" else "success"
 	)
+end
+
+-- For the tutorial (GuideController) -------------------------------------------------
+
+function ClientPanelController.isListOpen(): boolean
+	return Panel.isOpen(TITLE)
+end
+
+function ClientPanelController.isAnyoneWaiting(): boolean
+	return #clientState.waiting > 0
+end
+
+-- How far the client in the player's studio is.
+function ClientPanelController.clientHere(): string
+	local studioId = HudController.currentStudio()
+	local a = if studioId then clientIn(studioId) else nil
+	if not a then
+		return "none"
+	end
+	return if a.state == "playing" then "playing" elseif a.state == "seated" then "here" else "coming"
 end
 
 function ClientPanelController.init()

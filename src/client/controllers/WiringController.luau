@@ -19,6 +19,7 @@ local config = Shared:WaitForChild("config")
 local CablePath = require(signal:WaitForChild("CablePath") :: ModuleScript) :: any
 local Catalog = require(signal:WaitForChild("Catalog") :: ModuleScript) :: any
 local Graph = require(signal:WaitForChild("Graph") :: ModuleScript) :: any
+local Hints = require(signal:WaitForChild("Hints") :: ModuleScript) :: any
 local Style = require(Shared:WaitForChild("clients"):WaitForChild("Style") :: ModuleScript) :: any
 local Rules = require(signal:WaitForChild("Rules") :: ModuleScript) :: any
 local Bands = require(Shared:WaitForChild("clients"):WaitForChild("Bands") :: ModuleScript) :: any
@@ -1101,6 +1102,54 @@ function WiringController.visit(studioId: string)
 		end
 	end
 	visiting = false
+end
+
+-- For the tutorial (GuideController) -------------------------------------------------
+
+function WiringController.isCloseUp(): boolean
+	return closeUp
+end
+
+-- The port the cable in the player's hand is plugged into.
+function WiringController.held(): PortRef?
+	return selected
+end
+
+-- Where a port of the active studio is.
+function WiringController.socketOf(ref: PortRef): Vector3?
+	local part = portParts[key(activeStudio, ref)]
+	return if part then part.Position else nil
+end
+
+-- The next cable the client in the active studio needs, with the names of both devices
+-- (tutorial/Guide NextCable). Worked out again only when the wiring changed.
+local worked: { snap: any, cables: any, hint: any }? = nil
+function WiringController.nextCable(): any?
+	local snap, archetype, state = snaps[activeStudio], guestOf(activeStudio), StateController.get()
+	if not (snap and archetype and state) then
+		return nil
+	end
+	if not (worked and worked.snap == snap and worked.cables == state.cables) then
+		local mirror = mirrorOf(activeStudio)
+		local need = { id = archetype.id, displayName = archetype.displayName, items = archetype.items }
+		local hint = Hints.next(mirror, need, state.cables)
+		local function nameOf(ref: PortRef?): string?
+			local def = if ref then Graph.getDef(mirror, ref.deviceId) else nil
+			return if def then def.displayName else nil
+		end
+		worked = {
+			snap = snap,
+			cables = state.cables,
+			hint = {
+				kind = hint.kind,
+				from = hint.from,
+				to = hint.to,
+				fromName = nameOf(hint.from),
+				toName = nameOf(hint.to),
+			},
+		}
+	end
+	return (worked :: any).hint
 end
 
 -- The player has a cable in hand.

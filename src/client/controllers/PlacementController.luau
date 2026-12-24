@@ -173,6 +173,10 @@ end
 
 -- Placing ------------------------------------------------------------------------
 
+function PlacementController.isListOpen(): boolean
+	return Panel.isOpen(GEAR_TITLE)
+end
+
 function PlacementController.isPlacing(): boolean
 	return placing ~= nil
 end
@@ -390,6 +394,7 @@ function PlacementController.openList(closeUpBefore: boolean?)
 			text = "Set up everything",
 			sub = "You can move it later",
 			button = "Set up",
+			mark = "PanelSetUp",
 			enabled = true,
 			onClick = function()
 				Panel.close()

@@ -79,17 +79,11 @@ local chance = Random.new()
 local npcsByArchetype: { [string]: { any } } = {}
 local npcById: { [string]: any } = {}
 local states: { [Player]: PlayerClients } = {}
-local startedCallbacks: { (player: Player) -> () } = {}
 local settledCallbacks: { (player: Player, result: any) -> () } = {}
 local bandCallbacks: { (player: Player, event: BandEvent, bandId: string) -> () } = {}
 
 local function requirementOf(archetype: any): any
 	return { id = archetype.id, displayName = archetype.displayName, items = archetype.items }
-end
-
--- Called when a client starts playing (tutorial).
-function ClientService.onStarted(callback: (player: Player) -> ())
-	table.insert(startedCallbacks, callback)
 end
 
 -- Called after every settled session (tutorial, telemetry).
@@ -126,11 +120,6 @@ end
 function ClientService.isBusy(player: Player, studioId: string): boolean
 	local st = states[player]
 	return st ~= nil and st.active[studioId] ~= nil
-end
-
-function ClientService.isPlaying(player: Player): boolean
-	local st = states[player]
-	return st ~= nil and Sessions.isPlaying(st.active)
 end
 
 -- Seconds until everyone of a group is where they are going.
@@ -350,13 +339,10 @@ local function accept(
 	return true, nil, nil
 end
 
-local function start(player: Player, active: Active): (boolean, string?)
+local function start(active: Active): (boolean, string?)
 	local ok, err = Session.start(active.session, os.clock(), active.archetype.sessionSeconds)
 	if ok then
 		ClientGroup.setPlaying(active.group, true)
-		for _, callback in startedCallbacks do
-			task.spawn(callback, player)
-		end
 	end
 	return ok, err
 end
@@ -425,7 +411,7 @@ local function receptionist(
 				not stillWiring
 				and Actions.isReady(evaluation)
 				and evaluation.signalScore >= active.archetype.targetSignal
-				and start(player, active)
+				and start(active)
 			then
 				st.deskFree = now + Actions.workOf(data, EconomyService.context(), "receptionist")
 				return true
@@ -650,7 +636,7 @@ local function onStart(player: Player, studio: unknown)
 		Net.remote("ActionResult"):FireClient(player, "start", false, "NOT_READY")
 		return
 	end
-	local ok, err = start(player, active)
+	local ok, err = start(active)
 	Net.remote("ActionResult"):FireClient(player, "start", ok, err)
 	if ok then
 		TelemetryService.note(player, "started", os.clock() - active.since)

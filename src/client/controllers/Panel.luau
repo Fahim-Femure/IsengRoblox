@@ -19,6 +19,7 @@ export type Row = {
 	onSecond: (() -> ())?,
 	secondCalm: boolean?, -- it does no harm: not in red
 	dark: boolean?, -- the picture as a dark shape only
+	mark: string?, -- a name for the button, for the tutorial (Panel.find)
 }
 
 local MIN_WIDTH = 490 -- px, so that a row has room for its text on a small phone
@@ -92,6 +93,7 @@ function Panel.open(title: string, rows: { Row }, onClosed: (() -> ())?)
 
 	text(frame, title, UDim2.new(1, -90, 0, 40), 24, style.cream).Position = UDim2.fromOffset(16, 10)
 	local close = Instance.new("TextButton")
+	close.Name = "PanelClose"
 	close.AnchorPoint = Vector2.new(1, 0)
 	close.Position = UDim2.new(1, -10, 0, 8)
 	close.Size = UDim2.fromOffset(48, 44)
@@ -172,6 +174,7 @@ function Panel.open(title: string, rows: { Row }, onClosed: (() -> ())?)
 			continue
 		end
 		local b = Instance.new("TextButton")
+		b.Name = row.mark or "Button"
 		b.AnchorPoint = Vector2.new(1, 0.5)
 		b.Position = UDim2.new(1, -10, 0.5, 0)
 		b.Size = UDim2.fromOffset(BUTTON_W, 46)
@@ -233,6 +236,12 @@ function Panel.open(title: string, rows: { Row }, onClosed: (() -> ())?)
 	current = frame
 	currentTitle = title
 	currentList = list
+end
+
+-- A button of the open list by its `mark`; "PanelClose" is the X.
+function Panel.find(mark: string): GuiObject?
+	local found = current and current:FindFirstChild(mark, true)
+	return if found and found:IsA("GuiObject") then found else nil
 end
 
 -- `title` (optional): only if it is this one.

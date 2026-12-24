@@ -18,11 +18,6 @@ local function currentId(p)
 	return if step then step.id else "DONE"
 end
 
-local function text(p)
-	local step = Tutorial.current(steps, p)
-	return Tutorial.textOf(step, false, p)
-end
-
 return function(T)
 	T.describe("Tutorial", function()
 		T.it("walks the steps in order as progress is made", function()
@@ -47,28 +42,23 @@ return function(T)
 			T.eq(currentId(p), "DONE")
 		end)
 
-		T.it("steps about a list show how far the player is", function()
+		T.it("steps about a list count how far the player is", function()
 			local p = progress()
 			p.claimed = true
-			T.eq(string.sub(text(p), -5), "(0/5)")
+			local step = Tutorial.current(steps, p)
+			local done, of = Tutorial.count(step, p)
+			T.eq(done, 0)
+			T.eq(of, 5)
 			p.owned.mic_dynamic = 2 -- a second copy is not another item of the list
 			p.owned.poster_band = 1
-			T.eq(string.sub(text(p), -5), "(1/5)")
+			T.eq((Tutorial.count(step, p)), 1)
+			T.eq((Tutorial.count(steps[1], p)), nil, "nothing to count")
 		end)
 
 		T.it("only placing the gear can be handed over with a button", function()
 			for _, step in steps do
 				T.eq(step.button, if step.id == "place_gear" then "Set up" else nil, step.id)
 			end
-		end)
-
-		T.it("the last step talks about the pay while the client plays", function()
-			local p = progress()
-			local last = steps[#steps]
-			T.eq(Tutorial.textOf(last, false, p), last.text)
-			T.eq(Tutorial.textOf(last, true, p), last.playingText)
-			T.truthy(last.playingText)
-			T.eq(Tutorial.textOf(steps[1], true, p), steps[1].text, "other steps keep their text")
 		end)
 
 		T.it("a returning player skips what they already did", function()

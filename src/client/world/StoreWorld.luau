@@ -180,4 +180,10 @@ function StoreWorld.update(from: Vector3?, keyOf: (item: any) -> string, lookOf:
 	end
 end
 
+-- The block of an item in the store, once it has streamed in.
+function StoreWorld.partOf(itemId: string): BasePart?
+	local tag = tags[itemId]
+	return if tag and tag.part:IsDescendantOf(Workspace) then tag.part else nil
+end
+
 return StoreWorld

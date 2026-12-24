@@ -59,12 +59,4 @@ function Tutorial.current(steps: { Types.TutorialStep }, p: Progress): (Types.Tu
 	return nil, #steps + 1
 end
 
-function Tutorial.textOf(step: Types.TutorialStep, playing: boolean, p: Progress): string
-	if playing and step.playingText then
-		return step.playingText
-	end
-	local done, total = Tutorial.count(step, p)
-	return if done then string.format("%s (%d/%d)", step.text, done, total or 0) else step.text
-end
-
 return Tutorial

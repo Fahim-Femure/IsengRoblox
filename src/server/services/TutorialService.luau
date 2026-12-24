@@ -67,9 +67,11 @@ function TutorialService.refresh(player: Player)
 		Net.remote("TutorialState"):FireClient(player, nil)
 		return
 	end
+	local done, of = Tutorial.count(step, progress)
 	Net.remote("TutorialState"):FireClient(player, {
 		id = step.id,
-		text = Tutorial.textOf(step, ClientService.isPlaying(player), progress),
+		done = done, -- of the things a step counts, nil for the others
+		of = of,
 		index = index,
 		total = #steps,
 		button = step.button,
@@ -84,7 +86,6 @@ function TutorialService.init()
 		end
 		TutorialService.refresh(player)
 	end)
-	ClientService.onStarted(TutorialService.refresh)
 	ClientService.onSettled(function(player)
 		ready[player] = false
 		TutorialService.refresh(player)
