@@ -547,6 +547,22 @@ Disetujui pemilik ("Setuju semua"). Rincian dan alasan: `PLAN_M1.md` §1. Coding
 
 ---
 
+## 2026-12-09 — D28. 40 NPC klien biasa: desain dipakai, nama universal, wajah sederhana, kulit netral
+
+Draf dibuat Antigravity (commit `8cf7ff6`), direview pemilik, lalu direvisi sesi utama (`e99a4f4`). Sumber: `art/concept/common/` dan `COMMON_NPCS` di `_tools/gen.mjs`.
+
+1. **Klien biasa memakai 40 desain NPC sendiri**, menggantikan aturan lama "klien memakai avatar Roblox standar" (ART.md §7).
+   - Figur R15 + kit kostum bersama (dasar, luaran, rambut, topi, aksesori), warna dari `T_Palette_512`, tanpa glow, tanpa alat koleksi.
+   - Pembagian: 5 per archetype M1 (Solo Acoustic, Podcast Duo, Garage Duo), sisanya untuk archetype M2.
+   - Konsekuensi produksi: setiap NPC butuh pakaian sendiri di Roblox (template Shirt/Pants atau aksesori mesh). Cara pastinya diputuskan saat implementasi M1.
+2. **Nama universal, bukan nama Indonesia**, karena game ditujukan untuk pasar global (pemilik). 40 nama depan umum; dicek tidak sama dengan nama anggota band istimewa mana pun. Bukan nama panggung musisi terkenal.
+3. **Wajah sederhana orisinal** dengan 3 ekspresi (`smile`, `calm`, `open`), dipasang sebagai decal di kepala. Mata memakai titik terang supaya terbaca di semua warna kulit.
+4. **Warna kulit netral alami**, 6 nada (`COMMON_SKIN_TONES` S1–S6), diatur lewat body colors Roblox, bukan lewat palet tekstur.
+5. Anggota band istimewa tetap abu-abu tanpa wajah (D14 dan seterusnya). Aturan ini tidak berubah.
+6. **Klien biasa tidak memakai label grade** (pemilik: "Ya, hapus label"). Grade hanya untuk band istimewa dan alat koleksi (D16–D17). Warna `#968E84` tetap dipakai, tetapi sebagai warna kartu klien biasa di UI (`CLIENT_CARD` di `gen.mjs`), bukan sebagai grade. Lembar `common_grade_kit.svg` diganti nama menjadi `common_kit.svg`.
+
+---
+
 ## 2026-12-24 — D29. Pengaman sesi pertama dan playtest gabungan M0 + M1
 
 Diputuskan sesi utama saat audit gelombang D; pemilik boleh membatalkan. (D28 ada di cabang `main`.)

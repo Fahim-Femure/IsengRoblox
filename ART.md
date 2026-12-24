@@ -146,7 +146,7 @@ Amp, speaker, dan power strip paling mudah tertukar. Uji ketiganya berdampingan.
 
 ## 7. Daftar aset per milestone
 
-Sumber: GDD 3.3, 4.1, 5.2, 5.3, 6, 8, 10 dan ROADMAP M1–M4. Nama mesh di sini adalah usulan; nama final ditetapkan saat lembar konsepnya dibuat. Klien memakai avatar Roblox standar, jadi tidak dimodelkan. Kabel juga tidak dimodelkan (§4).
+Sumber: GDD 3.3, 4.1, 5.2, 5.3, 6, 8, 10 dan ROADMAP M1–M4. Nama mesh di sini adalah usulan; nama final ditetapkan saat lembar konsepnya dibuat. Klien biasa memakai 40 desain NPC (D28, `art/concept/common/`): figur R15 + kit kostum bersama, warna kulit netral, wajah sederhana. Kabel juga tidak dimodelkan (§4).
 
 Setiap alat butuh lembar orthografik (geometri dasar) dan lembar tier mulai dari tier minimumnya sampai T5 (§2.1, D11). Tier minimum tertulis di kolom **Tier**.
 
