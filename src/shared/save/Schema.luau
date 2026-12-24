@@ -2,6 +2,7 @@
 -- Player save data, version 5 (GDD 12.3, D35, D36, D38, D47). `template()` is a fresh player; `migrate(raw)` turns
 -- whatever the data store returned into valid current data, or refuses data from a newer version
 -- so an older server never overwrites it.
+local City = require("../city/City")
 local Collection = require("../collection/Collection")
 local Encore = require("../clients/Encore")
 local Inventory = require("../studio/Inventory")
@@ -36,6 +37,7 @@ export type Data = {
 	quests: Quests.State, -- (version 4)
 	bands: Encore.State, -- when special bands come, and who has been here (version 5)
 	collection: Collection.State, -- the gear they sold, and what is on show (version 5)
+	city: City.State, -- where the player is, and what stays when they move (version 5)
 }
 
 local CURRENT_VERSION = 5
@@ -66,6 +68,7 @@ function Schema.template(): Data
 		quests = Quests.new(),
 		bands = Encore.new(),
 		collection = Collection.new(),
+		city = City.new(),
 	}
 end
 
@@ -170,6 +173,7 @@ function Schema.migrate(raw: any): (Data?, string?)
 		quests = Quests.restore(raw.quests),
 		bands = Encore.restore(raw.bands),
 		collection = Collection.restore(raw.collection),
+		city = City.new(),
 	}
 
 	if isMap(raw.studios) then
@@ -234,6 +238,8 @@ function Schema.migrate(raw: any): (Data?, string?)
 		data.stats.seconds = math.floor(number(raw.stats.seconds, 0, 0, 1e12))
 		data.stats.accepted = math.floor(number(raw.stats.accepted, 0, 0, 1e12))
 	end
+
+	data.city = City.restore(raw.city, data.stats.sessions, data.stats.revenue)
 
 	if isMap(raw.staff) then
 		for _, person in staffList do

@@ -111,7 +111,7 @@ return function(T)
 						local item = entry.item
 						if item.shop then
 							local data = Starter.furnished(ctx)
-							data.stats.sessions = 1
+							data.city.sessions = 1
 							data.cash, data.reputation = cash, reputation
 							local state = Store.stateOf(item, playerOf(data))
 							local price = Store.price(item, playerOf(data))
@@ -140,7 +140,7 @@ return function(T)
 
 		T.it("premium cables are bought once, some things not at all yet", function()
 			local data = Starter.furnished(ctx)
-			data.cash, data.reputation, data.stats.sessions = 500, 5, 1
+			data.cash, data.reputation, data.city.sessions = 500, 5, 1
 			local cable = find("xlr_premium")
 			T.eq(Store.stateOf(cable, playerOf(data)), "buy")
 			T.eq(Store.note(cable, playerOf(data), "buy"), "You own 0")

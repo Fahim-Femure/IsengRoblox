@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 local PlacementController = require(script.Parent:WaitForChild("PlacementController") :: ModuleScript) :: any
+local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
 
 local TutorialController = {}
 
@@ -19,7 +20,9 @@ function TutorialController.start()
 	state.OnClientEvent:Connect(function(step: any)
 		if typeof(step) ~= "table" then
 			HudController.setTutorial(nil)
-			PlacementController.offerSetUp(nil)
+			-- In a city the player moved to, the gear list still offers to set up the first gear.
+			local known = StateController.get()
+			PlacementController.offerSetUp(if known and known.canSetUp then setUp else nil)
 			return
 		end
 		HudController.setTutorial({

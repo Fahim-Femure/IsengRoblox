@@ -1127,7 +1127,15 @@ function WiringController.start()
 	remotes = ReplicatedStorage:WaitForChild("Remotes") :: Folder
 
 	-- Buying gear or cables changes what the card and the wiring bar say.
-	StateController.onChanged(function()
+	StateController.onChanged(function(state)
+		for studioId in snaps do
+			if not table.find(state.studios, studioId) then -- the player moved to another city
+				snaps[studioId], mirrors[studioId] = nil, nil
+				if studioId == activeStudio then
+					setActive(state.studios[1])
+				end
+			end
+		end
 		HudController.setPremiumOwned(ownsPremium())
 		showHud(activeStudio)
 		redrawCables() -- round where the gear stands now

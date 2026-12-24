@@ -167,6 +167,14 @@ function Quests.refresh(
 	return changed, paid
 end
 
+-- Ends all quests, for a move to another city: the next ones fit what the player can do there. Returns the
+-- Cash paid for finished quests nobody claimed, as `refresh` does.
+function Quests.close(data: any): number
+	local paid = payOut(data, data.quests.daily) + payOut(data, data.quests.weekly)
+	data.quests = Quests.new()
+	return paid
+end
+
 local function worth(quest: Quest, event: Event): number
 	local kind = templates[quest.id].kind
 	if kind == "sessions" then

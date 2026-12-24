@@ -41,6 +41,8 @@ local plot = {
 	planters = { x = { 98.6, 173.4 }, z = 17 }, -- a small tree at each end of the front yard
 	-- The lobby is built with this studio stage; until then its place is an empty lot (D35).
 	lobbyStage = 2,
+	-- The board about the next city, facing the street: x and height from .. to, and z (M3 K6).
+	cityBoard = { x = { 133.4, 138.2 }, y = { 3.4, 7.6 }, z = 63.4 },
 	emptyLot = { position = { 132, 44 }, size = { 28, 20 } },
 	-- Where each studio sits on the plot (D25) and its materials (D10, D25). `panels` = acoustic
 	-- panels on the back wall.

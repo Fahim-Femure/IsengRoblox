@@ -15,6 +15,7 @@ local Queue = require(Shared:WaitForChild("clients"):WaitForChild("Queue") :: Mo
 local Assign = require(Shared:WaitForChild("clients"):WaitForChild("Assign") :: ModuleScript) :: any
 local AutoPatch = require(Shared:WaitForChild("signal"):WaitForChild("AutoPatch") :: ModuleScript) :: any
 local Bands = require(Shared:WaitForChild("clients"):WaitForChild("Bands") :: ModuleScript) :: any
+local City = require(Shared:WaitForChild("city"):WaitForChild("City") :: ModuleScript) :: any
 local Encore = require(Shared:WaitForChild("clients"):WaitForChild("Encore") :: ModuleScript) :: any
 local Fit = require(Shared:WaitForChild("clients"):WaitForChild("Fit") :: ModuleScript) :: any
 local Session = require(Shared:WaitForChild("clients"):WaitForChild("Session") :: ModuleScript) :: any
@@ -487,8 +488,8 @@ end
 local function worldOf(st: PlayerClients, data: any): any
 	return {
 		stage = Actions.stageOf(data, EconomyService.context()),
-		city = bandConfig.firstCity,
-		prestiged = false,
+		city = data.city.id,
+		prestiged = data.city.moves > 0,
 		here = bandIsHere(st),
 		servable = function()
 			return Actions.servable(data, Bands.list, st.active)
@@ -509,10 +510,8 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 		end
 	end
 	-- Nobody comes before there is a plot, nor to a studio that cannot take its first client yet.
-	if
-		not PlotService.hasPlot(player)
-		or (inTutorial and not Actions.firstGearPlaced(data, EconomyService.context()))
-	then
+	local servable = Actions.servable(data, archetypeList, st.active)
+	if not (PlotService.hasPlot(player) and Actions.isOpen(data, EconomyService.context(), servable)) then
 		st.queue.nextArrival = now + economy.queue.firstArrivalSeconds
 	end
 	-- Until the first finished session (also after leaving halfway through it).
@@ -520,8 +519,8 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 	local changed = false
 	local r = Queue.tick(st.queue, now, data.reputation, archetypeList, {
 		force = force,
-		gap = Queue.gap(economy.queue, studiosOf(data)),
-		servable = Actions.servable(data, archetypeList, st.active),
+		gap = Queue.gap(economy.queue, studiosOf(data)) * City.gapMult(data.city),
+		servable = servable,
 		playing = Sessions.kinds(st.active),
 		drawn = Actions.drawn(data, archetypeList),
 		draw = styleConfig.draw,
@@ -642,6 +641,28 @@ local function onStart(player: Player, studio: unknown)
 	if ok then
 		TelemetryService.note(player, "started", os.clock() - active.since)
 	end
+	push(player)
+end
+
+-- Everybody goes home at once, unpaid: the player leaves this city (CityService).
+function ClientService.sendAllHome(player: Player)
+	local st = states[player]
+	if not st then
+		return
+	end
+	for _, studio in studioList do
+		local active = st.active[studio.id]
+		if active then
+			clearActive(player, studio.id)
+			tellBand(player, "left", active.archetype.id)
+		end
+	end
+	for _, w in st.queue.waiting do
+		sendAway(st, w.id)
+		tellBand(player, "left", w.archetypeId)
+	end
+	st.queue = Queue.new(economy.queue, os.clock(), player.UserId + math.floor(os.clock()))
+	st.deskFree = 0
 	push(player)
 end
 

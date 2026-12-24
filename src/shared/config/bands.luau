@@ -329,5 +329,4 @@ return {
 	firstSeconds = 600, -- the first one, a rare one, comes for certain this long after the second studio
 	offerSeconds = 120, -- how long they still sell their gear after they played
 	patienceSeconds = 300, -- in the line; others wait economy.queue.patienceSeconds
-	firstCity = "rock", -- where everyone begins; moving comes with M3 wave C
 }

@@ -21,7 +21,7 @@ local StaffService = {}
 local figures: { [Player]: { [string]: any } } = {}
 
 -- Whoever is on duty stands in the lobby, nobody else.
-local function show(player: Player)
+function StaffService.show(player: Player)
 	local data, index = SaveService.get(player), PlotService.indexOf(player)
 	if not data or index == nil then
 		return
@@ -52,7 +52,7 @@ local function onHire(player: Player, wanted: unknown)
 	if cost then
 		EconomyService.logCash(player, true, cost, data.cash, "Staff", staffId)
 		EconomyService.push(player)
-		show(player)
+		StaffService.show(player)
 	end
 	Net.remote("ActionResult"):FireClient(player, "hire", cost ~= nil, err)
 end
@@ -85,13 +85,13 @@ local function onDuty(player: Player, wanted: unknown, on: unknown)
 	end
 	if Actions.setDuty(data, staffId, on) then
 		EconomyService.push(player)
-		show(player)
+		StaffService.show(player)
 		Net.remote("ActionResult"):FireClient(player, "duty", true, nil)
 	end
 end
 
 function StaffService.init()
-	PlotService.onRebuilt(show)
+	PlotService.onRebuilt(StaffService.show)
 	SaveService.onRemoving(function(player)
 		for _, figure in figures[player] or {} do
 			ClientFigures.remove(figure)

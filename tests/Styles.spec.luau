@@ -46,7 +46,7 @@ end
 
 local function owner()
 	local data = Starter.furnished(ctx)
-	data.cash, data.reputation, data.stats.sessions = 1e6, 1000, 1
+	data.cash, data.reputation, data.city.sessions = 1e6, 1000, 1
 	assert(Actions.buy(data, ctx, "unlock_practice_room"), "practice")
 	assert(Actions.buy(data, ctx, "unlock_band_room"), "band")
 	return data
@@ -127,7 +127,7 @@ return function(T)
 	T.describe("Choosing a style", function()
 		T.it("opens with the Band Room, the first one is free, another one costs", function()
 			local data = Starter.furnished(ctx)
-			data.cash, data.reputation, data.stats.sessions = 1e6, 1000, 1
+			data.cash, data.reputation, data.city.sessions = 1e6, 1000, 1
 			local function set(studioId, styleId, busy)
 				local before = data.cash
 				local cost, err = Actions.setStyle(data, ctx, studioId, styleId, busy == true)
@@ -211,6 +211,7 @@ return function(T)
 
 		T.it("drawn: only by studios the player owns", function()
 			local data = owner()
+			data.city.id = "nowhere" -- the city draws clients too (tests/City)
 			T.eq(next(Actions.drawn(data, archetypes)), nil)
 			assert(Actions.setStyle(data, ctx, "garage_booth", "podcast", false), "set")
 			local set = Actions.drawn(data, archetypes)

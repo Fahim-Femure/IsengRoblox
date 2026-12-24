@@ -148,7 +148,7 @@ return function(T)
 			Actions.setUp(data, ctx)
 			T.eq(select(2, Actions.setUp(data, ctx)), "BAD_STATE")
 			local later = bought()
-			later.stats.sessions = 1
+			later.city.sessions = 1
 			T.eq(select(2, Actions.setUp(later, ctx)), "BAD_STATE")
 			T.eq(later.inventory.items[ID.src1].spot, nil)
 		end)

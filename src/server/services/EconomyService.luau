@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Actions = require(Shared:WaitForChild("game"):WaitForChild("Actions") :: ModuleScript) :: any
 
+local City = require(Shared:WaitForChild("city"):WaitForChild("City") :: ModuleScript) :: any
 local Collection =
 	require(Shared:WaitForChild("collection"):WaitForChild("Collection") :: ModuleScript) :: any
 local Quests = require(Shared:WaitForChild("quests"):WaitForChild("Quests") :: ModuleScript) :: any
@@ -118,6 +119,18 @@ local function snapshot(data: any): any
 		bandsMet = data.bands.met, -- times each special band came
 		collection = Collection.list(data.collection), -- gear bought from them, the rarest first
 		collectionValue = Collection.value(data.collection),
+		priceCut = City.priceCut(data.city), -- shop prices have it already; for the tags in the store
+		canSetUp = Actions.canSetUp(data, ctx),
+		city = {
+			id = data.city.id,
+			moves = data.city.moves,
+			equity = data.city.equity,
+			bonuses = data.city.bonuses,
+			choices = City.choices(data.city),
+			needs = City.needs(data.city, Actions.studioCount(data, ctx), data.reputation),
+			ready = Actions.canMove(data, ctx),
+			gain = City.equityFor(data.city.revenue), -- Brand Equity for moving now
+		},
 	}
 end
 

@@ -104,6 +104,17 @@ local function placeCharacter(player: Player, character: Model)
 	end
 end
 
+-- Puts the player back where they arrive on their plot.
+function PlotService.bringHome(player: Player)
+	local cf = spawnOf[player]
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if character and cf and root and root:IsA("BasePart") then
+		character:PivotTo(cf)
+		root.AssemblyLinearVelocity = Vector3.zero
+	end
+end
+
 local function firstFree(): number?
 	for i = 0, plotConfig.plotsPerServer - 1 do
 		if used[i] == nil then

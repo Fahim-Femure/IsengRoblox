@@ -20,6 +20,7 @@ export type Player = {
 	items: { { defId: string } },
 	cables: { string },
 	shop: { { id: string, needed: boolean } },
+	priceCut: number?, -- share they pay less (city/City)
 }
 
 local Store = {}
@@ -106,10 +107,9 @@ function Store.price(item: Item, player: Player): number
 	local entry = shop[item.shop or ""]
 	if not entry then
 		return 0
-	elseif entry.kind == "cable" then
-		return entry.baseCost
 	end
-	return Economy.itemCost(entry.baseCost, entry.growth, Store.owned(item, player))
+	local owned = if entry.kind == "cable" then 0 else Store.owned(item, player)
+	return Economy.itemCost(entry.baseCost, entry.growth, owned, player.priceCut)
 end
 
 function Store.minReputation(item: Item): number

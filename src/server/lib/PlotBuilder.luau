@@ -20,6 +20,7 @@ local visuals = require(config:WaitForChild("deviceVisuals") :: ModuleScript) ::
 local studioFolder = Shared:WaitForChild("studio")
 local Actions = require(Shared:WaitForChild("game"):WaitForChild("Actions") :: ModuleScript) :: any
 local Bands = require(Shared:WaitForChild("clients"):WaitForChild("Bands") :: ModuleScript) :: any
+local City = require(Shared:WaitForChild("city"):WaitForChild("City") :: ModuleScript) :: any
 local Collection =
 	require(Shared:WaitForChild("collection"):WaitForChild("Collection") :: ModuleScript) :: any
 local Inventory = require(studioFolder:WaitForChild("Inventory") :: ModuleScript) :: any
@@ -207,7 +208,7 @@ local CHALK, SAND, CONCRETE = hex("#FAF6EF"), hex("#D8C09C"), hex("#9A948C")
 local GLASS = hex("#A9D3DC")
 local LAWN, CREAM_WALL = hex("#6F9A4F"), hex("#F3E7D1")
 local GLOW, TOMATO = hex("#4FE3E0"), hex("#DE5A3E")
-local WALNUT, OAK, TEAL, CHARCOAL = hex("#6F4429"), hex("#B9844F"), hex("#2E8C86"), hex("#2B2A2E")
+local WALNUT, OAK, CHARCOAL = hex("#6F4429"), hex("#B9844F"), hex("#2B2A2E")
 
 -- World frame of plot `index` (0-based): 3 plots north of the street facing south, 3 south facing north.
 function PlotBuilder.plotFrame(index: number): CFrame
@@ -290,25 +291,62 @@ local function boardText(board: BasePart, value: string, tint: Color3?): Surface
 	return gui
 end
 
+-- The board about moving to another city (CityController), on the back wall of the lobby. Whoever moved here
+-- has it before there is a lobby: that is where the bonuses are.
+local function buildCityBoard(frame: CFrame, city: any, inLobby: boolean, folder: Folder)
+	local b = plotConfig.cityBoard
+	local g = GROUND
+	if not inLobby then
+		for _, x in { b.x[1], b.x[2] - 0.4 } do
+			plotBox(frame, "CityBoardPost", x, g, b.z - 0.1, x + 0.4, g + b.y[2], b.z + 0.3, WALNUT, folder)
+		end
+	end
+	plotBox(
+		frame,
+		"CityBoardFrame",
+		b.x[1] - 0.2,
+		g + b.y[1] - 0.2,
+		b.z - 0.15,
+		b.x[2] + 0.2,
+		g + b.y[2] + 0.2,
+		b.z,
+		WALNUT,
+		folder
+	)
+	local face = plotBox(
+		frame,
+		"CityBoard",
+		b.x[1],
+		g + b.y[1],
+		b.z - 0.3,
+		b.x[2],
+		g + b.y[2],
+		b.z - 0.15,
+		hex(city.accent),
+		folder
+	)
+	boardText(face, "NEXT\nCITY")
+end
+
 -- Built from blocks: the imported lobby has the old corner shop in the same mesh (D37).
-local function buildLobby(frame: CFrame, folder: Folder)
+local function buildLobby(frame: CFrame, accent: Color3, folder: Folder)
 	local g = GROUND
 	local wall = CREAM_WALL
 	plotBox(frame, "LobbyFloor", 132, g, 44, 160, g + 0.25, 64, CHALK, folder)
-	plotBox(frame, "LobbyRug", 137, g + 0.25, 47, 155, g + 0.3, 55, TEAL, folder).CanCollide = false
+	plotBox(frame, "LobbyRug", 137, g + 0.25, 47, 155, g + 0.3, 55, accent, folder).CanCollide = false
 	local back = plotBox(frame, "LobbyBack", 132, g, 63.4, 160, g + 9, 64, wall, folder)
 	plotBox(frame, "LobbyLeft", 132, g, 44, 132.6, g + 9, 63.4, wall, folder)
 	plotBox(frame, "LobbyRight", 159.4, g, 44, 160, g + 9, 63.4, wall, folder)
 	for _, x in { { 132.6, 140 }, { 152, 159.4 } } do
 		plotBox(frame, "LobbyLow", x[1], g, 44, x[2], g + 3, 44.6, wall, folder)
-		plotBox(frame, "LobbySill", x[1], g + 3, 43.9, x[2], g + 3.25, 44.7, TEAL, folder)
+		plotBox(frame, "LobbySill", x[1], g + 3, 43.9, x[2], g + 3.25, 44.7, accent, folder)
 	end
-	plotBox(frame, "LobbyTrim", 132, g + 9, 63.2, 160, g + 9.4, 64.1, TEAL, folder)
-	plotBox(frame, "LobbyTrim", 131.9, g + 9, 44, 132.8, g + 9.4, 63.2, TEAL, folder)
-	plotBox(frame, "LobbyTrim", 159.2, g + 9, 44, 160.1, g + 9.4, 63.2, TEAL, folder)
+	plotBox(frame, "LobbyTrim", 132, g + 9, 63.2, 160, g + 9.4, 64.1, accent, folder)
+	plotBox(frame, "LobbyTrim", 131.9, g + 9, 44, 132.8, g + 9.4, 63.2, accent, folder)
+	plotBox(frame, "LobbyTrim", 159.2, g + 9, 44, 160.1, g + 9.4, 63.2, accent, folder)
 	plotBox(frame, "Reception", 138, g, 57, 154, g + 2.9, 59, OAK, folder)
 	plotBox(frame, "ReceptionTop", 137.6, g + 2.9, 56.7, 154.4, g + 3.2, 59.3, WALNUT, folder)
-	boardText(plotBox(frame, "LobbyBoard", 139, g + 4.6, 63.1, 153, g + 7.8, 63.4, TEAL, folder), "STAFF")
+	boardText(plotBox(frame, "LobbyBoard", 139, g + 4.6, 63.1, 153, g + 7.8, 63.4, accent, folder), "STAFF")
 	for _, x in { 134.4, 157.6 } do
 		plotBox(frame, "LobbyPlanter", x - 1.2, g, 60.4, x + 1.2, g + 1.6, 62.8, WALNUT, folder)
 		Trees.bush(plotPoint(frame, x, g + 1.7, 61.6).Position, 0.7, Random.new(3), folder)
@@ -317,7 +355,7 @@ local function buildLobby(frame: CFrame, folder: Folder)
 end
 
 -- Text on the street side of a board.
-local function buildFrontYard(frame: CFrame, ownerName: string, folder: Folder)
+local function buildFrontYard(frame: CFrame, ownerName: string, city: any, folder: Folder)
 	local g = GROUND
 	for _, path in plotConfig.paths do
 		plotBox(frame, "Path", path[1], g, 0, path[2], g + 0.12, 20, CHALK, folder)
@@ -328,7 +366,7 @@ local function buildFrontYard(frame: CFrame, ownerName: string, folder: Folder)
 		plotBox(frame, "GateSign", a - 1.5, g + 12, 15.6, b + 1.5, g + 16, 19.4, OAK, folder)
 		local face =
 			plotBox(frame, "GateSignFace", a - 1, g + 12.5, 15.4, b + 1, g + 15.5, 15.6, CHALK, folder)
-		boardText(face, ownerName .. "\nSTUDIO")
+		boardText(face, ownerName .. "\n" .. string.upper(city.name))
 	end
 	local random = Random.new(7)
 	for _, x in plotConfig.planters.x do
@@ -338,18 +376,18 @@ local function buildFrontYard(frame: CFrame, ownerName: string, folder: Folder)
 	end
 	local s = plotConfig.zones.spawn
 	local sx, sz = s.position[1] + s.size[1] / 2, s.position[2] + s.size[2] / 2
-	disc(frame, sx, g + 0.05, sz, 4, TEAL, folder)
+	disc(frame, sx, g + 0.05, sz, 4, hex(city.accent), folder)
 	disc(frame, sx, g + 0.1, sz, 3.4, CHALK, folder)
 end
 
 -- The waiting line for clients (D36), along the promenade: a sign, a strip on the ground and a rope
 -- behind it.
-local function buildQueue(frame: CFrame, folder: Folder)
+local function buildQueue(frame: CFrame, accent: Color3, folder: Folder)
 	local v = plotConfig.visitors
 	local g = GROUND
 	local z, first, last = v.queue[1][2], v.queue[1][1], v.queue[#v.queue][1]
 	local x0, x1 = first - 2.4, last + 2.4
-	plotBox(frame, "QueueMat", x0, g, z - 1.6, x1, g + 0.06, z + 1.6, TEAL, folder).CanCollide = false
+	plotBox(frame, "QueueMat", x0, g, z - 1.6, x1, g + 0.06, z + 1.6, accent, folder).CanCollide = false
 	for _, spot in v.queue do
 		local mark =
 			plotBox(frame, "QueueMark", spot[1] - 1, g, z - 1, spot[1] + 1, g + 0.1, z + 1, CHALK, folder)
@@ -461,9 +499,18 @@ local function grove(frame: CFrame, xs: { number }, seed: number, folder: Folder
 	end
 end
 
-local function buildLand(frame: CFrame, stage: number, nextStudio: any?, ownerName: string, parent: Instance)
+local function buildLand(
+	frame: CFrame,
+	stage: number,
+	nextStudio: any?,
+	ownerName: string,
+	city: any,
+	hasMoved: boolean,
+	parent: Instance
+)
 	local folder = Instance.new("Folder")
 	folder.Name = "Land"
+	local accent = hex(city.accent)
 	local depth = plotConfig.size[2]
 	for index, parcel in plotConfig.parcels do
 		local x0, x1 = parcel.x, parcel.x + parcel.width
@@ -491,7 +538,8 @@ local function buildLand(frame: CFrame, stage: number, nextStudio: any?, ownerNa
 		end
 	end
 	if stage >= plotConfig.lobbyStage then
-		buildLobby(frame, folder)
+		buildLobby(frame, accent, folder)
+		buildCityBoard(frame, city, true, folder)
 	else
 		local lot = plotConfig.emptyLot
 		local x, z = lot.position[1], lot.position[2]
@@ -507,9 +555,12 @@ local function buildLand(frame: CFrame, stage: number, nextStudio: any?, ownerNa
 			SAND,
 			folder
 		)
+		if hasMoved then
+			buildCityBoard(frame, city, false, folder)
+		end
 	end
-	buildFrontYard(frame, ownerName, folder)
-	buildQueue(frame, folder)
+	buildFrontYard(frame, ownerName, city, folder)
+	buildQueue(frame, accent, folder)
 	if nextStudio then
 		buildSaleSign(frame, plotConfig.parcels[stage + 1], nextStudio, folder)
 		buildNextRoom(frame, nextStudio, folder)
@@ -970,12 +1021,19 @@ export type Built = {
 }
 
 -- Builds or updates the plot of `owner` in `parent`. Land and studio shells stay as they are while
--- the stage does not change; of the gear only what moved is built again.
+-- the stage and the city do not change; of the gear only what moved is built again.
 function PlotBuilder.build(owner: Player, index: number, data: any, ctx: any, parent: Instance): Built
 	local frame = PlotBuilder.plotFrame(index)
 	local stage = ownedStage(data, ctx)
 	local folder = parent:FindFirstChild(tostring(owner.UserId))
-	if folder and (folder:GetAttribute("PlotIndex") ~= index or folder:GetAttribute("Stage") ~= stage) then
+	if
+		folder
+		and (
+			folder:GetAttribute("PlotIndex") ~= index
+			or folder:GetAttribute("Stage") ~= stage
+			or folder:GetAttribute("City") ~= data.city.id
+		)
+	then
 		folder:Destroy()
 		folder = nil
 	end
@@ -985,13 +1043,15 @@ function PlotBuilder.build(owner: Player, index: number, data: any, ctx: any, pa
 		created:SetAttribute("OwnerUserId", owner.UserId)
 		created:SetAttribute("PlotIndex", index)
 		created:SetAttribute("Stage", stage)
+		created:SetAttribute("City", data.city.id)
 		local nextStudio: any = nil
 		for _, studio in ctx.studios do
 			if studio.stage == stage + 1 then
 				nextStudio = studio
 			end
 		end
-		buildLand(frame, stage, nextStudio, owner.DisplayName, created)
+		local city = City.get(data.city.id)
+		buildLand(frame, stage, nextStudio, owner.DisplayName, city, data.city.moves > 0, created)
 		local studiosFolder = Instance.new("Folder")
 		studiosFolder.Name = "Studios"
 		studiosFolder.Parent = created

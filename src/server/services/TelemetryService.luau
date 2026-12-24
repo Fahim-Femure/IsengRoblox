@@ -144,6 +144,12 @@ local notes: { [string]: (r: any, now: number, player: Player, a: any, b: any, c
 		say(player, string.format("built %s after %.1f minutes of play", studioId, played / 60))
 		event(player, "StudioBuiltMinutes", played / 60, fields(studioId))
 	end,
+	-- the new city, how often the player moved in all, Brand Equity earned
+	moved = function(_, _, player, cityId, moves, equity)
+		local played = SaveService.get(player).stats.seconds
+		say(player, string.format("moved to %s after %.1f minutes of play", cityId, played / 60))
+		event(player, "CityMoved", moves, fields(cityId, "Equity " .. equity))
+	end,
 	-- how many steps are done, the id of the last one, whether that was all
 	tutorial = function(r, now, player, index, stepId, done)
 		SessionReport.step(r, now, stepId)

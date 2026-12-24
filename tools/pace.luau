@@ -10,6 +10,10 @@
 --   nobands       without the special bands, to compare
 --   collect       buys the gear of every special band as soon as the Cash is there, before anything else
 --   stage3        stops the route at the studio of this stage, and plays on
+--   cities        moves to the next city as soon as that is allowed, and spends the Brand Equity on the
+--                 cheapest bonus; "cities=pay" on one bonus only, "cities=none" on nothing
+--   late          with cities: finishes the whole route before moving
+--   runs2         as many runs; several scenarios at the same time then take less time
 --   rock/acoustic/podcast   styles for the studios in their order, once they open ("none" for one without)
 --
 -- The player in here buys along ROUTE as soon as the Cash and reputation allow it, takes the best paying
@@ -21,6 +25,7 @@ local Actions = require("../src/shared/game/Actions")
 local Assign = require("../src/shared/clients/Assign")
 local AutoPatch = require("../src/shared/signal/AutoPatch")
 local Bands = require("../src/shared/clients/Bands")
+local City = require("../src/shared/city/City")
 local Encore = require("../src/shared/clients/Encore")
 local Queue = require("../src/shared/clients/Queue")
 local Quests = require("../src/shared/quests/Quests")
@@ -32,6 +37,7 @@ local Walk = require("../src/shared/clients/Walk")
 local Style = require("../src/shared/clients/Style")
 local archetypes = require("../src/shared/config/archetypes")
 local bandConfig = require("../src/shared/config/bands")
+local cityConfig = require("../src/shared/config/cities")
 local economy = require("../src/shared/config/economy")
 local plot = require("../src/shared/config/plot")
 local studios = require("../src/shared/config/studios")
@@ -47,6 +53,9 @@ local HANDS = {
 	cable = 5, -- one cable
 }
 local SEEDS = if (tonumber(process.args[1]) or 60) > 150 then 4 else 8 -- long runs even out by themselves
+for _, word in process.args do
+	SEEDS = tonumber(string.match(word, "^runs(%d+)$")) or SEEDS
+end
 local BEGIN = 1798070400 -- a day begins, so all quests fall into one
 local PLOT_INDEX = 1 -- an ordinary plot, with a station on both sides
 
@@ -295,7 +304,7 @@ local function costOf(data, step): (number, boolean)
 	end
 	local buy = step.buy
 	local copy =
-		{ reputation = data.reputation, studios = data.studios, cables = data.cables, stats = data.stats }
+		{ reputation = data.reputation, studios = data.studios, cables = data.cables, city = data.city }
 	copy.inventory = { items = table.clone(data.inventory.items), nextId = data.inventory.nextId }
 	local total = 0
 	for i, refId in buy do
@@ -333,6 +342,31 @@ local function follow(data, step): number
 	return time + (if ctx.studios[step.buy[1]] then 0 else HANDS.trip)
 end
 
+-- Somebody who came along from the last city needs no hiring.
+local function isDone(data, step): boolean
+	if step.hire then
+		return Actions.levelOf(data, step.hire) > 0
+	elseif step.train then
+		return Actions.levelOf(data, step.train) >= tonumber(string.match(step.name, "%d"))
+	end
+	return false
+end
+
+local function spend(data, how: string)
+	while how ~= "none" do
+		local best, least = nil, math.huge
+		for _, bonus in cityConfig.bonuses do
+			local cost = City.nextCost(data.city, bonus.id)
+			if cost and cost < least and (how == "all" or how == bonus.id) then
+				best, least = bonus.id, cost
+			end
+		end
+		if not best or not Actions.buyBonus(data, best) then
+			return
+		end
+	end
+end
+
 local function play(seed: number, minutes: number, words, route)
 	local wanted = words.styles
 	local single, polite = words.single, words.polite
@@ -355,6 +389,8 @@ local function play(seed: number, minutes: number, words, route)
 		bought = 0,
 		purse = nil :: number?,
 	}
+	local cities, arrivedAt = {}, 0 -- each city that was left: minutes, sessions, revenue, equity
+	local opened = {} -- stage -> seconds after arriving in this city
 	local chance = seed
 	local function roll(): number
 		chance = (chance * 48271) % 2147483647
@@ -363,19 +399,46 @@ local function play(seed: number, minutes: number, words, route)
 	local deskFree, techFree = 0, 0 -- when the receptionist and the technician have time again
 
 	for now = 1, minutes * 60 do
+		if
+			words.cities
+			and now >= freeAt
+			and Actions.canMove(data, ctx)
+			and (nextStep > #route or not words.late)
+		then
+			local left = data.city
+			local entry = {
+				seconds = now - arrivedAt,
+				sessions = left.sessions,
+				revenue = left.revenue,
+				cash = data.cash,
+				step = nextStep,
+				opened = opened,
+			}
+			opened = {}
+			entry.equity = assert(Actions.move(data, ctx, City.choices(left)[1]))
+			spend(data, words.cities)
+			table.insert(cities, entry)
+			queue, active = Queue.new(economy.queue, now, seed + now), Sessions.new()
+			freeAt, nextStep, viewed, arrivedAt = now + 20, 1, "garage_booth", now
+			deskFree, techFree = 0, 0
+		end
+		while route[nextStep] and isDone(data, route[nextStep]) do
+			nextStep += 1
+		end
 		local owned = {}
 		for _, studio in studios do
 			local s = data.studios[studio.id]
 			if s and s.unlocked then
 				table.insert(owned, studio)
+				opened[studio.stage] = opened[studio.stage] or now - arrivedAt
 			end
 		end
 		if nextStep == 1 then
 			queue.nextArrival = now + economy.queue.firstArrivalSeconds -- nobody comes before the first gear
 		end
-		local force = if data.stats.sessions == 0 then "solo_acoustic" else nil
+		local force = if data.city.sessions == 0 then "solo_acoustic" else nil
 		Quests.refresh(data, BEGIN + now, seed, Actions.servable(data, archetypes, {}))
-		local gap = Queue.gap(economy.queue, #owned)
+		local gap = Queue.gap(economy.queue, #owned) * City.gapMult(data.city)
 		local servable = Actions.servable(data, archetypes, active)
 		local result = Queue.tick(queue, now, data.reputation, archetypes, {
 			force = force,
@@ -395,8 +458,8 @@ local function play(seed: number, minutes: number, words, route)
 			end
 			local bandId = Encore.tick(data.bands, 1, {
 				stage = Actions.stageOf(data, ctx),
-				city = bandConfig.firstCity,
-				prestiged = false,
+				city = data.city.id,
+				prestiged = data.city.moves > 0,
 				here = here,
 				servable = function()
 					return Actions.servable(data, Bands.list, active)
@@ -527,7 +590,7 @@ local function play(seed: number, minutes: number, words, route)
 			-- A studio is only rewired between two clients.
 			if step and possible and data.cash >= cost and not (step.for_ and active[step.studio]) then
 				freeAt = now + follow(data, step)
-				reached[nextStep] = freeAt
+				reached[nextStep] = reached[nextStep] or freeAt
 				nextStep += 1
 				if words.away and nextStep > #route then
 					freeAt = math.huge
@@ -576,6 +639,7 @@ local function play(seed: number, minutes: number, words, route)
 		quested = quested,
 		questTimes = questTimes,
 		bands = bands,
+		cities = cities,
 	}
 end
 
@@ -584,8 +648,11 @@ local words: any, lastStage = { styles = {} }, 5
 for i = 2, #process.args do
 	local word = process.args[i]
 	local stage = tonumber(string.match(word, "^stage(%d)$"))
+	local how = string.match(word, "^cities=?(%a*)$")
 	if stage then
 		lastStage = stage
+	elseif how then
+		words.cities = if how == "" then "all" else how
 	elseif string.find(word, "/") then
 		words.styles = string.split(word, "/")
 	else
@@ -660,6 +727,44 @@ print(
 		runs[1].data.reputation
 	)
 )
+for index = 1, if words.cities then 12 else 0 do
+	local n, sum = 0, { seconds = 0, sessions = 0, revenue = 0, equity = 0, cash = 0, step = 0 }
+	local opened = {}
+	for _, run in runs do
+		local city = run.cities[index]
+		if city then
+			n += 1
+			for key in sum do
+				sum[key] += city[key]
+			end
+			for stage, at in city.opened do
+				opened[stage] = (opened[stage] or 0) + at
+			end
+		end
+	end
+	if n > 0 then
+		local steps = {}
+		for stage = 2, #studios do
+			table.insert(steps, if opened[stage] then string.format("%.0f", opened[stage] / n / 60) else "-")
+		end
+		print(
+			string.format(
+				"  city %d: left after %.0f min (%d of %d runs), %.0f sessions, %.0f Cash earned, %.0f in hand, %.1f Brand Equity, %.0f of %d steps, studios 2-5 at minute %s",
+				index,
+				sum.seconds / n / 60,
+				n,
+				SEEDS,
+				sum.sessions / n,
+				sum.revenue / n,
+				sum.cash / n,
+				sum.equity / n,
+				sum.step / n - 1,
+				#route,
+				table.concat(steps, " ")
+			)
+		)
+	end
+end
 local quested, done = 0, {}
 for _, run in runs do
 	quested += run.quested

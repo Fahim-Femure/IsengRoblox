@@ -17,13 +17,16 @@
 --   RequestClaimQuest(span, index)    "daily" or "weekly", and its place in that list
 --   RequestBandGear()                 buys what the special band on the plot offers (BandOffer)
 --   RequestDisplay(key, slot?)        a piece of band gear to a pedestal, 0 = take it down, nil = any free one
+--   RequestMove(cityId)               leaves for another city (city/City)
+--   RequestBonus(bonusId)             the next level of a bonus, for Brand Equity
 -- Server -> client:
 --   SignalState(studioId, snapshot)   wiring + signal score of one studio
 --   HintResult(studioId, hint)
 --   PlayerState(state)                cash, reputation, inventory, cables, studios and their styles, shop
---                                     prices, staff, quests
+--                                     prices, staff, quests, city and bonuses
 --   ActionResult(action, ok, errorCode?, defId?)   a bought room answers "build", other purchases "buy";
---                                     "bandGear" sends the key of the piece as the last one
+--                                     "bandGear" sends the key of the piece as the last one, "move"
+--                                     the Brand Equity earned
 --   ClientState(state)                waiting clients + the one in each studio (active, a list)
 --   SessionResult(result)             pay, reputation change, tier of a finished session
 --   TutorialState(step?)              current tutorial step, nil when done
@@ -60,6 +63,8 @@ export type RemoteName =
 	| "RequestBandGear"
 	| "RequestDisplay"
 	| "BandOffer"
+	| "RequestMove"
+	| "RequestBonus"
 
 local NAMES: { RemoteName } = {
 	"RequestConnect",
@@ -91,6 +96,8 @@ local NAMES: { RemoteName } = {
 	"RequestBandGear",
 	"RequestDisplay",
 	"BandOffer",
+	"RequestMove",
+	"RequestBonus",
 }
 
 return NAMES

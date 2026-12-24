@@ -125,7 +125,7 @@ return function(T)
 			owned.cash = 70
 			T.truthy(Actions.buy(owned, ctx, "buy_mic_dynamic"))
 			local played = claimed()
-			played.stats.sessions = 1
+			played.city.sessions = 1
 			played.cash = 60
 			T.truthy(Actions.buy(played, ctx, "buy_mic_dynamic"))
 		end)

@@ -21,7 +21,7 @@ return function(T)
 			for _, cash in { 0, 1199, 1200, 5000 } do
 				for _, reputation in { 0, 9, 10, 50 } do
 					local data = Starter.furnished(ctx)
-					data.stats.sessions = 1
+					data.city.sessions = 1
 					data.cash, data.reputation = cash, reputation
 					local goal = NextStudio.goal(stateOf(data))
 					T.eq(goal.studioId, "practice_room")

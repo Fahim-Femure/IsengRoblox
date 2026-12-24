@@ -226,7 +226,7 @@ return function(T)
 			local ctx = Actions.context()
 			local data = Starter.furnished(ctx)
 			T.eq(Actions.guideFor(data, ctx, "garage_booth", archetypes).id, "solo_acoustic")
-			data.cash, data.reputation, data.stats.sessions = 1e6, 150, 1
+			data.cash, data.reputation, data.city.sessions = 1e6, 150, 1
 			assert(Actions.buy(data, ctx, "unlock_practice_room"), "practice")
 			assert(Actions.buy(data, ctx, "unlock_band_room"), "band")
 			T.eq(Actions.guideFor(data, ctx, "practice_room", archetypes).id, "garage_duo")

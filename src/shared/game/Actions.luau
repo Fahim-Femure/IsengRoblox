@@ -5,12 +5,14 @@
 local Acoustics = require("../studio/Acoustics")
 local Bands = require("../clients/Bands")
 local Catalog = require("../signal/Catalog")
+local City = require("../city/City")
 local Collection = require("../collection/Collection")
 local Economy = require("../economy/Economy")
 local Fit = require("../clients/Fit")
 local Graph = require("../signal/Graph")
 local Inventory = require("../studio/Inventory")
 local Layout = require("../studio/Layout")
+local Quests = require("../quests/Quests")
 local Satisfaction = require("../clients/Satisfaction")
 local Score = require("../signal/Score")
 local Style = require("../clients/Style")
@@ -53,6 +55,8 @@ export type ActionError =
 	| "NEEDS_BIGGER_STUDIO"
 	| "BUSY"
 	| "BAD_STATE"
+	| "NOT_ENOUGH_EQUITY"
+	| "NOT_READY_TO_MOVE"
 	| Collection.ShowError
 	| Layout.LayoutError
 
@@ -106,7 +110,7 @@ function Actions.price(data: any, ctx: Context, shopItemId: string): (number?, A
 		if data.cables[item.refId] then
 			return nil, "ALREADY_OWNED"
 		end
-		return item.baseCost, nil
+		return Economy.itemCost(item.baseCost, 1, 0, City.priceCut(data.city)), nil
 	elseif item.kind == "studio" then
 		if studioUnlocked(data, item.refId) then
 			return nil, "ALREADY_OWNED"
@@ -124,14 +128,14 @@ function Actions.price(data: any, ctx: Context, shopItemId: string): (number?, A
 		return studio.price, nil
 	end
 	local owned = Inventory.count(data.inventory, item.refId)
-	return Economy.itemCost(item.baseCost, item.growth, owned), nil
+	return Economy.itemCost(item.baseCost, item.growth, owned, City.priceCut(data.city)), nil
 end
 
 -- Shop ids of the gear the first client needs and the player does not own yet. Empty once a session
--- has been played.
+-- has been played in this city.
 function Actions.neededGear(data: any, ctx: Context): { [string]: boolean }
 	local needed = {}
-	if data.stats.sessions > 0 then
+	if data.city.sessions > 0 then
 		return needed
 	end
 	for _, defId in ctx.economy.firstGear do
@@ -155,7 +159,7 @@ local function breaksFirstGear(data: any, ctx: Context, shopItemId: string, cost
 	end
 	local total = 0
 	for shopId in needed do
-		total += Economy.itemCost(ctx.shop[shopId].baseCost, ctx.shop[shopId].growth, 0)
+		total += Economy.itemCost(ctx.shop[shopId].baseCost, 1, 0, City.priceCut(data.city))
 	end
 	return data.cash >= total and data.cash - cost < total
 end
@@ -267,6 +271,86 @@ function Actions.onDuty(data: any, staffId: string): boolean
 	return person ~= nil and person.on
 end
 
+-- The people who come along from city to city (city/City) are on the job, if they were not already.
+local function gatherCrew(data: any)
+	for staffId, level in City.crew(data.city) do
+		local person = data.staff[staffId]
+		if person then
+			person.level = math.max(person.level, level)
+		else
+			data.staff[staffId] = { on = true, level = level }
+		end
+	end
+end
+
+-- Buys the next level of a bonus that stays for good. It counts at once. Returns the Brand Equity it cost.
+function Actions.buyBonus(data: any, bonusId: string): (number?, ActionError?)
+	if not City.isBonus(bonusId) then
+		return nil, "UNKNOWN_ITEM"
+	end
+	local cost = City.nextCost(data.city, bonusId)
+	if not cost then
+		return nil, "TOP_LEVEL"
+	elseif data.city.equity < cost then
+		return nil, "NOT_ENOUGH_EQUITY"
+	end
+	local before = City.startCash(data.city)
+	data.city.equity -= cost
+	data.city.bonuses[bonusId] = City.level(data.city, bonusId) + 1
+	data.cash += City.startCash(data.city) - before
+	gatherCrew(data)
+	return cost, nil
+end
+
+function Actions.studioCount(data: any, ctx: Context): number
+	local n = 0
+	for studioId in ctx.studios do
+		n += if studioUnlocked(data, studioId) then 1 else 0
+	end
+	return n
+end
+
+function Actions.canMove(data: any, ctx: Context): boolean
+	return City.isReady(data.city, Actions.studioCount(data, ctx), data.reputation)
+end
+
+-- Why the player cannot move to this city now, nil if they can.
+function Actions.moveProblem(data: any, ctx: Context, cityId: string): ActionError?
+	if not table.find(City.choices(data.city), cityId) then
+		return "UNKNOWN_ITEM"
+	elseif not Actions.canMove(data, ctx) then
+		return "NOT_READY_TO_MOVE"
+	end
+	return nil
+end
+
+-- Leaves for another city (GDD 6): studios, gear, cables, staff, Cash, reputation and quests are gone, and
+-- the player starts over with the Cash everybody starts with. Brand Equity and bonuses, the collection, who
+-- they have met and what they did in all stay. Returns the Brand Equity earned.
+function Actions.move(data: any, ctx: Context, cityId: string): (number?, ActionError?)
+	local problem = Actions.moveProblem(data, ctx, cityId)
+	if problem then
+		return nil, problem
+	end
+	local unclaimed = Quests.close(data)
+	local gained = City.equityFor(data.city.revenue)
+	data.city.equity += gained
+	data.city.id = cityId
+	data.city.moves += 1
+	data.city.sessions, data.city.revenue = 0, 0
+	data.studios = { garage_booth = { unlocked = true, connections = {} } }
+	data.inventory = Inventory.new()
+	data.cables = {}
+	for _, cableId in ctx.economy.starterCables do
+		data.cables[cableId] = true
+	end
+	data.staff = {}
+	data.reputation = 0
+	data.cash = ctx.economy.startingCash + City.startCash(data.city) + unclaimed
+	gatherCrew(data)
+	return gained, nil
+end
+
 -- What a special band asks this player for its gear; nil if it is no such band.
 function Actions.bandGearCost(data: any, bandId: string): number?
 	local grade = Bands.gradeOf(bandId)
@@ -356,7 +440,7 @@ function Actions.setStyle(
 	return cost, nil
 end
 
--- The archetypes that like one of the player's studios.
+-- The archetypes that like one of the player's studios, or the city.
 function Actions.drawn(data: any, archetypes: { Types.Archetype }): { [string]: boolean }
 	local set = {}
 	for studioId, studio in data.studios do
@@ -365,6 +449,10 @@ function Actions.drawn(data: any, archetypes: { Types.Archetype }): { [string]: 
 				set[archetype.id] = true
 			end
 		end
+	end
+	local city = City.get(data.city.id)
+	for _, id in if city then city.likes else {} do
+		set[id] = true
 	end
 	return set
 end
@@ -433,12 +521,12 @@ function Actions.place(
 end
 
 -- Places the first gear that the player owns and has not placed, for whoever would rather get on with
--- the first client. Only before the first session. Returns how many items were placed.
+-- the first client. Only before the first session in a city. Returns how many items were placed.
 function Actions.setUp(data: any, ctx: Context): (number?, ActionError?)
 	local layout = ctx.economy.firstLayout
 	local studio = ctx.studios[layout.studio]
 	local count = 0
-	for _, defId in if data.stats.sessions == 0 then ctx.economy.firstGear else {} do
+	for _, defId in if data.city.sessions == 0 then ctx.economy.firstGear else {} do
 		local loose: string? = nil
 		local standing = false
 		for itemId, item in data.inventory.items do
@@ -627,6 +715,22 @@ function Actions.firstGearPlaced(data: any, ctx: Context): boolean
 	return true
 end
 
+-- Whether clients come to this player. Their very first one waits for the whole first set (the tutorial); in a
+-- city they moved to, somebody comes as soon as a studio can take them. `servable`: Actions.servable.
+function Actions.isOpen(data: any, ctx: Context, servable: { [string]: boolean }): boolean
+	if data.stats.sessions == 0 then
+		return Actions.firstGearPlaced(data, ctx)
+	end
+	return data.city.sessions > 0 or next(servable) ~= nil
+end
+
+-- Whether Actions.setUp has something to do: before the first session in a city.
+function Actions.canSetUp(data: any, ctx: Context): boolean
+	return data.city.sessions == 0
+		and next(Actions.neededGear(data, ctx)) == nil
+		and not Actions.firstGearPlaced(data, ctx)
+end
+
 -- True when every device the client needs has a complete path to the output.
 function Actions.isReady(evaluation: Types.Evaluation): boolean
 	for _, item in evaluation.items do
@@ -659,12 +763,19 @@ function Actions.settle(
 ): Settlement
 	local r = Satisfaction.evaluate(evaluation, archetype, comfort, ctx.economy)
 	local basePay = archetype.basePay * (1 + Style.overshoot(archetype, evaluation.signalScore))
-	local pay = Economy.payout(basePay, r.satisfaction, ctx.economy.satisfactionMult)
+	local mods = { prestige = City.payBonus(data.city) }
+	local pay = Economy.payout(basePay, r.satisfaction, ctx.economy.satisfactionMult, mods)
 	local before = data.reputation
 	data.cash += pay
-	data.reputation = math.max(0, before + (ctx.economy.reputation[r.tier] or 0))
+	local change = ctx.economy.reputation[r.tier] or 0
+	if change > 0 then
+		change += City.moreReputation(data.city, change)
+	end
+	data.reputation = math.max(0, before + change)
 	data.stats.sessions += 1
 	data.stats.revenue += pay
+	data.city.sessions += 1
+	data.city.revenue += pay
 	return {
 		pay = pay,
 		reputationDelta = data.reputation - before,

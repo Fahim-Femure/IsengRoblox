@@ -53,7 +53,7 @@ end
 
 local function owner()
 	local data = Starter.furnished(ctx)
-	data.cash, data.reputation, data.stats.sessions = 1e7, 1e5, 1
+	data.cash, data.reputation, data.city.sessions = 1e7, 1e5, 1
 	for _, id in { "practice_room", "band_room", "recording_studio", "pro_studio" } do
 		assert(Actions.buy(data, ctx, "unlock_" .. id), id)
 	end
@@ -282,7 +282,7 @@ return function(T)
 
 		T.it("training costs Cash and the studio it takes", function()
 			local data = Starter.furnished(ctx)
-			data.cash, data.reputation, data.stats.sessions = 1e7, 1e5, 1
+			data.cash, data.reputation, data.city.sessions = 1e7, 1e5, 1
 			local function train()
 				local before = data.cash
 				local cost, err = Actions.train(data, ctx, "technician")

@@ -60,9 +60,18 @@ local MESSAGES: { [string]: string } = {
 	NO_PEDESTAL = "All your pedestals are taken. Take something down first.",
 	WRONG_PEDESTAL = "It does not belong there.",
 	NOT_OWNED = "That isn't yours.",
+	NOT_ENOUGH_EQUITY = "Not enough Brand Equity. You earn it by moving to another city.",
+	NOT_READY_TO_MOVE = "Not yet. The board in your lobby says what is missing.",
 }
 -- The same code can mean something else for another action.
-local OTHER: { [string]: string } = { bandGear_GONE = "That offer is over." }
+local OTHER: { [string]: string } = {
+	bandGear_GONE = "That offer is over.",
+	bonus_TOP_LEVEL = "You have all of that bonus.",
+	move_UNKNOWN_ITEM = "You can't move there now.",
+}
+
+-- StoreController, BandGearController and CityController say these themselves.
+local QUIET: { [string]: boolean } = { buy = true, travel = true, bandGear = true, move = true }
 
 -- Next to the buttons while placing.
 local SHORT: { [string]: string } = {
@@ -529,8 +538,8 @@ function PlacementController.start()
 		if ok and action == "setUp" and Panel.isOpen(GEAR_TITLE) then
 			Panel.close() -- it was asked for from the banner; the list still offers what is placed now
 		end
-		if ok and (action == "buy" or action == "travel" or action == "bandGear") then
-			return -- StoreController and BandGearController say what was bought
+		if ok and QUIET[action] then
+			return
 		elseif ok then
 			local done = {
 				build = "Your new room is ready! Walk in and place your gear.",
@@ -543,6 +552,7 @@ function PlacementController.start()
 				place = "Placed!",
 				unplace = "Back in your gear.",
 				display = "Your pedestals are up to date.",
+				bonus = "That bonus is yours for good!",
 				setUp = "All set up! Tap Gear any time to move things.",
 				accept = "Your client is walking in. Check the cables, then Start session.",
 				start = "Session started!",
