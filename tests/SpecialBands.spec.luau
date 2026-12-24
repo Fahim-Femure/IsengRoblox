@@ -288,14 +288,14 @@ return function(T)
 			return Queue.new(economy.queue, 0, 7)
 		end
 
-		T.it("find a place in a full line, and there is floor for it", function()
+		T.it("find a place in a full line, and there is a sofa for it", function()
 			local q = queue()
 			Queue.tick(q, 1000, 0, archetypes)
 			T.eq(#q.waiting, economy.queue.maxSize)
 			local w = Queue.join(q, "tin_basilisk", 1000, config.patienceSeconds)
 			T.eq(#q.waiting, economy.queue.maxSize + 1)
 			T.truthy(w.special)
-			T.truthy(#plot.visitors.queue > economy.queue.maxSize)
+			T.truthy(#plot.lounge.places > economy.queue.maxSize)
 		end)
 
 		T.it("change nothing for the ordinary clients", function()

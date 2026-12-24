@@ -52,7 +52,7 @@ local TUTORIAL_ARCHETYPE = "solo_acoustic"
 local NOT_FIT = { GEAR = "NOT_SERVABLE", INPUT = "NO_INPUT", SPEAKER = "NO_SPEAKER", POWER = "NO_SOCKET" }
 
 -- `npc` speaks for the client, `group` is who walks around in the world (ClientGroup).
-type Guest = { npc: any, group: any, place: number } -- place in the waiting line
+type Guest = { npc: any, group: any, place: number } -- place in the Green Room (clients/Route)
 -- `patch`: what the technician still has to do for this client, nil before they looked at it.
 -- `since`: when they were let in.
 type Active = {
@@ -212,15 +212,17 @@ local function gearIn(data: any, studioId: string): { any }
 	return Inventory.placedIn(data.inventory, studioId)
 end
 
--- Everyone in the line moves up.
-local function closeRanks(st: PlayerClients)
-	for place, w in st.queue.waiting do
-		local guest = st.guests[w.id]
-		if guest and guest.place ~= place then
-			guest.place = place
-			ClientGroup.toQueue(guest.group, place)
-		end
+-- The first free place in the Green Room. Nobody changes places while they wait.
+local function freePlace(st: PlayerClients): number
+	local taken: { [number]: boolean } = {}
+	for _, guest in st.guests do
+		taken[guest.place] = true
 	end
+	local place = 1
+	while taken[place] do
+		place += 1
+	end
+	return place
 end
 
 -- A client who does not get a studio goes home.
@@ -337,7 +339,6 @@ local function accept(
 	Sessions.open(st.active, active)
 	data.stats.accepted += 1
 	walkIn(player, st, active)
-	closeRanks(st)
 	return true, nil, nil
 end
 
@@ -458,10 +459,10 @@ local function welcome(player: Player, st: PlayerClients, w: any, plotIndex: num
 	local grade = Bands.gradeOf(w.archetypeId)
 	local show = if grade then { grade = grade, name = archetypes[w.archetypeId].displayName } else nil
 	local group = ClientGroup.new(plotIndex, people, w.id % 2 + 1, show)
-	local place = table.find(st.queue.waiting, w) or 1
+	local place = freePlace(st)
 	ClientGroup.toQueue(group, place)
 	st.guests[w.id] = { npc = people[1].npc, group = group, place = place }
-	w.arrivedAt = now + comingIn(group) -- patience starts in the line
+	w.arrivedAt = now + comingIn(group) -- patience starts once they sit
 	TelemetryService.note(player, "came", w.archetypeId)
 	tellBand(player, "came", w.archetypeId)
 end
@@ -549,9 +550,6 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 		tellBand(player, "left", w.archetypeId)
 		changed = true
 	end
-	if #r.left > 0 then
-		closeRanks(st)
-	end
 	for _, a in Sessions.finished(st.active, now) do
 		settle(player, data, a)
 	end
@@ -613,7 +611,6 @@ local function onDecline(player: Player, clientId: unknown)
 		TelemetryService.note(player, "declined", kind)
 		tellBand(player, "left", kind :: any)
 		sendAway(st, id)
-		closeRanks(st)
 		push(player)
 	end
 end

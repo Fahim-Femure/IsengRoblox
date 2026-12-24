@@ -31,7 +31,9 @@ export type Figure = {
 	walk: any, -- Walk, in plot coordinates (y = height)
 	startedAt: number, -- server time
 	studioId: string?, -- the studio it is in or going to
+	width: number, -- of that studio
 	look: { x: number, z: number }, -- the way it looks when it has arrived
+	sits: boolean, -- and whether it sits down there
 	pathId: number,
 	gone: boolean,
 	playing: boolean,
@@ -188,6 +190,7 @@ local function send(f: Figure)
 	model:SetAttribute("Path", Walk.encode(points))
 	model:SetAttribute("StartsAt", f.startedAt)
 	model:SetAttribute("Look", look)
+	model:SetAttribute("Sits", f.sits)
 	f.pathId += 1
 	model:SetAttribute("PathId", f.pathId)
 end
@@ -202,17 +205,23 @@ local function withHeight(p: any, inside: boolean): any
 	return { x = p.x, y = if inside then PlotBuilder.FLOOR_TOP else PlotBuilder.GROUND, z = p.z }
 end
 
+-- Whether a point of the plot lies in this studio.
+local function isIn(studioId: string, width: number, p: any): boolean
+	local corner = plotConfig.studios[studioId].position
+	return p.z > corner[2] and p.x > corner[1] and p.x < corner[1] + width
+end
+
 -- `delay`: seconds until it sets off, so a band walks in single file.
-local function go(f: Figure, way: { any }, look: any, delay: number?)
+local function go(f: Figure, way: { any }, look: any, delay: number?, sits: boolean?)
 	local from = here(f)
 	local points = { { x = from.x, y = from.y, z = from.z } }
 	for _, p in way do
-		local studio = f.studioId and plotConfig.studios[f.studioId]
-		table.insert(points, withHeight(p, studio ~= nil and p.z > studio.position[2]))
+		table.insert(points, withHeight(p, f.studioId ~= nil and isIn(f.studioId, f.width, p)))
 	end
 	f.walk = Walk.new(points)
 	f.startedAt = now() + (delay or 0)
 	f.look = look
+	f.sits = sits == true
 	send(f)
 end
 
@@ -258,6 +267,8 @@ function ClientFigures.new(
 		walk = Walk.new({ start }),
 		startedAt = now(),
 		studioId = nil,
+		width = 0,
+		sits = false,
 		look = { x = 0, z = -1 },
 		pathId = 0,
 		gone = false,
@@ -276,6 +287,8 @@ function ClientFigures.stand(plotIndex: number, npc: any, at: any, look: any): F
 		walk = Walk.new({ { x = at.x, y = PlotBuilder.LOBBY_TOP, z = at.z } }),
 		startedAt = now(),
 		studioId = nil,
+		width = 0,
+		sits = false,
 		look = look,
 		pathId = 0,
 		gone = false,
@@ -299,7 +312,8 @@ function ClientFigures.arrivesAt(f: Figure): number
 end
 
 function ClientFigures.toQueue(f: Figure, index: number, member: number?, delay: number?)
-	go(f, Route.toQueue(here(f), index, f.way, member), { x = -1, z = 0 }, delay) -- looking along the line
+	local _, look = Route.queue(index, member)
+	go(f, Route.toQueue(here(f), index, f.way, member), look, delay, true)
 end
 
 -- To its place in a studio, `spot` (clients/Stage). `items`: the gear there (Layout.Placed). Called again
@@ -307,14 +321,14 @@ end
 function ClientFigures.toStudio(f: Figure, studio: any, items: { any }, spot: any, delay: number?)
 	local from = here(f)
 	local corner = plotConfig.studios[studio.id].position
-	local inside = f.studioId == studio.id and from.z > corner[2]
+	local inside = f.studioId == studio.id and isIn(studio.id, studio.size[1], from)
 	local start = if inside then { x = from.x - corner[1], z = from.z - corner[2] } else nil
 	local way = {}
 	for _, p in Stage.way(studio, items, spot, start) do
 		table.insert(way, Route.inStudio(studio.id, p))
 	end
 	local finish = way[#way]
-	f.studioId = studio.id
+	f.studioId, f.width = studio.id, studio.size[1]
 	local last = f.walk.points[#f.walk.points]
 	if inside and math.abs(last.x - finish.x) + math.abs(last.z - finish.z) < 0.1 then
 		return -- still the right place
@@ -345,7 +359,7 @@ function ClientFigures.leave(f: Figure, studio: any?, items: { any }?, delay: nu
 	local inStudio = nil
 	if studio and items and f.studioId == studio.id then
 		local corner = plotConfig.studios[studio.id].position
-		if from.z > corner[2] then
+		if isIn(studio.id, studio.size[1], from) then
 			local door = { x = studio.size[1] / 2, z = Layout.WALL + 0.8 }
 			local at = { x = from.x - corner[1], z = from.z - corner[2] }
 			local way = {}

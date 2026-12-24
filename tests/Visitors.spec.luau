@@ -1,5 +1,6 @@
 -- Clients on their way (D36): the route over the plot, where they stand, and the walk itself.
 local FloorRoute = require("../src/shared/studio/FloorRoute")
+local Bands = require("../src/shared/clients/Bands")
 local Layout = require("../src/shared/studio/Layout")
 local Route = require("../src/shared/clients/Route")
 local Stage = require("../src/shared/clients/Stage")
@@ -54,8 +55,9 @@ return function(T)
 				for side = 1, 2 do
 					local way = Route.approach(index, side)
 					local list = Route.toQueue(way[1], 1, way)
-					T.eq(#list, #way + 2)
+					T.eq(#list, #way + 4)
 					T.truthy(list[#way - 1].z < 0 and list[#way].z < 0, "on the sidewalk")
+					T.eq(list[#way + 1].z, plot.visitors.yard, "through the gate")
 					same(T, last(list), Route.queue(1))
 					checkWalls(T, way[1], list, "plot " .. index .. " side " .. side)
 				end
@@ -79,7 +81,7 @@ return function(T)
 			for side = 1, 2 do
 				local station = Route.approach(1, side)
 				local out = station[1]
-				for i = 1, #plot.visitors.queue do
+				for i = 1, #plot.lounge.places do
 					check(out, Route.toQueue(out, i, station), "to place " .. i)
 					check(Route.queue(i), Route.home(Route.queue(i), station), "home from place " .. i)
 				end
@@ -104,11 +106,16 @@ return function(T)
 		T.it("from anywhere on the way it goes on, never back", function()
 			local gate = plot.visitors.gates[1]
 			local way = Route.approach(1, 1)
-			T.eq(#Route.toQueue({ x = -8, z = 5 }, 2, way), 4, "in front of the station")
-			T.eq(#Route.toQueue({ x = -8, z = plot.visitors.sidewalk }, 2, way), 3, "just on the sidewalk")
-			T.eq(#Route.toQueue({ x = 60, z = plot.visitors.sidewalk }, 2, way), 3, "on the sidewalk")
-			T.eq(#Route.toQueue({ x = gate, z = 10 }, 2, way), 2, "in the gate")
-			T.eq(#Route.toQueue(Route.queue(3), 2, way), 1, "in the line")
+			local seat = 3 -- the front of the Green Room, the aisle, the seat
+			T.eq(#Route.toQueue({ x = -8, z = 5 }, 2, way), 3 + seat, "in front of the station")
+			T.eq(
+				#Route.toQueue({ x = -8, z = plot.visitors.sidewalk }, 2, way),
+				2 + seat,
+				"just on the sidewalk"
+			)
+			T.eq(#Route.toQueue({ x = 60, z = plot.visitors.sidewalk }, 2, way), 2 + seat, "on the sidewalk")
+			T.eq(#Route.toQueue({ x = gate, z = 10 }, 2, way), 1 + seat, "in the gate")
+			T.eq(#Route.toQueue(Route.queue(2), 2, way), 1, "on the seat")
 		end)
 
 		T.it("into each studio by its door, and home again", function()
@@ -129,7 +136,7 @@ return function(T)
 			local way = Route.approach(0, 1)
 			T.eq(#Route.home({ x = 40, z = plot.visitors.sidewalk }, way), 2)
 			T.eq(#Route.home({ x = -8, z = 5 }, way), 1)
-			T.eq(#Route.home(Route.queue(2), way), 4)
+			T.eq(#Route.home(Route.queue(2), way), 2 + 4)
 			-- Half-way out of the station behind the Music Store.
 			local long = Route.approach(3, 1)
 			local home = Route.home({ x = long[2].x, z = long[2].z - 5 }, long)
@@ -169,19 +176,69 @@ return function(T)
 			end
 		end)
 
-		T.it("the line has a place for everyone, off the door and the spawn point", function()
-			T.truthy(#plot.visitors.queue >= economy.queue.maxSize)
-			for i = 1, economy.queue.maxSize * #plot.visitors.beside do
-				local member = (i - 1) // economy.queue.maxSize + 1
-				local p = Route.queue((i - 1) % economy.queue.maxSize + 1, member)
-				T.truthy(p.z > 20 and p.z < 44, "on the promenade")
-				local doorX = plot.studios.garage_booth.position[1] + booth.size[1] / 2
-				T.truthy(math.abs(p.x - doorX) > 5, "beside the door")
-				local s = plot.zones.spawn
-				T.truthy(
-					p.x < s.position[1] - 1 or p.x > s.position[1] + s.size[1] + 1,
-					"beside the spawn point"
-				)
+		T.it("the Green Room has a seat for everyone who may be there at once", function()
+			T.eq(#plot.lounge.places, economy.queue.maxSize + 1 + 1, "the line, a special band, the pass")
+			for _, archetype in Bands.directory do
+				T.truthy(#(archetype.members or { 1 }) <= Route.SEATS, archetype.id .. " fits one place")
+			end
+			local seats = {}
+			for i = 1, #plot.lounge.places do
+				for member = 1, Route.SEATS do
+					local p, look = Route.queue(i, member)
+					for _, other in seats do
+						local distance = math.sqrt((p.x - other.x) ^ 2 + (p.z - other.z) ^ 2)
+						T.truthy(distance > 3.1, string.format("place %d seat %d is taken", i, member))
+					end
+					table.insert(seats, p)
+					T.eq(math.abs(look.x) + math.abs(look.z), 1)
+					T.truthy(p.x > plot.lounge.x[1] and p.x < plot.lounge.x[2])
+					T.truthy(p.z > plot.lounge.z[1] and p.z < plot.lounge.z[2])
+				end
+			end
+		end)
+
+		T.it("the Green Room stands on land the player owns from the start, clear of the rooms", function()
+			local land = plot.stages[1]
+			T.truthy(plot.lounge.x[1] >= land.xMin and plot.lounge.x[2] <= land.xMax)
+			for _, studio in studios do
+				local x = plot.studios[studio.id].position[1]
+				T.truthy(plot.lounge.x[2] < x or plot.lounge.x[1] > x + studio.size[1], studio.id)
+			end
+			local lobby = plot.zones.lobby
+			T.truthy(plot.lounge.x[1] > lobby.position[1] + lobby.size[1])
+		end)
+
+		T.it("nobody walks through a table or a sofa on the way to a seat and back", function()
+			local way = Route.approach(1, 1)
+			for i = 1, #plot.lounge.places do
+				for member = 1, Route.SEATS do
+					local seat = Route.queue(i, member)
+					local function check(list, message)
+						local before = nil
+						for _, p in list do
+							for t = 0, if before then 1 else -1, 0.05 do
+								local x, z = before.x + (p.x - before.x) * t, before.z + (p.z - before.z) * t
+								for j, other in plot.lounge.places do
+									local tableX = other.x + other.look[1] * 2.7
+									local tableZ = other.z + other.look[2] * 2.7
+									local off = math.sqrt((x - tableX) ^ 2 + (z - tableZ) ^ 2)
+									T.truthy(
+										off > 1.5,
+										string.format("%s %d/%d: table %d", message, i, member, j)
+									)
+									local off2 = math.sqrt((x - other.x) ^ 2 + (z - other.z) ^ 2)
+									T.truthy(
+										off2 > 1.5,
+										string.format("%s %d/%d: sofa %d", message, i, member, j)
+									)
+								end
+							end
+							before = p
+						end
+					end
+					check(Route.toQueue({ x = 146, z = 27 }, i, way, member), "to")
+					check(Route.home(seat, way), "from")
+				end
 			end
 		end)
 	end)

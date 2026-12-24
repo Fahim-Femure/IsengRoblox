@@ -11,22 +11,17 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Walk = require(Shared:WaitForChild("clients"):WaitForChild("Walk") :: ModuleScript) :: any
+local Pose = require(script.Parent.Parent:WaitForChild("world"):WaitForChild("Pose") :: ModuleScript) :: any
 local WireCamera =
 	require(script.Parent.Parent:WaitForChild("world"):WaitForChild("WireCamera") :: ModuleScript) :: any
 local plotConfig = require(Shared:WaitForChild("config"):WaitForChild("plot") :: ModuleScript) :: any
 
 local VIEW_DISTANCE = 220
 local SPEED = plotConfig.visitors.speed
-local STEPS = 0.72 -- swing of the legs per stud
 local TURN = 9 -- how quickly a figure turns
 local GHOST = 0.65
 local PART_COUNT = 15
-
--- Joint positions in the figure (art/concept: R15 proportions, 5 studs tall).
-local NECK = Vector3.new(0, 4.02, 0)
-local WAIST = Vector3.new(0, 2.35, 0)
-local SHOULDER, ELBOW = Vector3.new(1.5, 3.85, 0), Vector3.new(1.5, 3.02, 0)
-local HIP, KNEE = Vector3.new(0.5, 1.98, 0), Vector3.new(0.5, 0.97, 0)
+local SIT_SPEED = 5 -- per second
 
 type Figure = {
 	parts: { BasePart },
@@ -37,6 +32,8 @@ type Figure = {
 	walk: any?, -- Walk in world coordinates
 	startsAt: number, -- server time
 	look: Vector3, -- the way it looks when it has arrived
+	sits: boolean, -- and whether it sits down there
+	seated: number, -- 0..1, how far it sat down
 	facing: Vector3?, -- the way it looks now
 	phase: number, -- so two NPCs never move in step
 	ghost: boolean, -- see-through, so it does not hide the ports in the close-up
@@ -46,90 +43,13 @@ local NpcController = {}
 
 local figures: { [Model]: Figure } = {}
 
-local function around(joint: Vector3, x: number, y: number, z: number): CFrame
-	return CFrame.new(joint) * CFrame.Angles(x, y, z) * CFrame.new(-joint)
-end
-
-local function mirrored(joint: Vector3, side: number): Vector3
-	return Vector3.new(joint.X * side, joint.Y, joint.Z)
-end
-
--- Joint transforms for one moment. Positive X rotation swings a limb forward (-Z). `stride`: studs
--- walked so far, nil while standing.
-local function pose(
-	f: Figure,
-	now: number,
-	playing: boolean,
-	plays: string?,
-	stride: number?
-): { [string]: CFrame }
-	local t = now + f.phase
-	local armL, armR, elbowL, elbowR, legL, legR, kneeL, kneeR = 0, 0, 0.05, 0.05, 0, 0, 0, 0
-	local spread = 0.04
-	local body = CFrame.new(0, math.sin(t * 1.8) * 0.02, 0)
-	local head = around(NECK, 0, math.sin(t * 0.55) * 0.25, 0)
-	if stride then
-		local s = math.sin(stride * STEPS)
-		legL, legR, armL, armR = s * 0.55, -s * 0.55, -s * 0.45, s * 0.45
-		kneeL, kneeR = -math.max(0, -s) * 0.6, -math.max(0, s) * 0.6
-		body = CFrame.new(0, math.abs(s) * 0.08, 0)
-		head = CFrame.identity
-	elseif playing and plays == "drum_kit" then
-		local beat = t * 8.4
-		armL, elbowL = 0.75 + math.sin(beat) * 0.3, 0.9 + math.sin(beat) * 0.35
-		armR, elbowR = 0.75 - math.sin(beat) * 0.3, 0.9 - math.sin(beat) * 0.35
-		body = CFrame.new(0, math.abs(math.sin(beat / 2)) * 0.04, 0)
-		head = around(NECK, -0.05 + math.sin(beat / 2) * 0.12, 0, 0)
-	elseif playing and plays == "keyboard" then
-		local beat = t * 4.2
-		armL, elbowL = 0.7, 0.85 + math.sin(beat * 1.5) * 0.14
-		armR, elbowR = 0.7, 0.85 + math.sin(beat * 2 + 1) * 0.14
-		body = around(WAIST, 0, math.sin(beat * 0.5) * 0.1, 0)
-		head = around(NECK, -0.12 + math.sin(beat) * 0.06, 0, 0)
-	elseif playing then
-		local beat = t * 4.2
-		armL, elbowL = 0.65 + math.sin(beat * 0.5) * 0.06, 1.15
-		armR, elbowR = 0.45, 1.05 + math.sin(beat * 2) * 0.28
-		body = CFrame.new(0, math.abs(math.sin(beat)) * 0.05, 0)
-			* around(WAIST, 0, math.sin(beat * 0.5) * 0.08, 0)
-		head = around(NECK, -0.08 + math.sin(beat) * 0.1, 0, 0)
-	else
-		armL, armR = math.sin(t * 1.8) * 0.04, -math.sin(t * 1.8) * 0.04
-	end
-	-- The figure's left is -X (it faces -Z).
-	local upperL = body * around(mirrored(SHOULDER, -1), armL, 0, -spread)
-	local upperR = body * around(SHOULDER, armR, 0, spread)
-	local lowerL = upperL * around(mirrored(ELBOW, -1), elbowL, 0, 0)
-	local lowerR = upperR * around(ELBOW, elbowR, 0, 0)
-	local thighL = around(mirrored(HIP, -1), legL, 0, 0)
-	local thighR = around(HIP, legR, 0, 0)
-	local shinL = thighL * around(mirrored(KNEE, -1), kneeL, 0, 0)
-	local shinR = thighR * around(KNEE, kneeR, 0, 0)
-	return {
-		Head = body * head,
-		UpperTorso = body,
-		LowerTorso = body,
-		LeftUpperArm = upperL,
-		LeftLowerArm = lowerL,
-		LeftHand = lowerL,
-		RightUpperArm = upperR,
-		RightLowerArm = lowerR,
-		RightHand = lowerR,
-		LeftUpperLeg = thighL,
-		LeftLowerLeg = shinL,
-		LeftFoot = shinL,
-		RightUpperLeg = thighR,
-		RightLowerLeg = shinR,
-		RightFoot = shinR,
-	}
-end
-
 -- Takes over the way the server sent.
 local function follow(model: Model, f: Figure)
 	local path, startsAt = model:GetAttribute("Path"), model:GetAttribute("StartsAt")
 	local look = model:GetAttribute("Look")
 	if typeof(path) == "string" and typeof(startsAt) == "number" and typeof(look) == "Vector3" then
 		f.walk, f.startsAt, f.look = Walk.decode(path), startsAt, look
+		f.sits = model:GetAttribute("Sits") == true
 	end
 end
 
@@ -158,6 +78,8 @@ local function add(model: Instance)
 		walk = nil,
 		startsAt = 0,
 		look = home.LookVector,
+		sits = false,
+		seated = 0,
 		facing = nil,
 		phase = math.random() * 10,
 		ghost = false,
@@ -219,12 +141,17 @@ local function step(dt: number)
 				facing = facing:Lerp(goal, 1 - math.exp(-TURN * dt)).Unit
 				f.facing = facing
 				local root = CFrame.lookAlong(at, facing)
+				-- Down onto the seat once they have turned round, and up again before the first step.
+				local turned = not walking and facing:Dot(goal) > 0.96
+				local wish = if f.sits and turned then 1 else 0
+				f.seated += math.clamp(wish - f.seated, -2 * SIT_SPEED * dt, SIT_SPEED * dt)
 				if f.hip > 0 then
 					model:PivotTo(root + Vector3.new(0, f.hip, 0))
 				else
 					local stride = if walking then distance else nil
-					local joints = pose(
-						f,
+					local joints = Pose.at(
+						f.phase,
+						f.seated,
 						now,
 						model:GetAttribute("Playing") == true,
 						model:GetAttribute("Plays"),
@@ -236,7 +163,7 @@ local function step(dt: number)
 					Workspace:BulkMoveTo(f.parts, f.frames, Enum.BulkMoveMode.FireCFrameChanged)
 				end
 			else
-				f.facing = nil
+				f.facing, f.seated = nil, 0
 			end
 		end
 	end

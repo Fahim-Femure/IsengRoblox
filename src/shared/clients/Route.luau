@@ -1,6 +1,6 @@
 --!strict
 -- The way of a client on a plot (D36): out of a station beside the plot, along the sidewalk, through the
--- gate to the waiting line, into a studio, and back. Plot coordinates (config/plot): x from the left as
+-- gate to a seat in the Green Room (D53), into a studio, and back. Plot coordinates (config/plot): x from the left as
 -- seen from the street, z away from the street; the street itself has z below 0.
 --
 -- A way only depends on where the client is now, so it can change its mind anywhere.
@@ -9,6 +9,7 @@ local plot = require("../config/plot")
 export type Point = { x: number, z: number }
 
 local v = plot.visitors
+local lounge = plot.lounge
 
 local Route = {}
 
@@ -47,11 +48,46 @@ local function nextOn(way: Way, here: Point): number?
 	return nil
 end
 
--- Place `index` in the waiting line; 1 is served first. `member`: which of a band, 1 = the first.
-function Route.queue(index: number, member: number?): Point
-	local spot = v.queue[math.clamp(index, 1, #v.queue)]
-	local beside = v.beside[math.clamp(member or 1, 1, #v.beside)]
-	return point(spot[1] + beside[1], spot[2] + beside[2])
+Route.SEATS = 4 -- of one place in the Green Room: two on the sofa, a stool at either end
+
+local ALONG = { -0.5, 0.5, -1.5, 1.5 } -- where a member sits, in seats from the middle of the sofa
+
+-- A seat at place `index` of the Green Room, and the way somebody on it looks. `member`: which of a band,
+-- 1 = the first.
+function Route.queue(index: number, member: number?): (Point, Point)
+	local spot = lounge.places[math.clamp(index, 1, #lounge.places)]
+	local look = point(spot.look[1], spot.look[2])
+	local along = ALONG[math.clamp(member or 1, 1, Route.SEATS)] * lounge.seat
+	return point(spot.x - look.z * along, spot.z + look.x * along), look
+end
+
+local function inLounge(p: Point): boolean
+	return p.z > lounge.z[1] and p.z < lounge.z[2] and p.x > lounge.x[1] and p.x < lounge.x[2]
+end
+
+-- From in front of the Green Room to a point in it: up the aisle, then straight to the seat. Without the point
+-- itself.
+local function intoLounge(p: Point): { Point }
+	local list = { point(lounge.aisle, lounge.front) }
+	if p.z > lounge.cross then -- at the back they turn before the table
+		table.insert(list, point(lounge.aisle, lounge.cross))
+		table.insert(list, point(p.x, lounge.cross))
+	else
+		table.insert(list, point(lounge.aisle, p.z))
+	end
+	return list
+end
+
+-- Out of the Green Room, if `here` is in it.
+local function outOfLounge(here: Point): { Point }
+	if not inLounge(here) then
+		return {}
+	end
+	local way, list = intoLounge(here), {}
+	for i = #way, 1, -1 do
+		table.insert(list, way[i])
+	end
+	return list
 end
 
 -- From studio coordinates (studio/Layout) to plot coordinates.
@@ -92,7 +128,10 @@ end
 -- From `here`, outside the studios, into the yard, by the path nearest to `goal`. `way`: the one the
 -- client came by. Without `here` itself.
 local function inwards(here: Point, goal: Point, way: Way): { Point }
-	local list = {}
+	local list = outOfLounge(here)
+	if #list > 0 then
+		return list
+	end
 	local at = nextOn(way, here)
 	for i = at or #way + 1, #way do
 		table.insert(list, way[i])
@@ -111,7 +150,15 @@ end
 -- To a place in the waiting line.
 function Route.toQueue(here: Point, index: number, way: Way, member: number?): { Point }
 	local goal = Route.queue(index, member)
-	local list = inwards(here, goal, way)
+	if math.abs(goal.x - here.x) + math.abs(goal.z - here.z) < 0.1 then
+		return { goal }
+	end
+	local list = inwards(here, point(lounge.aisle, lounge.front), way)
+	local inside = intoLounge(goal)
+	-- Coming from another seat, the way out ends where the way in begins.
+	for i = if inLounge(here) then 2 else 1, #inside do
+		table.insert(list, inside[i])
+	end
 	table.insert(list, goal)
 	return list
 end
@@ -146,6 +193,9 @@ function Route.home(
 	end
 	local zone = zoneOf(here)
 	local gate = gateNear(here.x)
+	if not inStudio then
+		list = outOfLounge(here)
+	end
 	if inStudio then
 		for _, p in inStudio.way do
 			table.insert(list, p)

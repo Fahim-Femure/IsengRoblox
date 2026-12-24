@@ -32,6 +32,7 @@ local Style = require(Shared:WaitForChild("clients"):WaitForChild("Style") :: Mo
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 local AssetLibrary = require(script.Parent:WaitForChild("AssetLibrary") :: ModuleScript) :: any
 local GradeTag = require(script.Parent:WaitForChild("GradeTag") :: ModuleScript) :: any
+local Lounge = require(script.Parent:WaitForChild("Lounge") :: ModuleScript) :: any
 local Trees = require(script.Parent:WaitForChild("Trees") :: ModuleScript) :: any
 local VipTag = require(script.Parent:WaitForChild("VipTag") :: ModuleScript) :: any
 
@@ -204,7 +205,7 @@ local hex = Color3.fromHex
 local CHALK, SAND, CONCRETE = hex("#FAF6EF"), hex("#D8C09C"), hex("#9A948C")
 local GLASS = hex("#A9D3DC")
 local LAWN, CREAM_WALL = hex("#6F9A4F"), hex("#F3E7D1")
-local GLOW, TOMATO = hex("#4FE3E0"), hex("#DE5A3E")
+local GLOW = hex("#4FE3E0")
 local WALNUT, OAK, CHARCOAL = hex("#6F4429"), hex("#B9844F"), hex("#2B2A2E")
 
 -- World frame of plot `index` (0-based): 3 plots north of the street facing south, 3 south facing north.
@@ -396,49 +397,6 @@ local function buildFrontYard(frame: CFrame, ownerName: string, city: any, vip: 
 	disc(frame, sx, g + 0.1, sz, 3.4, CHALK, folder)
 end
 
--- The waiting line for clients (D36), along the promenade: a sign, a strip on the ground and a rope
--- behind it.
-local function buildQueue(frame: CFrame, accent: Color3, rope: Color3, extra: number, folder: Folder)
-	local v = plotConfig.visitors
-	local g = GROUND
-	local places = economy.queue.maxSize + 1 + extra -- one for a special band
-	local z, first, last = v.queue[1][2], v.queue[1][1], v.queue[places][1]
-	local x0, x1 = first - 2.4, last + 2.4
-	plotBox(frame, "QueueMat", x0, g, z - 1.6, x1, g + 0.06, z + 1.6, accent, folder).CanCollide = false
-	for i = 1, places do
-		local spot = v.queue[i]
-		local mark =
-			plotBox(frame, "QueueMark", spot[1] - 1, g, z - 1, spot[1] + 1, g + 0.1, z + 1, CHALK, folder)
-		mark.CanCollide = false
-	end
-	local back = z + 2.1
-	local posts = 4
-	for i = 0, posts - 1 do
-		local x = x0 + (x1 - x0) * i / (posts - 1)
-		local post = plotBox(
-			frame,
-			"QueuePost",
-			x - 0.12,
-			g,
-			back - 0.12,
-			x + 0.12,
-			g + 3,
-			back + 0.12,
-			CHARCOAL,
-			folder
-		)
-		post.CanCollide = false
-	end
-	local line =
-		plotBox(frame, "QueueRope", x0, g + 2.55, back - 0.07, x1, g + 2.7, back + 0.07, rope, folder)
-	line.CanCollide = false
-	local sx, sz = v.sign[1], v.sign[2]
-	plotBox(frame, "QueueSignPost", sx - 0.15, g, sz - 0.15, sx + 0.15, g + 4.2, sz + 0.15, WALNUT, folder)
-	local board =
-		plotBox(frame, "QueueSign", sx - 1.9, g + 4.2, sz - 0.12, sx + 1.9, g + 6, sz + 0.12, CHALK, folder)
-	boardText(board, "WAIT HERE")
-end
-
 local function buildSaleSign(frame: CFrame, parcel: any, studio: any, folder: Folder)
 	local cx = parcel.x + parcel.width / 2
 	local g = GROUND
@@ -579,7 +537,8 @@ local function buildLand(
 		end
 	end
 	buildFrontYard(frame, ownerName, city, vip, folder)
-	buildQueue(frame, accent, if vip then VipTag.GOLD else TOMATO, Robux.places(perks), folder)
+	-- One place more than the line is long, for a special band.
+	Lounge.build(frame, GROUND, economy.queue.maxSize + 1 + Robux.places(perks), accent, vip, folder)
 	if nextStudio then
 		buildSaleSign(frame, plotConfig.parcels[stage + 1], nextStudio, folder)
 		buildNextRoom(frame, nextStudio, folder)

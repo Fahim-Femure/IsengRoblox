@@ -15,7 +15,7 @@ local config = require("../config/admin")
 
 export type Place = { creatorId: number, creatorIsUser: boolean, studio: boolean }
 
-local FULLEST = 40 -- pieces of gear a room may get before `furnish` gives up
+local MOST_AMPS, MOST_STRIPS = 3, 4 -- in a room that `furnish` fills
 
 local Admin = {}
 
@@ -133,37 +133,57 @@ local function kinds(ctx: any, wanted: { [string]: boolean }): { string }
 	return list
 end
 
--- What the room needs next to be fit for this client, nil if nothing helps.
-local function lacking(ctx: any, defIds: { string }, archetype: any): string?
-	local verdict, about = Fit.check(defIds, archetype)
-	if verdict == "GEAR" then
-		local seen: { [string]: number } = {}
-		for _, item in archetype.items do
-			seen[item.defId] = (seen[item.defId] or 0) + 1
-			if count(defIds, item.defId) < seen[item.defId] then
-				return item.defId
+-- The shortest list of gear that is fit for this client: what they play, one mixer, one speaker, and as few amps
+-- and power strips as it takes. Nil if there is none.
+local function recipe(ctx: any, archetype: any): { string }?
+	local speaker = kinds(ctx, { output = true })[1]
+	local amp = kinds(ctx, { processor = true })[1]
+	for _, mixer in kinds(ctx, { mixer = true }) do
+		for amps = 0, MOST_AMPS do
+			for strips = 1, MOST_STRIPS do
+				for _, strip in kinds(ctx, { power = true }) do
+					local list = {}
+					for _, item in archetype.items do
+						table.insert(list, item.defId)
+					end
+					for _ = 1, amps do
+						table.insert(list, amp)
+					end
+					table.insert(list, mixer)
+					table.insert(list, speaker)
+					for _ = 1, strips do
+						table.insert(list, strip)
+					end
+					if Fit.check(list, archetype) == "OK" then
+						return list
+					end
+				end
 			end
 		end
-		return nil
 	end
-	local candidates = if verdict == "POWER"
-		then kinds(ctx, { power = true })
-		elseif verdict == "SPEAKER" then kinds(ctx, { output = true })
-		else kinds(ctx, { mixer = true, processor = true })
-	-- The first one that changes anything; otherwise the largest, and look again.
-	for _, defId in candidates do
-		local more = table.clone(defIds)
-		table.insert(more, defId)
-		local after, still = Fit.check(more, archetype)
-		if after ~= verdict or still ~= about then
-			return defId
-		end
-	end
-	return candidates[#candidates]
+	return nil
 end
 
+-- Where things go in a room, as shares of its width and depth: players side by side, amps behind them, the desk
+-- on the left at the front and the speaker on the right.
+local SPOTS: { [string]: { { number } } } = {
+	source = {
+		{ 0.5, 0.55 },
+		{ 0.24, 0.6 },
+		{ 0.76, 0.6 },
+		{ 0.38, 0.74 },
+		{ 0.62, 0.74 },
+		{ 0.14, 0.76 },
+		{ 0.86, 0.76 },
+	},
+	processor = { { 0.24, 0.86 }, { 0.76, 0.86 }, { 0.5, 0.9 } },
+	mixer = { { 0.24, 0.2 } },
+	output = { { 0.8, 0.2 } },
+	power = { { 0.5, 0.86 }, { 0.12, 0.45 }, { 0.88, 0.45 } },
+}
+
 -- Fills every open room with what its usual client needs (config/studios `guide`), with some decor. What stands
--- there already stays. Returns the rooms that are fit for that client now.
+-- there already stays and counts. Returns the rooms that are fit for that client now.
 function Admin.furnish(data: any, ctx: any): number
 	local ready = 0
 	for _, studio in byStage(ctx) do
@@ -176,27 +196,21 @@ function Admin.furnish(data: any, ctx: any): number
 			archetype = if a.id == studio.guide then a else archetype
 		end
 		local w, d = studio.size[1], studio.size[2]
-		for _ = 1, FULLEST do
-			local defIds = Actions.placedDefs(data, studio.id)
-			local defId = if Fit.check(defIds, archetype) == "OK"
-				then nil
-				else lacking(ctx, defIds, archetype)
-			if not defId then
-				break
-			end
+		local wanted: { [string]: number }, used: { [string]: number } = {}, {}
+		local missing = Fit.check(Actions.placedDefs(data, studio.id), archetype) ~= "OK"
+		for _, defId in if missing then recipe(ctx, archetype) or {} else {} do
+			wanted[defId] = (wanted[defId] or 0) + 1
 			local kind = ctx.catalog.devices[defId].kind
-			-- Players in the middle, the desk on one side, speakers and sockets on the other.
-			local at = if kind == "source" or kind == "processor"
-				then { w / 2, d * 0.62 }
-				elseif kind == "mixer" then { w * 0.3, d * 0.2 }
-				else { w * 0.75, d * 0.2 }
-			if not put(data, ctx, studio, defId, at) then
-				break
+			used[kind] = (used[kind] or 0) + 1
+			if count(Actions.placedDefs(data, studio.id), defId) < wanted[defId] then
+				local spots = SPOTS[kind]
+				local at = spots[(used[kind] - 1) % #spots + 1]
+				put(data, ctx, studio, defId, { w * at[1], d * at[2] })
 			end
 		end
-		for _, defId in { "rug_round", "lamp_floor" } do
+		for defId, at in { rug_round = { 0.5, 0.42 }, lamp_floor = { 0.93, 0.93 } } do
 			if count(Actions.placedDefs(data, studio.id), defId) == 0 then
-				put(data, ctx, studio, defId, { w * 0.5, d * 0.5 })
+				put(data, ctx, studio, defId, { w * at[1], d * at[2] })
 			end
 		end
 		ready += if Fit.check(Actions.placedDefs(data, studio.id), archetype) == "OK" then 1 else 0

@@ -114,14 +114,27 @@ local plot = {
 		sidewalk = -2.5, -- z they walk on beside the street
 		gates = { 126, 146 }, -- x of the two paths into the plot; clients take the one nearer to their goal
 		yard = 27, -- z where a path ends and the ways part; past the owner's spawn point on either side
-		-- The waiting line, first place first: economy.queue.maxSize, one for a special band, and the extra
-		-- one of config/robux, which only its owners see.
-		queue = { { 139, 40 }, { 144, 40 }, { 149, 40 }, { 154, 40 }, { 159, 40 } },
-		sign = { 134.4, 42.9 }, -- beside the first place
-		-- A band shares one place in the line: its members stand here from it, towards the street (D42).
-		beside = { { 0, 0 }, { 1.3, -3.2 }, { 0, -6.4 }, { 1.3, -9.6 } },
 		file = 4, -- studs between two of them on the way
-		speed = 14, -- studs per second; players walk 16
+		speed = 15, -- studs per second; players walk 16
+	},
+	-- The Green Room, where clients wait (D53): a deck beside the lobby, open to the promenade, with seats along
+	-- its walls. Each place in the line is a sofa for two at x, z and a drum stool at either end of it for the
+	-- rest of a band. `look`: the way they all look; x runs to the right as seen from the street. As many as
+	-- economy.queue.maxSize, one for a special band, and the extra one of config/robux, which only its owners see.
+	lounge = {
+		x = { 160.8, 175.6 },
+		z = { 45.6, 79 },
+		aisle = 168, -- x of the way through the middle
+		front = 41.5, -- z in front of it
+		cross = 72.6, -- z in front of the place at the back
+		places = {
+			{ x = 162.5, z = 53, look = { 1, 0 } },
+			{ x = 173.9, z = 53, look = { -1, 0 } },
+			{ x = 162.5, z = 66.4, look = { 1, 0 } },
+			{ x = 173.9, z = 66.4, look = { -1, 0 } },
+			{ x = 168.2, z = 77, look = { 0, -1 } },
+		},
+		seat = 3.3, -- between two who sit side by side: their shoulders are 3 wide
 	},
 	-- Where the next room is bought (D36): in front of its lot, `front` studs before the room.
 	upgradePad = { front = 8, radius = 3.6 },

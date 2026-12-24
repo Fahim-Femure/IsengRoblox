@@ -1,0 +1,104 @@
+-- Writes what the server builds as a list of parts, to look at it without Roblox Studio:
+--
+--   lune run tools/look town.json            the town, the store, and one plot with every room open
+--
+-- A picture of it (Blender 3.6 or later):
+--   blender -b -P tools/look.py -- town.json picture.png  x y z  x y z     (camera, then what it looks at)
+local fs = require("@lune/fs")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
+
+local Offline = require("../tests/lib/Offline")
+
+local env = Offline.new()
+local world = roblox.Instance.new("Folder")
+world.Name = "World"
+env.require("server/lib/Scenery").build(world)
+env.require("server/lib/StoreBuilder").build(world)
+
+local Actions = env.require("shared/game/Actions")
+local Admin = env.require("shared/admin/Admin")
+local Schema = env.require("shared/save/Schema")
+local PlotBuilder = env.require("server/lib/PlotBuilder")
+local ctx = Actions.context()
+for index = 0, 5 do
+	local data = Schema.template()
+	Actions.claim(data, ctx, index)
+	local perks = {}
+	if index == 1 then
+		Admin.openRooms(data, ctx, true)
+		Admin.furnish(data, ctx)
+		Admin.collectAll(data, 100)
+	elseif index == 4 then
+		Admin.openRooms(data, ctx, false)
+		Admin.furnish(data, ctx)
+		perks = { vip = true, slot = true }
+	end
+	if index == 1 or index == 4 then
+		PlotBuilder.build(
+			{ Name = "Owner" .. index, DisplayName = "Owner", UserId = index },
+			index,
+			data,
+			ctx,
+			world,
+			perks
+		)
+	else
+		PlotBuilder.buildVacant(index, world)
+	end
+end
+
+-- People on every seat of the two plots, as plain dummies.
+local Pose = env.require("client/world/Pose")
+local Route = env.require("shared/clients/Route")
+local plotConfig = env.require("shared/config/plot")
+local CFrame, Vector3, Color3 = roblox.CFrame, roblox.Vector3, roblox.Color3
+local BODY = {
+	{ "Head", 0, 4.55, 1.05, 1.05, 1.05 },
+	{ "UpperTorso", 0, 3.35, 1.9, 1.35, 0.95 },
+	{ "LowerTorso", 0, 2.35, 1.9, 0.65, 0.95 },
+	{ "LeftUpperArm", -1.45, 3.45, 0.85, 1, 0.85 },
+	{ "LeftLowerArm", -1.45, 2.65, 0.8, 0.8, 0.8 },
+	{ "LeftHand", -1.45, 2.1, 0.75, 0.4, 0.75 },
+	{ "RightUpperArm", 1.45, 3.45, 0.85, 1, 0.85 },
+	{ "RightLowerArm", 1.45, 2.65, 0.8, 0.8, 0.8 },
+	{ "RightHand", 1.45, 2.1, 0.75, 0.4, 0.75 },
+	{ "LeftUpperLeg", -0.5, 1.5, 0.9, 1.05, 0.9 },
+	{ "LeftLowerLeg", -0.5, 0.62, 0.85, 0.75, 0.85 },
+	{ "LeftFoot", -0.5, 0.13, 0.9, 0.26, 1.15 },
+	{ "RightUpperLeg", 0.5, 1.5, 0.9, 1.05, 0.9 },
+	{ "RightLowerLeg", 0.5, 0.62, 0.85, 0.75, 0.85 },
+	{ "RightFoot", 0.5, 0.13, 0.9, 0.26, 1.15 },
+}
+local SHIRTS = { "#7A8FB5", "#C98E6B", "#5C8F6B", "#B5607A", "#4F4B57" }
+local function dummy(at, seated, phase, shirt)
+	local joints = Pose.at(phase, seated, 3, false, nil, nil)
+	for _, b in BODY do
+		local p = roblox.Instance.new("Part")
+		p.Name = "Dummy"
+		p.Size = Vector3.new(b[4], b[5], b[6])
+		p.CFrame = at * joints[b[1]] * CFrame.new(b[2], b[3], 0)
+		p.Color = if b[1] == "Head" or string.find(b[1], "Hand")
+			then Color3.fromHex("#E0AC84")
+			elseif string.find(b[1], "Leg") then Color3.fromHex("#3B4252")
+			elseif string.find(b[1], "Foot") then Color3.fromHex("#2B2A2E")
+			else Color3.fromHex(shirt)
+		p.Parent = world
+	end
+end
+for _, index in { 1, 4 } do
+	local frame = PlotBuilder.plotFrame(index)
+	for place = 1, if index == 4 then 5 else 4 do
+		for member = 1, if place % 2 == 1 then 4 else 1 do
+			local p, look = Route.queue(place, member)
+			local at = frame * Vector3.new(plotConfig.size[1] - p.x, PlotBuilder.GROUND, p.z)
+			local way = frame:VectorToWorldSpace(Vector3.new(-look.x, 0, look.z))
+			dummy(CFrame.lookAlong(at, way), 1, place * 1.7 + member * 0.61, SHIRTS[(place + member) % 5 + 1])
+		end
+	end
+end
+
+local parts = Offline.parts(world)
+fs.writeFile(process.args[1] or "town.json", serde.encode("json", parts))
+print(#parts .. " parts")

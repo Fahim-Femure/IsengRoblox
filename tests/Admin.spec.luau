@@ -96,7 +96,7 @@ return function(T)
 			for _, studio in ctx.studios do
 				T.eq(Fit.check(Actions.placedDefs(data, studio.id), guideOf(studio)), "OK", studio.id)
 				local items = Inventory.placedIn(data.inventory, studio.id)
-				T.truthy(#items < 25, studio.id .. " is full: " .. #items)
+				T.truthy(#items < 18, studio.id .. " is full: " .. #items)
 				for i, item in items do
 					local others = table.clone(items)
 					table.remove(others, i)
