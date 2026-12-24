@@ -93,6 +93,17 @@ local function replaceContents(target: { [any]: any }, source: { [any]: any })
 	end
 end
 
+-- Makes this player's save a new one, for good (AdminService). What they bought for Robux stays known, so
+-- nothing is ever handed out twice. They have to join again.
+function SaveService.wipe(player: Player)
+	local data = SaveService.get(player)
+	if data then
+		local new = Schema.template()
+		new.receipts = data.receipts
+		replaceContents(data, new)
+	end
+end
+
 -- Runs the removing callbacks once and forgets the profile. Every way a session can end goes
 -- through here: the player leaves, or another server takes the session over.
 local function release(player: Player)

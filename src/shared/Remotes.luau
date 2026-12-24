@@ -19,6 +19,7 @@
 --   RequestDisplay(key, slot?)        a piece of band gear to a pedestal, 0 = take it down, nil = any free one
 --   RequestMove(cityId)               leaves for another city (city/City)
 --   RequestBonus(bonusId)             the next level of a bonus, for Brand Equity
+--   RequestAdmin(command, value?)     the admin tools (admin/Admin); ignored from anybody else
 -- Server -> client:
 --   SignalState(studioId, snapshot)   wiring + signal score of one studio
 --   HintResult(studioId, hint)
@@ -27,7 +28,7 @@
 --   ActionResult(action, ok, errorCode?, defId?)   a bought room answers "build", other purchases "buy";
 --                                     "bandGear" sends the key of the piece as the last one, "move"
 --                                     the Brand Equity earned; "robux" and "boostOver" the key of a pass
---                                     or product (config/robux)
+--                                     or product (config/robux); "admin" the command that was done
 --   ClientState(state)                waiting clients + the one in each studio (active, a list)
 --   SessionResult(result)             pay, reputation change, tier of a finished session
 --   TutorialState(step?)              current tutorial step, nil when done
@@ -66,6 +67,7 @@ export type RemoteName =
 	| "BandOffer"
 	| "RequestMove"
 	| "RequestBonus"
+	| "RequestAdmin"
 
 local NAMES: { RemoteName } = {
 	"RequestConnect",
@@ -99,6 +101,7 @@ local NAMES: { RemoteName } = {
 	"BandOffer",
 	"RequestMove",
 	"RequestBonus",
+	"RequestAdmin",
 }
 
 return NAMES

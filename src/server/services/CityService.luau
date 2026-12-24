@@ -19,20 +19,16 @@ local TelemetryService = require(script.Parent:WaitForChild("TelemetryService") 
 
 local CityService = {}
 
-local function onMove(player: Player, wanted: unknown)
-	if not RateLimit.allow(player, "RequestMove", 1, 2) then
-		return
-	end
+-- Moves the player if they may (game/Actions). Returns the reason if not.
+function CityService.move(player: Player, cityId: string): string?
 	local data = SaveService.get(player)
-	local cityId = Guard.id(wanted)
-	if not (data and cityId and PlotService.hasPlot(player)) then
-		return
+	if not (data and PlotService.hasPlot(player)) then
+		return "NO_PLOT"
 	end
 	local ctx = EconomyService.context()
 	local problem = Actions.moveProblem(data, ctx, cityId)
 	if problem then
-		Net.remote("ActionResult"):FireClient(player, "move", false, problem)
-		return
+		return problem
 	end
 	-- Nothing in here yields: either all of it happens, or none.
 	ClientService.sendAllHome(player) -- while the studios they leave are still there
@@ -46,6 +42,21 @@ local function onMove(player: Player, wanted: unknown)
 	SaveService.save(player)
 	EconomyService.push(player)
 	Net.remote("ActionResult"):FireClient(player, "move", true, nil, gained)
+	return nil
+end
+
+local function onMove(player: Player, wanted: unknown)
+	if not RateLimit.allow(player, "RequestMove", 1, 2) then
+		return
+	end
+	local cityId = Guard.id(wanted)
+	if not (cityId and SaveService.get(player) and PlotService.hasPlot(player)) then
+		return
+	end
+	local problem = CityService.move(player, cityId)
+	if problem then
+		Net.remote("ActionResult"):FireClient(player, "move", false, problem)
+	end
 end
 
 local function onBonus(player: Player, wanted: unknown)

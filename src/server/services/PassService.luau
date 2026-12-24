@@ -19,11 +19,42 @@ type Change = { key: string, has: boolean, new: boolean } -- new: since they joi
 local PassService = {}
 
 local perks: { [Player]: { [string]: boolean } } = {}
+local lent: { [Player]: { [string]: boolean } } = {} -- to an admin, to try them; until they leave
 local changedCallbacks: { (player: Player, change: Change) -> () } = {}
 
 -- The passes a player has, by key. Ask when it matters instead of keeping it.
 function PassService.perksOf(player: Player): { [string]: boolean }
-	return perks[player] or NONE
+	local mine, extra = perks[player] or NONE, lent[player]
+	if not extra then
+		return mine
+	end
+	local all = table.clone(mine)
+	for key in extra do
+		all[key] = true
+	end
+	return all
+end
+
+-- Lends a pass to an admin or takes it back (AdminService). A pass they paid for stays.
+function PassService.lend(player: Player, key: string, on: boolean)
+	if not perks[player] then
+		return
+	end
+	local had = PassService.perksOf(player)[key] == true
+	local extra = lent[player] or {}
+	extra[key] = if on then true else nil
+	lent[player] = if next(extra) ~= nil then extra else nil
+	local has = PassService.perksOf(player)[key] == true
+	if has ~= had then
+		for _, callback in changedCallbacks do
+			task.spawn(callback, player, { key = key, has = has, new = true })
+		end
+	end
+end
+
+function PassService.isLent(player: Player, key: string): boolean
+	local extra = lent[player]
+	return extra ~= nil and extra[key] == true
 end
 
 function PassService.onChanged(callback: (player: Player, change: Change) -> ())
@@ -65,6 +96,7 @@ function PassService.init()
 	end)
 	SaveService.onRemoving(function(player)
 		perks[player] = nil
+		lent[player] = nil
 	end)
 end
 

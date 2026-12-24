@@ -65,6 +65,7 @@ local hud: any = {
 	goal = nil, -- HudView.Goal, shown once the tutorial is over
 	quests = nil, -- how many can be claimed; nil before there are any
 	shop = false, -- there is something to buy for Robux
+	admin = false, -- the admin tools are there (AdminController)
 	picker = nil, -- HudView.PickerState while the player chooses a plot
 	placing = nil, -- HudView.PlacerState while the player places an item
 	message = nil, -- { value, kind, untilTime } while a message is up
@@ -166,6 +167,7 @@ local function renderQuests()
 	local free = not (hud.rack or hud.inStore or hud.picker or hud.placing)
 	parts.questKey.Visible = hud.quests ~= nil and free
 	parts.shopKey.Visible = hud.shop and free
+	parts.adminKey.Visible = hud.admin and not (hud.rack or hud.placing or hud.storePanel)
 	parts.setQuests(hud.quests or 0)
 end
 
@@ -287,6 +289,11 @@ local function build()
 	end)
 	p.shopKey.AnchorPoint = Vector2.new(1, 0)
 	p.shopKey.Position = p.questKey.Position + UDim2.fromOffset(0, px(HudView.KEY_H) + gap)
+	p.adminKey = HudView.adminKey(root, function()
+		press("Admin", nil)
+	end)
+	p.adminKey.AnchorPoint = Vector2.new(1, 0)
+	p.adminKey.Position = p.questKey.Position + UDim2.fromOffset(0, 2 * (px(HudView.KEY_H) + gap))
 
 	local cardY = topbar + gap
 	local studiosW = HudView.studiosWidth(#hud.studios)
@@ -476,6 +483,10 @@ function HudController.onShop(callback: () -> ())
 	callbacks.Shop = callback
 end
 
+function HudController.onAdmin(callback: () -> ())
+	callbacks.Admin = callback
+end
+
 function HudController.onGear(callback: () -> ())
 	callbacks.Gear = callback
 end
@@ -525,6 +536,12 @@ end
 -- Shows the key of the shop for Robux, below the quests.
 function HudController.setShop(on: boolean)
 	hud.shop = on
+	renderQuests()
+end
+
+-- Shows the key of the admin tools, below the shop.
+function HudController.setAdmin(on: boolean)
+	hud.admin = on
 	renderQuests()
 end
 

@@ -182,6 +182,8 @@ function SaveWorld.new(): any
 		local base: any = {
 			game = {
 				PlaceId = 1,
+				CreatorId = 7,
+				CreatorType = "user",
 				JobId = jobId,
 				GetService = function(_, name: string)
 					return services[name]
@@ -238,6 +240,7 @@ function SaveWorld.new(): any
 			end
 			others.Enum = {
 				ProductPurchaseDecision = { PurchaseGranted = "granted", NotProcessedYet = "later" },
+				CreatorType = { User = "user", Group = "group" },
 			}
 			local service = load("src/server/services/" .. name .. ".luau", others)
 			if service.init then

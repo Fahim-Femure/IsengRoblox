@@ -12,6 +12,7 @@ local config = Shared:WaitForChild("config")
 local Inventory = require(Shared:WaitForChild("studio"):WaitForChild("Inventory") :: ModuleScript) :: any
 local Actions = require(Shared:WaitForChild("game"):WaitForChild("Actions") :: ModuleScript) :: any
 local Queue = require(Shared:WaitForChild("clients"):WaitForChild("Queue") :: ModuleScript) :: any
+local Admin = require(Shared:WaitForChild("admin"):WaitForChild("Admin") :: ModuleScript) :: any
 local Assign = require(Shared:WaitForChild("clients"):WaitForChild("Assign") :: ModuleScript) :: any
 local AutoPatch = require(Shared:WaitForChild("signal"):WaitForChild("AutoPatch") :: ModuleScript) :: any
 local Bands = require(Shared:WaitForChild("clients"):WaitForChild("Bands") :: ModuleScript) :: any
@@ -43,6 +44,7 @@ local StudioService = require(script.Parent:WaitForChild("StudioService") :: Mod
 local TelemetryService = require(script.Parent:WaitForChild("TelemetryService") :: ModuleScript) :: any
 
 local TICK_SECONDS = 1
+local ALL_CABLES = 200 -- more than any studio has
 local MAX_FAILED = 5 -- times the technician starts over for one client
 local TUTORIAL_ARCHETYPE = "solo_acoustic"
 
@@ -650,6 +652,69 @@ function ClientService.hurry(player: Player)
 	if st then
 		st.queue.nextArrival = math.min(st.queue.nextArrival, os.clock())
 	end
+end
+
+-- For the admin tools (AdminService) ------------------------------------------------
+
+-- How many ordinary clients may stand in the line.
+function ClientService.isLineFull(player: Player): boolean
+	local st = states[player]
+	local n = 0
+	for _, w in if st then st.queue.waiting else {} do
+		n += if w.special then 0 else 1
+	end
+	return n >= economy.queue.maxSize + Robux.places(PassService.perksOf(player))
+end
+
+-- A band of this grade comes now. False if one is here already.
+function ClientService.callBand(player: Player, gradeId: string): boolean
+	local st, data, plotIndex = states[player], SaveService.get(player), PlotService.indexOf(player)
+	if not (st and data and plotIndex) or bandIsHere(st) then
+		return false
+	end
+	local bandId = Admin.pickBand(gradeId, Actions.servable(data, Bands.list, st.active), function()
+		return chance:NextNumber()
+	end)
+	if not bandId then
+		return false
+	end
+	data.bands.met[bandId] = (data.bands.met[bandId] or 0) + 1
+	local now = os.clock()
+	welcome(player, st, Queue.join(st.queue, bandId, now, bandConfig.patienceSeconds), plotIndex, now)
+	push(player)
+	return true
+end
+
+-- Every session that plays ends with the next tick, and pays as usual. Returns how many.
+function ClientService.finishNow(player: Player): number
+	local st = states[player]
+	local n = 0
+	for _, active in if st then st.active else {} do
+		if active.session.state == "playing" then
+			active.session.endsAt = os.clock()
+			n += 1
+		end
+	end
+	return n
+end
+
+-- All cables for everybody who does not play yet, as the best technician would do it.
+function ClientService.wireNow(player: Player): number
+	local st, data = states[player], SaveService.get(player)
+	if not (st and data) then
+		return 0
+	end
+	local n = 0
+	for _, active in st.active do
+		if active.session.state ~= "playing" then
+			active.patch, active.failed = nil, 0
+			n += 1
+		end
+	end
+	for _ = 1, n * MAX_FAILED do -- one studio at a time, and again where something was in the way
+		technician(player, st, data, ALL_CABLES)
+	end
+	return n
 end
 
 -- Everybody goes home at once, unpaid: the player leaves this city (CityService).

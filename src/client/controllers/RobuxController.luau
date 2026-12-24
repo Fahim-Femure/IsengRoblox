@@ -48,7 +48,7 @@ end
 local function askPrices()
 	for _, list in { config.passes, config.products } do
 		for _, entry in Robux.onSale(list) do
-			if infos[entry.key] or asking[entry.key] then
+			if entry.id == 0 or infos[entry.key] or asking[entry.key] then
 				continue
 			end
 			asking[entry.key] = true
@@ -94,11 +94,16 @@ local function rowOf(entry: any, state: any): any?
 		sub = sub,
 		button = if owned
 			then "Yours"
+			elseif entry.id == 0 then "Try it" -- an admin, before it exists on Roblox
 			elseif info and info.price then HudView.withCommas(info.price) .. " Robux"
 			else "Buy", -- Roblox shows the price in any case
 		enabled = not owned,
 		onClick = function()
-			if pass then
+			if entry.id == 0 then
+				local remotes = ReplicatedStorage:WaitForChild("Remotes")
+				local ask = remotes:WaitForChild("RequestAdmin") :: RemoteEvent
+				ask:FireServer(if pass then "pass" else "product", entry.key)
+			elseif pass then
 				MarketplaceService:PromptGamePassPurchase(Players.LocalPlayer, entry.id)
 			else
 				MarketplaceService:PromptProductPurchase(Players.LocalPlayer, entry.id)
@@ -162,6 +167,7 @@ function RobuxController.start()
 		RobuxController.open(nil)
 	end)
 	StateController.onChanged(function(state)
+		Robux.setPreview(state.admin ~= nil)
 		HudController.setShop(Robux.isOpen() and state.tutorialDone)
 		stateAt = os.clock()
 		if Panel.isOpen(TITLE) then

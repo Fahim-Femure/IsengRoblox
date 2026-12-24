@@ -21,12 +21,18 @@ local EconomyService = {}
 
 local ctx: any
 local afterPush: { (player: Player) -> () } = {}
+local beforePush: { (player: Player, data: any) -> { [string]: any }? } = {}
 local cashCallbacks: { (player: Player, spent: boolean, amount: number, kind: string, sku: string) -> () } =
 	{}
 
 -- Runs after every PlayerState push (tutorial progress, etc.).
 function EconomyService.onPushed(callback: (player: Player) -> ())
 	table.insert(afterPush, callback)
+end
+
+-- Runs before every PlayerState push. What it returns goes into the state as well (AdminService).
+function EconomyService.onPushing(callback: (player: Player, data: any) -> { [string]: any }?)
+	table.insert(beforePush, callback)
 end
 
 -- Runs for every Cash change (telemetry).
@@ -143,7 +149,17 @@ end
 function EconomyService.push(player: Player)
 	local data = SaveService.get(player)
 	if data then
-		Net.remote("PlayerState"):FireClient(player, snapshot(data, PassService.perksOf(player)))
+		local extra = {}
+		for _, callback in beforePush do
+			for key, value in callback(player, data) or {} do
+				extra[key] = value
+			end
+		end
+		local state = snapshot(data, PassService.perksOf(player))
+		for key, value in extra do
+			state[key] = value
+		end
+		Net.remote("PlayerState"):FireClient(player, state)
 		for _, callback in afterPush do
 			task.spawn(callback, player)
 		end

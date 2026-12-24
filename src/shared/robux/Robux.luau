@@ -16,11 +16,18 @@ for _, product in config.products do
 	productByKey[product.key] = product
 end
 
+local preview = false
+
+-- Shows everything as if it was for sale, on an admin's own screen (RobuxController). Never on the server.
+function Robux.setPreview(on: boolean)
+	preview = on
+end
+
 -- The entries that exist on Roblox.
 function Robux.onSale(list: { any }): { any }
 	local sale = {}
 	for _, entry in list do
-		if entry.id > 0 then
+		if entry.id > 0 or preview then
 			table.insert(sale, entry)
 		end
 	end

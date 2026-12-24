@@ -52,7 +52,7 @@ local render: () -> ()
 
 -- Moving ---------------------------------------------------------------------------
 
-local function move(cityId: string)
+local function move(cityId: string, request: (() -> ())?)
 	if moving then
 		return
 	elseif WiringController.isHolding() then
@@ -68,7 +68,11 @@ local function move(cityId: string)
 	Panel.close()
 	WiringController.leaveCloseUp()
 	Curtain.close(city.name)
-	remote("RequestMove"):FireServer(cityId)
+	if request then
+		request()
+	else
+		remote("RequestMove"):FireServer(cityId)
+	end
 	local deadline = os.clock() + ANSWER_SECONDS
 	while answer == nil and os.clock() < deadline do
 		task.wait(0.05)
@@ -279,6 +283,11 @@ local function onState(state: any)
 	if Panel.isOpen(TITLE) then
 		render()
 	end
+end
+
+-- For the admin tools, which ask the server in their own way (AdminController).
+function CityController.moveBy(cityId: string, request: () -> ())
+	move(cityId, request)
 end
 
 function CityController.start()

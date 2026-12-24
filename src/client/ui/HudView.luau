@@ -280,6 +280,19 @@ function HudView.shopKey(parent: Instance, press: () -> ()): TextButton
 	return b
 end
 
+-- The key of the admin tools, below the shop. Only an admin has it.
+function HudView.adminKey(parent: Instance, press: () -> ()): TextButton
+	local b, face = Theme.key(parent, "Admin", color.panel, color.well, 14)
+	b.Size = UDim2.fromOffset(px(KEY_H), px(KEY_H))
+	Theme.stroke(b, color.line)
+	Icons.draw(face, "crown", 9, 6, 30)
+	b.Activated:Connect(function()
+		Theme.pop(b)
+		press()
+	end)
+	return b
+end
+
 -- `room` is the height there is for the column; the pictures shrink to fit it.
 function HudView.keys(parent: Instance, state: KeysState, room: number, press: (string) -> ()): (Frame, Keys)
 	local tileH = math.min(TILE_H, math.floor((room - KEY_H) / 3 - GAP))

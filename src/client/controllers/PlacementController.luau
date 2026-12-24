@@ -68,9 +68,13 @@ local OTHER: { [string]: string } = {
 	bandGear_GONE = "That offer is over.",
 	bonus_TOP_LEVEL = "You have all of that bonus.",
 	move_UNKNOWN_ITEM = "You can't move there now.",
+	admin_NO_PLOT = "Choose a plot first.",
+	admin_BUSY = "Somebody is here already, or the line is full.",
+	admin_NOTHING = "There is nothing to do.",
+	admin_UNKNOWN_ITEM = "That does not work here.",
 }
 
--- StoreController, BandGearController, CityController and RobuxController say these themselves.
+-- StoreController, BandGearController, CityController, RobuxController and AdminController say these themselves.
 local QUIET: { [string]: boolean } = {
 	buy = true,
 	travel = true,
@@ -78,6 +82,7 @@ local QUIET: { [string]: boolean } = {
 	move = true,
 	robux = true,
 	boostOver = true,
+	admin = true,
 }
 
 -- Next to the buttons while placing.
