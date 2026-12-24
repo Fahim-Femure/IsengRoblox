@@ -157,13 +157,13 @@ function HudView.wallet(frame: Frame, cash: number, reputation: number)
 		Theme.textAt(frame, value, "number", color.text, x, 0, w, 44)
 		x += w
 	end
-	Icons.solid(frame, "pick", x, 13, 18, color.accent)
+	Icons.draw(frame, "cash", x - 1, 12, 20)
 	x += 26
 	number(HudView.withCommas(cash))
 	x += 8
 	Theme.box(frame, "Divider", x, 11, 1, 22, color.line)
 	x += 9
-	Icons.solid(frame, "star", x, 13, 18, color.warn)
+	Icons.draw(frame, "reputation", x - 1, 12, 20)
 	x += 26
 	number(HudView.withCommas(reputation))
 	frame.Size = UDim2.fromOffset(px(x + 14), px(44))
@@ -232,8 +232,8 @@ end
 
 local function homePicture(picture: Frame)
 	local w, h = picture.Size.X.Offset / Theme.scale(), picture.Size.Y.Offset / Theme.scale()
-	local size = math.min(w, h) - 6
-	Icons.line(picture, "home", (w - size) / 2, (h - size) / 2, size, color.ink, 2)
+	local size = math.min(w, h) - 4
+	Icons.draw(picture, "home", (w - size) / 2, (h - size) / 2, size, nil, color.faceShade)
 end
 
 -- A number on the corner of a key; 0 hides it.
@@ -253,7 +253,7 @@ function HudView.questKey(parent: Instance, press: () -> ()): (TextButton, (numb
 	local b, face = Theme.key(parent, "Quests", color.panel, color.well, 14)
 	b.Size = UDim2.fromOffset(px(KEY_H), px(KEY_H))
 	Theme.stroke(b, color.line)
-	Icons.line(face, "quest", 12, 10, 24, color.text, 2.2)
+	Icons.draw(face, "quest", 9, 6, 30)
 	local mark = Theme.box(b, "Badge", KEY_H - 17, -5, 22, 22, color.accent, 11)
 	mark.ZIndex = 5
 	local count = centered(mark, "", "item", color.ink)
@@ -272,7 +272,7 @@ function HudView.shopKey(parent: Instance, press: () -> ()): TextButton
 	local b, face = Theme.key(parent, "Shop", color.panel, color.well, 14)
 	b.Size = UDim2.fromOffset(px(KEY_H), px(KEY_H))
 	Theme.stroke(b, color.line)
-	Icons.line(face, "shop", 12, 10, 24, color.accent, 2.2)
+	Icons.draw(face, "shop", 9, 6, 30)
 	b.Activated:Connect(function()
 		Theme.pop(b)
 		press()
@@ -322,7 +322,10 @@ function HudView.keys(parent: Instance, state: KeysState, room: number, press: (
 	b.Position = UDim2.fromOffset(0, px(3 * step))
 	b.Size = UDim2.fromOffset(px(TILE_W), px(keyH))
 	Theme.stroke(b, color.line)
-	Icons.line(face, "eye", 13, (keyH - 20) / 2, 17, color.textMuted, 2.2)
+	local pictures: { [string]: Frame } = {}
+	for name, icon in { Wire = "wire", Walk = "walk" } do
+		pictures[name] = Icons.draw(face, icon, 9, (keyH - 27) / 2, 24)
+	end
 	local viewLabel = Theme.textAt(face, state.view, "item", color.text, 37, 0, TILE_W - 39, keyH - 3)
 	b.Activated:Connect(function()
 		Theme.pop(b)
@@ -330,7 +333,11 @@ function HudView.keys(parent: Instance, state: KeysState, room: number, press: (
 	end)
 	result.setView = function(value: string)
 		viewLabel.Text = value
+		for name, icon in pictures do
+			icon.Visible = name == value
+		end
 	end
+	result.setView(state.view)
 	return keys, result
 end
 
@@ -344,7 +351,7 @@ function HudView.wiringBar(
 ): (Frame, (premium: boolean) -> ())
 	local bar = Theme.box(parent, "WiringBar", 0, 0, BAR_W, HudView.BAR_H, color.panel, 14)
 	Theme.stroke(bar, color.line)
-	Icons.line(bar, "cable", 13, 20, 20, color.textMuted, 2)
+	Icons.draw(bar, "wire", 9, 16, 27)
 
 	local well = Theme.box(bar, "CableQuality", 43, 6, 182, KEY_H, color.well, 10)
 	local labels: { [boolean]: TextLabel } = {}
@@ -355,7 +362,7 @@ function HudView.wiringBar(
 		local textW = widthOf(name, "item")
 		local start = (w - textW - (if locked then 19 else 0)) / 2
 		if locked then
-			Icons.line(f, "lock", start, 17, 13, color.textMuted, 2.5)
+			Icons.draw(f, "lock", start, 17, 13, color.textMuted, color.well)
 			start += 19
 		end
 		labels[premium] = Theme.textAt(f, name, "item", color.textMuted, start, 0, textW, KEY_H)
@@ -377,7 +384,7 @@ function HudView.wiringBar(
 	suggest.Position = UDim2.fromOffset(px(233), px(6))
 	suggest.Size = UDim2.fromOffset(px(BAR_W - 239), px(KEY_H))
 	Theme.stroke(suggest, color.line)
-	Icons.line(face, "bulb", 15, 14, 17, color.accent)
+	Icons.draw(face, "bulb", 11, 10, 24)
 	Theme.textAt(face, "Suggest", "item", color.text, 39, 0, 74, KEY_H - 3)
 	suggest.Activated:Connect(function()
 		Theme.pop(suggest)
@@ -450,7 +457,7 @@ function HudView.placerBar(parent: Instance, press: (action: string) -> ()): (Fr
 		return b, face
 	end
 	local turn, turnFace = key("Turn", 6, 74, false)
-	Icons.line(turnFace, "turn", 9, 14, 17, color.accent, 2.2)
+	Icons.draw(turnFace, "turn", 9, 14, 18, color.accent)
 	Theme.textAt(turnFace, "Turn", "item", color.text, 32, 0, 40, KEY_H - 3)
 	local turning = false
 	local function stop()
@@ -527,7 +534,7 @@ local function sourceStrip(parent: Instance, lines: { ItemLine }, y: number)
 		ModelThumb.new(box, UiModels.device(line.defId), line.status == "missing")
 		if line.status == "live" then
 			local mark = Theme.box(parent, "Mark", x + size - 13, y + size - 13, 16, 16, color.panel, 8)
-			Icons.line(mark, "check", 2.5, 2.5, 11, color.good, 3.4)
+			Icons.draw(mark, "check", 2.5, 2.5, 11, color.good)
 		else
 			Theme.box(parent, "Mark", x, y + size + 3, size, 4, tint, 2)
 			open = open or line
@@ -550,7 +557,7 @@ local function sourceRow(parent: Instance, line: ItemLine, y: number)
 	Theme.textAt(row, text, "small", status.color, right, 0, w - right, 28)
 	if line.status == "live" then
 		right -= 20
-		Icons.line(row, "check", right, 7, 14, color.good, 3)
+		Icons.draw(row, "check", right, 7, 14, color.good)
 	elseif line.status == "plug" then
 		local style = line.connector and portStyles.styles[line.connector]
 		if style then
@@ -795,12 +802,12 @@ function HudView.goal(parent: Instance, goal: Goal, w: number, build: () -> ()):
 	Theme.textAt(frame, "Next: " .. goal.name, "item", color.text, 14, 7, w - 28, 20)
 	local y = if goal.ready then 34 else 29
 	local x = 14
-	local function part(icon: string, tint: Color3, have: number, need: number)
+	local function part(icon: string, have: number, need: number)
 		local met = have >= need
 		if met then
-			Icons.line(frame, "check", x, y + 1, 13, color.good, 2.5)
+			Icons.draw(frame, "check", x, y + 1, 13, color.good)
 		else
-			Icons.solid(frame, icon, x, y + 1, 13, tint)
+			Icons.draw(frame, icon, x - 1, y - 1, 16)
 		end
 		local value = if met
 			then HudView.withCommas(need)
@@ -818,9 +825,9 @@ function HudView.goal(parent: Instance, goal: Goal, w: number, build: () -> ()):
 		)
 		x += textW + 34
 	end
-	part("pick", color.accent, goal.cash, goal.price)
+	part("cash", goal.cash, goal.price)
 	if goal.minReputation > 0 then
-		part("star", color.warn, goal.reputation, goal.minReputation)
+		part("reputation", goal.reputation, goal.minReputation)
 	end
 	if goal.ready then
 		local b, face = Theme.key(frame, "Upgrade", color.accent, color.accentShade, 10)

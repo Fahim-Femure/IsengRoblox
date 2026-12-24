@@ -1,641 +1,47 @@
 --!strict
--- Line icons drawn with Path2D, so the HUD needs no uploaded images. Points are x, y pairs on a
--- 24 x 24 grid, one list per stroke (shapes: Lucide icons, ISC licence; `pick` is our own).
--- Points are stored as Scale, so an icon always fills its frame.
+-- Draws the game's own icons (shared/ui/IconArt) with Frames and Path2D, so the HUD needs no uploaded images.
+-- Everything is placed by Scale, so an icon always fills its frame. `lune run tools/icons` shows them all.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local shared_ui = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ui")
+local IconArt = require(shared_ui:WaitForChild("IconArt") :: ModuleScript) :: any
+local IconShapes = require(shared_ui:WaitForChild("IconShapes") :: ModuleScript) :: any
 local Theme = require(script.Parent:WaitForChild("Theme") :: ModuleScript) :: any
 
-local GRID = 24
+local GRID = IconShapes.GRID
+local INK = Theme.color.ink
+local BRIGHT = 0.5
+local TINY = 2.2 -- pixels; round ends smaller than this cannot be seen
 
-local strokes: { [string]: { { number } } } = {
-	check = { { 20, 6, 9, 17, 4, 12 } },
-	quest = { -- a clipboard
-		{ 8, 4, 5, 4, 5, 21, 19, 21, 19, 4, 16, 4 },
-		{ 8, 2.5, 16, 2.5, 16, 6.5, 8, 6.5, 8, 2.5 },
-		{ 9, 11.5, 15, 11.5 },
-		{ 9, 16, 15, 16 },
-	},
-	shop = { -- a bag
-		{ 5.5, 8, 18.5, 8, 20, 21, 4, 21, 5.5, 8 },
-		{ 8.5, 11.5, 8.5, 6.5, 10, 3.8, 12, 3, 14, 3.8, 15.5, 6.5, 15.5, 11.5 },
-	},
-	drums = { -- a drum with two sticks
-		{ 3, 11, 5.5, 8.7, 12, 7.7, 18.5, 8.7, 21, 11, 18.5, 13.3, 12, 14.3, 5.5, 13.3, 3, 11 },
-		{ 3, 11, 3, 18, 5.5, 20.3, 12, 21.3, 18.5, 20.3, 21, 18, 21, 11 },
-		{ 4, 2.5, 11, 10 },
-		{ 20, 2.5, 13, 10 },
-	},
-	-- The Music Store's own (D37).
-	guitar = {
-		{ 18, 3, 21, 6 },
-		{ 19.5, 4.5, 13.5, 10.5 },
-		{
-			13.5,
-			10.5,
-			11.5,
-			9,
-			9.5,
-			9.5,
-			8.5,
-			11.5,
-			6,
-			12,
-			3.2,
-			14.5,
-			3.2,
-			18.5,
-			5.5,
-			20.8,
-			9.5,
-			20.8,
-			12,
-			18,
-			12.5,
-			15.5,
-			14.5,
-			14.5,
-			15,
-			12.5,
-			13.5,
-			10.5,
-		},
-		{ 9.8, 15.8, 9.3, 16.9, 8.2, 17.4, 7.1, 16.9, 6.6, 15.8, 7.1, 14.7, 8.2, 14.2, 9.3, 14.7, 9.8, 15.8 },
-	},
-	mic = {
-		{ 9, 6, 9.8, 3.6, 12, 2.5, 14.2, 3.6, 15, 6, 15, 11, 14.2, 13.4, 12, 14.5, 9.8, 13.4, 9, 11, 9, 6 },
-		{ 5, 11, 6, 15, 9, 17.6, 12, 18.2, 15, 17.6, 18, 15, 19, 11 },
-		{ 12, 18.2, 12, 22 },
-		{ 8, 22, 16, 22 },
-	},
-	mixer = {
-		{ 5, 3, 5, 21 },
-		{ 12, 3, 12, 21 },
-		{ 19, 3, 19, 21 },
-		{ 2.5, 8, 7.5, 8 },
-		{ 9.5, 15.5, 14.5, 15.5 },
-		{ 16.5, 10, 21.5, 10 },
-	},
-	speaker = {
-		{ 5, 2.5, 19, 2.5, 19, 21.5, 5, 21.5, 5, 2.5 },
-		{
-			15.8,
-			15,
-			15.3,
-			16.9,
-			13.9,
-			18.3,
-			12,
-			18.8,
-			10.1,
-			18.3,
-			8.7,
-			16.9,
-			8.2,
-			15,
-			8.7,
-			13.1,
-			10.1,
-			11.7,
-			12,
-			11.2,
-			13.9,
-			11.7,
-			15.3,
-			13.1,
-			15.8,
-			15,
-		},
-		{ 13.4, 7, 13, 8, 12, 8.4, 11, 8, 10.6, 7, 11, 6, 12, 5.6, 13, 6, 13.4, 7 },
-	},
-	plug = {
-		{ 9, 2.5, 9, 8 },
-		{ 15, 2.5, 15, 8 },
-		{ 6, 8, 18, 8, 18, 11.5, 15.5, 15.5, 8.5, 15.5, 6, 11.5, 6, 8 },
-		{ 12, 15.5, 12, 22 },
-	},
-	lamp = { { 8.5, 3, 15.5, 3, 19, 11, 5, 11, 8.5, 3 }, { 12, 11, 12, 21.5 }, { 8, 21.5, 16, 21.5 } },
-	clock = {
-		{
-			21.2,
-			12,
-			20.5,
-			15.5,
-			18.5,
-			18.5,
-			15.5,
-			20.5,
-			12,
-			21.2,
-			8.5,
-			20.5,
-			5.5,
-			18.5,
-			3.5,
-			15.5,
-			2.8,
-			12,
-			3.5,
-			8.5,
-			5.5,
-			5.5,
-			8.5,
-			3.5,
-			12,
-			2.8,
-			15.5,
-			3.5,
-			18.5,
-			5.5,
-			20.5,
-			8.5,
-			21.2,
-			12,
-		},
-		{ 12, 6.5, 12, 12, 15.8, 14.2 },
-	},
-	close = { { 6, 6, 18, 18 }, { 18, 6, 6, 18 } },
-	alert = {
-		{
-			21.2,
-			12,
-			20.5,
-			15.5,
-			18.5,
-			18.5,
-			15.5,
-			20.5,
-			12,
-			21.2,
-			8.5,
-			20.5,
-			5.5,
-			18.5,
-			3.5,
-			15.5,
-			2.8,
-			12,
-			3.5,
-			8.5,
-			5.5,
-			5.5,
-			8.5,
-			3.5,
-			12,
-			2.8,
-			15.5,
-			3.5,
-			18.5,
-			5.5,
-			20.5,
-			8.5,
-			21.2,
-			12,
-		},
-		{ 12, 7, 12, 13 },
-		{ 12, 16.4, 12, 17 },
-	},
-	amp = {
-		{ 2.5, 5, 21.5, 5, 21.5, 20.5, 2.5, 20.5, 2.5, 5 },
-		{ 2.5, 9.5, 21.5, 9.5 },
-		{ 8, 5, 9, 2.8, 15, 2.8, 16, 5 },
-		{ 6, 13, 18, 13 },
-		{ 6, 16.8, 18, 16.8 },
-	},
-	home = {
-		{ 3, 11.5, 12, 3, 21, 11.5 },
-		{ 5.5, 9.5, 5.5, 21, 18.5, 21, 18.5, 9.5 },
-		{ 10, 21, 10, 14.5, 14, 14.5, 14, 21 },
-	},
-	turn = {
-		{
-			19.6,
-			7.2,
-			16.6,
-			4.3,
-			12.6,
-			3,
-			8.5,
-			3.7,
-			5.1,
-			6.2,
-			3.2,
-			10,
-			3.3,
-			14.2,
-			5.2,
-			17.9,
-			8.6,
-			20.3,
-			12.8,
-			21,
-			16.8,
-			19.6,
-			19.7,
-			16.6,
-			21,
-			12.6,
-		},
-		{ 21, 3, 21, 8, 16, 8 },
-	},
-	lock = {
-		{
-			5,
-			11,
-			18.9,
-			11,
-			20.2,
-			11.4,
-			20.9,
-			12.2,
-			21,
-			13,
-			21,
-			20.1,
-			20.6,
-			21.2,
-			19.8,
-			21.8,
-			19,
-			22,
-			5.1,
-			22,
-			3.8,
-			21.6,
-			3.3,
-			21,
-			3,
-			20.2,
-			3,
-			12.9,
-			3.2,
-			12.1,
-			3.7,
-			11.4,
-			5,
-			11,
-		},
-		{
-			7,
-			11,
-			7,
-			6.5,
-			7.6,
-			4.6,
-			8.4,
-			3.5,
-			9.5,
-			2.7,
-			10.7,
-			2.2,
-			12,
-			2,
-			13.3,
-			2.2,
-			14.5,
-			2.7,
-			15.6,
-			3.5,
-			16.4,
-			4.6,
-			17,
-			6.5,
-			17,
-			11,
-		},
-	},
-	bulb = {
-		{
-			15,
-			14,
-			15.5,
-			12.6,
-			17,
-			10.9,
-			17.7,
-			9.8,
-			18,
-			8.2,
-			17.8,
-			6.6,
-			17.1,
-			4.8,
-			15.6,
-			3.2,
-			13.9,
-			2.3,
-			12,
-			2,
-			10.1,
-			2.3,
-			8.4,
-			3.2,
-			6.9,
-			4.8,
-			6.2,
-			6.6,
-			6,
-			8.2,
-			6.3,
-			9.6,
-			6.9,
-			10.8,
-			8.4,
-			12.6,
-			9,
-			14,
-		},
-		{ 9, 18, 15, 18 },
-		{ 10, 22, 14, 22 },
-	},
-	eye = {
-		{
-			2.1,
-			12.3,
-			2.1,
-			11.6,
-			3.1,
-			9.8,
-			4,
-			8.5,
-			5.4,
-			7.3,
-			6.9,
-			6.3,
-			8.3,
-			5.6,
-			9.8,
-			5.2,
-			11.6,
-			5,
-			13.5,
-			5.1,
-			15,
-			5.4,
-			16.5,
-			6,
-			18,
-			6.9,
-			19.5,
-			8,
-			20.5,
-			9.2,
-			21.5,
-			10.7,
-			22,
-			11.9,
-			21.7,
-			12.9,
-			20.8,
-			14.5,
-			19.8,
-			15.7,
-			18.4,
-			16.9,
-			16.9,
-			17.8,
-			15.4,
-			18.4,
-			12.4,
-			19,
-			9.3,
-			18.6,
-			7.8,
-			18.1,
-			6.2,
-			17.3,
-			4.7,
-			16.2,
-			3.7,
-			15,
-			2.1,
-			12.3,
-		},
-		{
-			9,
-			12,
-			9.2,
-			10.9,
-			9.9,
-			9.9,
-			10.9,
-			9.2,
-			12,
-			9,
-			13.1,
-			9.2,
-			14.1,
-			9.9,
-			14.8,
-			10.9,
-			15,
-			12,
-			14.8,
-			13.1,
-			14.1,
-			14.1,
-			13.1,
-			14.8,
-			12,
-			15,
-			10.9,
-			14.8,
-			9.9,
-			14.1,
-			9.2,
-			13.1,
-			9,
-			12,
-		},
-	},
-	cable = {
-		{
-			17,
-			19,
-			16.4,
-			18.8,
-			16,
-			18.1,
-			16,
-			15.7,
-			16.6,
-			14.6,
-			17.7,
-			14,
-			20,
-			14,
-			20.8,
-			14.2,
-			21.4,
-			14.6,
-			21.8,
-			15.2,
-			22,
-			15.9,
-			22,
-			18.1,
-			21.7,
-			18.7,
-			21.1,
-			19,
-			17,
-			19,
-		},
-		{ 17, 21, 17, 19 },
-		{
-			19,
-			14,
-			18.9,
-			5.6,
-			18.1,
-			4.1,
-			17.4,
-			3.5,
-			16.5,
-			3.1,
-			15.1,
-			3,
-			13.9,
-			3.4,
-			12.8,
-			4.3,
-			12.2,
-			5.3,
-			12,
-			6.5,
-			12,
-			18,
-			11.5,
-			19.3,
-			10.3,
-			20.5,
-			8.9,
-			21,
-			7.5,
-			20.9,
-			6.3,
-			20.2,
-			5.4,
-			19.1,
-			5,
-			17.7,
-			5,
-			10,
-		},
-		{ 21, 21, 21, 19 },
-		{ 3, 5, 3, 3 },
-		{
-			4,
-			10,
-			2.9,
-			9.7,
-			2.1,
-			8.7,
-			2,
-			6,
-			2.2,
-			5.4,
-			3,
-			5,
-			7.1,
-			5,
-			7.6,
-			5.2,
-			8,
-			6.1,
-			8,
-			8.3,
-			7.6,
-			9.2,
-			7.1,
-			9.7,
-			6.4,
-			10,
-			4,
-			10,
-		},
-		{ 7, 5, 7, 3 },
-	},
-}
-
--- Closed outlines that are drawn solid.
-local solids: { [string]: { number } } = {
-	pick = {
-		12,
-		22.5,
-		11.1,
-		22.2,
-		9.8,
-		21.3,
-		6.9,
-		17.8,
-		4.1,
-		13.1,
-		2.2,
-		8.7,
-		1.8,
-		6.2,
-		2.2,
-		4.6,
-		3.6,
-		3.3,
-		6,
-		2.3,
-		8.5,
-		1.7,
-		11,
-		1.5,
-		13.9,
-		1.6,
-		16.5,
-		1.9,
-		18.7,
-		2.5,
-		20.1,
-		3.1,
-		21.4,
-		4.1,
-		22,
-		5.2,
-		22.2,
-		6.8,
-		21.7,
-		9,
-		20.5,
-		12,
-		18.8,
-		15.1,
-		16.9,
-		18.1,
-		14.9,
-		20.6,
-		13.2,
-		22.1,
-	},
-	star = {
-		12,
-		2.2,
-		15,
-		8.4,
-		21.8,
-		9.3,
-		16.8,
-		14,
-		18.1,
-		20.8,
-		12,
-		17.5,
-		5.9,
-		20.8,
-		7.2,
-		14,
-		2.2,
-		9.3,
-		9,
-		8.4,
-	},
-	triangle = { 12, 3, 22, 20.5, 2, 20.5 },
-}
+type Look = { main: Color3, ground: Color3, edge: Color3 }
 
 local Icons = {}
+
+local function brightness(c: Color3): number
+	return c.R * 0.3 + c.G * 0.59 + c.B * 0.11
+end
+
+local hexes: { [string]: Color3 } = {}
+
+local function colorOf(name: string, look: Look): Color3
+	if name == "main" then
+		return look.main
+	elseif name == "shade" then
+		return look.main:Lerp(Color3.new(), 0.3)
+	elseif name == "light" then
+		return look.main:Lerp(Color3.new(1, 1, 1), 0.35)
+	elseif name == "hole" then
+		return look.ground
+	elseif name == "edge" then
+		return look.edge
+	end
+	local known = hexes[name]
+	if not known then
+		known = Color3.fromHex(name)
+		hexes[name] = known
+	end
+	return known
+end
 
 -- A path through x, y pairs given on a w x h grid, inside `parent`.
 function Icons.path(
@@ -660,64 +66,84 @@ function Icons.path(
 	return path
 end
 
-local function holder(parent: Instance, name: string, x: number, y: number, size: number): Frame
-	return Theme.box(parent, name, x, y, size, size)
+local function plate(parent: Instance, x: number, y: number, w: number, h: number, round: UDim): Frame
+	local f = Instance.new("Frame")
+	f.BorderSizePixel = 0
+	f.Position = UDim2.fromScale(x / GRID, y / GRID)
+	f.Size = UDim2.fromScale(w / GRID, h / GRID)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = round
+	corner.Parent = f
+	f.Parent = parent
+	return f
 end
 
--- All strokes of an icon across a whole frame, for signs in the world. `thickness` in pixels.
-function Icons.fill(frame: GuiObject, name: string, color: Color3, thickness: number)
-	for _, points in strokes[name] do
-		Icons.path(frame, points, GRID, GRID, color, thickness)
+-- `pixels`: how large `frame` is on the screen; strokes have their width in pixels.
+local function paint(frame: GuiObject, art: any, look: Look, pixels: number, edged: boolean)
+	local k = pixels / GRID
+	for i, p in IconShapes.pieces(art, if edged then "edge" else nil) do
+		local color = colorOf(p.color, look)
+		if p.kind == "stroke" then
+			Icons.path(frame, p.points, GRID, GRID, color, p.weight * k, p.closed).ZIndex = i
+		elseif p.kind == "ring" then
+			local r = p.w - p.weight / 2
+			local f = plate(frame, p.x - r, p.y - r, 2 * r, 2 * r, UDim.new(0.5, 0))
+			f.BackgroundTransparency = 1
+			f.ZIndex = i
+			local line = Instance.new("UIStroke")
+			line.Color = color
+			line.Thickness = p.weight * k
+			line.Parent = f
+		elseif p.kind == "box" then
+			local f = plate(frame, p.x, p.y, p.w, p.h, UDim.new(p.r / math.min(p.w, p.h), 0))
+			f.BackgroundColor3 = color
+			f.ZIndex = i
+		elseif 2 * p.w * k >= TINY then
+			local f = plate(frame, p.x - p.w, p.y - p.w, 2 * p.w, 2 * p.w, UDim.new(0.5, 0))
+			f.BackgroundColor3 = color
+			f.ZIndex = i
+		end
 	end
 end
 
--- Position and size in design pixels; `weight` is the stroke width on the 24-grid.
-function Icons.line(
+-- What stands behind an icon in `main` when nobody says it.
+local function groundFor(main: Color3): Color3
+	return if brightness(main) > BRIGHT then Theme.color.panel else Theme.color.face
+end
+
+-- Position and size in design pixels. `main` colours the icons that have one colour; the others bring their own.
+-- `ground`: the colour behind the icon. It shows through the holes, and on a light one a full-colour icon gets
+-- a dark edge.
+function Icons.draw(
 	parent: Instance,
 	name: string,
 	x: number,
 	y: number,
 	size: number,
-	color: Color3,
-	weight: number?
+	main: Color3?,
+	ground: Color3?
 ): Frame
-	local f = holder(parent, "Icon_" .. name, x, y, size)
-	for _, points in strokes[name] do
-		Icons.path(f, points, GRID, GRID, color, (weight or 2.4) * size / GRID * Theme.scale())
-	end
+	local f = Theme.box(parent, "Icon_" .. name, x, y, size, size)
+	local ink = main or Theme.color.text
+	local behind = ground or groundFor(ink)
+	local look = { main = ink, ground = behind, edge = INK }
+	paint(f, IconArt[name], look, size * Theme.scale(), brightness(behind) > BRIGHT)
 	return f
 end
 
--- Path2D has no fill: shrinking copies of the outline, each stroked wide enough to meet the next.
-local RINGS = { 0.78, 0.5, 0.2 }
-
-function Icons.solid(parent: Instance, name: string, x: number, y: number, size: number, color: Color3): Frame
-	local f = holder(parent, "Icon_" .. name, x, y, size)
-	local outline = solids[name]
-	local cx, cy, n = 0, 0, #outline / 2
-	for i = 1, #outline, 2 do
-		cx += outline[i] / n
-		cy += outline[i + 1] / n
-	end
-	for _, ring in RINGS do
-		local points = {}
-		for i = 1, #outline, 2 do
-			table.insert(points, cx + (outline[i] - cx) * ring)
-			table.insert(points, cy + (outline[i + 1] - cy) * ring)
-		end
-		Icons.path(f, points, GRID, GRID, color, 5 * size / GRID * Theme.scale(), true)
-	end
-	return f
+-- An icon across a whole frame that is `pixels` large, for signs in the world.
+function Icons.fill(frame: GuiObject, name: string, main: Color3, pixels: number)
+	paint(frame, IconArt[name], { main = main, ground = groundFor(main), edge = INK }, pixels, false)
 end
 
 -- Connector marker, same colour and shape as the marker on the device (ART.md section 4).
 function Icons.port(parent: Instance, style: any, x: number, y: number, size: number): Frame
 	local c = style.color
 	local color = Color3.fromRGB(c[1], c[2], c[3])
-	local f = holder(parent, "Port_" .. style.label, x, y, size)
+	local f = Theme.box(parent, "Port_" .. style.label, x, y, size, size)
 	if style.shape == "wedge" then
-		Icons.path(f, solids.triangle, GRID, GRID, Theme.color.text, 6 * size / GRID * Theme.scale(), true)
-		Icons.solid(f, "triangle", 0, 0, size, color)
+		local look = { main = color, ground = color, edge = Theme.color.text }
+		paint(f, IconArt.triangle, look, size * Theme.scale(), true)
 		return f
 	end
 	local inset = size * 0.14

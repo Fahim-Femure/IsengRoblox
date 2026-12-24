@@ -10,7 +10,7 @@ Tandai `[x]` begitu poinnya di-commit. Kalau pekerjaan terputus, lanjutkan dari 
 - [ ] 4. Clients waiting: Cash yang akan didapat ditonjolkan.
 - [ ] 5. Sprint dengan Shift.
 - [ ] 6. Akun pemilik jadi admin: terbang, uang tak terbatas, dan fitur untuk mencoba semuanya.
-- [ ] 7. Ikon buatan sendiri yang lebih matang (Cash, rumah, dan lainnya), satu tema dengan game.
+- [x] 7. Ikon buatan sendiri yang lebih matang (Cash, rumah, dan lainnya), satu tema dengan game.
 - [ ] 8. WAIT HERE jadi ruang tunggu dengan sofa dan kursi; klien duduk.
 - [ ] 9. Gedung latar jadi parodi gedung dunia nyata, masing-masing unik.
 - [ ] 10. Pembatas di sisi luar peta.

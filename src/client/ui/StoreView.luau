@@ -85,7 +85,7 @@ local function picture(
 		if soon then
 			plate.BackgroundColor3 = color.faceLine
 		end
-		Icons.line(box, "turn", w - 22, h - 22, 14, color.inkMuted, 2)
+		Icons.draw(box, "turn", w - 22, h - 22, 14, color.inkMuted)
 	end
 	local model = modelOf(item)
 	if model then
@@ -113,7 +113,7 @@ local function badge(parent: Instance, x: number, y: number, state: string)
 	local w = widthOf(b.text, "badge") + 29
 	local frame = Theme.box(parent, "Badge", x, y, w, 19, b.face, 9.5)
 	frame.ZIndex = 4
-	Icons.line(frame, b.icon, 6, 3.5, 12, b.tint, 2.8)
+	Icons.draw(frame, b.icon, 6, 3.5, 12, b.tint, b.face)
 	Theme.textAt(frame, b.text, "badge", b.tint, 22, 0, w - 24, 19)
 end
 
@@ -128,7 +128,7 @@ local function action(parent: Instance, x: number, y: number, w: number, item: a
 		local wordW, priceW = widthOf("Buy", "item"), widthOf(price, "item")
 		local at = (w - wordW - priceW - 27) / 2
 		Theme.textAt(face, "Buy", "item", color.ink, at, 0, wordW, KEY_H - 3)
-		Icons.solid(face, "pick", at + wordW + 7, 13, 15, color.ink)
+		Icons.draw(face, "cash", at + wordW + 5, 11, 19, nil, color.accent)
 		Theme.textAt(face, price, "item", color.ink, at + wordW + 26, 0, priceW, KEY_H - 3)
 		b.Activated:Connect(function()
 			Theme.pop(b)
@@ -153,7 +153,7 @@ local function action(parent: Instance, x: number, y: number, w: number, item: a
 	local style = if widthOf(text, "item") + 26 > w - 14 then "body" else "item"
 	local textW = widthOf(text, style)
 	local at = math.max(6, (w - textW - 24) / 2)
-	Icons.line(frame, icon, at, 14, 16, tint, 2.4)
+	Icons.draw(frame, icon, at, 14, 16, tint, frame.BackgroundColor3)
 	local label = Theme.textAt(frame, text, style, tint, at + 23, 0, w - at - 25, KEY_H)
 	Theme.fit(label, style, w - at - 27)
 end
@@ -177,7 +177,7 @@ local function closeKey(parent: Instance, x: number, y: number, close: () -> ())
 	b.Position = UDim2.fromOffset(px(x), px(y))
 	b.Size = UDim2.fromOffset(px(KEY_H), px(KEY_H))
 	b.ZIndex = 5
-	Icons.line(face, "close", 12, 10, 20, color.text, 2.4)
+	Icons.draw(face, "close", 13, 11, 18, color.text, color.raised)
 	b.Activated:Connect(close)
 end
 
@@ -282,11 +282,11 @@ local function tab(
 	b.Parent = parent
 	local tint = if on then color.ink else color.textMuted
 	if named then
-		Icons.line(b, section.icon, 7, (h - 19) / 2, 19, tint, 2)
+		Icons.draw(b, section.icon, 7, (h - 19) / 2, 19, tint, b.BackgroundColor3)
 		local label = Theme.textAt(b, section.name, "small", tint, 30, 0, w - 34, h)
 		label.FontFace = Theme.font.bold
 	else
-		Icons.line(b, section.icon, (w - 22) / 2, (h - 22) / 2, 22, tint, 2)
+		Icons.draw(b, section.icon, (w - 23) / 2, (h - 23) / 2, 23, tint, b.BackgroundColor3)
 	end
 	if on then
 		local accent = Color3.fromHex(section.accent)
@@ -347,9 +347,9 @@ function StoreView.panel(
 		local cashW, repW = widthOf(cash, "item"), widthOf(reputation, "item")
 		local wallet =
 			Theme.box(frame, "Wallet", w - 60 - cashW - repW - 74, 8, cashW + repW + 74, 44, color.well, 8)
-		Icons.solid(wallet, "pick", 9, 13, 17, color.accent)
+		Icons.draw(wallet, "cash", 8, 12, 20)
 		Theme.textAt(wallet, cash, "item", color.text, 31, 0, cashW, 44)
-		Icons.solid(wallet, "star", 31 + cashW + 9, 13, 16, color.warn)
+		Icons.draw(wallet, "reputation", 31 + cashW + 7, 12, 20)
 		Theme.textAt(wallet, reputation, "item", color.text, 31 + cashW + 30, 0, repW, 44)
 		Theme.fit(title, "number", w - 60 - cashW - repW - 74 - 70)
 		local cw = (w - 60 - 8 - 12) / 3
@@ -402,7 +402,7 @@ function StoreView.browse(parent: Instance, section: any, open: () -> ()): TextB
 	b.Position = UDim2.new(0.5, 0, 1, -px(12))
 	b.Size = UDim2.fromOffset(px(w), px(46))
 	Theme.stroke(b, color.line)
-	Icons.line(face, section.icon, 17, 12, 19, color.accent, 2.2)
+	Icons.draw(face, section.icon, 16, 11, 21, color.accent, color.raised)
 	Theme.textAt(face, text, "item", color.text, 44, 0, textW + 4, 43)
 	b.Activated:Connect(function()
 		Theme.pop(b)
@@ -421,7 +421,7 @@ function StoreView.tag(gui: BillboardGui, item: any, look: Look)
 	elseif state == "owned" then
 		second, icon, tint = "Owned", "check", color.good
 	elseif state == "locked" then
-		second, icon, tint = "Rep " .. Store.minReputation(item), "lock", color.warn
+		second, icon, tint = "Reputation " .. Store.minReputation(item), "lock", color.warn
 	end
 	local title = item.short or item.name
 	local nameW, secondW = widthOf(title, "small") * 1.05, widthOf(second, "small") * 1.05 + 17
@@ -439,9 +439,9 @@ function StoreView.tag(gui: BillboardGui, item: any, look: Look)
 	name.FontFace = Theme.font.bold
 	local at = (w - secondW) / 2
 	if icon then
-		Icons.line(fade, icon, at, 22, 12, tint, 2.8)
+		Icons.draw(fade, icon, at, 22, 12, tint)
 	else
-		Icons.solid(fade, "pick", at, 22, 12, color.accent)
+		Icons.draw(fade, "cash", at - 1, 21, 15)
 	end
 	local label = Theme.textAt(fade, second, "small", tint, at + 17, 19, secondW, 18)
 	label.FontFace = Theme.font.bold

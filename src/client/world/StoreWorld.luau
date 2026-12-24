@@ -20,7 +20,7 @@ local PROP_HEIGHT = { case = 1.9, coil = 1.2, drums = 4.4, keys = 3 }
 local TAG_GAP = 0.5 -- studs between an item and its tag
 local TAP_REACH = 90 -- studs from the camera
 local TAP_MAX_MOVE = 12 -- pixels; more turns the camera
-local ICON_SIZE = 2.3 -- studs, on a back panel
+local SIGN_ICON, ICON_SIZE = 1.45, 2.4 -- studs, on a sign and on a back panel
 
 type Tag = { gui: BillboardGui, item: any, part: BasePart, key: string }
 
@@ -38,6 +38,7 @@ local tags: { [string]: Tag } = {}
 local function surface(part: BasePart): SurfaceGui
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "Writing"
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Face = Enum.NormalId.Back -- the front of the store's furniture
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = PIXELS
@@ -84,13 +85,14 @@ local function dress(part: Instance)
 		label.Parent = surface(part)
 	elseif typeof(icon) == "string" then
 		local tint = if part:GetAttribute("SignDark") then Theme.color.ink else Theme.color.text
-		Icons.fill(middle(surface(part), 1.35), icon, tint, 6)
+		Icons.fill(middle(surface(part), SIGN_ICON), icon, tint, SIGN_ICON * PIXELS)
 	elseif typeof(panel) == "string" then
-		Icons.fill(middle(surface(part), ICON_SIZE), panel, Theme.color.face, 7)
+		Icons.fill(middle(surface(part), ICON_SIZE), panel, Theme.color.face, ICON_SIZE * PIXELS)
 	elseif typeof(itemId) == "string" and items[itemId] then
 		local item = items[itemId]
 		local gui = Instance.new("BillboardGui")
 		gui.Name = "PriceTag"
+		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 		gui.AlwaysOnTop = true
 		gui.LightInfluence = 0
 		gui.ResetOnSpawn = false

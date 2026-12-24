@@ -78,7 +78,7 @@ local function closeKey(parent: Instance, x: number, y: number, close: () -> ())
 	b.Position = UDim2.fromOffset(px(x), px(y))
 	b.Size = UDim2.fromOffset(px(44), px(44))
 	b.ZIndex = 5
-	Icons.line(face, "close", 12, 10, 20, color.text, 2.4)
+	Icons.draw(face, "close", 13, 11, 18, color.text, color.raised)
 	b.Activated:Connect(close)
 end
 
@@ -101,7 +101,7 @@ local function action(
 		local wordW, priceW = widthOf("Buy", "item"), widthOf(price, "item")
 		local at = (w - wordW - priceW - 27) / 2
 		Theme.textAt(face, "Buy", "item", color.ink, at, 0, wordW, KEY_H - 3)
-		Icons.solid(face, "pick", at + wordW + 7, 14, 15, color.ink)
+		Icons.draw(face, "cash", at + wordW + 5, 12, 19, nil, color.accent)
 		Theme.textAt(face, price, "item", color.ink, at + wordW + 26, 0, priceW, KEY_H - 3)
 		b.Activated:Connect(function()
 			Theme.pop(b)
