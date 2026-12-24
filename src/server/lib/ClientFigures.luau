@@ -70,7 +70,7 @@ local function nameTag(figure: Model, name: string)
 	local text = Instance.new("TextLabel")
 	text.Size = UDim2.fromScale(1, 1)
 	text.BackgroundTransparency = 1
-	text.Font = Enum.Font.GothamBold
+	text.FontFace = Font.new("rbxasset://fonts/families/TitilliumWeb.json", Enum.FontWeight.Bold)
 	text.TextScaled = true
 	text.TextColor3 = Color3.fromRGB(0xFA, 0xF6, 0xEF)
 	text.TextStrokeTransparency = 0.4

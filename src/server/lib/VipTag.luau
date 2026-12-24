@@ -28,7 +28,7 @@ function VipTag.show(character: Model?, on: boolean)
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundColor3 = VipTag.GOLD
-	label.Font = Enum.Font.GothamBold
+	label.FontFace = Font.new("rbxasset://fonts/families/TitilliumWeb.json", Enum.FontWeight.Bold)
 	label.TextScaled = true
 	label.TextColor3 = INK
 	label.Text = "VIP"

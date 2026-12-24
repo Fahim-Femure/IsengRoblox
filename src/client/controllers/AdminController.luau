@@ -313,7 +313,8 @@ function AdminController.start()
 	end)
 	local results = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("ActionResult") :: RemoteEvent
 	results.OnClientEvent:Connect(function(action, ok, _, command)
-		if action == "admin" and ok then
+		-- A pass or a product says thank you by itself (RobuxController).
+		if action == "admin" and ok and command ~= "pass" and command ~= "product" then
 			HudController.showMessage(DONE[tostring(command)] or "Done.", "success")
 		end
 	end)

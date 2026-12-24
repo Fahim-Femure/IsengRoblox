@@ -18,6 +18,8 @@ local OfferView = require(ui:WaitForChild("OfferView") :: ModuleScript) :: any
 local Theme = require(ui:WaitForChild("Theme") :: ModuleScript) :: any
 local OwnPlot =
 	require(script.Parent.Parent:WaitForChild("world"):WaitForChild("OwnPlot") :: ModuleScript) :: any
+local Prompts =
+	require(script.Parent.Parent:WaitForChild("world"):WaitForChild("Prompts") :: ModuleScript) :: any
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
 local PlacementController = require(script.Parent:WaitForChild("PlacementController") :: ModuleScript) :: any
@@ -232,17 +234,14 @@ local function dress(pedestal: BasePart)
 	if typeof(slot) ~= "number" then
 		return
 	end
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.ObjectText = titleOf(slot)
-	prompt.ActionText = "Display"
-	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt.MaxActivationDistance = REACH * (if slot == Collection.POOL then 1.4 else 1)
-	prompt.RequiresLineOfSight = false
-	prompt.UIOffset = Vector2.new(0, -70) -- below the piece, not over it
-	prompt.Triggered:Connect(function()
+	Prompts.new(pedestal, {
+		object = titleOf(slot),
+		action = "Display",
+		reach = REACH * (if slot == Collection.POOL then 1.4 else 1),
+		offset = Vector2.new(0, -70), -- below the piece, not over it
+	}, function()
 		render(slot)
 	end)
-	prompt.Parent = pedestal
 end
 
 local function onBought(key: string)

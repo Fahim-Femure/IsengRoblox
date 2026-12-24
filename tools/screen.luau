@@ -34,6 +34,11 @@ local services = {
 			return Vector2.new(textWidth(text, size * 0.68, marker), size)
 		end,
 	},
+	UserInputService = {
+		GetStringForKeyCode = function()
+			return "E"
+		end,
+	},
 	TweenService = {
 		Create = function(_, target, _, goal)
 			return {
@@ -399,6 +404,17 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 			ready = false,
 		}
 		HudView.goal(box(right / 2 - 150, 72), next_, 300, noop)
+	end)
+	screen("prompt_" .. tag, 200, 54, 1, function(env, playerGui)
+		local Prompts = env.require("client/world/Prompts")
+		local kinds = roblox.Enum.ProximityPromptInputType
+		local part = roblox.Instance.new("Part")
+		local options = { object = "Reception", action = "Staff", reach = 9 }
+		if tag == "phone" then
+			options = { object = "Practice Room", action = "What do I need?", reach = 9 }
+		end
+		local prompt = Prompts.new(part, options, function() end)
+		Prompts.draw(prompt, if tag == "phone" then kinds.Touch else kinds.Keyboard, playerGui)
 	end)
 	screen("store_" .. tag, w, h, scale, function(env, playerGui)
 		local StoreView = env.require("client/ui/StoreView")

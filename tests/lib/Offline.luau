@@ -157,9 +157,11 @@ local function extend()
 		end
 		self:SetAttribute("Points", table.concat(list, " "))
 	end)
-	roblox.implementProperty("ProximityPrompt", "Triggered", function()
-		return yes("Triggered")
-	end)
+	for _, signal in { "Triggered", "PromptButtonHoldBegan", "PromptButtonHoldEnded" } do
+		roblox.implementProperty("ProximityPrompt", signal, function()
+			return yes(signal)
+		end)
+	end
 end
 
 -- `fakes`: modules to use instead of the real ones, by name; `services`: Roblox services, by name; `remote`: gives

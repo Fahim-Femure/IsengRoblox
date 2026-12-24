@@ -12,6 +12,8 @@ local HudController = require(script.Parent:WaitForChild("HudController") :: Mod
 local HudView = require(ui:WaitForChild("HudView") :: ModuleScript) :: any
 local OwnPlot =
 	require(script.Parent.Parent:WaitForChild("world"):WaitForChild("OwnPlot") :: ModuleScript) :: any
+local Prompts =
+	require(script.Parent.Parent:WaitForChild("world"):WaitForChild("Prompts") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
 local Theme = require(ui:WaitForChild("Theme") :: ModuleScript) :: any
 
@@ -115,13 +117,7 @@ local function dress(part: BasePart)
 	line("hint", 0.77, 0.16, Theme.color.textMuted)
 	gui.Parent = part
 
-	local p = Instance.new("ProximityPrompt")
-	p.KeyboardKeyCode = Enum.KeyCode.E
-	p.MaxActivationDistance = REACH
-	p.RequiresLineOfSight = false
-	p.Triggered:Connect(buy)
-	p.Parent = part
-	prompt = p
+	prompt = Prompts.new(part, { object = "", action = "", reach = REACH }, buy)
 	render()
 end
 

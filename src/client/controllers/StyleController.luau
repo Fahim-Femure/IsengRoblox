@@ -15,6 +15,8 @@ local HudView =
 	require(script.Parent.Parent:WaitForChild("ui"):WaitForChild("HudView") :: ModuleScript) :: any
 local OwnPlot =
 	require(script.Parent.Parent:WaitForChild("world"):WaitForChild("OwnPlot") :: ModuleScript) :: any
+local Prompts =
+	require(script.Parent.Parent:WaitForChild("world"):WaitForChild("Prompts") :: ModuleScript) :: any
 local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
 
@@ -85,17 +87,14 @@ local function dress(sign: BasePart)
 	if typeof(studioId) ~= "string" then
 		return
 	end
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.ObjectText = "Studio style"
-	prompt.ActionText = if sign:GetAttribute("Style") == "none" then "Pick" else "Change"
-	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt.MaxActivationDistance = REACH
-	prompt.RequiresLineOfSight = false
-	prompt.UIOffset = Vector2.new(0, -70) -- below the sign, not over it
-	prompt.Triggered:Connect(function()
+	Prompts.new(sign, {
+		object = "Studio style",
+		action = if sign:GetAttribute("Style") == "none" then "Pick" else "Change",
+		reach = REACH,
+		offset = Vector2.new(0, -70), -- below the sign, not over it
+	}, function()
 		render(studioId)
 	end)
-	prompt.Parent = sign
 end
 
 function StyleController.start()

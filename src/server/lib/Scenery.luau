@@ -334,7 +334,7 @@ local function station(at: CFrame)
 	text.Size = UDim2.fromScale(0.9, 0.8)
 	text.Position = UDim2.fromScale(0.05, 0.1)
 	text.BackgroundTransparency = 1
-	text.Font = Enum.Font.GothamBold
+	text.FontFace = Font.new("rbxasset://fonts/families/TitilliumWeb.json", Enum.FontWeight.Bold)
 	text.TextScaled = true
 	text.TextColor3 = CHALK
 	text.Text = "CITY STATION"

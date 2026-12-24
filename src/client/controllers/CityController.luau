@@ -20,6 +20,7 @@ local Curtain = require(ui:WaitForChild("Curtain") :: ModuleScript) :: any
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 local HudView = require(ui:WaitForChild("HudView") :: ModuleScript) :: any
 local OwnPlot = require(world:WaitForChild("OwnPlot") :: ModuleScript) :: any
+local Prompts = require(world:WaitForChild("Prompts") :: ModuleScript) :: any
 local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
 local PlacementController = require(script.Parent:WaitForChild("PlacementController") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
@@ -255,15 +256,12 @@ render = function()
 end
 
 local function dress(board: BasePart)
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.ObjectText = TITLE
-	prompt.ActionText = "Look"
-	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt.MaxActivationDistance = REACH
-	prompt.RequiresLineOfSight = false
-	prompt.UIOffset = Vector2.new(0, -70) -- below the words, not over them
-	prompt.Triggered:Connect(render)
-	prompt.Parent = board
+	Prompts.new(board, {
+		object = TITLE,
+		action = "Look",
+		reach = REACH,
+		offset = Vector2.new(0, -70), -- below the words, not over them
+	}, render)
 end
 
 local function onState(state: any)

@@ -12,7 +12,7 @@ local function line(gui: BillboardGui, name: string, text: string, from: number,
 	label.Position = UDim2.fromScale(0, from)
 	label.Size = UDim2.fromScale(1, share)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBold
+	label.FontFace = Font.new("rbxasset://fonts/families/TitilliumWeb.json", Enum.FontWeight.Bold)
 	label.TextScaled = true
 	label.TextColor3 = CREAM
 	label.TextStrokeTransparency = 0.3

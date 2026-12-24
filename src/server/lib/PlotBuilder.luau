@@ -90,7 +90,7 @@ local function label(
 	t.Size = UDim2.fromScale(1, 1)
 	t.BackgroundTransparency = 1
 	t.TextScaled = true
-	t.Font = Enum.Font.GothamBold
+	t.FontFace = Font.new("rbxasset://fonts/families/TitilliumWeb.json", Enum.FontWeight.Bold)
 	t.TextColor3 = CREAM
 	t.TextStrokeTransparency = 0.4
 	t.Text = text
@@ -281,7 +281,7 @@ local function boardText(board: BasePart, value: string, tint: Color3?): Surface
 	text.BackgroundTransparency = 1
 	text.Size = UDim2.fromScale(0.94, 0.9)
 	text.Position = UDim2.fromScale(0.03, 0.05)
-	text.Font = Enum.Font.GothamBold
+	text.Font = Enum.Font.PermanentMarker
 	text.TextScaled = true
 	text.TextColor3 = tint or CHARCOAL
 	text.Text = value

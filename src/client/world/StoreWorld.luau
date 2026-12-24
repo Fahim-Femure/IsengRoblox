@@ -78,7 +78,7 @@ local function dress(part: Instance)
 		label.BackgroundTransparency = 1
 		label.Size = UDim2.fromScale(0.92, 0.78)
 		label.Position = UDim2.fromScale(0.04, 0.11)
-		label.FontFace = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.Bold)
+		label.FontFace = Theme.font.bold
 		label.TextScaled = true
 		label.TextColor3 = Theme.color.ink
 		label.Text = text

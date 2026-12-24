@@ -66,6 +66,15 @@ local function client(fakes)
 				return { Connect = function() end }
 			end,
 		},
+		UserInputService = {
+			GetStringForKeyCode = function()
+				return "E"
+			end,
+			KeyboardEnabled = true,
+			InputBegan = { Connect = function() end },
+			InputEnded = { Connect = function() end },
+			InputChanged = { Connect = function() end },
+		},
 		TextService = {
 			GetTextSize = function(_, text, size)
 				return roblox.Vector2.new(#text * size * 0.4, size)
@@ -304,6 +313,40 @@ return function(T)
 			T.truthy(pages >= 6, pages .. " pages")
 			T.eq(#sent, 0, "looking changes nothing")
 		end)
+	end)
+
+	T.describe("Prompts in the world", function()
+		T.it(
+			"say what can be done, wide enough for the words, and are gone when they are taken away",
+			function()
+				local env, gui = client()
+				local Prompts = env.require("client/world/Prompts")
+				local desk = roblox.Instance.new("Part")
+				local kinds = roblox.Enum.ProximityPromptInputType
+				for _, input in { kinds.Keyboard, kinds.Touch } do
+					local prompt = Prompts.new(
+						desk,
+						{ object = "Reception", action = "Staff", reach = 9 },
+						function() end
+					)
+					T.eq(prompt.MaxActivationDistance, 9)
+					local remove = Prompts.draw(prompt, input, gui)
+					local drawn = gui:FindFirstChild("Prompt")
+					T.contains(texts(drawn), "Reception")
+					T.contains(texts(drawn), "Staff")
+					T.eq(
+						table.find(texts(drawn), "E") ~= nil,
+						input == kinds.Keyboard,
+						"a key only where there are keys"
+					)
+					T.truthy(drawn.Size.Y.Offset >= 44, "a thumb hits it")
+					local key = drawn:FindFirstChild("Plate"):FindFirstChild("Key")
+					T.truthy(drawn.Size.X.Offset > key.Size.X.Offset + 30)
+					remove()
+					T.eq(gui:FindFirstChild("Prompt"), nil)
+				end
+			end
+		)
 	end)
 
 	T.describe("The train", function()

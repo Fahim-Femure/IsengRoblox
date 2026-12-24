@@ -12,6 +12,8 @@ local ui = script.Parent.Parent:WaitForChild("ui")
 local HudView = require(ui:WaitForChild("HudView") :: ModuleScript) :: any
 local OwnPlot =
 	require(script.Parent.Parent:WaitForChild("world"):WaitForChild("OwnPlot") :: ModuleScript) :: any
+local Prompts =
+	require(script.Parent.Parent:WaitForChild("world"):WaitForChild("Prompts") :: ModuleScript) :: any
 local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
 
@@ -117,14 +119,7 @@ local function render()
 end
 
 local function dress(desk: BasePart)
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.ObjectText = "Reception"
-	prompt.ActionText = "Staff"
-	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt.MaxActivationDistance = REACH
-	prompt.RequiresLineOfSight = false
-	prompt.Triggered:Connect(render)
-	prompt.Parent = desk
+	Prompts.new(desk, { object = "Reception", action = "Staff", reach = REACH }, render)
 end
 
 function StaffController.start()
