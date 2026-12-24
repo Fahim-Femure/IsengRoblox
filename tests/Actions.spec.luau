@@ -343,19 +343,19 @@ return function(T)
 			return table.concat(list, ",")
 		end
 
-		-- Garage: a mic and an acoustic guitar. Practice Room: a mic, an electric guitar.
+		-- Garage: all for a soloist. Practice Room: all for a garage duo.
 		local function twoStudios()
 			local data = fresh()
 			data.cash, data.reputation = 1e5, 100
 			T.truthy(Actions.buy(data, ctx, "unlock_practice_room"))
-			local gear = {
-				{ "buy_guitar_acoustic", "garage_booth", 12 },
-				{ "buy_mic_dynamic", "practice_room", 6 },
-				{ "buy_guitar_basic", "practice_room", 14 },
-			}
-			for _, entry in gear do
-				local r = Actions.buy(data, ctx, entry[1])
-				T.truthy(Actions.place(data, ctx, r.itemId, entry[2], entry[3], 14, 0))
+			local guitar = Actions.buy(data, ctx, "buy_guitar_acoustic")
+			T.truthy(Actions.place(data, ctx, guitar.itemId, "garage_booth", 12, 14, 0))
+			local gear =
+				{ "mic_dynamic", "guitar_basic", "amp_basic", "mixer_4ch", "speaker_small", "power_strip_4" }
+			for i, defId in gear do
+				local r = Actions.buy(data, ctx, "buy_" .. defId)
+				local x, z = 5 + (i - 1) % 3 * 9, if i > 3 then 20 else 12
+				T.truthy(Actions.place(data, ctx, r.itemId, "practice_room", x, z, 0), defId)
 			end
 			return data
 		end

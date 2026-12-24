@@ -17,8 +17,8 @@ local function playing(id, studioId, now, seconds)
 	return entry
 end
 
-local SOLO = archetypes[1].items
-local SOLO_GEAR = { "mic_dynamic", "guitar_acoustic", "mixer_2ch" }
+local SOLO = archetypes[1]
+local SOLO_GEAR = { "mic_dynamic", "guitar_acoustic", "mixer_2ch", "speaker_small", "power_strip_4" }
 
 return function(T)
 	T.describe("Sessions", function()
@@ -91,8 +91,8 @@ return function(T)
 
 		T.it("says busy only if waiting would help", function()
 			T.eq(choose({ room("a", SOLO_GEAR, true), room("b", {}) }, "b"), "a BUSY")
-			T.eq(choose({ room("a", {}, true), room("b", {}) }, nil), "b GEAR")
-			T.eq(choose({}, nil), "nil GEAR")
+			T.eq(choose({ room("a", {}, true), room("b", {}) }, nil), "b UNFIT")
+			T.eq(choose({}, nil), "nil UNFIT")
 		end)
 	end)
 

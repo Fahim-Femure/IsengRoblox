@@ -39,6 +39,7 @@ local CREAM = Color3.fromRGB(0xFA, 0xF6, 0xEF)
 local PlotBuilder = {}
 PlotBuilder.GROUND = GROUND
 PlotBuilder.FLOOR_TOP = FLOOR_TOP
+PlotBuilder.LOBBY_TOP = GROUND + 0.25
 
 local function rgb(c: { number }): Color3
 	return Color3.fromRGB(c[1], c[2], c[3])
@@ -262,33 +263,6 @@ local function disc(
 	p.CanCollide = false
 end
 
--- Built from blocks: the imported lobby has the old corner shop in the same mesh (D37).
-local function buildLobby(frame: CFrame, folder: Folder)
-	local g = GROUND
-	local wall = CREAM_WALL
-	plotBox(frame, "LobbyFloor", 132, g, 44, 160, g + 0.25, 64, CHALK, folder)
-	plotBox(frame, "LobbyRug", 137, g + 0.25, 47, 155, g + 0.3, 55, TEAL, folder).CanCollide = false
-	local back = plotBox(frame, "LobbyBack", 132, g, 63.4, 160, g + 9, 64, wall, folder)
-	plotBox(frame, "LobbyLeft", 132, g, 44, 132.6, g + 9, 63.4, wall, folder)
-	plotBox(frame, "LobbyRight", 159.4, g, 44, 160, g + 9, 63.4, wall, folder)
-	for _, x in { { 132.6, 140 }, { 152, 159.4 } } do
-		plotBox(frame, "LobbyLow", x[1], g, 44, x[2], g + 3, 44.6, wall, folder)
-		plotBox(frame, "LobbySill", x[1], g + 3, 43.9, x[2], g + 3.25, 44.7, TEAL, folder)
-	end
-	plotBox(frame, "LobbyTrim", 132, g + 9, 63.2, 160, g + 9.4, 64.1, TEAL, folder)
-	plotBox(frame, "LobbyTrim", 131.9, g + 9, 44, 132.8, g + 9.4, 63.2, TEAL, folder)
-	plotBox(frame, "LobbyTrim", 159.2, g + 9, 44, 160.1, g + 9.4, 63.2, TEAL, folder)
-	plotBox(frame, "Reception", 138, g, 57, 154, g + 2.9, 59, OAK, folder)
-	plotBox(frame, "ReceptionTop", 137.6, g + 2.9, 56.7, 154.4, g + 3.2, 59.3, WALNUT, folder)
-	plotBox(frame, "LobbyBoard", 139, g + 4.6, 63.1, 153, g + 7.8, 63.4, TEAL, folder)
-	for _, x in { 134.4, 157.6 } do
-		plotBox(frame, "LobbyPlanter", x - 1.2, g, 60.4, x + 1.2, g + 1.6, 62.8, WALNUT, folder)
-		Trees.bush(plotPoint(frame, x, g + 1.7, 61.6).Position, 0.7, Random.new(3), folder)
-	end
-	label(back, "Lobby", 6, 1.2, 120)
-end
-
--- Text on the street side of a board.
 local function boardText(board: BasePart, value: string)
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "BoardText"
@@ -308,6 +282,33 @@ local function boardText(board: BasePart, value: string)
 	gui.Parent = board
 end
 
+-- Built from blocks: the imported lobby has the old corner shop in the same mesh (D37).
+local function buildLobby(frame: CFrame, folder: Folder)
+	local g = GROUND
+	local wall = CREAM_WALL
+	plotBox(frame, "LobbyFloor", 132, g, 44, 160, g + 0.25, 64, CHALK, folder)
+	plotBox(frame, "LobbyRug", 137, g + 0.25, 47, 155, g + 0.3, 55, TEAL, folder).CanCollide = false
+	local back = plotBox(frame, "LobbyBack", 132, g, 63.4, 160, g + 9, 64, wall, folder)
+	plotBox(frame, "LobbyLeft", 132, g, 44, 132.6, g + 9, 63.4, wall, folder)
+	plotBox(frame, "LobbyRight", 159.4, g, 44, 160, g + 9, 63.4, wall, folder)
+	for _, x in { { 132.6, 140 }, { 152, 159.4 } } do
+		plotBox(frame, "LobbyLow", x[1], g, 44, x[2], g + 3, 44.6, wall, folder)
+		plotBox(frame, "LobbySill", x[1], g + 3, 43.9, x[2], g + 3.25, 44.7, TEAL, folder)
+	end
+	plotBox(frame, "LobbyTrim", 132, g + 9, 63.2, 160, g + 9.4, 64.1, TEAL, folder)
+	plotBox(frame, "LobbyTrim", 131.9, g + 9, 44, 132.8, g + 9.4, 63.2, TEAL, folder)
+	plotBox(frame, "LobbyTrim", 159.2, g + 9, 44, 160.1, g + 9.4, 63.2, TEAL, folder)
+	plotBox(frame, "Reception", 138, g, 57, 154, g + 2.9, 59, OAK, folder)
+	plotBox(frame, "ReceptionTop", 137.6, g + 2.9, 56.7, 154.4, g + 3.2, 59.3, WALNUT, folder)
+	boardText(plotBox(frame, "LobbyBoard", 139, g + 4.6, 63.1, 153, g + 7.8, 63.4, TEAL, folder), "STAFF")
+	for _, x in { 134.4, 157.6 } do
+		plotBox(frame, "LobbyPlanter", x - 1.2, g, 60.4, x + 1.2, g + 1.6, 62.8, WALNUT, folder)
+		Trees.bush(plotPoint(frame, x, g + 1.7, 61.6).Position, 0.7, Random.new(3), folder)
+	end
+	label(back, "Lobby", 6, 1.2, 120)
+end
+
+-- Text on the street side of a board.
 local function buildFrontYard(frame: CFrame, ownerName: string, folder: Folder)
 	local g = GROUND
 	for _, path in plotConfig.paths do

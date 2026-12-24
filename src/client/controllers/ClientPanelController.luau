@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catalog = require(Shared:WaitForChild("signal"):WaitForChild("Catalog") :: ModuleScript) :: any
+local Fit = require(Shared:WaitForChild("clients"):WaitForChild("Fit") :: ModuleScript) :: any
 local Assign = require(Shared:WaitForChild("clients"):WaitForChild("Assign") :: ModuleScript) :: any
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 local archetypeList = require(Shared:WaitForChild("config"):WaitForChild("archetypes") :: ModuleScript) :: any
@@ -14,9 +15,11 @@ local studioList = require(Shared:WaitForChild("config"):WaitForChild("studios")
 
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
+local StaffController = require(script.Parent:WaitForChild("StaffController") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
 local WiringController = require(script.Parent:WaitForChild("WiringController") :: ModuleScript) :: any
 
+local TITLE = "Clients waiting"
 local TIER_TEXT = { bonus = "Great session!", normal = "Good session", poor = "Rough session" }
 
 local ClientPanelController = {}
@@ -72,9 +75,23 @@ local function ownStudios(): { any }
 	return list
 end
 
--- The studio to offer a client, as Assign sees it (the server checks again).
-local function studioFor(archetype: any): (string?, string)
+-- Why no studio is fit for a client, in a few words.
+local function whyNot(defIds: { string }, archetype: any): string
+	local verdict, defId = Fit.check(defIds, archetype)
+	if verdict == "INPUT" and defId then
+		return "no input for the " .. catalog.devices[defId].displayName
+	elseif verdict == "SPEAKER" then
+		return "no speaker"
+	elseif verdict == "POWER" then
+		return "no free socket"
+	end
+	return "missing gear"
+end
+
+-- The studio to offer a client, as Assign sees it (the server checks again), and what is wrong with it.
+local function studioFor(archetype: any): (string?, string, string)
 	local rooms = {}
+	local gear: { [string]: { string } } = {}
 	for _, studio in ownStudios() do
 		local defIds = {}
 		for _, item in StateController.get().items do
@@ -82,9 +99,11 @@ local function studioFor(archetype: any): (string?, string)
 				table.insert(defIds, item.defId)
 			end
 		end
+		gear[studio.id] = defIds
 		table.insert(rooms, { id = studio.id, defIds = defIds, busy = clientIn(studio.id) ~= nil })
 	end
-	return Assign.choose(rooms, archetype.items, HudController.currentStudio())
+	local studioId, verdict = Assign.choose(rooms, archetype, HudController.currentStudio())
+	return studioId, verdict, if verdict == "UNFIT" then whyNot(gear[studioId] or {}, archetype) else ""
 end
 
 local function shortName(studioId: string): string
@@ -117,7 +136,7 @@ local function render()
 	for _, w in clientState.waiting do
 		local archetype = archetypes[w.archetypeId]
 		if archetype then
-			local studioId, verdict = studioFor(archetype)
+			local studioId, verdict, why = studioFor(archetype)
 			local leaves = math.floor(w.leavesIn)
 			table.insert(rows, {
 				text = string.format("%s · %s", w.name, archetype.displayName),
@@ -128,8 +147,8 @@ local function render()
 					if w.walking
 						then "on the way"
 						else string.format("leaves in %d:%02d", leaves // 60, leaves % 60),
-					if verdict == "GEAR"
-						then " · missing gear"
+					if verdict == "UNFIT"
+						then " · " .. why
 						elseif verdict == "OK" and several then " · to " .. shortName(studioId)
 						else ""
 				),
@@ -148,7 +167,7 @@ local function render()
 			})
 		end
 	end
-	Panel.open("Clients waiting", rows)
+	Panel.open(TITLE, rows)
 end
 
 local function updateBanner()
@@ -169,7 +188,9 @@ local function updateBanner()
 	if a.state == "waiting" then
 		HudController.setClientBanner({
 			title = a.name .. " is walking in",
-			hint = "Check the cables meanwhile",
+			hint = if StaffController.isOnDuty("technician")
+				then "The technician plugs everything in"
+				else "Check the cables meanwhile",
 			walking = true,
 		})
 		return
@@ -227,15 +248,15 @@ local function onClientState(state: any)
 	-- when who is waiting or whether we are busy changes.
 	local listChanged = #state.waiting ~= #clientState.waiting or placesOf(state) ~= placesOf(clientState)
 	clientState = state
-	local isFree = #state.active < #ownStudios()
-	-- Announce new arrivals, unless every studio is taken: then there is nothing to do about them yet.
+	-- Nothing for the player to do about new ones while the studios are full or somebody takes them.
+	local announce = #state.active < #ownStudios() and not StaffController.isOnDuty("receptionist")
 	local ids = {}
 	for _, w in state.waiting do
 		ids[w.id] = true
 		if not lastWaitingIds[w.id] then
 			listChanged = true
 			local archetype = archetypes[w.archetypeId]
-			if isFree then
+			if announce then
 				HudController.showMessage(
 					string.format(
 						"%s is on the way (%s). Tap Clients.",
@@ -257,7 +278,7 @@ local function onClientState(state: any)
 	end
 	HudController.setClients(clients)
 	update()
-	if panelOpen and Panel.isOpen() then
+	if panelOpen and Panel.isOpen(TITLE) then
 		if listChanged then
 			render()
 		end

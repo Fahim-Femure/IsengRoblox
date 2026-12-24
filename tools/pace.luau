@@ -4,6 +4,8 @@
 --   lune run tools/pace 120          120 minutes
 --   lune run tools/pace 60 single    only one client at a time, as in M1, to compare
 --   lune run tools/pace 60 polite    never sends a client away
+--   lune run tools/pace 60 staff     hires the staff at the end of ROUTE, and plays on
+--   lune run tools/pace 60 away      the same, but then leaves the keyboard: what the staff earns alone
 --
 -- The player in here buys along ROUTE as soon as the Cash and reputation allow it, takes the best paying
 -- client a free studio can serve, and does one thing at a time. HANDS says how long each thing takes.
@@ -12,7 +14,7 @@ local process = require("@lune/process")
 
 local Actions = require("../src/shared/game/Actions")
 local Assign = require("../src/shared/clients/Assign")
-local Hints = require("../src/shared/signal/Hints")
+local AutoPatch = require("../src/shared/signal/AutoPatch")
 local Queue = require("../src/shared/clients/Queue")
 local Route = require("../src/shared/clients/Route")
 local Schema = require("../src/shared/save/Schema")
@@ -72,6 +74,11 @@ local ROUTE = {
 	},
 }
 
+local HIRE = {
+	{ name = "Technician", hire = "technician" },
+	{ name = "Receptionist", hire = "receptionist" },
+}
+
 local ctx = Actions.context()
 local archetypeById, shopFor = {}, {}
 for _, a in archetypes do
@@ -120,31 +127,33 @@ local function placeSomewhere(data, itemId: string, studio)
 	error("no room in " .. studio.id)
 end
 
--- Plugs everything in for this client the way the game suggests. Returns the number of cables.
+-- Plugs everything in for this client. Returns the number of cables pulled and plugged.
 local function wire(data, studioId: string, archetype): number
-	data.studios[studioId].connections = {}
-	local cables, count = {}, 0
+	local cables = {}
 	for id in data.cables do
 		table.insert(cables, id)
 	end
-	while count < 60 do
-		local graph = Actions.buildGraph(data, ctx, studioId)
-		local hint = Hints.next(graph, requirement(archetype), cables)
-		if hint.from == nil or hint.to == nil then
-			return count
+	local steps = AutoPatch.plan(Actions.buildGraph(data, ctx, studioId), requirement(archetype), cables)
+	for _, step in steps do
+		if step.kind == "unplug" then
+			assert(Actions.disconnect(data, studioId, step.at))
+		else
+			local result = Actions.connect(data, ctx, studioId, step.from, step.to, step.cableId)
+			assert(result and result.ok, "a planned cable was refused")
 		end
-		local result, err = Actions.connect(data, ctx, studioId, hint.from, hint.to, hint.cableId)
-		assert(result and result.ok, "hint refused: " .. tostring(err))
-		count += 1
 	end
-	error("wiring never ends in " .. studioId)
+	return #steps
 end
 
 local function evaluate(data, studioId: string, archetype)
 	return Score.evaluate(Actions.buildGraph(data, ctx, studioId), requirement(archetype))
 end
 
-local function costOf(data, buy: { string }): (number, boolean)
+local function costOf(data, step): (number, boolean)
+	if step.hire then
+		return ctx.staff[step.hire].price, true
+	end
+	local buy = step.buy
 	local copy =
 		{ reputation = data.reputation, studios = data.studios, cables = data.cables, stats = data.stats }
 	copy.inventory = { items = table.clone(data.inventory.items), nextId = data.inventory.nextId }
@@ -162,6 +171,10 @@ end
 
 -- Buys one step of the route. Returns how long that keeps the player busy.
 local function follow(data, step): number
+	if step.hire then
+		assert(Actions.hire(data, ctx, step.hire))
+		return HANDS.visit + HANDS.accept
+	end
 	local studio = ctx.studios[step.studio]
 	local time = 0
 	for _, refId in step.buy do
@@ -177,7 +190,8 @@ local function follow(data, step): number
 	return time + (if ctx.studios[step.buy[1]] then 0 else HANDS.trip)
 end
 
-local function play(seed: number, minutes: number, single: boolean, polite: boolean)
+local function play(seed: number, minutes: number, mode: string, route)
+	local single, polite = mode == "single", mode == "polite"
 	local data = Schema.template()
 	Actions.claim(data, ctx, PLOT_INDEX)
 	local queue = Queue.new(economy.queue, 0, seed)
@@ -185,6 +199,7 @@ local function play(seed: number, minutes: number, single: boolean, polite: bool
 	local freeAt, nextStep, viewed = 20, 1, "garage_booth" -- choosing a plot takes a moment
 	local reached, income = {}, {}
 	local declined = 0
+	local deskFree = 0 -- when the receptionist has time again
 
 	for now = 1, minutes * 60 do
 		local owned = {}
@@ -224,11 +239,54 @@ local function play(seed: number, minutes: number, single: boolean, polite: bool
 			Sessions.close(active, id)
 		end
 
+		local rooms = {}
+		for _, studio in owned do
+			table.insert(rooms, {
+				id = studio.id,
+				defIds = Actions.placedDefs(data, studio.id),
+				busy = active[studio.id] ~= nil,
+			})
+		end
+		-- Takes a client in. Returns how long the wiring keeps the player busy.
+		local function admit(w, studioId: string, from: number): number
+			local archetype = archetypeById[w.archetypeId]
+			Queue.take(queue, w.id)
+			local cables = wire(data, studioId, archetype)
+			Sessions.open(active, {
+				session = Session.new(w.id, w.archetypeId, studioId),
+				archetype = archetype,
+				seatAt = math.max(from, w.arrivedAt) + walkToStudio(ctx.studios[studioId]),
+			})
+			return if Actions.onDuty(data, "technician") then 0 else cables * HANDS.cable
+		end
+
+		if Actions.onDuty(data, "receptionist") and now >= deskFree then
+			local seated = nil
+			for _, entry in active do
+				seated = if entry.session.state == "seated" then entry else seated
+			end
+			if seated then
+				Session.start(seated.session, now, seated.archetype.sessionSeconds)
+				deskFree = now + economy.receptionistSeconds
+			else
+				local line = {}
+				for _, w in queue.waiting do
+					if now >= w.arrivedAt then
+						table.insert(line, w)
+					end
+				end
+				local w, studioId = Assign.best(line, rooms, archetypeById)
+				if w then
+					admit(w, studioId, now)
+					deskFree = now + economy.receptionistSeconds
+				end
+			end
+		end
 		if now >= freeAt then
-			local step = ROUTE[nextStep]
+			local step = route[nextStep]
 			local cost, possible = math.huge, false
 			if step then
-				cost, possible = costOf(data, step.buy)
+				cost, possible = costOf(data, step)
 			end
 			local seated = nil
 			for _, entry in active do
@@ -241,40 +299,29 @@ local function play(seed: number, minutes: number, single: boolean, polite: bool
 				freeAt = now + follow(data, step)
 				reached[nextStep] = freeAt
 				nextStep += 1
+				if mode == "away" and nextStep > #route then
+					freeAt = math.huge
+				end
 			elseif seated then
 				local id = seated.session.studioId
 				freeAt = now + HANDS.start + (if id == viewed then 0 else HANDS.visit)
 				viewed = id
 				Session.start(seated.session, freeAt, seated.archetype.sessionSeconds)
 			elseif not single or Sessions.count(active) == 0 then
-				local rooms = {}
-				for _, studio in owned do
-					table.insert(rooms, {
-						id = studio.id,
-						defIds = Actions.placedDefs(data, studio.id),
-						busy = active[studio.id] ~= nil,
-					})
-				end
 				local best, bestStudio, bestPay = nil, nil, 0
 				local hopeless = nil
 				for _, w in queue.waiting do
 					local archetype = archetypeById[w.archetypeId]
-					local id, verdict = Assign.choose(rooms, archetype.items, nil)
+					local id, verdict = Assign.choose(rooms, archetype, nil)
 					if id and verdict == "OK" and archetype.basePay > bestPay then
 						best, bestStudio, bestPay = w, id, archetype.basePay
-					elseif verdict == "GEAR" then
+					elseif verdict == "UNFIT" then
 						hopeless = hopeless or w
 					end
 				end
 				if best and bestStudio then
-					local archetype = archetypeById[best.archetypeId]
-					Queue.take(queue, best.id)
 					freeAt = now + HANDS.accept
-					Sessions.open(active, {
-						session = Session.new(best.id, best.archetypeId, bestStudio),
-						archetype = archetype,
-						seatAt = math.max(freeAt, best.arrivedAt) + walkToStudio(ctx.studios[bestStudio]),
-					})
+					freeAt += admit(best, bestStudio, freeAt)
 				elseif hopeless and not polite and #queue.waiting >= economy.queue.maxSize then
 					Queue.decline(queue, hopeless.id)
 					freeAt = now + HANDS.decline
@@ -287,21 +334,18 @@ local function play(seed: number, minutes: number, single: boolean, polite: bool
 end
 
 local minutes = tonumber(process.args[1]) or 60
-local single, polite = process.args[2] == "single", process.args[2] == "polite"
+local mode = process.args[2] or "normal"
+local route = table.clone(ROUTE)
+if mode == "staff" or mode == "away" then
+	table.move(HIRE, 1, #HIRE, #route + 1, route)
+end
 local runs = {}
 for seed = 1, SEEDS do
-	table.insert(runs, play(seed * 7919, minutes, single, polite))
+	table.insert(runs, play(seed * 7919, minutes, mode, route))
 end
 
-print(
-	string.format(
-		"%d runs of %d minutes%s",
-		SEEDS,
-		minutes,
-		if single then ", one client at a time" elseif polite then ", nobody sent away" else ""
-	)
-)
-for index, step in ROUTE do
+print(string.format("%d runs of %d minutes, %s", SEEDS, minutes, mode))
+for index, step in route do
 	local total, n = 0, 0
 	for _, run in runs do
 		if run.reached[index] then

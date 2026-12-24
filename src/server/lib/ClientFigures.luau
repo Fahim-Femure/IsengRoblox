@@ -162,6 +162,23 @@ local function go(f: Figure, way: { any }, look: any)
 	send(f)
 end
 
+-- Builds the model and puts it in the world, unless the figure is gone by then.
+local function appear(f: Figure, npc: any)
+	task.spawn(function()
+		local model = build(npc)
+		if not model then
+			return
+		end
+		if f.gone then
+			model:Destroy()
+			return
+		end
+		f.model = model
+		send(f)
+		model.Parent = folder
+	end)
+end
+
 -- A client comes out of the station on one side of the plot (1 = left, 2 = right). Walks nowhere until
 -- it is told to.
 function ClientFigures.new(plotIndex: number, npc: any, side: number): Figure
@@ -178,20 +195,33 @@ function ClientFigures.new(plotIndex: number, npc: any, side: number): Figure
 		pathId = 0,
 		gone = false,
 	}
-	task.spawn(function()
-		local model = build(npc)
-		if not model then
-			return
-		end
-		if f.gone then
-			model:Destroy()
-			return
-		end
-		f.model = model
-		send(f)
-		model.Parent = folder
-	end)
+	appear(f, npc)
 	return f
+end
+
+-- Somebody who stands in one place of the plot (the staff) until they are removed.
+function ClientFigures.stand(plotIndex: number, npc: any, at: any, look: any): Figure
+	local f: Figure = {
+		model = nil,
+		frame = PlotBuilder.plotFrame(plotIndex),
+		way = {},
+		walk = Walk.new({ { x = at.x, y = PlotBuilder.LOBBY_TOP, z = at.z } }),
+		startedAt = now(),
+		studioId = nil,
+		look = look,
+		pathId = 0,
+		gone = false,
+	}
+	appear(f, npc)
+	return f
+end
+
+function ClientFigures.remove(f: Figure)
+	f.gone = true
+	if f.model then
+		f.model:Destroy()
+		f.model = nil
+	end
 end
 
 -- Server time at which the figure reaches the end of its way.

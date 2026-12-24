@@ -1,6 +1,6 @@
 --!strict
 -- Regular client NPCs for the M1 archetypes (D28; source: art/concept/common/ROSTER_COMMON.md,
--- c01-c15). Shown as the model CH_<id>_<name> from the Assets folder (D31); the colours are for the
+-- c01-c15; c05 and c10 work for the player, see config/staff). Shown as the model CH_<id>_<name> from the Assets folder (D31); the colours are for the
 -- plain rig used when that model is not imported: torso/arms = top, legs = bottom, head = skin.
 export type NpcDef = {
 	id: string,
@@ -45,14 +45,6 @@ local npcs: { NpcDef } = {
 		bottom = "#45434A",
 	},
 	{
-		id = "c05",
-		name = "Clara",
-		archetypeId = "solo_acoustic",
-		skin = "#7E573B",
-		top = "#FAF6EF",
-		bottom = "#45434A",
-	},
-	{
 		id = "c06",
 		name = "Owen",
 		archetypeId = "podcast_duo",
@@ -83,14 +75,6 @@ local npcs: { NpcDef } = {
 		skin = "#C99872",
 		top = "#45434A",
 		bottom = "#45434A",
-	},
-	{
-		id = "c10",
-		name = "Omar",
-		archetypeId = "podcast_duo",
-		skin = "#A87752",
-		top = "#BDB8B1",
-		bottom = "#6E6A74",
 	},
 	{
 		id = "c11",

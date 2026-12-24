@@ -4,6 +4,7 @@
 -- these after validating the request; they are the only code that changes a player's data.
 local Catalog = require("../signal/Catalog")
 local Economy = require("../economy/Economy")
+local Fit = require("../clients/Fit")
 local Graph = require("../signal/Graph")
 local Inventory = require("../studio/Inventory")
 local Layout = require("../studio/Layout")
@@ -12,7 +13,9 @@ local Types = require("../types")
 local Wiring = require("../signal/Wiring")
 local decorList = require("../config/decor")
 local economyConfig = require("../config/economy")
+local plotConfig = require("../config/plot")
 local shopList = require("../config/shop")
+local staffList = require("../config/staff")
 local studioList = require("../config/studios")
 
 export type Context = {
@@ -20,6 +23,7 @@ export type Context = {
 	shop: { [string]: Types.ShopItem },
 	studios: { [string]: Types.StudioDef },
 	decor: { [string]: Types.DecorDef },
+	staff: { [string]: Types.StaffDef },
 	economy: any,
 }
 
@@ -36,6 +40,7 @@ export type ActionError =
 	| "NOT_OWNED"
 	| "NOT_A_DEVICE"
 	| "CABLE_LOCKED"
+	| "NEEDS_LOBBY"
 	| Layout.LayoutError
 
 local Actions = {}
@@ -54,6 +59,7 @@ function Actions.context(): Context
 		shop = byId(shopList),
 		studios = byId(studioList),
 		decor = byId(decorList),
+		staff = byId(staffList),
 		economy = economyConfig,
 	}
 end
@@ -165,6 +171,43 @@ function Actions.buy(data: any, ctx: Context, shopItemId: string): (BuyResult?, 
 		return { cost = cost, itemId = nil }, nil
 	end
 	return { cost = cost, itemId = Inventory.add(data.inventory, item.refId) }, nil
+end
+
+-- Hires somebody for the lobby, for good. Returns the price, or nil with the reason.
+function Actions.hire(data: any, ctx: Context, staffId: string): (number?, ActionError?)
+	local person = ctx.staff[staffId]
+	if not person then
+		return nil, "UNKNOWN_ITEM"
+	elseif data.staff[staffId] then
+		return nil, "ALREADY_OWNED"
+	end
+	local hasLobby = false
+	for _, studio in ctx.studios do
+		hasLobby = hasLobby or (studio.stage >= plotConfig.lobbyStage and studioUnlocked(data, studio.id))
+	end
+	if not hasLobby then
+		return nil, "NEEDS_LOBBY"
+	elseif not Economy.canAfford(data.cash, person.price) then
+		return nil, "NOT_ENOUGH_CASH"
+	end
+	data.cash -= person.price
+	data.staff[staffId] = { on = true }
+	return person.price, nil
+end
+
+-- Sends hired staff on a break or back to work. False if they are not hired.
+function Actions.setDuty(data: any, staffId: string, on: boolean): boolean
+	local person = data.staff[staffId]
+	if not person then
+		return false
+	end
+	person.on = on
+	return true
+end
+
+function Actions.onDuty(data: any, staffId: string): boolean
+	local person = data.staff[staffId]
+	return person ~= nil and person.on
 end
 
 local function touches(conn: SavedConnection, deviceId: string): boolean
@@ -423,7 +466,7 @@ function Actions.settle(
 	}
 end
 
--- The archetypes a free studio of the player has the gear for, or any studio if all are taken.
+-- The archetypes a free studio of the player is fit for (clients/Fit), or any studio if all are taken.
 -- `busy`: the studios with a client in them, by id.
 function Actions.servable(
 	data: any,
@@ -439,7 +482,7 @@ function Actions.servable(
 		if studio.unlocked and not (anyFree and busy[studioId]) then
 			local defIds = Actions.placedDefs(data, studioId)
 			for _, archetype in archetypes do
-				if Satisfaction.canServe(defIds, archetype.items) then
+				if Fit.check(defIds, archetype) == "OK" then
 					set[archetype.id] = true
 				end
 			end

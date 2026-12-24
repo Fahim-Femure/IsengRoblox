@@ -40,6 +40,10 @@ local MESSAGES: { [string]: string } = {
 	NOT_IN_STORE = "Go to the Music Store to buy that.",
 	BUSY = "Finish the current client first.",
 	NOT_SERVABLE = "This studio is missing gear for that client. Try the Music Store.",
+	NO_INPUT = "No free input here takes the %s. Try another mixer.",
+	NO_SPEAKER = "This studio needs a speaker for its mixer.",
+	NO_SOCKET = "No free power socket for the %s. Add a power strip.",
+	NEEDS_LOBBY = "Build the Practice Room first. The lobby comes with it.",
 	GONE = "That client already left.",
 	BAD_STATE = "Not now.",
 	NOT_HERE = "Your client is still walking in.",
@@ -476,7 +480,7 @@ function PlacementController.start()
 	end)
 	RunService.RenderStepped:Connect(step)
 
-	remote("ActionResult").OnClientEvent:Connect(function(action, ok, err)
+	remote("ActionResult").OnClientEvent:Connect(function(action, ok, err, defId)
 		if action == "place" and placing then
 			if ok then
 				finish(true)
@@ -489,6 +493,8 @@ function PlacementController.start()
 		elseif ok then
 			local done = {
 				build = "Your new room is ready! Walk in and place your gear.",
+				hire = "Welcome to the team!",
+				duty = "Got it.",
 				place = "Placed!",
 				unplace = "Back in your gear.",
 				accept = "Your client is walking in. Check the cables, then Start session.",
@@ -496,7 +502,8 @@ function PlacementController.start()
 			}
 			HudController.showMessage(done[action] or "Done.", "success")
 		elseif typeof(err) == "string" then
-			HudController.showMessage(MESSAGES[err] or "Can't do that.", "error")
+			local name = if typeof(defId) == "string" then nameOf(defId) else "gear"
+			HudController.showMessage((string.gsub(MESSAGES[err] or "Can't do that.", "%%s", name)), "error")
 		end
 	end)
 end

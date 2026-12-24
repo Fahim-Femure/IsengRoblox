@@ -6,6 +6,7 @@ local archetypes = require("../config/archetypes")
 local cables = require("../config/cables")
 local npcs = require("../config/npcs")
 local shop = require("../config/shop")
+local staff = require("../config/staff")
 local visuals = require("../config/deviceVisuals")
 
 local UiModels = {}
@@ -60,6 +61,16 @@ function UiModels.npc(name: string, archetypeId: string): string?
 	return nil
 end
 
+-- Model name of somebody who works for the player (config/staff).
+function UiModels.staff(staffId: string): string?
+	for _, person in staff do
+		if person.id == staffId then
+			return "CH_" .. person.npc.id .. "_" .. person.npc.name
+		end
+	end
+	return nil
+end
+
 function UiModels.isNpc(modelName: string): boolean
 	return string.sub(modelName, 1, 3) == "CH_"
 end
@@ -89,6 +100,9 @@ function UiModels.all(): { string }
 	add(UiModels.DESK)
 	for _, npc in npcs do
 		add(UiModels.npc(npc.name, npc.archetypeId))
+	end
+	for _, person in staff do
+		add(UiModels.staff(person.id))
 	end
 	for _, name in UiModels.plugs do
 		add(name)

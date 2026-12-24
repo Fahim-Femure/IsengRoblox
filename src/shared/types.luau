@@ -161,6 +161,16 @@ export type StudioDef = {
 	size: { number }, -- x, z
 }
 
+export type StaffDef = {
+	id: string,
+	title: string,
+	job: string,
+	price: number,
+	npc: { id: string, name: string, skin: string, top: string, bottom: string },
+	at: { x: number, z: number },
+	look: { x: number, z: number },
+}
+
 export type DecorDef = { id: string, displayName: string, comfort: number }
 
 export type ShopKind = "device" | "cable" | "decor" | "studio"

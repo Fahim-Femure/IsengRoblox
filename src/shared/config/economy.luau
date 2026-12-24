@@ -34,6 +34,12 @@ local economy = {
 	-- M0 playtest answers Q5; flip to true if players find plugging power a chore (Q5 >= 4).
 	autoPower = false,
 
+	-- How fast the staff works (config/staff): cables plugged or unplugged per second, and the seconds the
+	-- receptionist takes for each client, once to let them in and once to start. Slower than a player who
+	-- pays attention: the game must not play itself (GDD 7.4, checked with tools/pace).
+	technicianSpeed = 2,
+	receptionistSeconds = 15,
+
 	-- Cables unlocked from the start (D27 K1: one purchase unlocks a type).
 	starterCables = { "xlr_basic", "ts_basic", "trs_basic", "power_cord" },
 }

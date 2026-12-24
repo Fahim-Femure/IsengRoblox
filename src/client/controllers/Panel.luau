@@ -200,8 +200,9 @@ function Panel.open(title: string, rows: { Row }, onClosed: (() -> ())?)
 	currentList = list
 end
 
-function Panel.isOpen(): boolean
-	return current ~= nil
+-- `title` (optional): only if it is this one.
+function Panel.isOpen(title: string?): boolean
+	return current ~= nil and (title == nil or currentTitle == title)
 end
 
 return Panel

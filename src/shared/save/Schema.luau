@@ -1,11 +1,12 @@
 --!strict
--- Player save data, version 3 (GDD 12.3, D35, D36). `template()` is a fresh player; `migrate(raw)` turns
+-- Player save data, version 4 (GDD 12.3, D35, D36, D38). `template()` is a fresh player; `migrate(raw)` turns
 -- whatever the data store returned into valid current data, or refuses data from a newer version
 -- so an older server never overwrites it.
 local Inventory = require("../studio/Inventory")
 local Layout = require("../studio/Layout")
 local economy = require("../config/economy")
 local legacySlots = require("./legacySlots")
+local staffList = require("../config/staff")
 local studioList = require("../config/studios")
 
 export type StudioSave = { unlocked: boolean, connections: { any } }
@@ -21,9 +22,10 @@ export type Data = {
 	stats: { sessions: number, revenue: number, purchases: number, accepted: number },
 	plot: number?, -- the plot the player chose last (0-based); nil = has not chosen yet
 	funded: boolean, -- the starting Cash was handed out
+	staff: { [string]: { on: boolean } }, -- who is hired, and not on a break (version 4)
 }
 
-local CURRENT_VERSION = 3
+local CURRENT_VERSION = 4
 local MAX_CASH = 1e12 -- far above any legitimate balance; a guard against corrupted values
 
 local Schema = {}
@@ -47,6 +49,7 @@ function Schema.template(): Data
 		stats = { sessions = 0, revenue = 0, purchases = 0, accepted = 0 },
 		plot = nil,
 		funded = false,
+		staff = {},
 	}
 end
 
@@ -147,6 +150,7 @@ function Schema.migrate(raw: any): (Data?, string?)
 		stats = fresh.stats,
 		plot = nil,
 		funded = false,
+		staff = fresh.staff,
 	}
 
 	if isMap(raw.studios) then
@@ -215,6 +219,15 @@ function Schema.migrate(raw: any): (Data?, string?)
 		data.stats.revenue = math.floor(number(raw.stats.revenue, 0, 0, MAX_CASH))
 		data.stats.purchases = math.floor(number(raw.stats.purchases, 0, 0, 1e12))
 		data.stats.accepted = math.floor(number(raw.stats.accepted, 0, 0, 1e12))
+	end
+
+	if isMap(raw.staff) then
+		for _, person in staffList do
+			local saved = raw.staff[person.id]
+			if isMap(saved) then
+				data.staff[person.id] = { on = saved.on ~= false }
+			end
+		end
 	end
 
 	local plot = number(raw.plot, -1, -1, 1000)

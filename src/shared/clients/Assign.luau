@@ -1,11 +1,11 @@
 --!strict
 -- Which studio a waiting client goes to (M2 K2). The player's screen uses it to offer a studio; the
 -- server checks the one that was asked for by itself.
-local Satisfaction = require("./Satisfaction")
+local Fit = require("./Fit")
 local Types = require("../types")
 
 export type Room = { id: string, defIds: { string }, busy: boolean } -- defIds: the gear placed there
-export type Verdict = "OK" | "BUSY" | "GEAR"
+export type Verdict = "OK" | "BUSY" | "UNFIT"
 
 local Assign = {}
 
@@ -24,16 +24,12 @@ local function firstFree(list: { Room }, current: string?): string?
 end
 
 -- `rooms` in the order of the plot; `current` is the studio the player looks at and goes first.
--- OK: free and with the gear for it. BUSY: the only ones with that gear are taken. GEAR: none has it;
--- then a free studio comes back, so the server can say what is missing.
-function Assign.choose(
-	rooms: { Room },
-	items: { Types.RequirementItem },
-	current: string?
-): (string?, Verdict)
+-- OK: free and fit for the client (Fit). BUSY: the only fit ones are taken. UNFIT: none is; then a free
+-- studio comes back, so the server can say what is missing.
+function Assign.choose(rooms: { Room }, archetype: Types.Archetype, current: string?): (string?, Verdict)
 	local fits: { Room } = {}
 	for _, room in rooms do
-		if Satisfaction.canServe(room.defIds, items) then
+		if Fit.check(room.defIds, archetype) == "OK" then
 			table.insert(fits, room)
 		end
 	end
@@ -43,7 +39,24 @@ function Assign.choose(
 	elseif #fits > 0 then
 		return fits[1].id, "BUSY"
 	end
-	return firstFree(rooms, current) or (rooms[1] and rooms[1].id), "GEAR"
+	return firstFree(rooms, current) or (rooms[1] and rooms[1].id), "UNFIT"
+end
+
+-- The best paying client in the line that a free studio can serve, and that studio. Nil if there is none.
+function Assign.best(
+	waiting: { any }, -- clients/Queue.Waiting
+	rooms: { Room },
+	archetypes: { [string]: Types.Archetype }
+): (any?, string?)
+	local best, bestStudio, bestPay = nil, nil, 0
+	for _, w in waiting do
+		local archetype = archetypes[w.archetypeId]
+		local studioId, verdict = Assign.choose(rooms, archetype, nil)
+		if verdict == "OK" and archetype.basePay > bestPay then
+			best, bestStudio, bestPay = w, studioId, archetype.basePay
+		end
+	end
+	return best, bestStudio
 end
 
 return Assign

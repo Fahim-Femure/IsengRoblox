@@ -64,6 +64,18 @@ local function snapshot(data: any): any
 	table.sort(shop, function(a, b)
 		return a.id < b.id
 	end)
+	local staff = {}
+	for staffId, person in ctx.staff do
+		table.insert(staff, {
+			id = staffId,
+			price = person.price,
+			hired = data.staff[staffId] ~= nil,
+			on = Actions.onDuty(data, staffId),
+		})
+	end
+	table.sort(staff, function(a, b)
+		return a.price < b.price
+	end)
 	return {
 		cash = data.cash,
 		reputation = data.reputation,
@@ -71,6 +83,7 @@ local function snapshot(data: any): any
 		cables = cables,
 		studios = studios,
 		shop = shop,
+		staff = staff,
 	}
 end
 

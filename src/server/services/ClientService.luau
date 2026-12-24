@@ -1,6 +1,7 @@
 --!strict
 -- Clients (GDD 4, D27 K7, D36, M2 K2): they walk up to the plot and wait in line, the player accepts or
 -- declines, each studio takes one at a time, they play, and Actions.settle pays when the session ends.
+-- Hired staff (config/staff) does the wiring, and the accepting and starting, once per tick.
 -- Queue and sessions live in memory (not saved): leaving ends them without pay.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -10,8 +11,9 @@ local config = Shared:WaitForChild("config")
 local Inventory = require(Shared:WaitForChild("studio"):WaitForChild("Inventory") :: ModuleScript) :: any
 local Actions = require(Shared:WaitForChild("game"):WaitForChild("Actions") :: ModuleScript) :: any
 local Queue = require(Shared:WaitForChild("clients"):WaitForChild("Queue") :: ModuleScript) :: any
-local Satisfaction =
-	require(Shared:WaitForChild("clients"):WaitForChild("Satisfaction") :: ModuleScript) :: any
+local Assign = require(Shared:WaitForChild("clients"):WaitForChild("Assign") :: ModuleScript) :: any
+local AutoPatch = require(Shared:WaitForChild("signal"):WaitForChild("AutoPatch") :: ModuleScript) :: any
+local Fit = require(Shared:WaitForChild("clients"):WaitForChild("Fit") :: ModuleScript) :: any
 local Score = require(Shared:WaitForChild("signal"):WaitForChild("Score") :: ModuleScript) :: any
 local Session = require(Shared:WaitForChild("clients"):WaitForChild("Session") :: ModuleScript) :: any
 local Sessions = require(Shared:WaitForChild("clients"):WaitForChild("Sessions") :: ModuleScript) :: any
@@ -31,12 +33,22 @@ local SaveService = require(script.Parent:WaitForChild("SaveService") :: ModuleS
 local StudioService = require(script.Parent:WaitForChild("StudioService") :: ModuleScript) :: any
 
 local TICK_SECONDS = 1
+local MAX_FAILED = 5 -- times the technician starts over for one client
 local TUTORIAL_ARCHETYPE = "solo_acoustic"
+
+-- Error codes for a studio that cannot host a client (clients/Fit).
+local NOT_FIT = { GEAR = "NOT_SERVABLE", INPUT = "NO_INPUT", SPEAKER = "NO_SPEAKER", POWER = "NO_SOCKET" }
 
 -- `figure` is what walks around in the world (ClientFigures).
 type Guest = { npc: any, figure: any, place: number } -- place in the waiting line
-type Active = { session: any, archetype: any, npc: any, figure: any }
-type PlayerClients = { queue: any, guests: { [number]: Guest }, active: { [string]: Active } } -- by studio
+-- `patch`: what the technician still has to do for this client, nil before they looked at it.
+type Active = { session: any, archetype: any, npc: any, figure: any, patch: { any }?, failed: number }
+type PlayerClients = {
+	queue: any,
+	guests: { [number]: Guest },
+	active: { [string]: Active }, -- by studio
+	deskFree: number, -- when the receptionist has time again
+}
 
 local ClientService = {}
 
@@ -207,6 +219,152 @@ local function settle(player: Player, data: any, a: Active)
 	end
 end
 
+-- Takes a client from the line into a studio. False with a code, and the device in question, if it
+-- cannot be.
+local function accept(
+	player: Player,
+	st: PlayerClients,
+	data: any,
+	id: number,
+	studioId: string
+): (boolean, string?, string?)
+	if st.active[studioId] then
+		return false, "BUSY"
+	end
+	if not (data.studios[studioId] and data.studios[studioId].unlocked) then
+		return false, "STUDIO_LOCKED"
+	end
+	local waiting
+	for _, w in st.queue.waiting do
+		if w.id == id then
+			waiting = w
+		end
+	end
+	local guest = st.guests[id]
+	if not (waiting and guest) then
+		return false, "GONE"
+	end
+	local archetype = archetypes[waiting.archetypeId]
+	local verdict, defId = Fit.check(Actions.placedDefs(data, studioId), archetype)
+	if verdict ~= "OK" then
+		return false, NOT_FIT[verdict], defId
+	end
+	Queue.take(st.queue, id)
+	st.guests[id] = nil
+	local active: Active = {
+		session = Session.new(id, archetype.id, studioId),
+		archetype = archetype,
+		npc = guest.npc,
+		figure = guest.figure,
+		patch = nil,
+		failed = 0,
+	}
+	Sessions.open(st.active, active)
+	data.stats.accepted += 1
+	walkIn(player, st, active)
+	closeRanks(st)
+	return true, nil, nil
+end
+
+local function start(player: Player, active: Active): (boolean, string?)
+	local ok, err = Session.start(active.session, os.clock(), active.archetype.sessionSeconds)
+	if ok then
+		ClientFigures.setPlaying(active.figure, true)
+		for _, callback in startedCallbacks do
+			task.spawn(callback, player)
+		end
+	end
+	return ok, err
+end
+
+-- The technician sees to one studio at a time: the first with a client who does not play yet.
+local function technician(player: Player, st: PlayerClients, data: any)
+	local ctx = EconomyService.context()
+	for _, studio in studioList do
+		local active = st.active[studio.id]
+		if active and active.session.state ~= "playing" and not (active.patch and #active.patch == 0) then
+			local patch = active.patch
+			if not patch then
+				local cables = {}
+				for cableId, owned in data.cables do
+					if owned then
+						table.insert(cables, cableId)
+					end
+				end
+				local graph = Actions.buildGraph(data, ctx, studio.id)
+				patch = AutoPatch.plan(graph, requirementOf(active.archetype), cables)
+				active.patch = patch
+			end
+			for _ = 1, math.min(#patch, economy.technicianSpeed * TICK_SECONDS) do
+				local step = table.remove(patch, 1)
+				local done
+				if step.kind == "unplug" then
+					done = Actions.disconnect(data, studio.id, step.at)
+				else
+					local result = Actions.connect(data, ctx, studio.id, step.from, step.to, step.cableId)
+					done = result ~= nil and result.ok
+				end
+				if not done then
+					-- The player changed something meanwhile: look again, but not forever.
+					active.failed += 1
+					active.patch = if active.failed < MAX_FAILED then nil else {}
+					break
+				end
+			end
+			StudioService.push(player, studio.id, nil)
+			return
+		end
+	end
+end
+
+-- The receptionist does one thing at a time: starts whoever can play well, or takes the best client in the
+-- line that a free studio is fit for. True if something changed.
+local function receptionist(player: Player, st: PlayerClients, data: any, now: number): boolean
+	if now < st.deskFree then
+		return false
+	end
+	local rooms = {}
+	local wiring = Actions.onDuty(data, "technician")
+	for _, studio in studioList do
+		local saved = data.studios[studio.id]
+		local active = st.active[studio.id]
+		if active and active.session.state == "seated" then
+			local evaluation = evaluateActive(data, active)
+			local stillWiring = wiring and not (active.patch and #active.patch == 0)
+			if
+				not stillWiring
+				and Actions.isReady(evaluation)
+				and evaluation.signalScore >= active.archetype.targetSignal
+				and start(player, active)
+			then
+				st.deskFree = now + economy.receptionistSeconds
+				return true
+			end
+		end
+		if saved and saved.unlocked then
+			table.insert(rooms, {
+				id = studio.id,
+				defIds = Actions.placedDefs(data, studio.id),
+				busy = active ~= nil,
+			})
+		end
+	end
+	local line = {}
+	for _, w in st.queue.waiting do
+		if now >= w.arrivedAt then
+			table.insert(line, w)
+		end
+	end
+	local waiting, studioId = Assign.best(line, rooms, archetypes)
+	if waiting and accept(player, st, data, waiting.id, studioId) then
+		st.deskFree = now + economy.receptionistSeconds
+		StudioService.push(player, studioId, nil)
+		EconomyService.push(player)
+		return true
+	end
+	return false
+end
+
 local function studiosOf(data: any): number
 	local n = 0
 	for _, studio in data.studios do
@@ -262,6 +420,12 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 	for _, a in Sessions.finished(st.active, now) do
 		settle(player, data, a)
 	end
+	if Actions.onDuty(data, "technician") then
+		technician(player, st, data)
+	end
+	if Actions.onDuty(data, "receptionist") then
+		changed = receptionist(player, st, data, now) or changed
+	end
 	if changed or Sessions.isPlaying(st.active) then
 		push(player)
 	end
@@ -278,48 +442,13 @@ local function onAccept(player: Player, clientId: unknown, studio: unknown)
 	if not (st and data and id and studioId) then
 		return
 	end
-	local function fail(err: string)
-		Net.remote("ActionResult"):FireClient(player, "accept", false, err)
+	local ok, err, defId = accept(player, st, data, id, studioId)
+	Net.remote("ActionResult"):FireClient(player, "accept", ok, err, defId)
+	if ok then
+		push(player)
+		StudioService.push(player, studioId, nil)
+		EconomyService.push(player)
 	end
-	if st.active[studioId] then
-		return fail("BUSY")
-	end
-	if not (data.studios[studioId] and data.studios[studioId].unlocked) then
-		return fail("STUDIO_LOCKED")
-	end
-	local waiting
-	for _, w in st.queue.waiting do
-		if w.id == id then
-			waiting = w
-		end
-	end
-	if not waiting then
-		return fail("GONE")
-	end
-	local archetype = archetypes[waiting.archetypeId]
-	if not Satisfaction.canServe(Actions.placedDefs(data, studioId), archetype.items) then
-		return fail("NOT_SERVABLE")
-	end
-	local guest = st.guests[id]
-	if not guest then
-		return fail("GONE")
-	end
-	Queue.take(st.queue, id)
-	st.guests[id] = nil
-	local active: Active = {
-		session = Session.new(id, archetype.id, studioId),
-		archetype = archetype,
-		npc = guest.npc,
-		figure = guest.figure,
-	}
-	Sessions.open(st.active, active)
-	data.stats.accepted += 1
-	walkIn(player, st, active)
-	closeRanks(st)
-	Net.remote("ActionResult"):FireClient(player, "accept", true, nil)
-	push(player)
-	StudioService.push(player, studioId, nil)
-	EconomyService.push(player)
 end
 
 local function onDecline(player: Player, clientId: unknown)
@@ -358,17 +487,9 @@ local function onStart(player: Player, studio: unknown)
 		Net.remote("ActionResult"):FireClient(player, "start", false, "NOT_READY")
 		return
 	end
-	local ok, err = Session.start(active.session, os.clock(), active.archetype.sessionSeconds)
-	if ok then
-		ClientFigures.setPlaying(active.figure, true)
-	end
+	local ok, err = start(player, active)
 	Net.remote("ActionResult"):FireClient(player, "start", ok, err)
 	push(player)
-	if ok then
-		for _, callback in startedCallbacks do
-			task.spawn(callback, player)
-		end
-	end
 end
 
 function ClientService.init()
@@ -386,6 +507,7 @@ function ClientService.init()
 			queue = Queue.new(economy.queue, os.clock(), player.UserId),
 			guests = {},
 			active = Sessions.new(),
+			deskFree = 0,
 		}
 		push(player)
 	end)
@@ -405,6 +527,7 @@ function ClientService.init()
 	PlotService.onRebuilt(function(player)
 		local st = states[player]
 		for _, active in if st then st.active else {} do
+			active.patch = nil -- and may need other cables
 			walkIn(player, st, active)
 		end
 	end)
