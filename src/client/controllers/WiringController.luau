@@ -415,6 +415,15 @@ local function phonePitch(camera: Camera, studioId: string, depth: number, eyeZ:
 	return math.atan2(EYE_HEIGHT - PORT_HEIGHT, rowZ - eyeZ) - math.atan2(-look.Y, -look.Z)
 end
 
+-- How far to move the rack camera sideways on a phone, so the room sits in the middle of the space
+-- between the card and the keys. `distance`: from the camera to the rack row.
+local function phoneShift(camera: Camera, distance: number): number
+	local center = camera.ViewportSize / 2
+	local ray = camera:ViewportPointToRay(center.X + HudController.freeOffset(), center.Y)
+	local look = camera.CFrame:VectorToObjectSpace(ray.Direction)
+	return -distance * look.X / -look.Z
+end
+
 local function applyView()
 	local camera = Workspace.CurrentCamera
 	if not camera then
@@ -428,12 +437,17 @@ local function applyView()
 		local eye = floor.CFrame * Vector3.new(0, EYE_HEIGHT, eyeZ)
 		local targetZ = depth / 4
 		local aim = 1.5 -- the rack row
-		if camera.ViewportSize.Y < 500 then
+		local shift = 0
+		local onPhone = camera.ViewportSize.Y < 500
+		if onPhone then
 			aim = EYE_HEIGHT - math.tan(phonePitch(camera, activeStudio, depth, eyeZ)) * (targetZ - eyeZ)
 		end
 		local target = floor.CFrame * Vector3.new(0, aim, targetZ)
+		if onPhone then
+			shift = phoneShift(camera, (target - eye).Magnitude)
+		end
 		camera.CameraType = Enum.CameraType.Scriptable
-		camera.CFrame = CFrame.lookAt(eye, target)
+		camera.CFrame = CFrame.lookAt(eye, target) * CFrame.new(shift, 0, 0)
 	else
 		camera.CameraType = Enum.CameraType.Custom
 	end
