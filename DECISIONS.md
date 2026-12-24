@@ -890,3 +890,23 @@ Rincian diputuskan sesi utama; pemilik boleh membatalkan.
 5. **`PLAYTEST_M2.md` menggantikan lembar M0 dan M1.**
 6. **Diuji di Studio:** pembukaan sampai klien pertama dibayar, dimainkan skrip, lalu dibaca `tools/report`. 308 tes lulus. **Belum diuji:** event di Creator Hub (butuh game yang dipublikasikan) dan sesi yang lebih lama dari 5 menit.
 7. **Belum bisa dikerjakan:** menyetel angka dari data. Itu menunggu playtest dengan orang lain. Petunjuk awal dari satu sesi pemilik sendiri (24 Des, 12 menit, memakai build sebelum ini): beli pertama 37 detik setelah memilih plot, tetapi kabel pertama baru di menit ke-6,3. Bagian belanja dan menaruh alat mungkin terlalu panjang bagi pemain baru.
+
+## 2026-12-24 — D46. Pembukaan dipendekkan, dan laporan playtest yang terpotong diperbaiki
+
+Pemilik memilih "Pendekkan pembukaan" sebelum ada penguji. Rincian diputuskan sesi utama; pemilik boleh membatalkan.
+
+1. **Yang lama adalah menaruh alat, bukan belanja.** Dari log sesi pemilik (D45 poin 7), beli pertama sampai kabel pertama 5,5 menit:
+
+   | Langkah | Detik |
+   |---|---|
+   | Membeli kelima alat | 64 |
+   | Pulang dan menaruh kelima alat | 262 |
+   | Kabel pertama setelah itu | 8 |
+
+   Log itu tidak menunjukkan apa yang terjadi selama 262 detik: bingung, menata, atau berhenti sebentar.
+2. **Tombol `Set up`** di langkah menaruh alat, di kotak tutorial dan di baris teratas daftar Gear. Sekali ketuk, alat pertama yang belum ditaruh berdiri di tempat yang pas (`economy.firstLayout`), atau di lantai kosong terdekat. Alat yang sudah ditaruh pemain tidak digeser. Menaruh sendiri tetap bisa. Tombolnya tidak muncul di toko, dan server menolaknya setelah sesi pertama.
+3. **Belanja tidak diubah.** Pembelian pertama oleh pemain adalah permintaan pemilik (D35), dan hanya 1 menit.
+4. **Langkah "This plot is yours" dengan tombol OK dihapus.** Pesannya digabung ke langkah belanja, jadi tutorial 6 langkah. `RequestTutorialAck` dan `tutorial.acks` di simpanan ikut dihapus; simpanan lama tetap terbaca.
+5. **`tools/report` menampilkan** lama membeli dan lama menaruh alat secara terpisah, dan kapan `Set up` ditekan.
+6. **Perbaikan: laporan sesi yang panjang hilang (D45).** Log Studio memotong setiap baris di 1.023 karakter. Sesi 2,6 menit saja sudah lebih panjang, lalu `tools/report` melewatinya tanpa pesan. Sekarang laporan dicetak dalam beberapa baris pendek dan disatukan lagi. Sesi yang tidak terbaca disebutkan jumlahnya. Laporan dari build sebelum ini tidak terbaca lagi.
+7. **Diuji di Studio:** desktop dengan mouse asli dari memilih plot sampai klien dibayar, dengan satu alat ditaruh sendiri dan sisanya lewat `Set up`. Kabel pertama 59 detik setelah beli pertama, tetapi itu dimainkan Claude, bukan pemain baru. Simulator iPhone 7: tampilan dan tombol di kotak tutorial, sementara pembeliannya dijalankan skrip. 319 tes lulus. **Belum diuji:** HP sungguhan, dan pemain yang belum pernah melihat game ini.

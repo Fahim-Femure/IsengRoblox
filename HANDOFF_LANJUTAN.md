@@ -23,7 +23,7 @@ Pemilik: buka Claude Code di folder `D:\Game_Roblox`, lalu tempel ini.
 |---|---|
 | M0, M1 | Selesai, di `main` |
 | M2 gelombang A–D | Selesai di `m2-alpha`: beberapa studio sekaligus (D39), staf (D40), quest (D41), Band Room dan band (D42), gaya studio (D43), studio 4–5 dan Pop Group (D44) |
-| M2 gelombang E | Ringkasan telemetri dan lembar playtest selesai (D45). **Penyetelan angka menunggu playtest** |
+| M2 gelombang E | Ringkasan telemetri dan lembar playtest selesai (D45), pembukaan dipendekkan (D46). **Penyetelan angka menunggu playtest** |
 | Cabang aktif | `m2-alpha`. Belum digabung ke `main` |
 
 Semua alat dan ruangan sejak Band Room masih berbentuk balok (`src/shared/ui/StoreProps.luau`). Model yang diimpor ke folder `Assets` di place dengan nama yang ada di `config/deviceVisuals.luau` menggantikannya sendiri; `scale` di berkas itu perlu disetel saat itu.
@@ -35,11 +35,10 @@ Semua alat dan ruangan sejak Band Room masih berbentuk balok (`src/shared/ui/Sto
 2. **Baca hasilnya** dengan `lune run tools/report` (log Studio di komputer ini) dan tabel wawancara, lalu bandingkan dengan §6 di `PLAYTEST_M2.md`.
 3. **Setel angka:** isi `HANDS` di `tools/pace.luau` dengan waktu dari laporan, jalankan simulator, lalu ubah harga di `config/shop.luau` dan `config/studios.luau` atau bayaran di `config/archetypes.luau`. Catat sebagai keputusan baru.
 4. **Yang bisa dikerjakan tanpa menunggu playtest:**
-   - Memendekkan pembukaan. Pemilik sendiri butuh 5,5 menit dari beli pertama sampai kabel pertama (D45 poin 7).
    - Perintah desain ART2D untuk alat gelombang C dan D. Id, colokan, dan ukurannya ada di `config/devices.luau` dan `config/deviceVisuals.luau`.
 5. Gabungkan `m2-alpha` ke `main` setelah pemilik setuju, lalu buat `PLAN_M3.md` (prestige dan monetisasi, lihat `ROADMAP.md`).
 
-**Sesi desain ART2D** (di akun lama) mengerjakan cabang `art-2d-concepts`. Gambar drum kit dan bass menunggu persetujuan pemilik; keyboard, mixer 8ch, power strip 6, dan ruangan Band Room belum digambar. Perintahnya: `HANDOFF_ART2D_M2.md`. Alat gelombang C dan D belum punya perintah desain. Commit terakhir cabang itu (`b71637a`) hanya ada di laptop ini, belum di-push.
+**Sesi desain ART2D** (di akun lama) mengerjakan cabang `art-2d-concepts`. Gambar drum kit dan bass menunggu persetujuan pemilik; keyboard, mixer 8ch, power strip 6, dan ruangan Band Room belum digambar. Perintahnya: `HANDOFF_ART2D_M2.md`. Alat gelombang C dan D belum punya perintah desain.
 
 ## 5. Perintah
 Di Git Bash, jalankan dulu `export PATH="$HOME/.rokit/bin:$PATH"`.
@@ -86,5 +85,6 @@ Modul di `src/shared` adalah logika murni tanpa Instance, kecuali `ui/StoreProps
 - Baris Luau yang dimulai dengan `(` sesudah pemanggilan fungsi dianggap lanjutan pemanggilan itu.
 - `ProximityPrompt.UIOffset` positif bergerak ke atas.
 - Jumlah channel saja tidak cukup untuk mengecek mixer. Hitung per jenis colokan (XLR, TS, TRS) untuk setiap band.
+- Log Studio memotong baris di 1.023 karakter. Data yang dicetak untuk dibaca alat harus dipecah (`SessionReport.lines`).
 - Skrip berisi backslash jangan dikirim lewat heredoc Bash di laptop ini; tulis dulu ke berkas.
 - Jangan `cd` ke `.claude/worktrees/...`; pakai `git show <cabang>:<berkas>`.

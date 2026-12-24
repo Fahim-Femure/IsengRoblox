@@ -26,6 +26,7 @@ Tekan **Play**, lalu ucapkan persis ini:
 
 **Yang perlu kamu perhatikan sendiri** (tidak tercatat otomatis):
 - Apakah ia menemukan tombol **Wire**, dan apakah ia menarik kabel atau mengetuk colokan?
+- Apakah ia menaruh alat sendiri atau menekan **Set up**? Kalau menaruh sendiri lama, apa yang membuatnya lama?
 - Apakah ia menata ulang studionya tanpa disuruh?
 - Apakah ia tersenyum, mengeluh, atau diam lama? Di bagian mana?
 - Kalau sampai Band Room: apakah 14 kabel terasa seru atau melelahkan?
@@ -77,6 +78,7 @@ Perhatikan khusus: apakah colokan mudah diketuk, apakah ia mencubit untuk memper
 | Q4 tinggi atau Q3 rendah | Sederhanakan kabel: satu colokan untuk drum, atau Teknisi lebih murah dan lebih awal. |
 | Rata-rata Q5 ≥ 4 | Ubah `economy.autoPower` menjadi `true`. |
 | Beli pertama di luar 30–60 detik setelah memilih plot | Setel ulang teks tutorial atau harga awal. |
+| Menaruh alat pertama lebih dari 60 detik ("placing the first gear") | Lihat catatanmu: tombol **Set up** tidak terlihat, atau menaruhnya sulit. |
 | Practice Room jauh dari 30 menit, atau Band Room jauh dari 1,5 jam | Isi `HANDS` di `tools/pace.luau` dengan angka dari laporan (detik per kabel, waktu ke toko, tunggu klien), lalu setel harga. |
 | Satu jenis klien paling sering ditolak atau pulang | Cek alat dan bayaran klien itu. |
 | Beberapa orang berhenti setelah kegiatan yang sama | Perbaiki langkah itu, lalu uji ulang 2 orang. |

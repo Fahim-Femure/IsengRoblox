@@ -120,6 +120,7 @@ Setiap gelombang berakhir dengan tes, uji di Studio (desktop dan simulator HP), 
 ### Gelombang E — Quest dan penyetelan
 - ~~Quest harian dan mingguan.~~ Selesai lebih awal (D41).
 - ~~Ringkasan telemetri: waktu ke tiap studio, klien yang paling sering ditolak, titik berhenti.~~ Selesai (D45): `lune run tools/report`.
+- Pembukaan dipendekkan dengan tombol `Set up` (D46).
 - Setel harga dan bayaran dari data, lalu playtest internal.
 
 ## 6. Aset (sesi ART2D dan Blender, berjalan paralel)
