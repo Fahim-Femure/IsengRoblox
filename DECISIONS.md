@@ -775,3 +775,28 @@ Rincian diputuskan sesi utama; pemilik boleh membatalkan.
 6. **Disetel dengan `tools/pace`.** Target awal mingguan selesai dalam 27 menit bermain, jadi dinaikkan. Sesi yang dijalankan staf ikut dihitung.
 7. **Tombol papan klip** di kiri tombol Clients, dengan angka quest yang siap diklaim. Disembunyikan di mode Wire dan di toko.
 8. **Diuji di Studio:** hitungan dari sesi nyata, klaim, ganti hari dengan pembayaran otomatis, dan permintaan tidak sah ditolak. Tampilannya dicek di desktop dan simulator iPhone 7. 256 tes lulus. **Belum diuji:** ganti hari sungguhan (dites dengan memundurkan tanggal simpanan) dan HP sungguhan.
+
+## 2026-12-24 — D42. Band Room dan band pertama (gelombang B)
+
+Pemilik memutuskan melewati playtest M1 (K1): "lewati playtest, langsung kerjakan Band Room". Risikonya tetap tercatat: kalau orang lain ternyata tidak suka menyambung kabel, band harus ikut dirancang ulang. Playtest masih perlu dilakukan. Rincian di bawah diputuskan sesi utama; pemilik boleh membatalkan.
+
+1. **Studio 3, Band Room:** 6.000 Cash dan reputasi 150, ukuran 32 × 28, di lahan kiri. Dindingnya balok beton berusuk sampai modul dari ART2D ada.
+2. **Lima alat baru:** drum kit (700), bass (250), keyboard (350), mixer 8 channel (800), dan power strip 6 soket (100), semuanya terbuka di reputasi 150. Bentuknya disusun dari balok sederhana (`ui/StoreProps`) dan otomatis diganti begitu model `SM_…_T3` diimpor.
+3. **Colokan mixer 8ch diubah menjadi 5 XLR, 1 Hi-Z, 2 line** (rencana: 4, 2, 2). Cover Band butuh 5 colokan mic, 3 untuk drum dan 2 untuk penyanyi, jadi dengan rencana lama band itu tidak pernah bisa main. Nama port tetap `in1`–`in8`. Perintah untuk ART2D sudah diperbaiki.
+4. **Drum kit punya 3 kabel.** Alat ini baru dihitung siap kalau ketiganya sampai ke speaker, tetapi jarum sinyal naik di setiap kabel.
+5. **Tiga band:** Punk Trio (170 Cash, reputasi 150), Cover Band (200, reputasi 250), dan Metal Four-piece (230, reputasi 400). Kabel terbanyak 14, termasuk daya.
+6. **Rombongan (K3).** Anggota berjalan berurutan, memakai satu tempat antre, dan masing-masing berdiri di belakang alatnya. Drummer dan pemain keyboard punya gerakan sendiri. Roster hanya punya 3 NPC Metal, jadi bassisnya dipinjam dari band lain. Band yang sedang ada di plot tidak datang dua kali bersamaan.
+7. **Suggest dan Teknisi melihat satu langkah ke depan:** kabel tidak diarahkan ke amp yang suaranya tidak punya tempat lagi di mixer.
+8. **Studio kosong menunjukkan kebutuhan klien yang cocok untuknya,** bukan selalu Solo Acoustic. Band Room kosong menampilkan daftar alat Punk Trio.
+9. **HUD:** alat yang sama digabung dalam satu baris ("Guitar ×2", "1/3 in"). Kalau layar tidak cukup tinggi, alat tampil sebagai deretan gambar dengan tanda centang.
+10. **Toko:** bagian "Coming soon" menjadi **Drums & Keys**. Mic kondenser dan monitor studio masih "Coming soon".
+11. **Harga disetel dengan `tools/pace`** (rata-rata 8 kali main, pemain cekatan):
+
+    | | Menit |
+    |---|---|
+    | Band Room terbeli | 48 |
+    | Alat trio lengkap | 63 |
+    | Siap untuk Cover Band | 67 |
+
+    Pendapatan naik dari 226 menjadi sekitar 400 Cash per menit. Target K8 untuk pemain biasa ±1,5 jam; kecepatan tangan di simulator masih dugaan.
+12. **Diuji di Studio:** desktop dan simulator iPhone 7. Beli ruangan dari HUD, beli dan taruh alat, band berjalan sampai alatnya, kabel dipasang tangan dan oleh Teknisi, sesi dibayar, dan bagian toko yang baru. Dengan 15 NPC tetap 60 fps di laptop. 268 tes lulus. **Belum diuji:** HP sungguhan, 6 plot penuh dengan band, dan satu band penuh yang disambung tangan di HP. Di iPhone 7 colokan mixer berjarak kira-kira 12 titik; kabel tetap masuk karena memilih colokan terdekat yang cocok, tetapi mencabut kabel yang tepat perlu dicubit (zoom) dulu.

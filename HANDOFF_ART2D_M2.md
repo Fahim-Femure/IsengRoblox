@@ -18,7 +18,7 @@ Tolong buat konsep 2D aset **Band Room** untuk game Roblox "Rent the Studio". In
 | `SM_DrumKit` | T3–T5 | `kick`, `snare`, `overhead`: XLR (MIC) | bass drum, snare, 2 tom, hi-hat, 1 crash, bangku. Mic kecil sudah menempel di kit, jadi tidak perlu stand terpisah. Bentuk dasar bundar yang bertumpuk harus terbaca dari depan-atas |
 | `SM_Bass` | T3–T5 | `out`: TS (INSTRUMENT) | harus beda siluet dari tiga gitar listrik: leher lebih panjang, badan lebih besar, 4 pasak. Headstock orisinal |
 | `SM_Keyboard` | T3–T5 | `out`: TRS (LINE), `power` | keyboard panggung di atas stand X. Nanti berdampingan dengan synth dan piano (gelombang C), jadi sisakan ruang untuk pembeda |
-| `SM_Mixer_8ch` | T3–T5 | `in1`–`in4`: XLR (MIC), `in5` `in6`: TS (INSTRUMENT), `in7` `in8`: TRS (LINE), `main_out`: TRS (LINE), `power` | lebih lebar dari `SM_Mixer_4ch`, 8 fader terlihat jelas. Tetap muat di meja rak yang diperlebar |
+| `SM_Mixer_8ch` | T3–T5 | `in1`–`in5`: XLR (MIC), `in6`: TS (INSTRUMENT), `in7` `in8`: TRS (LINE) (diubah, D42), `main_out`: TRS (LINE), `power` | lebih lebar dari `SM_Mixer_4ch`, 8 fader terlihat jelas. Tetap muat di meja rak yang diperlebar |
 | `SM_PowerStrip_6` | T3–T5 | `s1`–`s6`: soket daya | keluarga yang sama dengan `SM_PowerStrip_4`, lebih panjang |
 | Ruangan Band Room | T3 | — | modul dinding, lantai, pintu, dan panel akustik. Ukuran ruangan 32 × 28 stud, dinding 9. Bahan panel logam dengan aksen krom dan lampu indikator kecil (D25). Tanpa atap (aturan kamera, `MAP.md` §7.3) |
 

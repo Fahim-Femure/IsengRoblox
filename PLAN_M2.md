@@ -1,6 +1,6 @@
 # PLAN — Milestone 2: Alpha
 
-Status: **K1–K10 disetujui pemilik 2026-12-24 (D38).** Gelombang A selesai (D39). Staf dari gelombang D (D40) dan quest dari gelombang E (D41) sudah dikerjakan lebih dulu. Gelombang B menunggu playtest M1 (K1).
+Status: **K1–K10 disetujui pemilik 2026-12-24 (D38).** Gelombang A selesai (D39). Staf dari gelombang D (D40) dan quest dari gelombang E (D41) sudah dikerjakan lebih dulu. Gelombang B selesai (D42); pemilik melewati playtest M1 (K1). Berikutnya: gelombang C.
 
 Cabang: `m2-alpha`, dibuat dari `main` setelah `m1-vertical-slice` digabung.
 
@@ -59,7 +59,7 @@ Channel = jumlah input mixer yang dipakai.
 | Drum kit | 3 keluaran XLR (mic) | 3 | Punk, Cover, Metal, Jazz | B |
 | Bass | 1 keluaran TS (instrumen) | 1 | Punk, Cover, Metal, Jazz | B |
 | Keyboard | 1 keluaran TRS (line) + daya | 1 | Cover, Pop | B |
-| Mixer 8ch | 4 XLR, 2 Hi-Z, 2 line, 1 keluaran + daya | — | semua band | B |
+| Mixer 8ch | 5 XLR, 1 Hi-Z, 2 line, 1 keluaran + daya (D42) | — | semua band | B |
 | Power strip 6 | 6 soket | — | studio 3 ke atas | B |
 | Mic kondenser | 1 keluaran XLR | 1 | Jazz; pengganti lebih baik untuk mic dinamis | C |
 | Mic broadcast | 1 keluaran XLR | 1 | Podcast; pengganti lebih baik untuk mic dinamis | C |
@@ -70,7 +70,7 @@ Channel = jumlah input mixer yang dipakai.
 | Patch panel | mempercepat dan merapikan sambungan di studio 5 | — | studio 5 | D |
 
 - **Aturan pengganti:** klien yang meminta mic dinamis juga menerima mic kondenser atau broadcast. Ini aturan baru di logika klien.
-- **Cek hitungan band terbesar di gelombang B.** Punk Trio: drum 3 + 2 gitar lewat amp 2 + bass 1 + vokal 1 = 7 channel. Colokannya pas di mixer 8ch: 4 XLR, 1 Hi-Z, 2 line. Dayanya 4 soket: 2 amp, mixer, speaker.
+- **Cek hitungan band terbesar di gelombang B.** Punk Trio: drum 3 + 2 gitar lewat amp 2 + bass 1 + vokal 1 = 7 channel. Colokannya pas di mixer 8ch: 4 XLR, 1 Hi-Z, 2 line. Dayanya 4 soket: 2 amp, mixer, speaker. Cover Band memakai kedelapan channel: 5 XLR, 1 Hi-Z, 2 line (D42).
 - Audio interface (GDD 5.2) digabung ke mixer 16ch, karena perannya di game sama: tujuan akhir sinyal.
 
 ## 4. Spesialisasi (angka awal)
@@ -97,12 +97,13 @@ Setiap gelombang berakhir dengan tes, uji di Studio (desktop dan simulator HP), 
 - **Selesai 24 Des 2026 (D39).** Dua studio bersamaan menghasilkan 55% lebih banyak Cash per menit di simulator. Practice Room terbuka di menit ke-16 untuk pemain yang cekatan (target K8: ±30 menit untuk pemain biasa).
 
 ### Gelombang B — Band Room dan band pertama
-- **Mulai setelah playtest M1 (K1).**
+- ~~Mulai setelah playtest M1 (K1).~~ Dilewati atas keputusan pemilik.
 - Tambahkan Band Room dan alatnya ke `ROUTE` di `tools/pace`, lalu setel harga dan syarat reputasi sebelum diuji di Studio.
 - Studio 3 di lahan kiri, 5 alat baru, 3 klien baru (Punk Trio, Cover Band, Metal Four-piece).
 - Rombongan 2–4 NPC berjalan bersama dan berdiri di alat masing-masing.
 - Kamera close-up dan jalur kabel diuji dengan 14 kabel di layar HP. Ini risiko terbesar di gelombang ini.
 - Section "Coming soon" di toko menjadi "Drums & Keys".
+- **Selesai 24 Des 2026 (D42),** dengan alat dan ruangan dari balok. Model menyusul dari ART2D dan Blender.
 
 ### Gelombang C — Spesialisasi
 - Pilih dan ganti spesialisasi per studio, simpanan versi 4.
