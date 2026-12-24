@@ -202,6 +202,24 @@ function Theme.fit(label: TextLabel, style: TextStyle, w: number)
 	end
 end
 
+-- A name in marker on a strip of tape, like the labels on a mixer. Returns how wide it is.
+local TEETH = { 3, 1, 4, 2, 4, 1 }
+
+function Theme.tape(parent: Instance, value: string, x: number, y: number, maxW: number): number
+	local w = math.min(Theme.textWidth(value, "tape") / scale + 6, maxW - 8)
+	local strip = Theme.box(parent, "Tape", x + 4, y, w, 24, Theme.color.tape)
+	strip.Rotation = -1.5
+	for i, out in TEETH do
+		Theme.box(strip, "TornLeft", -out, (i - 1) * 4, out + 1, 4, Theme.color.tape)
+		Theme.box(strip, "TornRight", w - 1, (i - 1) * 4, TEETH[7 - i] + 1, 4, Theme.color.tape)
+	end
+	local label = Theme.text(strip, value, "tape", Theme.color.ink)
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	label.ZIndex = 2
+	Theme.fit(label, "tape", w - 4)
+	return w + 8
+end
+
 -- A hardware-style key: a face on a darker lip. The face sinks while it is held.
 local LIP = 3
 

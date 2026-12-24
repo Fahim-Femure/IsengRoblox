@@ -1,18 +1,35 @@
 --!strict
--- A simple modal list panel (title, rows with a picture and an action button, close button), used by the
--- shop, clients and gear lists. Scale-based with size constraints and >= 44 px touch targets (GDD 3.5).
+-- A simple modal list panel in the look of the HUD (ui/Theme): its title on a strip of tape, rows with a picture,
+-- what they bring in, and one or two keys. Used by the clients, gear, quest, staff, city and shop lists. Touch
+-- targets stay >= 44 px (GDD 3.5).
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-local ModelThumb =
-	require(script.Parent.Parent:WaitForChild("ui"):WaitForChild("ModelThumb") :: ModuleScript) :: any
+local Store = require(
+	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("store"):WaitForChild("Store") :: ModuleScript
+) :: any
+local ui = script.Parent.Parent:WaitForChild("ui")
+local Icons = require(ui:WaitForChild("Icons") :: ModuleScript) :: any
+local ModelThumb = require(ui:WaitForChild("ModelThumb") :: ModuleScript) :: any
+local Theme = require(ui:WaitForChild("Theme") :: ModuleScript) :: any
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
+
+local color = Theme.color
+local px = Theme.px
 
 export type Row = {
 	text: string,
 	sub: string?,
 	model: string?, -- picture on the left (UiModels name)
+	icon: string?, -- or an icon (shared/ui/IconArt)
 	tag: { text: string, color: Color3, ink: Color3 }?, -- a pill before the text
+	cash: number?, -- what it brings in, in gold
+	reputation: number?,
+	aside: string?, -- a few words behind that
+	hurry: boolean?, -- in red
+	progress: number?, -- 0..1, a bar along the bottom
 	button: string?, -- without one the row only tells something
+	cost: number?, -- a price under the word on the button
 	enabled: boolean?,
 	onClick: (() -> ())?,
 	secondButton: string?,
@@ -22,9 +39,13 @@ export type Row = {
 	mark: string?, -- a name for the button, for the tutorial (Panel.find)
 }
 
-local MIN_WIDTH = 490 -- px, so that a row has room for its text on a small phone
-local BUTTON_W, SECOND_W = 106, 84
+-- All in design pixels (ui/Theme).
+local MIN_W, MAX_W, MIN_H, MAX_H = 490, 660, 260, 560 -- a row has room for its text on a small phone
+local BUTTON_W, SECOND_W, BUTTON_H = 106, 84, 48
 local GAP = 8
+local ROW_H, PILL_ROW_H = 66, 95
+local GOLD_FACE = Color3.fromHex("#4A3617") -- behind what a client pays
+local GOLD_TEXT = Color3.fromHex("#FFD27A")
 local OPEN = TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
 local Panel = {}
@@ -51,21 +72,172 @@ function Panel.close()
 	end
 end
 
-local function text(parent: Instance, value: string, size: UDim2, maxText: number, color: Color3): TextLabel
-	local t = Instance.new("TextLabel")
-	t.BackgroundTransparency = 1
-	t.Size = size
-	t.Text = value
-	t.TextColor3 = color
-	t.Font = Enum.Font.GothamBold
+-- Text that gets smaller until it fits. `right`: design pixels to keep free on the right of `parent`.
+local function fitted(
+	parent: Instance,
+	value: string,
+	style: string,
+	tint: Color3,
+	x: number,
+	y: number,
+	right: number,
+	h: number
+): TextLabel
+	local t = Theme.text(parent, value, style, tint)
+	t.Position = UDim2.fromOffset(px(x), px(y))
+	t.Size = UDim2.new(1, -px(x + right), 0, px(h))
+	t.TextTruncate = Enum.TextTruncate.None
 	t.TextScaled = true
-	t.TextXAlignment = Enum.TextXAlignment.Left
-	local c = Instance.new("UITextSizeConstraint")
-	c.MaxTextSize = maxText
-	c.MinTextSize = 10
-	c.Parent = t
-	t.Parent = parent
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = Theme.textSize(style)
+	limit.MinTextSize = 8
+	limit.Parent = t
 	return t
+end
+
+-- "[gold pick] 1,250" on a plate. Returns where it ends.
+local function pill(
+	parent: Instance,
+	icon: string,
+	value: string,
+	x: number,
+	y: number,
+	face: Color3,
+	rim: Color3,
+	tint: Color3
+): number
+	local textW = Theme.textWidth(value, "number") / Theme.scale()
+	local w = textW + 41
+	local plate = Theme.box(parent, "Pill_" .. icon, x, y, w, 28, face, 14)
+	Theme.stroke(plate, rim)
+	Icons.draw(plate, icon, 5, 3, 22)
+	Theme.textAt(plate, value, "number", tint, 31, 0, textW + 4, 28)
+	return x + w + 8
+end
+
+local function word(face: Instance, value: string, tint: Color3, y: number, h: number)
+	local label = Theme.textAt(face, value, "item", tint, 0, y, 0, h)
+	label.Size = UDim2.new(1, 0, 0, px(h))
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	return label
+end
+
+-- A key at the right end of a row, `right` design pixels from its edge.
+local function rowKey(
+	parent: Frame,
+	name: string,
+	right: number,
+	w: number,
+	value: string,
+	look: any
+): TextButton
+	local b, face = Theme.key(parent, name, look.face, look.lip, 10)
+	b.AnchorPoint = Vector2.new(1, 0.5)
+	b.Position = UDim2.new(1, -px(right), 0.5, 0)
+	b.Size = UDim2.fromOffset(px(w), px(BUTTON_H))
+	if look.stroke then
+		Theme.stroke(b, look.stroke)
+	end
+	if look.cost then
+		Theme.fit(word(face, value, look.ink, 4, 19), "item", w - 12)
+		local price = Store.withCommas(look.cost)
+		local priceW = math.min(Theme.textWidth(price, "item") / Theme.scale(), w - 30)
+		local at = (w - priceW - 19) / 2
+		Icons.draw(face, "cash", at, 23, 16, nil, look.face)
+		local label = Theme.textAt(face, price, "item", look.ink, at + 19, 21, priceW, 20)
+		Theme.fit(label, "item", priceW)
+	else
+		Theme.fit(word(face, value, look.ink, 0, BUTTON_H - 3), "item", w - 12)
+	end
+	return b
+end
+
+local function addRow(list: ScrollingFrame, index: number, row: Row)
+	local pills = row.cash ~= nil or row.reputation ~= nil
+	local h = if pills then PILL_ROW_H else ROW_H
+	local r = Theme.box(list, "Row" .. index, 0, 0, 0, h, color.raised, 10)
+	r.LayoutOrder = index
+	r.Size = UDim2.new(1, -px(10), 0, px(h))
+	local left = 12
+	if row.model or row.icon then
+		local size = if pills then 62 else 52
+		local picture = Theme.box(r, "PictureBox", 7, (h - size) / 2, size, size, color.faceShade, 8)
+		if row.model then
+			ModelThumb.new(picture, row.model, row.dark)
+		else
+			Icons.draw(picture, row.icon, 8, 8, size - 16, color.ink, color.faceShade)
+		end
+		left = size + 17
+	end
+	local right = 10
+		+ (if row.button then BUTTON_W + GAP else 0)
+		+ (if row.secondButton then SECOND_W + GAP else 0)
+	local at = left
+	local tag = row.tag
+	if tag then
+		local w = Theme.textWidth(tag.text, "small") / Theme.scale() + 16
+		local plate = Theme.box(r, "Tag", at, 8, w, 19, tag.color, 9.5)
+		local label = Theme.text(plate, tag.text, "small", tag.ink)
+		label.TextXAlignment = Enum.TextXAlignment.Center
+		at += w + 7
+	end
+	fitted(r, row.text, "item", color.text, at, 7, right, 21)
+	if pills then
+		local x = left
+		if row.cash then
+			x = pill(r, "cash", Store.withCommas(row.cash), x, 30, GOLD_FACE, color.accent, GOLD_TEXT)
+		end
+		if row.reputation then
+			x = pill(r, "reputation", "+" .. row.reputation, x, 30, color.panel, color.line, color.text)
+		end
+		if row.aside then
+			fitted(r, row.aside, "small", if row.hurry then color.bad else color.text, x, 35, right, 18)
+		end
+	end
+	if row.sub then
+		local label = fitted(r, row.sub, "small", color.textMuted, left, if pills then 61 else 28, right, 31)
+		label.TextWrapped = true
+		label.TextYAlignment = if pills then Enum.TextYAlignment.Center else Enum.TextYAlignment.Top
+	end
+	if row.progress then
+		local track = Theme.box(r, "Track", left, h - 6, 0, 3, color.well, 1.5)
+		track.Size = UDim2.new(1, -px(left + right), 0, px(3))
+		local bar = Theme.box(track, "Bar", 0, 0, 0, 3, color.accent, 1.5)
+		bar.Size = UDim2.fromScale(math.clamp(row.progress, 0, 1), 1)
+	end
+	if not row.button then
+		return
+	end
+	local on = row.enabled == true
+	local b = rowKey(r, row.mark or "Button", 10, BUTTON_W, row.button, {
+		face = if on then color.accent else color.well,
+		lip = if on then color.accentShade else color.well,
+		ink = if on then color.ink else color.textMuted,
+		cost = row.cost,
+	})
+	local onClick = row.onClick
+	if on and onClick then
+		b.Activated:Connect(function()
+			Theme.pop(b)
+			onClick()
+		end)
+	else
+		b.Interactable = false
+	end
+	-- Optional secondary action (e.g. Decline), always enabled, to the left of the main one.
+	local second, onSecond = row.secondButton, row.onSecond
+	if second and onSecond then
+		local b2 = rowKey(r, "Second", 10 + BUTTON_W + GAP, SECOND_W, second, {
+			face = color.panel,
+			lip = color.well,
+			ink = if row.secondCalm then color.accent else color.bad,
+			stroke = color.line,
+		})
+		b2.Activated:Connect(function()
+			Theme.pop(b2)
+			onSecond()
+		end)
+	end
 end
 
 -- Opening the panel that is already open refreshes it in place: no animation, same scroll.
@@ -74,36 +246,26 @@ function Panel.open(title: string, rows: { Row }, onClosed: (() -> ())?)
 	local refresh = current ~= nil and currentTitle == title
 	local scroll = if refresh and currentList then currentList.CanvasPosition else Vector2.zero
 	Panel.close()
-	local style = HudController.style()
-	local frame = Instance.new("Frame")
-	frame.Name = "Panel"
+	local frame = Theme.box(nil, "Panel", 0, 0, 0, 0, color.panel, 16)
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
 	frame.Position = UDim2.fromScale(0.5, 0.5)
 	frame.Size = UDim2.fromScale(0.62, 0.86)
-	frame.BackgroundColor3 = style.panel
-	frame.BackgroundTransparency = 0.05
-	style.corner(frame, 16)
+	Theme.stroke(frame, color.line)
 	local size = Instance.new("UISizeConstraint")
-	size.MinSize = Vector2.new(math.min(MIN_WIDTH, HudController.gui().AbsoluteSize.X - 24), 260)
-	size.MaxSize = Vector2.new(660, 560)
+	size.MinSize = Vector2.new(math.min(px(MIN_W), HudController.gui().AbsoluteSize.X - 24), px(MIN_H))
+	size.MaxSize = Vector2.new(px(MAX_W), px(MAX_H))
 	size.Parent = frame
 	local scale = Instance.new("UIScale")
 	scale.Scale = if refresh then 1 else 0.85
 	scale.Parent = frame
 
-	text(frame, title, UDim2.new(1, -90, 0, 40), 24, style.cream).Position = UDim2.fromOffset(16, 10)
-	local close = Instance.new("TextButton")
-	close.Name = "PanelClose"
+	Theme.tape(frame, title, 14, 18, MIN_W - 90)
+	local close, closeFace = Theme.key(frame, "PanelClose", color.raised, color.well, 10)
 	close.AnchorPoint = Vector2.new(1, 0)
-	close.Position = UDim2.new(1, -10, 0, 8)
-	close.Size = UDim2.fromOffset(48, 44)
-	close.Text = "X"
-	close.Font = Enum.Font.GothamBold
-	close.TextScaled = true
-	close.TextColor3 = style.cream
-	close.BackgroundColor3 = style.bad
-	style.corner(close, 10)
-	close.Parent = frame
+	close.Position = UDim2.new(1, -px(10), 0, px(8))
+	close.Size = UDim2.fromOffset(px(48), px(46))
+	Theme.stroke(close, color.line)
+	Icons.draw(closeFace, "close", 15, 13, 18, color.text, color.raised)
 	close.Activated:Connect(function()
 		Panel.close()
 		if onClosed then
@@ -112,115 +274,25 @@ function Panel.open(title: string, rows: { Row }, onClosed: (() -> ())?)
 	end)
 
 	local list = Instance.new("ScrollingFrame")
-	list.Position = UDim2.fromOffset(12, 60)
-	list.Size = UDim2.new(1, -24, 1, -72)
+	list.Position = UDim2.fromOffset(px(12), px(62))
+	list.Size = UDim2.new(1, -px(20), 1, -px(72))
 	list.BackgroundTransparency = 1
-	list.ScrollBarThickness = 6
+	list.BorderSizePixel = 0
+	list.ScrollBarThickness = px(5)
+	list.ScrollBarImageColor3 = color.line
 	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	list.CanvasSize = UDim2.new()
 	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 8)
+	layout.Padding = UDim.new(0, px(7))
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = list
 	list.Parent = frame
 
 	if #rows == 0 then
-		text(list, "Nothing here yet.", UDim2.new(1, 0, 0, 40), 18, style.cream)
+		fitted(list, "Nothing here yet.", "item", color.textMuted, 4, 0, 10, 40)
 	end
 	for index, row in rows do
-		local r = Instance.new("Frame")
-		r.LayoutOrder = index
-		r.Size = UDim2.new(1, -8, 0, 64)
-		r.BackgroundColor3 = Color3.fromRGB(0x33, 0x2D, 0x36)
-		style.corner(r, 10)
-		r.Parent = list
-		local left = 12
-		if row.model then
-			local picture = Instance.new("Frame")
-			picture.Name = "PictureBox"
-			picture.Position = UDim2.fromOffset(6, 6)
-			picture.Size = UDim2.fromOffset(52, 52)
-			picture.BackgroundColor3 = Color3.fromRGB(0xE3, 0xD3, 0xB6)
-			style.corner(picture, 8)
-			picture.Parent = r
-			ModelThumb.new(picture, row.model, row.dark)
-			left = 68
-		end
-		local buttons = 10
-			+ (if row.button then BUTTON_W + GAP else 0)
-			+ (if row.secondButton then SECOND_W + GAP else 0)
-		local at = left
-		local tag = row.tag
-		if tag then
-			local w = 9 * #tag.text + 18
-			local pill = text(r, tag.text, UDim2.fromOffset(w, 20), 13, tag.ink)
-			pill.Name = "Tag"
-			pill.TextXAlignment = Enum.TextXAlignment.Center
-			pill.Position = UDim2.fromOffset(at, 9)
-			pill.BackgroundTransparency = 0
-			pill.BackgroundColor3 = tag.color
-			style.corner(pill, 10)
-			at += w + 8
-		end
-		local main = text(r, row.text, UDim2.new(1, -buttons - at, 0, 26), 18, style.cream)
-		main.Position = UDim2.fromOffset(at, 6)
-		if row.sub then
-			local label =
-				text(r, row.sub, UDim2.new(1, -buttons - left, 0, 30), 14, Color3.fromRGB(0xC9, 0xC0, 0xB4))
-			label.Position = UDim2.fromOffset(left, 32)
-			label.Font = Enum.Font.Gotham
-			label.TextWrapped = true
-		end
-		if not row.button then
-			continue
-		end
-		local b = Instance.new("TextButton")
-		b.Name = row.mark or "Button"
-		b.AnchorPoint = Vector2.new(1, 0.5)
-		b.Position = UDim2.new(1, -10, 0.5, 0)
-		b.Size = UDim2.fromOffset(BUTTON_W, 46)
-		b.Text = row.button
-		b.Font = Enum.Font.GothamBold
-		b.TextScaled = true
-		b.TextColor3 = style.cream
-		b.BackgroundColor3 = if row.enabled then style.good else Color3.fromRGB(0x5A, 0x55, 0x5C)
-		b.AutoButtonColor = row.enabled
-		style.corner(b, 10)
-		local pad = Instance.new("UIPadding")
-		pad.PaddingLeft = UDim.new(0, 8)
-		pad.PaddingRight = UDim.new(0, 8)
-		pad.Parent = b
-		b.Parent = r
-		local onClick = row.onClick
-		if row.enabled and onClick then
-			b.Activated:Connect(function()
-				style.pop(b)
-				onClick()
-			end)
-		end
-		-- Optional secondary action (e.g. Decline), always enabled, to the left of the main one.
-		local second = row.secondButton
-		local onSecond = row.onSecond
-		if second and onSecond then
-			local b2 = Instance.new("TextButton")
-			b2.AnchorPoint = Vector2.new(1, 0.5)
-			b2.Position = UDim2.new(1, -10 - BUTTON_W - GAP, 0.5, 0)
-			b2.Size = UDim2.fromOffset(SECOND_W, 46)
-			b2.Text = second
-			b2.Font = Enum.Font.GothamBold
-			b2.TextScaled = true
-			b2.TextColor3 = if row.secondCalm then style.panel else style.cream
-			b2.BackgroundColor3 = if row.secondCalm then style.mid else style.bad
-			style.corner(b2, 10)
-			local pad2 = Instance.new("UIPadding")
-			pad2.PaddingLeft = UDim.new(0, 8)
-			pad2.PaddingRight = UDim.new(0, 8)
-			pad2.Parent = b2
-			b2.Parent = r
-			b2.Activated:Connect(function()
-				style.pop(b2)
-				onSecond()
-			end)
-		end
+		addRow(list, index, row)
 	end
 
 	local offer = HudController.gui():FindFirstChild("Offer") -- the card of BandGearController

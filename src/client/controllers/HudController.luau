@@ -804,24 +804,4 @@ function HudController.gui(): ScreenGui
 	return panels
 end
 
-local function panelCorner(parent: Instance, radius: number)
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, radius)
-	c.Parent = parent
-end
-
-local PANEL_STYLE = {
-	panel = Color3.fromRGB(0x22, 0x1E, 0x24),
-	cream = color.text,
-	good = Color3.fromRGB(0x5C, 0xC0, 0x6A),
-	bad = Color3.fromRGB(0xD9, 0x4A, 0x3A),
-	mid = Color3.fromRGB(0xE8, 0xB0, 0x3A),
-	corner = panelCorner,
-	pop = Theme.pop,
-}
-
-function HudController.style(): any
-	return PANEL_STYLE
-end
-
 return HudController

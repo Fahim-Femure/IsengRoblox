@@ -10,9 +10,11 @@ local Catalog = require(Shared:WaitForChild("signal"):WaitForChild("Catalog") ::
 local Fit = require(Shared:WaitForChild("clients"):WaitForChild("Fit") :: ModuleScript) :: any
 local Assign = require(Shared:WaitForChild("clients"):WaitForChild("Assign") :: ModuleScript) :: any
 local Bands = require(Shared:WaitForChild("clients"):WaitForChild("Bands") :: ModuleScript) :: any
+local Quote = require(Shared:WaitForChild("clients"):WaitForChild("Quote") :: ModuleScript) :: any
 local Style = require(Shared:WaitForChild("clients"):WaitForChild("Style") :: ModuleScript) :: any
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 local bandConfig = require(Shared:WaitForChild("config"):WaitForChild("bands") :: ModuleScript) :: any
+local economy = require(Shared:WaitForChild("config"):WaitForChild("economy") :: ModuleScript) :: any
 local studioList = require(Shared:WaitForChild("config"):WaitForChild("studios") :: ModuleScript) :: any
 
 local BandGearController = require(script.Parent:WaitForChild("BandGearController") :: ModuleScript) :: any
@@ -23,6 +25,7 @@ local StateController = require(script.Parent:WaitForChild("StateController") ::
 local WiringController = require(script.Parent:WaitForChild("WiringController") :: ModuleScript) :: any
 
 local TITLE, BANDS_TITLE = "Clients waiting", "Special bands"
+local HURRY_SECONDS = 20 -- so little time left shows in red
 local BAND_SECONDS = 8 -- how long the news of a special band stays up
 local TIER_TEXT = { bonus = "Great session!", normal = "Good session", poor = "Rough session" }
 
@@ -186,6 +189,7 @@ local function showBands()
 end
 
 local function render()
+	local state = StateController.get()
 	local rows: { any } = {}
 	local several = #ownStudios() > 1
 	local waiting = table.clone(clientState.waiting)
@@ -224,18 +228,17 @@ local function render()
 				text = if grade
 					then archetype.displayName
 					else string.format("%s, %s", w.name, archetype.displayName),
-				sub = string.format(
-					"%s\nAbout %d Cash, %s%s",
-					needsText(archetype),
-					there.basePay,
-					if w.walking
-						then "on the way"
-						else string.format("leaves in %d:%02d", leaves // 60, leaves % 60),
-					if verdict == "UNFIT"
-						then ", " .. why
-						elseif verdict == "OK" and several then ", to " .. shortName(studioId) .. match
-						else ""
-				),
+				cash = if state
+					then Quote.cash(there, economy, state.city, state.perks, state.boosts)
+					else there.basePay,
+				aside = if w.walking
+					then "on the way"
+					else string.format("leaves in %d:%02d", leaves // 60, leaves % 60),
+				hurry = not w.walking and leaves <= HURRY_SECONDS,
+				sub = needsText(archetype) .. (if verdict == "UNFIT"
+					then "\n" .. why
+					elseif verdict == "OK" and several then "\nTo " .. shortName(studioId) .. match
+					else ""),
 				model = UiModels.npc(w.name, w.archetypeId),
 				button = if verdict == "BUSY" then "Busy" else "Accept",
 				mark = if verdict == "OK" then "PanelAccept" else nil,

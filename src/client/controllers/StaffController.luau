@@ -78,7 +78,7 @@ local function render()
 				local short = known.price - state.cash
 				row.sub = person.job
 					.. (if short > 0 then "\nYou need " .. HudView.withCommas(short) .. " more Cash." else "")
-				row.button = "Hire " .. HudView.withCommas(known.price)
+				row.button, row.cost = "Hire", known.price
 				row.enabled = short <= 0
 				row.onClick = function()
 					remote("RequestHire"):FireServer(person.id)
@@ -100,7 +100,8 @@ local function render()
 							else ""
 					),
 					model = UiModels.staff(person.id),
-					button = "Train " .. HudView.withCommas(known.nextPrice),
+					button = "Train",
+					cost = known.nextPrice,
 					enabled = bigEnough and short <= 0,
 					onClick = function()
 						remote("RequestTrain"):FireServer(person.id)

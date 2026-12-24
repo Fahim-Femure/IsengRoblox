@@ -41,13 +41,10 @@ local function render()
 		local done = isDone(quest)
 		table.insert(rows, {
 			text = quest.text,
-			sub = string.format(
-				"%s Cash and %d reputation\n%s, new in %s",
-				HudView.withCommas(quest.cash),
-				quest.reputation,
-				(SPAN :: any)[quest.span],
-				timeLeft(quest.endsIn)
-			),
+			cash = quest.cash,
+			reputation = quest.reputation,
+			sub = string.format("%s, new in %s", (SPAN :: any)[quest.span], timeLeft(quest.endsIn)),
+			progress = if quest.claimed then nil else quest.progress / quest.goal,
 			button = if quest.claimed
 				then "Done"
 				elseif done then "Claim"

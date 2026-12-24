@@ -7,8 +7,8 @@ Tandai `[x]` begitu poinnya di-commit. Kalau pekerjaan terputus, lanjutkan dari 
 - [x] 1. Hilangkan kotak putih di sekeliling colokan alat.
 - [x] 2. Practice Room cukup 400 Cash.
 - [x] 3. Hapus titik di tengah kalimat (·) dari semua teks.
-- [ ] 4. Clients waiting: Cash yang akan didapat ditonjolkan.
-- [ ] 5. Sprint dengan Shift.
+- [x] 4. Clients waiting: Cash yang akan didapat ditonjolkan.
+- [x] 5. Sprint dengan Shift.
 - [ ] 6. Akun pemilik jadi admin: terbang, uang tak terbatas, dan fitur untuk mencoba semuanya.
 - [x] 7. Ikon buatan sendiri yang lebih matang (Cash, rumah, dan lainnya), satu tema dengan game.
 - [ ] 8. WAIT HERE jadi ruang tunggu dengan sofa dan kursi; klien duduk.

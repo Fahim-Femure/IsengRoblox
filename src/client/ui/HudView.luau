@@ -497,21 +497,6 @@ end
 
 -- Client card ----------------------------------------------------------------------
 
--- A name in marker on a strip of tape, like the labels on a mixer.
-local function tape(parent: Instance, value: string, x: number, y: number, maxW: number)
-	local w = math.min(widthOf(value, "tape") + 6, maxW - 8)
-	local strip = Theme.box(parent, "Tape", x + 4, y, w, 24, color.tape)
-	strip.Rotation = -1.5
-	local teeth = { 3, 1, 4, 2, 4, 1 }
-	for i, out in teeth do
-		Theme.box(strip, "TornLeft", -out, (i - 1) * 4, out + 1, 4, color.tape)
-		Theme.box(strip, "TornRight", w - 1, (i - 1) * 4, teeth[7 - i] + 1, 4, color.tape)
-	end
-	local label = centered(strip, value, "tape", color.ink)
-	label.ZIndex = 2
-	Theme.fit(label, "tape", w - 4)
-end
-
 -- Sources with several plugs say how many are in.
 local function statusText(line: ItemLine): string
 	if line.status == "plug" and line.outputs > 1 then
@@ -590,7 +575,7 @@ function HudView.card(
 		local last = card.lines[#card.lines]
 		ModelThumb.new(portrait, last and UiModels.device(last.defId))
 	end
-	tape(frame, if client then client.title or client.name else card.archetypeName, 61, 11, CARD_W - 67)
+	Theme.tape(frame, if client then client.title or client.name else card.archetypeName, 61, 11, CARD_W - 67)
 	local sub = if client
 		then client.sub or card.archetypeName
 		elseif card.styleName then card.styleName .. " studio"
