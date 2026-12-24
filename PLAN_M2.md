@@ -1,6 +1,6 @@
-# PLAN — Milestone 2: Alpha (draf)
+# PLAN — Milestone 2: Alpha
 
-Status: **draf, 2026-12-24. Menunggu persetujuan pemilik atas K1–K10.** Belum ada kode M2.
+Status: **K1–K10 disetujui pemilik 2026-12-24 (D38).** Gelombang A selesai (D39). Gelombang B menunggu playtest M1 (K1).
 
 Cabang: `m2-alpha`, dibuat dari `main` setelah `m1-vertical-slice` digabung.
 
@@ -17,7 +17,7 @@ Beberapa studio jalan bersamaan → band datang → tiap studio punya spesialisa
 
 ---
 
-## 1. Keputusan yang diusulkan
+## 1. Keputusan
 
 | # | Usulan | Alasan |
 |---|---|---|
@@ -94,8 +94,11 @@ Setiap gelombang berakhir dengan tes, uji di Studio (desktop dan simulator HP), 
 - HUD: daftar studio kecil dengan statusnya (kosong, menunggu, main, sisa detik). Ketuk untuk pindah ke studio itu.
 - Simulator ekonomi: `lune run tools/pace` menghitung waktu sampai tiap studio dari config asli, menggantikan hitungan kasar di K8.
 - **Hasil untuk pemilik:** dua studio M1 menghasilkan bersamaan.
+- **Selesai 24 Des 2026 (D39).** Dua studio bersamaan menghasilkan 55% lebih banyak Cash per menit di simulator. Practice Room terbuka di menit ke-16 untuk pemain yang cekatan (target K8: ±30 menit untuk pemain biasa).
 
 ### Gelombang B — Band Room dan band pertama
+- **Mulai setelah playtest M1 (K1).**
+- Tambahkan Band Room dan alatnya ke `ROUTE` di `tools/pace`, lalu setel harga dan syarat reputasi sebelum diuji di Studio.
 - Studio 3 di lahan kiri, 5 alat baru, 3 klien baru (Punk Trio, Cover Band, Metal Four-piece).
 - Rombongan 2–4 NPC berjalan bersama dan berdiri di alat masing-masing.
 - Kamera close-up dan jalur kabel diuji dengan 14 kabel di layar HP. Ini risiko terbesar di gelombang ini.
@@ -124,7 +127,7 @@ Setiap gelombang berakhir dengan tes, uji di Studio (desktop dan simulator HP), 
 | C | mic kondenser, mic broadcast, synth, controller, piano |
 | D | mixer 16ch, monitor, pemutar backing track, patch panel, panel akustik lanjutan, modul studio 4 dan 5, meja konsol, kaca pemisah |
 
-Setelah rencana ini disetujui, sesi utama menulis `HANDOFF_ART2D_M2.md` untuk gelombang B lebih dulu.
+Permintaan desain untuk gelombang B: `HANDOFF_ART2D_M2.md`. Gelombang C dan D menyusul.
 
 ## 7. Kriteria selesai (ROADMAP)
 
@@ -137,7 +140,7 @@ Setelah rencana ini disetujui, sesi utama menulis `HANDOFF_ART2D_M2.md` untuk ge
 
 ## 8. Yang Anda (pemilik) lakukan
 
-1. Setujui atau ubah K1–K10.
+1. ~~Setujui atau ubah K1–K10.~~ Selesai.
 2. Jalankan playtest M1 dengan 3–5 orang memakai `PLAYTEST_M1.md`, minimal satu di HP sungguhan. Bisa berjalan selama gelombang A dikerjakan.
 3. Meneruskan perintah desain ke sesi ART2D.
 

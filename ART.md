@@ -176,6 +176,8 @@ Archetype M1: Solo Acoustic, Podcast Duo, Garage Duo (D11). Ketiganya cukup deng
 
 ### 7.3 M2 (alpha) — belum ada konsep
 
+Dipangkas oleh D38 (K5): `SM_DIBox`, `SM_Pedal`, `SM_Preamp`, `SM_Headphones`, dan `SM_AudioInterface` tidak dibuat di M2. `SM_Monitor` berupa speaker aktif. Urutan pengerjaan: `PLAN_M2.md` §6.
+
 **Alat per tahap studio (GDD 5.2):**
 
 | Studio (tier minimum) | Aset |

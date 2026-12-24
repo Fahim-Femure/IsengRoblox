@@ -705,3 +705,38 @@ Dasar: pemilik menyetujui desain Figma dan meminta tokonya dibangun. Acuan: `art
    - 360 panggilan dengan isi aneh ke 12 remote: tidak ada error di server, Cash dan reputasi tidak berubah.
    - 205 tes lulus.
    - **Belum diuji:** HP sungguhan. Apakah masalah di poin 8 juga terjadi di aplikasi Roblox, bukan hanya di Studio, belum diketahui.
+
+## 2026-12-24 — D38. Rencana Milestone 2 (K1–K10)
+
+Disetujui pemilik ("Setuju semua"). Rincian dan alasan: `PLAN_M2.md` §1.
+
+1. **K1 — Playtest M1 dengan 3–5 orang dilakukan sebelum gelombang B.** Gelombang A boleh jalan lebih dulu.
+2. **K2 — Satu klien aktif per studio,** semua studio boleh jalan bersamaan.
+3. **K3 — Band datang sebagai rombongan 2–4 orang** dan memakai satu tempat antre.
+4. **K4 — Alat baru dibuat balok polos dulu,** modelnya menyusul per gelombang.
+5. **K5 — Daftar alat M2 dipangkas:** tanpa DI box, pedal, preamp, dan headphone. Controller memakai kabel TRS, dan monitor studio berupa speaker aktif. Ini mengubah D11 poin 5 dan ART §7.3.
+6. **K6 — Spesialisasi per studio** terbuka saat Band Room dibeli. Pilihan pertama gratis, menggantinya 20% harga studio.
+7. **K7 — Staf (Teknisi dan Resepsionis)** dibayar sekali dengan Cash dan direkrut di lobi.
+8. **K8 — Harga awal:** Band Room 6.000, Recording Studio 25.000, Pro Studio 90.000. Angkanya disetel dengan simulator dan data playtest.
+9. **K9 — Quest:** 3 harian dan 1 mingguan, berganti pukul 00.00 UTC.
+10. **K10 — Simpanan versi 4** saat spesialisasi, staf, dan quest masuk. Simpanan versi 3 tetap utuh.
+
+## 2026-12-24 — D39. Beberapa studio sekaligus (M2 gelombang A)
+
+Rincian diputuskan sesi utama saat mengerjakan; pemilik boleh membatalkan.
+
+1. **Baris studio di HUD.** Muncul di atas kartu klien begitu pemain punya dua studio. Tiap tombol berisi nama studio dan keadaannya: Free, Coming in, Low signal, Ready, atau sisa waktu sesi. Mulai studio keempat, tombolnya memakai nomor.
+2. **Mengetuk studio memindahkan pemain ke dalam pintunya,** karena studio terjauh butuh 8 detik jalan kaki dan sambungan kabel hanya bisa dari dekat. Mode Wire tetap terbuka dan ikut pindah.
+3. **Klien diarahkan ke studio yang tepat.** Tombol Accept memilih studio kosong yang punya alatnya, dan mendahulukan studio yang sedang dilihat. Daftar klien menyebut tujuannya.
+4. **Klien datang lebih sering kalau studionya lebih banyak:** 25 detik dibagi jumlah studio, paling cepat 6 detik.
+5. **Antrean tidak boleh macet.** Kalau tidak ada klien di antrean yang bisa dilayani studio kosong, klien berikutnya pasti bisa. Ditemukan lewat simulator: tanpa aturan ini, pemain yang tidak pernah menekan Decline baru membuka Practice Room di menit ke-41. Dengan aturan ini di menit ke-16.
+6. **Simulator ekonomi `tools/pace`** memainkan game dengan aturan dan config asli, tanpa Roblox. Kecepatan tangan pemainnya masih dugaan (`HANDS`), jadi hasilnya dibaca sebagai perkiraan. Hasil sekarang, rata-rata 8 kali main selama 60 menit:
+
+   | | Satu klien dalam satu waktu (M1) | Satu klien per studio (M2) |
+   |---|---|---|
+   | Cash per menit, 15 menit terakhir | 143 | 222 |
+   | Sesi selesai | 95 | 137 |
+
+7. **Daftar klien dan alat lebih lebar di HP kecil.** Di iPhone 7 teks kebutuhan klien sebelumnya terpotong.
+8. **Yang perlu disetel di gelombang B:** reputasi pemain di simulator mencapai ratusan dalam satu jam, padahal syarat tertinggi sekarang 12. Syarat studio dan klien baru harus memakai skala itu.
+9. **Diuji di Studio:** desktop dengan mouse asli dan simulator iPhone 7. Dua sesi berjalan bersamaan dan masing-masing dibayar satu kali, pindah studio saat berjalan dan dari mode Wire, permintaan yang tidak sah ditolak, dan pemain baru dengan satu studio melihat HUD seperti semula. 221 tes lulus. **Belum diuji:** HP sungguhan dan lebih dari dua studio.

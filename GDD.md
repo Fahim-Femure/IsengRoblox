@@ -142,7 +142,8 @@ satisfaction = 0.5 * signalFit        -- studioSignalScore terhadap target klien
 - Klien yang tidak bisa dilayani (alat kurang) pergi tanpa bayar dan tidak menghukum berat, supaya tidak frustrasi.
 
 ### 4.3 Jadwal dan antrean
-- Antrean klien berdasarkan reputasi dan spesialisasi studio.
+- Antrean klien berdasarkan reputasi dan spesialisasi studio. Minimal satu klien di antrean bisa dilayani studio yang kosong (D39).
+- Satu klien aktif per studio; semua studio boleh jalan bersamaan (D38).
 - Pemain boleh menolak klien (tanpa penalti kecil di awal) untuk menunggu klien yang cocok.
 - Klien kembali jika puas (repeat customer, bonus loyalitas).
 
