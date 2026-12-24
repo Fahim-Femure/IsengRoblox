@@ -1,7 +1,7 @@
 --!strict
--- Which imported models the HUD shows as small pictures. The server copies exactly these to
--- ReplicatedStorage.UiModels (UiModelService); the client draws them in ViewportFrames, so the HUD
--- needs no uploaded images. A missing model only leaves an empty picture.
+-- Which imported models the client needs itself: the small pictures in the HUD and the plugs on its
+-- cables. The server copies exactly these to ReplicatedStorage.UiModels (UiModelService); the HUD draws
+-- them in ViewportFrames, so it needs no uploaded images. A missing model only leaves an empty picture.
 local archetypes = require("../config/archetypes")
 local npcs = require("../config/npcs")
 local visuals = require("../config/deviceVisuals")
@@ -9,6 +9,14 @@ local visuals = require("../config/deviceVisuals")
 local UiModels = {}
 
 UiModels.FOLDER = "UiModels"
+
+-- Plug on the end of a cable, by connector (config/portStyles).
+UiModels.plugs = {
+	XLR = "SM_Plug_XLR",
+	TS_QUARTER = "SM_Plug_TS",
+	TRS_QUARTER = "SM_Plug_TRS",
+	POWER = "SM_Plug_Power",
+} :: { [string]: string }
 
 -- Model name of a device, in the look of the first studio (tier 1).
 function UiModels.device(defId: string): string?
@@ -50,6 +58,9 @@ function UiModels.all(): { string }
 	end
 	for _, npc in npcs do
 		add(UiModels.npc(npc.name, npc.archetypeId))
+	end
+	for _, name in UiModels.plugs do
+		add(name)
 	end
 	return list
 end

@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local signal = Shared:WaitForChild("signal")
 local config = Shared:WaitForChild("config")
 
+local CablePath = require(signal:WaitForChild("CablePath") :: ModuleScript) :: any
 local Catalog = require(signal:WaitForChild("Catalog") :: ModuleScript) :: any
 local Graph = require(signal:WaitForChild("Graph") :: ModuleScript) :: any
 local Rules = require(signal:WaitForChild("Rules") :: ModuleScript) :: any
@@ -21,6 +22,9 @@ local messages = require(config:WaitForChild("messages") :: ModuleScript) :: any
 local portStyles = require(config:WaitForChild("portStyles") :: ModuleScript) :: any
 local studioList = require(config:WaitForChild("studios") :: ModuleScript) :: any
 
+local world = script.Parent.Parent:WaitForChild("world")
+local CableMesh = require(world:WaitForChild("CableMesh") :: ModuleScript) :: any
+local CameraAim = require(world:WaitForChild("CameraAim") :: ModuleScript) :: any
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 local PlacementController = require(script.Parent:WaitForChild("PlacementController") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
@@ -33,6 +37,7 @@ local SNAP_ON_DEVICE = 16 -- pointing at a device itself, with no cable in hand,
 local MAX_REACH = 150 -- studs from the camera
 local ARRIVE_DISTANCE = 60 -- studs from the first studio: the character is on its plot
 local ARRIVE_TRIES = 200 -- times 0.1 s; loading a save can take a while
+local ARRIVE_SECONDS = 0.4 -- for the server's move to reach this client
 local FOLLOW_SECONDS = 0.25 -- how often the HUD checks which studio the player is in
 
 -- Rack view, in studs above the studio floor and in front of a slot's centre.
@@ -218,28 +223,61 @@ end
 
 -- Cables ------------------------------------------------------------------------
 
+local CABLE_RADIUS = { 0.085, 0.11 } -- by cable tier: premium cables are thicker
+local FLOOR_GAP = 0.03 -- the floor models stand out this much from the floor block
+
+local studioFloor: (studioId: string) -> BasePart?
+
+local function jacketColor(connector: string?): Color3
+	local style = connector and portStyles.styles[connector]
+	local c = if style then style.color else { 60, 60, 60 }
+	return Color3.fromRGB(c[1], c[2], c[3]):Lerp(Color3.new(0, 0, 0), 0.12)
+end
+
+local function connectorOf(studioId: string, ref: PortRef): string?
+	local port = Graph.getPort(mirrorOf(studioId), ref)
+	return if port then port.connector else nil
+end
+
+-- Points of a cable plugged into two ports, and its plugs set into them.
+local function plugIn(
+	floor: BasePart,
+	radius: number,
+	slack: number,
+	a: BasePart,
+	plugA: PVInstance,
+	b: BasePart,
+	plugB: PVInstance
+): { any }
+	local out = floor.CFrame.LookVector -- every port faces the street
+	local y = floor.Position.Y + floor.Size.Y / 2 + FLOOR_GAP + radius
+	local dir = CableMesh.toPoint(out)
+	return CablePath.plugged(
+		CableMesh.toPoint(CableMesh.plugInto(plugA, a.Position, out)),
+		dir,
+		CableMesh.toPoint(CableMesh.plugInto(plugB, b.Position, out)),
+		dir,
+		y,
+		slack
+	)
+end
+
 local function redrawCables()
 	cableFolder:ClearAllChildren()
 	for studioId, mirror in mirrors do
-		for _, conn in mirror.connections do
+		local floor = studioFloor(studioId)
+		for index, conn in mirror.connections do
 			local a, b = portParts[key(studioId, conn.from)], portParts[key(studioId, conn.to)]
-			local a0 = a and a:FindFirstChild("CableAttachment")
-			local a1 = b and b:FindFirstChild("CableAttachment")
-			if a0 and a1 then
-				local port = Graph.getPort(mirror, conn.from)
-				local style = port and portStyles.styles[port.connector]
-				local c = if style then style.color else { 255, 255, 255 }
-				local beam = Instance.new("Beam")
-				beam.Attachment0 = a0 :: Attachment
-				beam.Attachment1 = a1 :: Attachment
-				beam.Color = ColorSequence.new(Color3.fromRGB(c[1], c[2], c[3]))
-				beam.Width0 = 0.22
-				beam.Width1 = 0.22
-				beam.FaceCamera = true
-				beam.Segments = 12
+			if floor and a and b then
+				local connector = connectorOf(studioId, conn.from) or ""
 				local cable = catalog.cables[conn.cableId]
-				beam.LightEmission = if cable and cable.tier >= 2 then 0.4 else 0
-				beam.Parent = cableFolder
+				local radius = CABLE_RADIUS[if cable then cable.tier else 1] or CABLE_RADIUS[1]
+				-- Spread the cables over the floor, alternating left and right.
+				local slack = (0.4 + 0.35 * (index % 4)) * (if index % 2 == 0 then 1 else -1)
+				local plugA = CableMesh.plug(connector, cableFolder)
+				local plugB = CableMesh.plug(connector, cableFolder)
+				local points = plugIn(floor, radius, slack, a, plugA, b, plugB)
+				CableMesh.tube(cableFolder).draw(points, jacketColor(connector), radius)
 			end
 		end
 	end
@@ -384,11 +422,16 @@ end
 
 local rackView = false
 
+local ghosted: Model? = nil
+
+-- See-through while the close-up is on. Only undone after it was done: in first person Roblox hides
+-- the character the same way, and that must stay.
 local function setCharacterGhost(ghost: boolean)
 	local character = player.Character
-	if not character then
+	if not character or (not ghost and ghosted ~= character) then
 		return
 	end
+	ghosted = if ghost then character else nil
 	for _, inst in character:GetDescendants() do
 		if inst:IsA("BasePart") then
 			inst.LocalTransparencyModifier = if ghost then 0.75 else 0
@@ -396,7 +439,7 @@ local function setCharacterGhost(ghost: boolean)
 	end
 end
 
-local function studioFloor(studioId: string): BasePart?
+function studioFloor(studioId: string): BasePart?
 	local studios = plotFolder and plotFolder:FindFirstChild("Studios")
 	local folder = studios and studios:FindFirstChild(studioId)
 	local floor = folder and folder:FindFirstChild("StudioFloor")
@@ -476,10 +519,9 @@ local function lookFromBehind(character: Model)
 		task.wait(0.1)
 		local floor = studioFloor("garage_booth")
 		if floor and (root.Position - floor.Position).Magnitude < ARRIVE_DISTANCE then
-			local camera = Workspace.CurrentCamera
-			if camera and not rackView then
-				local at = root.Position + Vector3.new(0, 2, 0)
-				camera.CFrame = CFrame.lookAt(at - root.CFrame.LookVector * 12 + Vector3.new(0, 4, 0), at)
+			task.wait(ARRIVE_SECONDS)
+			if not rackView then
+				CameraAim.behind(root, 4)
 			end
 			return
 		end
@@ -746,60 +788,58 @@ local function onReleased(input: InputObject)
 	end
 end
 
--- The cable in the player's hand: from the held port to the pointer, or to the port it would go in.
-local previewEnd: Part
-local previewBeam: Beam
+-- The cable in the player's hand: from the held port to the pointer, or into the port it would go in.
+local handFolder: Folder
+local handTube: any
+local handConnector: string? = nil
+local handPlugs: { PVInstance } = {}
 
-local function buildPreview()
-	previewEnd = Instance.new("Part")
-	previewEnd.Name = "CableInHand"
-	previewEnd.Anchored = true
-	previewEnd.CanCollide = false
-	previewEnd.CanQuery = false
-	previewEnd.CanTouch = false
-	previewEnd.Transparency = 1
-	previewEnd.Size = Vector3.one * 0.1
-	local tip = Instance.new("Attachment")
-	tip.Parent = previewEnd
-	previewBeam = Instance.new("Beam")
-	previewBeam.Attachment1 = tip
-	previewBeam.Width0 = 0.22
-	previewBeam.Width1 = 0.22
-	previewBeam.FaceCamera = true
-	previewBeam.Transparency = NumberSequence.new(0.25)
-	previewBeam.Enabled = false
-	previewBeam.Parent = previewEnd
-	previewEnd.Parent = Workspace
+local function dropHand()
+	if handConnector then
+		handConnector = nil
+		handTube.clear()
+		for _, held in handPlugs do
+			held:Destroy()
+		end
+		table.clear(handPlugs)
+	end
 end
 
-local function drawPreview()
+local function drawHand()
 	local from, studioId, at = selected, selectedStudio, pointer
 	local camera = Workspace.CurrentCamera
 	local part = if from and studioId then portParts[key(studioId, from)] else nil
-	local start = part and part:FindFirstChild("CableAttachment")
-	if not (from and studioId and at and camera and part and start) then
-		previewBeam.Enabled = false
+	local floor = if studioId then studioFloor(studioId) else nil
+	local connector = if from and studioId then connectorOf(studioId, from) else nil
+	if not (from and studioId and at and camera and part and floor and connector) then
+		dropHand()
 		return
 	end
+	if connector ~= handConnector then
+		dropHand()
+		handConnector = connector
+		handPlugs = { CableMesh.plug(connector, handFolder), CableMesh.plug(connector, handFolder) }
+	end
+	local radius = CABLE_RADIUS[if premium then 2 else 1]
 	local snap = if press then press.snap else SNAP_MOUSE
 	local _, target = portAt(at, snap, studioId, from)
 	local targetPart = if target and not samePort(from, target) then portParts[key(studioId, target)] else nil
-	local tip: Vector3
+	local points: { any }
 	if targetPart then
-		tip = targetPart.Position
+		points = plugIn(floor, radius, 0.6, part, handPlugs[1], targetPart, handPlugs[2])
 	else
+		local start = CableMesh.plugInto(handPlugs[1], part.Position, floor.CFrame.LookVector)
 		local hit = hitAt(at)
 		local ray = camera:ScreenPointToRay(at.X, at.Y)
 		local reach = (part.Position - ray.Origin).Magnitude
-		tip = if hit then hit.Position else ray.Origin + ray.Direction * reach
+		local tip = if hit then hit.Position + hit.Normal * 0.3 else ray.Origin + ray.Direction * reach
+		-- The free plug points on from the cable, its cable end back towards the start.
+		local back = Vector3.new(start.X - tip.X, 0.6, start.Z - tip.Z)
+		local grip = CableMesh.placePlug(handPlugs[2], tip, back)
+		local y = floor.Position.Y + floor.Size.Y / 2 + FLOOR_GAP + radius
+		points = CablePath.inHand(CableMesh.toPoint(start), CableMesh.toPoint(grip), y)
 	end
-	previewEnd.Position = tip
-	local port = Graph.getPort(mirrorOf(studioId), from)
-	local style = port and portStyles.styles[port.connector]
-	local c = if style then style.color else { 255, 255, 255 }
-	previewBeam.Color = ColorSequence.new(Color3.fromRGB(c[1], c[2], c[3]))
-	previewBeam.Attachment0 = start :: Attachment
-	previewBeam.Enabled = true
+	handTube.draw(points, jacketColor(connector), radius)
 end
 
 -- The HUD follows the studio the player walks into, and walking ends the close-up.
@@ -836,7 +876,10 @@ function WiringController.init()
 	cableFolder = Instance.new("Folder")
 	cableFolder.Name = "LocalCables"
 	cableFolder.Parent = Workspace
-	buildPreview()
+	handFolder = Instance.new("Folder")
+	handFolder.Name = "CableInHand"
+	handFolder.Parent = Workspace
+	handTube = CableMesh.tube(handFolder)
 end
 
 function WiringController.start()
@@ -867,41 +910,44 @@ function WiringController.start()
 		setRackView(not rackView)
 	end)
 
-	local plots = Workspace:WaitForChild("Plots")
-	task.spawn(function()
-		local folder = plots:WaitForChild(tostring(player.UserId)) :: Folder
-		local pending = false
-		onPortsChanged = function()
-			if pending then
-				return
-			end
-			pending = true
-			task.defer(function()
-				pending = false
-				redrawCables()
-			end)
+	local pending = false
+	onPortsChanged = function()
+		if pending then
+			return
 		end
-		indexPlot(folder)
-		redrawCables()
-		task.wait(0.5)
-		applyView()
-	end)
-	-- The server rebuilds the plot folder after placing or buying; re-index the new one.
-	plots.ChildAdded:Connect(function(child)
-		if child.Name == tostring(player.UserId) and child:IsA("Folder") then
-			indexPlot(child)
+		pending = true
+		task.defer(function()
+			pending = false
 			redrawCables()
-			task.defer(applyView)
+		end)
+	end
+	-- The plot appears once the player has claimed it, and again whenever the server rebuilds it (a new
+	-- studio): index the new one.
+	local plots = Workspace:WaitForChild("Plots")
+	local arrived = false
+	local function adopt(child: Instance)
+		if child.Name ~= tostring(player.UserId) or not child:IsA("Folder") then
+			return
 		end
-	end)
+		indexPlot(child)
+		redrawCables()
+		task.defer(applyView)
+		if not arrived then
+			arrived = true
+			if player.Character then
+				task.spawn(lookFromBehind, player.Character)
+			end
+		end
+	end
+	plots.ChildAdded:Connect(adopt)
+	for _, child in plots:GetChildren() do
+		adopt(child)
+	end
 	player.CharacterAdded:Connect(function(character)
 		task.spawn(lookFromBehind, character)
 		task.wait(0.5)
 		applyView()
 	end)
-	if player.Character then
-		task.spawn(lookFromBehind, player.Character)
-	end
 
 	local stateRemote = remotes:WaitForChild("SignalState") :: RemoteEvent
 	stateRemote.OnClientEvent:Connect(applySnapshot)
@@ -911,7 +957,7 @@ function WiringController.start()
 	UserInputService.InputBegan:Connect(onPressed)
 	UserInputService.InputChanged:Connect(onMoved)
 	UserInputService.InputEnded:Connect(onReleased)
-	RunService.RenderStepped:Connect(drawPreview)
+	RunService.RenderStepped:Connect(drawHand)
 	while true do
 		task.wait(FOLLOW_SECONDS)
 		followPlayer()
