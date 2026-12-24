@@ -1,0 +1,71 @@
+--!strict
+-- Remote names, created by the server in ReplicatedStorage.Remotes (one list, one place).
+-- Client -> server (intents, all validated server-side):
+--   RequestConnect(studioId, aDevice, aPort, bDevice, bPort, cableId)
+--   RequestDisconnect(studioId, device, port)
+--   RequestHint(studioId)
+--   RequestBuy(shopItemId)            in the Music Store, except rooms
+--   RequestTravel(where)              "store" or "home"
+--   RequestPlace(itemId, studioId, x, z, turn)   also moves an item that is placed already
+--   RequestUnplace(itemId)
+--   RequestAccept(clientId, studioId), RequestDecline(clientId), RequestStartSession()
+--   RequestTutorialAck(stepId)
+--   RequestClaimPlot(plotIndex)       0-based; only while the player has no plot
+-- Server -> client:
+--   SignalState(studioId, snapshot)   wiring + signal score of one studio
+--   HintResult(studioId, hint)
+--   PlayerState(state)                cash, reputation, inventory, cables, studios, shop prices
+--   ActionResult(action, ok, errorCode?)   a bought room answers "build", other purchases "buy"
+--   ClientState(state)                waiting clients + the active session
+--   SessionResult(result)             pay, reputation change, tier of a finished session
+--   TutorialState(step?)              current tutorial step, nil when done
+--   PlotState(state)                  choosing = pick a plot; granted = starting Cash just received
+--   SaveNotice(kind)                  loading or saving fails, or works again (messages.save)
+export type RemoteName =
+	"RequestConnect"
+	| "RequestDisconnect"
+	| "RequestHint"
+	| "RequestBuy"
+	| "RequestPlace"
+	| "RequestUnplace"
+	| "SignalState"
+	| "HintResult"
+	| "PlayerState"
+	| "ActionResult"
+	| "RequestAccept"
+	| "RequestDecline"
+	| "RequestStartSession"
+	| "RequestTutorialAck"
+	| "ClientState"
+	| "SessionResult"
+	| "TutorialState"
+	| "SaveNotice"
+	| "RequestClaimPlot"
+	| "PlotState"
+	| "RequestTravel"
+
+local NAMES: { RemoteName } = {
+	"RequestConnect",
+	"RequestDisconnect",
+	"RequestHint",
+	"RequestBuy",
+	"RequestPlace",
+	"RequestUnplace",
+	"SignalState",
+	"HintResult",
+	"PlayerState",
+	"ActionResult",
+	"RequestAccept",
+	"RequestDecline",
+	"RequestStartSession",
+	"RequestTutorialAck",
+	"ClientState",
+	"SessionResult",
+	"TutorialState",
+	"SaveNotice",
+	"RequestClaimPlot",
+	"PlotState",
+	"RequestTravel",
+}
+
+return NAMES

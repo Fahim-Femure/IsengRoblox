@@ -1,0 +1,191 @@
+--!strict
+-- One plot per player, up to 6 per server (D21, D27 K6). A new player chooses a free plot first
+-- (D35). Builds the plot from save data and rebuilds it after any change that moves things (place,
+-- unplace, studio unlock).
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local plotConfig = require(
+	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("config"):WaitForChild("plot") :: ModuleScript
+) :: any
+
+local Actions = require(
+	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("game"):WaitForChild("Actions") :: ModuleScript
+) :: any
+
+local lib = script.Parent.Parent:WaitForChild("lib")
+local Guard = require(lib:WaitForChild("Guard") :: ModuleScript) :: any
+local Net = require(lib:WaitForChild("Net") :: ModuleScript) :: any
+local PlaytestLog = require(lib:WaitForChild("PlaytestLog") :: ModuleScript) :: any
+local PlotBuilder = require(lib:WaitForChild("PlotBuilder") :: ModuleScript) :: any
+local Scenery = require(lib:WaitForChild("Scenery") :: ModuleScript) :: any
+local RateLimit = require(lib:WaitForChild("RateLimit") :: ModuleScript) :: any
+local EconomyService = require(script.Parent:WaitForChild("EconomyService") :: ModuleScript) :: any
+local SaveService = require(script.Parent:WaitForChild("SaveService") :: ModuleScript) :: any
+
+local PlotService = {}
+
+local plotsFolder: Folder
+local indexOf: { [Player]: number } = {}
+local used: { [number]: Player } = {}
+local spawnOf: { [Player]: CFrame } = {}
+local vacant: { [number]: Folder } = {}
+local claimedCallbacks: { (player: Player) -> () } = {}
+local rebuiltCallbacks: { (player: Player) -> () } = {}
+
+function PlotService.folderOf(player: Player): Folder?
+	return plotsFolder and plotsFolder:FindFirstChild(tostring(player.UserId)) :: Folder?
+end
+
+function PlotService.hasPlot(player: Player): boolean
+	return indexOf[player] ~= nil
+end
+
+-- The number of the player's plot (0-based), or nil without one.
+function PlotService.indexOf(player: Player): number?
+	return indexOf[player]
+end
+
+-- Where the player arrives on their plot, or nil without one.
+function PlotService.arrivalOf(player: Player): CFrame?
+	return spawnOf[player]
+end
+
+-- Called once per visit, when the player has their plot.
+function PlotService.onClaimed(callback: (player: Player) -> ())
+	table.insert(claimedCallbacks, callback)
+end
+
+-- Called after a plot (re)build so other services can refresh what they cache about it.
+function PlotService.onRebuilt(callback: (player: Player) -> ())
+	table.insert(rebuiltCallbacks, callback)
+end
+
+function PlotService.rebuild(player: Player)
+	local index = indexOf[player]
+	local data = SaveService.get(player)
+	if index == nil or data == nil then
+		return
+	end
+	local built = PlotBuilder.build(player, index, data, EconomyService.context(), plotsFolder)
+	spawnOf[player] = built.spawnCFrame
+	for _, callback in rebuiltCallbacks do
+		task.spawn(callback, player)
+	end
+end
+
+local function placeCharacter(player: Player, character: Model)
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	local cf = spawnOf[player]
+	if root and cf then
+		task.wait(0.1) -- let the default spawn finish first
+		character:PivotTo(cf)
+	end
+end
+
+local function firstFree(): number?
+	for i = 0, plotConfig.plotsPerServer - 1 do
+		if used[i] == nil then
+			return i
+		end
+	end
+	return nil
+end
+
+-- Gives the player this free plot, builds it and brings them there.
+local function claim(player: Player, index: number)
+	local data = SaveService.get(player)
+	if not data then
+		return
+	end
+	used[index] = player
+	indexOf[player] = index
+	if vacant[index] then
+		vacant[index]:Destroy()
+		vacant[index] = nil
+	end
+	local granted = Actions.claim(data, EconomyService.context(), index)
+	PlotService.rebuild(player)
+	if granted > 0 then
+		EconomyService.logCash(player, false, granted, data.cash, "Onboarding", "StartingCash")
+	end
+	EconomyService.push(player)
+	Net.remote("PlotState"):FireClient(player, { choosing = false, granted = granted })
+	PlaytestLog.claimed(player, index)
+	for _, callback in claimedCallbacks do
+		task.spawn(callback, player)
+	end
+	if player.Character then
+		task.spawn(placeCharacter, player, player.Character)
+	end
+end
+
+local function onClaim(player: Player, wanted: unknown)
+	if not RateLimit.allow(player, "RequestClaimPlot", 2, 4) then
+		return
+	end
+	local index = Guard.int(wanted, 0, plotConfig.plotsPerServer - 1)
+	if index == nil or indexOf[player] ~= nil or SaveService.get(player) == nil then
+		return
+	end
+	if used[index] ~= nil then
+		Net.remote("ActionResult"):FireClient(player, "claim", false, "PLOT_TAKEN")
+		return
+	end
+	claim(player, index)
+end
+
+-- A returning player goes straight back to their plot, or to any free one if somebody else has it
+-- in this server. A new player walks the street and chooses (D35).
+local function onLoaded(player: Player)
+	local data = SaveService.get(player)
+	local free = firstFree()
+	if free == nil then
+		player:Kick("This server is full. Please join another one.")
+		return
+	end
+	player.CharacterAdded:Connect(function(character)
+		placeCharacter(player, character)
+	end)
+	if data and data.plot ~= nil then
+		local mine = data.plot
+		claim(player, if mine < plotConfig.plotsPerServer and used[mine] == nil then mine else free)
+	else
+		Net.remote("PlotState"):FireClient(player, { choosing = true, granted = 0 })
+	end
+end
+
+local function onRemoving(player: Player)
+	local index = indexOf[player]
+	indexOf[player] = nil
+	spawnOf[player] = nil
+	local folder = PlotService.folderOf(player)
+	if folder then
+		folder:Destroy()
+	end
+	if index ~= nil then
+		used[index] = nil
+		vacant[index] = PlotBuilder.buildVacant(index, plotsFolder)
+	end
+end
+
+function PlotService.init()
+	plotsFolder = Instance.new("Folder")
+	plotsFolder.Name = "Plots"
+	plotsFolder.Parent = Workspace
+	PlotBuilder.hideSpawnPlate()
+	Scenery.build(Workspace)
+	for index = 0, plotConfig.plotsPerServer - 1 do
+		vacant[index] = PlotBuilder.buildVacant(index, plotsFolder)
+	end
+	SaveService.onLoaded(onLoaded)
+	SaveService.onRemoving(onRemoving)
+	Players.PlayerRemoving:Connect(onRemoving) -- also frees a plot if the save never loaded
+end
+
+function PlotService.start()
+	Net.remote("RequestClaimPlot").OnServerEvent:Connect(onClaim)
+end
+
+return PlotService

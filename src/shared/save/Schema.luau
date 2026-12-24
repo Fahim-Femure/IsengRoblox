@@ -1,0 +1,228 @@
+--!strict
+-- Player save data, version 3 (GDD 12.3, D35, D36). `template()` is a fresh player; `migrate(raw)` turns
+-- whatever the data store returned into valid current data, or refuses data from a newer version
+-- so an older server never overwrites it.
+local Inventory = require("../studio/Inventory")
+local Layout = require("../studio/Layout")
+local economy = require("../config/economy")
+local legacySlots = require("./legacySlots")
+local studioList = require("../config/studios")
+
+export type StudioSave = { unlocked: boolean, connections: { any } }
+
+export type Data = {
+	version: number,
+	cash: number,
+	reputation: number,
+	studios: { [string]: StudioSave },
+	inventory: Inventory.Inventory,
+	cables: { [string]: boolean },
+	tutorial: { acks: { [string]: boolean }, done: boolean },
+	stats: { sessions: number, revenue: number, purchases: number, accepted: number },
+	plot: number?, -- the plot the player chose last (0-based); nil = has not chosen yet
+	funded: boolean, -- the starting Cash was handed out
+}
+
+local CURRENT_VERSION = 3
+local MAX_CASH = 1e12 -- far above any legitimate balance; a guard against corrupted values
+
+local Schema = {}
+Schema.CURRENT_VERSION = CURRENT_VERSION
+
+function Schema.template(): Data
+	-- The Garage Booth comes with the plot; the gear in it is the player's first purchase.
+	local studios: { [string]: StudioSave } = { garage_booth = { unlocked = true, connections = {} } }
+	local cables: { [string]: boolean } = {}
+	for _, cableId in economy.starterCables do
+		cables[cableId] = true
+	end
+	return {
+		version = CURRENT_VERSION,
+		cash = 0,
+		reputation = 0,
+		studios = studios,
+		inventory = Inventory.new(),
+		cables = cables,
+		tutorial = { acks = {}, done = false },
+		stats = { sessions = 0, revenue = 0, purchases = 0, accepted = 0 },
+		plot = nil,
+		funded = false,
+	}
+end
+
+local function number(value: any, fallback: number, minimum: number, maximum: number): number
+	if typeof(value) ~= "number" or value ~= value then
+		return fallback
+	end
+	return math.clamp(value, minimum, maximum)
+end
+
+local function isMap(value: any): boolean
+	return typeof(value) == "table"
+end
+
+-- Version 0 = an early draft shape: { money = n, rep = n } (kept so migration has a tested path).
+local function from0(raw: any): any
+	return { version = 1, cash = raw.money, reputation = raw.rep, tutorial = { done = true } }
+end
+
+-- Version 1 gave every new player a furnished studio. Someone who never finished a session starts
+-- over with the new opening; everyone else keeps what they have.
+local function playedInV1(raw: any): boolean
+	local tutorialDone = isMap(raw.tutorial) and raw.tutorial.done == true
+	return tutorialDone or (isMap(raw.stats) and number(raw.stats.sessions, 0, 0, 1e12) > 0)
+end
+
+local studioById: { [string]: any } = {}
+for _, studio in studioList do
+	studioById[studio.id] = studio
+end
+
+-- A saved position, or nil if it is not one inside a studio of this game.
+local function readSpot(raw: any): Inventory.Spot?
+	local studio = isMap(raw) and studioById[raw.studio]
+	if not studio then
+		return nil
+	end
+	local x, z = number(raw.x, -1, -1, 1e6), number(raw.z, -1, -1, 1e6)
+	if x < 0 or z < 0 or x > studio.size[1] or z > studio.size[2] then
+		return nil
+	end
+	return { studio = raw.studio, x = x, z = z, r = number(raw.r, 0, 0, 359) }
+end
+
+-- Version 2 had fixed slots: "studio/slot" on the item and in a map the other way round. The gear stays
+-- where its slot was, or as near as the rules for free placement allow; what finds no room goes back
+-- to the player's gear.
+local function placeFromSlots(inv: Inventory.Inventory, rawItems: any, slots: any)
+	local ids = {}
+	for id in inv.items do
+		table.insert(ids, id)
+	end
+	table.sort(ids)
+	for _, id in ids do
+		local key = rawItems[id].slot
+		local at = if typeof(key) == "string" and slots[key] == id then legacySlots[key] else nil
+		local studioId = if at then string.match(key, "^(.-)/") else nil
+		local studio = studioId and studioById[studioId]
+		if at and studioId and studio then
+			local others = {}
+			for _, placed in Inventory.placedIn(inv, studioId) do
+				table.insert(others, { defId = placed.defId, spot = placed.spot })
+			end
+			local item = inv.items[id]
+			local spot = Layout.nearest(studio, item.defId, { x = at[1], z = at[2], r = 0 }, others)
+			if spot then
+				item.spot = { studio = studioId, x = spot.x, z = spot.z, r = spot.r }
+			end
+		end
+	end
+end
+
+-- Returns (data, nil) or (nil, "FUTURE_VERSION").
+function Schema.migrate(raw: any): (Data?, string?)
+	if not isMap(raw) then
+		return Schema.template(), nil
+	end
+	local version = if typeof(raw.version) == "number" then raw.version else 0
+	if version > CURRENT_VERSION then
+		return nil, "FUTURE_VERSION"
+	end
+	if version < 1 then
+		raw = from0(raw)
+	end
+	if version < 2 and not playedInV1(raw) then
+		return Schema.template(), nil
+	end
+
+	local fresh = Schema.template()
+	local data: Data = {
+		version = CURRENT_VERSION,
+		cash = math.floor(number(raw.cash, fresh.cash, 0, MAX_CASH)),
+		reputation = math.floor(number(raw.reputation, 0, 0, MAX_CASH)),
+		studios = fresh.studios,
+		inventory = fresh.inventory,
+		cables = fresh.cables,
+		tutorial = fresh.tutorial,
+		stats = fresh.stats,
+		plot = nil,
+		funded = false,
+	}
+
+	if isMap(raw.studios) then
+		local studios: { [string]: StudioSave } = {}
+		for id, s in raw.studios do
+			if typeof(id) == "string" and isMap(s) then
+				studios[id] = {
+					unlocked = s.unlocked == true,
+					connections = if isMap(s.connections) then s.connections else {},
+				}
+			end
+		end
+		studios.garage_booth = studios.garage_booth or { unlocked = true, connections = {} }
+		studios.garage_booth.unlocked = true
+		data.studios = studios
+	end
+
+	local inv = raw.inventory
+	if isMap(inv) and isMap(inv.items) then
+		local items: { [string]: Inventory.Item } = {}
+		for id, item in inv.items do
+			if typeof(id) == "string" and isMap(item) and typeof(item.defId) == "string" then
+				items[id] = { defId = item.defId, spot = readSpot(item.spot) }
+			end
+		end
+		local loaded: Inventory.Inventory = {
+			items = items,
+			nextId = math.floor(number(inv.nextId, 1, 1, 1e9)),
+		}
+		-- nextId must stay above every existing "iN" id so new items never reuse one.
+		for id in items do
+			local n = tonumber(string.match(id, "^i(%d+)$"))
+			if n and n >= loaded.nextId then
+				loaded.nextId = n + 1
+			end
+		end
+		if version < 3 and isMap(inv.slots) then
+			placeFromSlots(loaded, inv.items, inv.slots)
+		end
+		data.inventory = loaded
+		-- A save whose gear was lost gets the starting Cash again, or it could never earn.
+		data.funded = version < 2 or raw.funded == true
+	end
+
+	if isMap(raw.cables) then
+		for id, owned in raw.cables do
+			if typeof(id) == "string" and owned == true then
+				data.cables[id] = true
+			end
+		end
+	end
+
+	if isMap(raw.tutorial) then
+		if isMap(raw.tutorial.acks) then
+			for id, v in raw.tutorial.acks do
+				if typeof(id) == "string" and v == true then
+					data.tutorial.acks[id] = true
+				end
+			end
+		end
+		data.tutorial.done = raw.tutorial.done == true
+	end
+
+	if isMap(raw.stats) then
+		data.stats.sessions = math.floor(number(raw.stats.sessions, 0, 0, 1e12))
+		data.stats.revenue = math.floor(number(raw.stats.revenue, 0, 0, MAX_CASH))
+		data.stats.purchases = math.floor(number(raw.stats.purchases, 0, 0, 1e12))
+		data.stats.accepted = math.floor(number(raw.stats.accepted, 0, 0, 1e12))
+	end
+
+	local plot = number(raw.plot, -1, -1, 1000)
+	if plot >= 0 then
+		data.plot = math.floor(plot)
+	end
+
+	return data, nil
+end
+
+return Schema

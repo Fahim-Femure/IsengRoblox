@@ -1,0 +1,89 @@
+--!strict
+-- Plot layout (MAP.md §7, D24-D25). Studs; x along the street (0 = left end as seen from the
+-- street, 260 = right end), z from the street edge (0..88). The full plot is reserved from the
+-- start; stages own a range. Model names refer to the Assets folder (D31).
+local plot = {
+	size = { 260, 88 },
+	-- Owned land per stage, as an x range (stage n includes everything owned before it).
+	stages = {
+		{ stage = 1, xMin = 96, xMax = 176 }, -- 80 wide: S1, spawn, room for lobby and shop
+		{ stage = 2, xMin = 96, xMax = 212 }, -- 116: + S2 on the right
+		{ stage = 3, xMin = 56, xMax = 212 }, -- 156: + S3 on the left
+		{ stage = 4, xMin = 56, xMax = 260 }, -- 204: + S4 on the right
+		{ stage = 5, xMin = 0, xMax = 260 }, -- 260: + S5 on the left
+	},
+	-- The lot each stage adds: x of its left edge, and width. Index = stage.
+	parcels = {
+		{ x = 96, width = 80 },
+		{ x = 176, width = 36 },
+		{ x = 56, width = 40 },
+		{ x = 212, width = 48 },
+		{ x = 0, width = 56 },
+	},
+	-- Zones (D25 table): position = x, z of the front-left corner; size = x, z.
+	zones = {
+		frontYard = { position = { 0, 0 }, size = { 260, 20 } },
+		promenade = { position = { 0, 20 }, size = { 260, 24 } },
+		mythicSlot = { position = { 130, 4 }, size = { 12, 12 } },
+		spawn = { position = { 128, 28 }, size = { 8, 8 } },
+		lobby = { position = { 132, 44 }, size = { 28, 20 } },
+	},
+	-- Front yard furniture (D25): paths = x range from street to promenade; pylons = x range.
+	paths = { { 122, 130 }, { 142, 150 } },
+	pylons = { { 118, 121 }, { 151, 154 } },
+	pedestals = { x = { 102, 109.2, 116.4, 155.6, 162.8, 170 }, z = 10, asset = "SM_Display_Pedestal" },
+	planters = { x = { 98.6, 173.4 }, z = 17 }, -- a small tree at each end of the front yard
+	-- The lobby is built with this studio stage; until then its place is an empty lot (D35).
+	lobbyStage = 2,
+	emptyLot = { position = { 132, 44 }, size = { 28, 20 } },
+	-- Where each studio sits on the plot (D25) and its materials (D10, D25). `panels` = acoustic
+	-- panels on the back wall.
+	studios = {
+		garage_booth = {
+			position = { 100, 44 },
+			wall = "#A55642",
+			trim = "#6E6A74",
+			floor = "#9A948C",
+			wallAsset = "SM_Wall_Garage",
+			floorAsset = "SM_Floor_Garage",
+			panels = 2,
+		},
+		practice_room = {
+			position = { 180, 44 },
+			wall = "#F3E7D1",
+			trim = "#2E8C86",
+			floor = "#B9844F",
+			wallAsset = "SM_Wall_Practice",
+			floorAsset = "SM_Floor_Practice",
+			panels = 3,
+		},
+	},
+	-- Clients on foot (D36, clients/Route), in plot coordinates; the street has z below 0. They come out
+	-- of a station in the gap on either side of the plot and go back there.
+	visitors = {
+		-- The ways from inside the stations on the left and the right of the plot, where nobody sees
+		-- clients appear, to the sidewalk.
+		approaches = {
+			{ { -8, 13 }, { -8, -2.5 } },
+			{ { 268, 13 }, { 268, -2.5 } },
+		},
+		-- Plots 1 and 4 (index 0 and 3) have the Music Store where a station would be. Both use the one
+		-- behind it, on plot 4's side (D37).
+		besideStore = {
+			[0] = { side = 2, way = { { 275, -54 }, { 264, -54 }, { 264, -2.5 } } },
+			[3] = { side = 1, way = { { -15, 30 }, { -4, 30 }, { -4, -2.5 } } },
+		},
+		sidewalk = -2.5, -- z they walk on beside the street
+		gates = { 126, 146 }, -- x of the two paths into the plot; clients take the one nearer to their goal
+		yard = 27, -- z where a path ends and the ways part; past the owner's spawn point on either side
+		queue = { { 139, 40 }, { 144, 40 }, { 149, 40 } }, -- the waiting line, first place first
+		sign = { 134.4, 42.9 }, -- beside the first place
+		speed = 14, -- studs per second; players walk 16
+	},
+	-- Where the next room is bought (D36): in front of its lot, `front` studs before the room.
+	upgradePad = { front = 8, radius = 3.6 },
+	plotsPerServer = 6,
+	plotGap = 16,
+}
+
+return plot

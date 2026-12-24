@@ -1,0 +1,125 @@
+--!strict
+-- M1 shop (GDD 7.3, D27 K1). Prices are server-authoritative; the client copy is display only.
+-- Device/decor price for the next copy = baseCost * growth ^ owned (GDD 7.2).
+local Types = require("../types")
+
+local shop: { Types.ShopItem } = {
+	-- Devices
+	{
+		id = "buy_mic_dynamic",
+		kind = "device",
+		refId = "mic_dynamic",
+		baseCost = 50,
+		growth = 1.25,
+		minReputation = 0,
+	},
+	{
+		id = "buy_guitar_acoustic",
+		kind = "device",
+		refId = "guitar_acoustic",
+		baseCost = 100,
+		growth = 1.25,
+		minReputation = 0,
+	},
+	{
+		id = "buy_guitar_basic",
+		kind = "device",
+		refId = "guitar_basic",
+		baseCost = 150,
+		growth = 1.25,
+		minReputation = 8,
+	},
+	{
+		id = "buy_amp_basic",
+		kind = "device",
+		refId = "amp_basic",
+		baseCost = 120,
+		growth = 1.25,
+		minReputation = 8,
+	},
+	{
+		id = "buy_mixer_2ch",
+		kind = "device",
+		refId = "mixer_2ch",
+		baseCost = 80,
+		growth = 1.3,
+		minReputation = 0,
+	},
+	{
+		id = "buy_mixer_4ch",
+		kind = "device",
+		refId = "mixer_4ch",
+		baseCost = 400,
+		growth = 1.3,
+		minReputation = 8,
+	},
+	{
+		id = "buy_speaker_small",
+		kind = "device",
+		refId = "speaker_small",
+		baseCost = 90,
+		growth = 1.3,
+		minReputation = 0,
+	},
+	{
+		id = "buy_power_strip_4",
+		kind = "device",
+		refId = "power_strip_4",
+		baseCost = 40,
+		growth = 1.3,
+		minReputation = 0,
+	},
+	-- Cables: one purchase unlocks the type (D27 K1)
+	{
+		id = "unlock_xlr_premium",
+		kind = "cable",
+		refId = "xlr_premium",
+		baseCost = 80,
+		growth = 1,
+		minReputation = 3,
+	},
+	{
+		id = "unlock_ts_premium",
+		kind = "cable",
+		refId = "ts_premium",
+		baseCost = 70,
+		growth = 1,
+		minReputation = 3,
+	},
+	-- Decor
+	{
+		id = "buy_poster_band",
+		kind = "decor",
+		refId = "poster_band",
+		baseCost = 30,
+		growth = 1.2,
+		minReputation = 0,
+	},
+	{
+		id = "buy_rug_round",
+		kind = "decor",
+		refId = "rug_round",
+		baseCost = 60,
+		growth = 1.2,
+		minReputation = 2,
+	},
+	{
+		id = "buy_lamp_floor",
+		kind = "decor",
+		refId = "lamp_floor",
+		baseCost = 45,
+		growth = 1.2,
+		minReputation = 2,
+	},
+	-- Studios (price from studios.luau is the source of truth; checked by the config test)
+	{
+		id = "unlock_practice_room",
+		kind = "studio",
+		refId = "practice_room",
+		baseCost = 1200,
+		growth = 1,
+		minReputation = 10,
+	},
+}
+
+return shop

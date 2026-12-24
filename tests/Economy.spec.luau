@@ -1,0 +1,61 @@
+local Economy = require("../src/shared/economy/Economy")
+local economy = require("../src/shared/config/economy")
+
+local RANGE = economy.satisfactionMult
+
+return function(T)
+	T.describe("Economy.itemCost", function()
+		T.it("first copy costs the base price", function()
+			T.eq(Economy.itemCost(50, 1.25, 0), 50)
+		end)
+		T.it("grows per owned copy and rounds", function()
+			T.eq(Economy.itemCost(50, 1.25, 1), 63) -- 62.5
+			T.eq(Economy.itemCost(50, 1.25, 2), 78) -- 78.125
+		end)
+		T.it("growth 1 keeps the price flat", function()
+			T.eq(Economy.itemCost(80, 1, 7), 80)
+		end)
+		T.it("never returns NaN or a negative price for bad input", function()
+			for _, bad in { 0 / 0, -5, math.huge, -math.huge } do
+				local cost = Economy.itemCost(bad, bad, bad)
+				T.truthy(cost == cost, "not NaN")
+				T.truthy(cost >= 0, "not negative")
+			end
+		end)
+	end)
+
+	T.describe("Economy.payout", function()
+		T.it("satisfaction maps linearly onto 0.5..1.5", function()
+			T.near(Economy.satisfactionMult(0, RANGE), 0.5)
+			T.near(Economy.satisfactionMult(0.5, RANGE), 1.0)
+			T.near(Economy.satisfactionMult(1, RANGE), 1.5)
+			T.near(Economy.satisfactionMult(7, RANGE), 1.5, nil, "clamped high")
+			T.near(Economy.satisfactionMult(0 / 0, RANGE), 0.5, nil, "NaN counts as 0")
+		end)
+		T.it("hand-computed payout with modifiers", function()
+			-- 40 * 1.3 (s = 0.8) * 1.2 * (1 + 0.1) * (1 + 1) = 137.28 -> 137
+			T.eq(Economy.payout(40, 0.8, RANGE, { specialization = 1.2, prestige = 0.1, pass = 1 }), 137)
+		end)
+		T.it("no modifiers means x1", function()
+			T.eq(Economy.payout(40, 0.5, RANGE), 40)
+		end)
+		T.it("never negative or NaN", function()
+			T.eq(Economy.payout(-40, 1, RANGE), 0)
+			local p = Economy.payout(0 / 0, 0 / 0, RANGE, { specialization = 0 / 0 })
+			T.truthy(p == p and p >= 0)
+		end)
+	end)
+
+	T.describe("Economy.canAfford", function()
+		T.it("exact cash is enough", function()
+			T.truthy(Economy.canAfford(100, 100))
+			T.falsy(Economy.canAfford(99, 100))
+		end)
+		T.it("rejects NaN, infinity and negative prices", function()
+			T.falsy(Economy.canAfford(100, 0 / 0))
+			T.falsy(Economy.canAfford(0 / 0, 1))
+			T.falsy(Economy.canAfford(math.huge, math.huge))
+			T.falsy(Economy.canAfford(100, -1))
+		end)
+	end)
+end

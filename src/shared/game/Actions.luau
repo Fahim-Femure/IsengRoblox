@@ -1,0 +1,438 @@
+--!strict
+-- Player actions on save data (M1 wave B): buy, place, unplace, connect, disconnect, and building
+-- a studio's signal graph from what is placed. Pure: no Instances, no remotes. Server services call
+-- these after validating the request; they are the only code that changes a player's data.
+local Catalog = require("../signal/Catalog")
+local Economy = require("../economy/Economy")
+local Graph = require("../signal/Graph")
+local Inventory = require("../studio/Inventory")
+local Layout = require("../studio/Layout")
+local Satisfaction = require("../clients/Satisfaction")
+local Types = require("../types")
+local Wiring = require("../signal/Wiring")
+local decorList = require("../config/decor")
+local economyConfig = require("../config/economy")
+local shopList = require("../config/shop")
+local studioList = require("../config/studios")
+
+export type Context = {
+	catalog: Types.Catalog,
+	shop: { [string]: Types.ShopItem },
+	studios: { [string]: Types.StudioDef },
+	decor: { [string]: Types.DecorDef },
+	economy: any,
+}
+
+export type SavedConnection = { from: Types.PortRef, to: Types.PortRef, cableId: string }
+
+export type ActionError =
+	"UNKNOWN_ITEM"
+	| "LOCKED"
+	| "ALREADY_OWNED"
+	| "NOT_ENOUGH_CASH"
+	| "SAVE_FOR_FIRST_CLIENT"
+	| "NEEDS_PREVIOUS_STUDIO"
+	| "STUDIO_LOCKED"
+	| "NOT_OWNED"
+	| "NOT_A_DEVICE"
+	| "CABLE_LOCKED"
+	| Layout.LayoutError
+
+local Actions = {}
+
+local function byId<T>(list: { T }): { [string]: T }
+	local map = {}
+	for _, entry in list do
+		map[(entry :: any).id] = entry
+	end
+	return map
+end
+
+function Actions.context(): Context
+	return {
+		catalog = Catalog.default(),
+		shop = byId(shopList),
+		studios = byId(studioList),
+		decor = byId(decorList),
+		economy = economyConfig,
+	}
+end
+
+local function studioUnlocked(data: any, studioId: string): boolean
+	local s = data.studios[studioId]
+	return s ~= nil and s.unlocked == true
+end
+
+-- Price of the next purchase of this shop item, or nil with the reason it can't be bought.
+function Actions.price(data: any, ctx: Context, shopItemId: string): (number?, ActionError?)
+	local item = ctx.shop[shopItemId]
+	if not item then
+		return nil, "UNKNOWN_ITEM"
+	end
+	if data.reputation < item.minReputation then
+		return nil, "LOCKED"
+	end
+	if item.kind == "cable" then
+		if data.cables[item.refId] then
+			return nil, "ALREADY_OWNED"
+		end
+		return item.baseCost, nil
+	elseif item.kind == "studio" then
+		if studioUnlocked(data, item.refId) then
+			return nil, "ALREADY_OWNED"
+		end
+		local studio = ctx.studios[item.refId]
+		if not studio then
+			return nil, "UNKNOWN_ITEM"
+		end
+		-- Studios open in stage order (D24): every earlier stage must be owned.
+		for _, other in ctx.studios do
+			if other.stage < studio.stage and not studioUnlocked(data, other.id) then
+				return nil, "NEEDS_PREVIOUS_STUDIO"
+			end
+		end
+		return studio.price, nil
+	end
+	local owned = Inventory.count(data.inventory, item.refId)
+	return Economy.itemCost(item.baseCost, item.growth, owned), nil
+end
+
+-- Shop ids of the gear the first client needs and the player does not own yet. Empty once a session
+-- has been played.
+function Actions.neededGear(data: any, ctx: Context): { [string]: boolean }
+	local needed = {}
+	if data.stats.sessions > 0 then
+		return needed
+	end
+	for _, defId in ctx.economy.firstGear do
+		if Inventory.count(data.inventory, defId) == 0 then
+			for shopId, item in ctx.shop do
+				if item.kind == "device" and item.refId == defId then
+					needed[shopId] = true
+				end
+			end
+		end
+	end
+	return needed
+end
+
+-- True if spending `cost` on something else would leave too little for the first gear. Nothing earns
+-- Cash before the first session, so allowing it would leave the player stuck for good.
+local function breaksFirstGear(data: any, ctx: Context, shopItemId: string, cost: number): boolean
+	local needed = Actions.neededGear(data, ctx)
+	if needed[shopItemId] then
+		return false
+	end
+	local total = 0
+	for shopId in needed do
+		total += Economy.itemCost(ctx.shop[shopId].baseCost, ctx.shop[shopId].growth, 0)
+	end
+	return data.cash >= total and data.cash - cost < total
+end
+
+-- The player takes a plot. The first time this also hands out the starting Cash (returned).
+function Actions.claim(data: any, ctx: Context, plotIndex: number): number
+	data.plot = plotIndex
+	if data.funded then
+		return 0
+	end
+	data.funded = true
+	data.cash += ctx.economy.startingCash
+	return ctx.economy.startingCash
+end
+
+export type BuyResult = { cost: number, itemId: string? }
+
+function Actions.buy(data: any, ctx: Context, shopItemId: string): (BuyResult?, ActionError?)
+	local cost, err = Actions.price(data, ctx, shopItemId)
+	if cost == nil then
+		return nil, err
+	end
+	if not Economy.canAfford(data.cash, cost) then
+		return nil, "NOT_ENOUGH_CASH"
+	end
+	if breaksFirstGear(data, ctx, shopItemId, cost) then
+		return nil, "SAVE_FOR_FIRST_CLIENT"
+	end
+	local item = ctx.shop[shopItemId]
+	data.cash -= cost
+	data.stats.purchases += 1
+	if item.kind == "cable" then
+		data.cables[item.refId] = true
+		return { cost = cost, itemId = nil }, nil
+	elseif item.kind == "studio" then
+		data.studios[item.refId] = { unlocked = true, connections = {} }
+		return { cost = cost, itemId = nil }, nil
+	end
+	return { cost = cost, itemId = Inventory.add(data.inventory, item.refId) }, nil
+end
+
+local function touches(conn: SavedConnection, deviceId: string): boolean
+	return conn.from.deviceId == deviceId or conn.to.deviceId == deviceId
+end
+
+local function unplugAll(data: any, studioId: string, itemId: string)
+	local studio = data.studios[studioId]
+	if not studio then
+		return
+	end
+	local kept = {}
+	for _, conn in studio.connections do
+		if not touches(conn, itemId) then
+			table.insert(kept, conn)
+		end
+	end
+	studio.connections = kept
+end
+
+-- Items in a studio as Layout sees them, without `exceptId`.
+local function gearIn(data: any, studioId: string, exceptId: string?): { Layout.Placed }
+	local list = {}
+	for _, placed in Inventory.placedIn(data.inventory, studioId) do
+		if placed.itemId ~= exceptId then
+			table.insert(list, { defId = placed.defId, spot = placed.spot })
+		end
+	end
+	return list
+end
+
+-- Put an owned item somewhere in a studio, or move it (D36). Its cables stay plugged in while it stays
+-- in the same studio.
+function Actions.place(
+	data: any,
+	ctx: Context,
+	itemId: string,
+	studioId: string,
+	x: number,
+	z: number,
+	turn: number
+): (boolean, ActionError?)
+	local studio = ctx.studios[studioId]
+	if not studio or not studioUnlocked(data, studioId) then
+		return false, "STUDIO_LOCKED"
+	end
+	local item = data.inventory.items[itemId]
+	if not item then
+		return false, "NOT_OWNED"
+	end
+	if not (ctx.catalog.devices[item.defId] or ctx.decor[item.defId]) then
+		return false, "UNKNOWN_ITEM"
+	end
+	local spot = Layout.fit(studio, item.defId, { x = x, z = z, r = turn })
+	local ok, err = Layout.check(studio, item.defId, spot, gearIn(data, studioId, itemId))
+	if not ok then
+		return false, err
+	end
+	if item.spot and item.spot.studio ~= studioId then
+		unplugAll(data, item.spot.studio, itemId)
+	end
+	item.spot = { studio = studioId, x = spot.x, z = spot.z, r = spot.r }
+	return true, nil
+end
+
+-- Take an item back into the player's gear, unplugging its cables. Returns the studio it stood in.
+function Actions.unplace(data: any, _ctx: Context, itemId: string): string?
+	local item = data.inventory.items[itemId]
+	local spot = item and item.spot
+	if not spot then
+		return nil
+	end
+	item.spot = nil
+	unplugAll(data, spot.studio, itemId)
+	return spot.studio
+end
+
+-- Plug every powered device into a free strip socket (D27 K2 auto power). Not saved.
+local function autoPower(graph: Types.Graph)
+	for _, deviceId in graph.deviceOrder do
+		if not Graph.isPowered(graph, deviceId) then
+			local def = Graph.getDef(graph, deviceId) :: Types.DeviceDef
+			local powerIn: string? = nil
+			for _, port in def.ports do
+				if port.signalClass == "POWER" and port.direction == "in" then
+					powerIn = port.id
+				end
+			end
+			if powerIn then
+				for _, stripId in graph.deviceOrder do
+					local stripDef = Graph.getDef(graph, stripId) :: Types.DeviceDef
+					if stripDef.kind == "power" then
+						local done = false
+						for _, socket in stripDef.ports do
+							local r = Wiring.connect(
+								graph,
+								{ deviceId = stripId, portId = socket.id },
+								{ deviceId = deviceId, portId = powerIn },
+								"power_cord"
+							)
+							if r.ok then
+								done = true
+								break
+							end
+						end
+						if done then
+							break
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+-- The studio's live signal graph: placed devices (device id = inventory item id) and saved cables.
+-- Saved cables that no longer pass the rules are dropped from the save.
+function Actions.buildGraph(data: any, ctx: Context, studioId: string): Types.Graph
+	local graph = Graph.new(ctx.catalog)
+	for _, placed in Inventory.placedIn(data.inventory, studioId) do
+		if ctx.catalog.devices[placed.defId] then
+			Graph.addDevice(graph, placed.itemId, placed.defId)
+		end
+	end
+	local studio = data.studios[studioId]
+	if studio then
+		local kept = {}
+		for _, conn in studio.connections do
+			local r = Wiring.connect(graph, conn.from, conn.to, conn.cableId)
+			if r.ok then
+				table.insert(kept, conn)
+			end
+		end
+		studio.connections = kept
+	end
+	if ctx.economy.autoPower then
+		autoPower(graph)
+	end
+	return graph
+end
+
+-- Connect two ports in a studio with an unlocked cable. Saves the cable on success.
+function Actions.connect(
+	data: any,
+	ctx: Context,
+	studioId: string,
+	a: Types.PortRef,
+	b: Types.PortRef,
+	cableId: string
+): (Types.CheckResult?, ActionError?)
+	if not studioUnlocked(data, studioId) then
+		return nil, "STUDIO_LOCKED"
+	end
+	if not data.cables[cableId] then
+		return nil, "CABLE_LOCKED"
+	end
+	local graph = Actions.buildGraph(data, ctx, studioId)
+	local before = #graph.connections
+	local result = Wiring.connect(graph, a, b, cableId)
+	if result.ok then
+		local conn = graph.connections[before + 1]
+		table.insert(data.studios[studioId].connections, {
+			from = { deviceId = conn.from.deviceId, portId = conn.from.portId },
+			to = { deviceId = conn.to.deviceId, portId = conn.to.portId },
+			cableId = cableId,
+		})
+	end
+	return result, nil
+end
+
+-- Remove the saved cable on this port, if any.
+function Actions.disconnect(data: any, studioId: string, ref: Types.PortRef): boolean
+	local studio = data.studios[studioId]
+	if not studio then
+		return false
+	end
+	for index, conn in studio.connections do
+		if
+			(conn.from.deviceId == ref.deviceId and conn.from.portId == ref.portId)
+			or (conn.to.deviceId == ref.deviceId and conn.to.portId == ref.portId)
+		then
+			table.remove(studio.connections, index)
+			return true
+		end
+	end
+	return false
+end
+
+-- Devices placed in a studio, as def ids (for Satisfaction.canServe).
+function Actions.placedDefs(data: any, studioId: string): { string }
+	local list = {}
+	for _, placed in Inventory.placedIn(data.inventory, studioId) do
+		table.insert(list, placed.defId)
+	end
+	return list
+end
+
+-- True once every piece of the first gear stands in a studio: it can take its first client.
+function Actions.firstGearPlaced(data: any, ctx: Context): boolean
+	for _, defId in ctx.economy.firstGear do
+		local found = false
+		for _, item in data.inventory.items do
+			found = found or (item.defId == defId and item.spot ~= nil)
+		end
+		if not found then
+			return false
+		end
+	end
+	return true
+end
+
+-- True when every device the client needs has a complete path to the output.
+function Actions.isReady(evaluation: Types.Evaluation): boolean
+	for _, item in evaluation.items do
+		if not (item.path and item.path.complete) then
+			return false
+		end
+	end
+	return #evaluation.items > 0
+end
+
+export type Settlement = {
+	pay: number,
+	reputationDelta: number, -- the change that really happened (reputation stops at 0)
+	satisfaction: number,
+	tier: string,
+	signalFit: number,
+	equipmentFit: number,
+	environmentFit: number,
+}
+
+-- Pays a finished session (GDD 4.2, 7.2): satisfaction from the studio's evaluation for this
+-- archetype and the studio's comfort, then Cash, reputation (never below 0) and stats.
+function Actions.settle(
+	data: any,
+	ctx: Context,
+	archetype: Types.Archetype,
+	evaluation: Types.Evaluation,
+	comfort: number
+): Settlement
+	local r = Satisfaction.evaluate(evaluation, archetype, comfort, ctx.economy)
+	local pay = Economy.payout(archetype.basePay, r.satisfaction, ctx.economy.satisfactionMult)
+	local before = data.reputation
+	data.cash += pay
+	data.reputation = math.max(0, before + (ctx.economy.reputation[r.tier] or 0))
+	data.stats.sessions += 1
+	data.stats.revenue += pay
+	return {
+		pay = pay,
+		reputationDelta = data.reputation - before,
+		satisfaction = r.satisfaction,
+		tier = r.tier,
+		signalFit = r.signalFit,
+		equipmentFit = r.equipmentFit,
+		environmentFit = r.environmentFit,
+	}
+end
+
+-- Comfort points of the decor placed in a studio (GDD 4.2 environmentFit).
+function Actions.comfort(data: any, ctx: Context, studioId: string): number
+	local total = 0
+	for _, placed in Inventory.placedIn(data.inventory, studioId) do
+		local d = ctx.decor[placed.defId]
+		if d then
+			total += d.comfort
+		end
+	end
+	return total
+end
+
+return Actions

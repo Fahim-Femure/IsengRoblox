@@ -1,0 +1,263 @@
+--!strict
+-- The clients a player sees (D36): one figure per client, walking along shared/clients/Route. The server
+-- only says where a figure goes and since when (attributes `Path` and `StartsAt`, `PathId` last); every
+-- screen moves it there by itself (NpcController). The parts themselves stand at the end of the way, so
+-- they stream in where the figure is needed.
+local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local clients = Shared:WaitForChild("clients")
+local Layout = require(Shared:WaitForChild("studio"):WaitForChild("Layout") :: ModuleScript) :: any
+local Route = require(clients:WaitForChild("Route") :: ModuleScript) :: any
+local Stage = require(clients:WaitForChild("Stage") :: ModuleScript) :: any
+local Walk = require(clients:WaitForChild("Walk") :: ModuleScript) :: any
+local plotConfig = require(Shared:WaitForChild("config"):WaitForChild("plot") :: ModuleScript) :: any
+
+local lib = script.Parent
+local AssetLibrary = require(lib:WaitForChild("AssetLibrary") :: ModuleScript) :: any
+local PlotBuilder = require(lib:WaitForChild("PlotBuilder") :: ModuleScript) :: any
+
+local SPEED = plotConfig.visitors.speed
+local FALLBACK_HIP = 3 -- height of a plain Roblox rig's root above its feet
+
+export type Figure = {
+	model: Model?, -- nil until it is built, and after it left
+	frame: CFrame, -- the plot's
+	way: any, -- Route.Way from its station
+	walk: any, -- Walk, in plot coordinates (y = height)
+	startedAt: number, -- server time
+	studioId: string?, -- the studio it is in or going to
+	look: { x: number, z: number }, -- the way it looks when it has arrived
+	pathId: number,
+	gone: boolean,
+}
+
+local ClientFigures = {}
+
+local folder: Folder
+
+function ClientFigures.init()
+	folder = Instance.new("Folder")
+	folder.Name = "Npcs"
+	folder.Parent = Workspace
+end
+
+local function now(): number
+	return Workspace:GetServerTimeNow()
+end
+
+local function toWorld(frame: CFrame, p: any): Vector3
+	return frame * Vector3.new(plotConfig.size[1] - p.x, p.y, p.z)
+end
+
+local function nameTag(figure: Model, name: string)
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "NameTag"
+	gui.Size = UDim2.fromScale(4, 0.9)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 3.4, 0)
+	gui.MaxDistance = 80
+	gui.LightInfluence = 0
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundTransparency = 1
+	text.Font = Enum.Font.GothamBold
+	text.TextScaled = true
+	text.TextColor3 = Color3.fromRGB(0xFA, 0xF6, 0xEF)
+	text.TextStrokeTransparency = 0.4
+	text.Text = name
+	text.Parent = gui
+	gui.Parent = figure:FindFirstChild(figure.Name .. "_UpperTorso") or figure
+end
+
+-- The figure of an NPC, not in the world yet. May yield while Roblox builds a plain rig.
+local function build(npc: any): Model?
+	local holder = Instance.new("Folder")
+	local figure = AssetLibrary.clone("CH_" .. npc.id .. "_" .. npc.name, CFrame.identity, nil, holder)
+	if figure then
+		nameTag(figure, npc.name)
+	else
+		-- Models not imported: a plain Roblox rig in the NPC's colours.
+		local desc = Instance.new("HumanoidDescription")
+		local skin, top, bottom =
+			Color3.fromHex(npc.skin), Color3.fromHex(npc.top), Color3.fromHex(npc.bottom)
+		desc.HeadColor = skin
+		desc.TorsoColor = top
+		desc.LeftArmColor = top
+		desc.RightArmColor = top
+		desc.LeftLegColor = bottom
+		desc.RightLegColor = bottom
+		local ok, rig = pcall(function()
+			return Players:CreateHumanoidModelFromDescriptionAsync(desc, Enum.HumanoidRigType.R15)
+		end)
+		if not ok or not rig then
+			warn("[ClientFigures] rig failed: " .. tostring(rig))
+			return nil
+		end
+		rig.Name = npc.name
+		local humanoid = rig:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			humanoid.DisplayName = npc.name
+		end
+		for _, part in rig:GetDescendants() do
+			if part:IsA("BasePart") then
+				part.CanCollide = false
+				part.Anchored = part.Name == "HumanoidRootPart"
+			end
+		end
+		rig:SetAttribute("Hip", FALLBACK_HIP)
+		figure = rig
+	end
+	figure.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	figure.Parent = nil
+	return figure
+end
+
+-- Tells every screen about the way, and puts the parts at its end.
+local function send(f: Figure)
+	local model = f.model
+	if not model then
+		return
+	end
+	local points = {}
+	for _, p in f.walk.points do
+		local at = toWorld(f.frame, p)
+		table.insert(points, { x = at.X, y = at.Y, z = at.Z })
+	end
+	local finish = points[#points]
+	local at = Vector3.new(finish.x, finish.y, finish.z)
+	local look = f.frame:VectorToWorldSpace(Vector3.new(-f.look.x, 0, f.look.z))
+	local hip = model:GetAttribute("Hip")
+	local lift = if typeof(hip) == "number" then Vector3.new(0, hip, 0) else Vector3.zero
+	model:PivotTo(CFrame.lookAt(at, at + look) + lift)
+	model:SetAttribute("Path", Walk.encode(points))
+	model:SetAttribute("StartsAt", f.startedAt)
+	model:SetAttribute("Look", look)
+	f.pathId += 1
+	model:SetAttribute("PathId", f.pathId)
+end
+
+-- Where the figure is right now, in plot coordinates.
+local function here(f: Figure): any
+	return (Walk.at(f.walk, (now() - f.startedAt) * SPEED))
+end
+
+-- Height of the ground at a point: the sidewalk and yard, the path, or a studio's floor.
+local function withHeight(p: any, inside: boolean): any
+	return { x = p.x, y = if inside then PlotBuilder.FLOOR_TOP else PlotBuilder.GROUND, z = p.z }
+end
+
+local function go(f: Figure, way: { any }, look: any)
+	local from = here(f)
+	local points = { { x = from.x, y = from.y, z = from.z } }
+	for _, p in way do
+		local studio = f.studioId and plotConfig.studios[f.studioId]
+		table.insert(points, withHeight(p, studio ~= nil and p.z > studio.position[2]))
+	end
+	f.walk = Walk.new(points)
+	f.startedAt = now()
+	f.look = look
+	send(f)
+end
+
+-- A client comes out of the station on one side of the plot (1 = left, 2 = right). Walks nowhere until
+-- it is told to.
+function ClientFigures.new(plotIndex: number, npc: any, side: number): Figure
+	local way = Route.approach(plotIndex, side)
+	local start = withHeight(way[1], false)
+	local f: Figure = {
+		model = nil,
+		frame = PlotBuilder.plotFrame(plotIndex),
+		way = way,
+		walk = Walk.new({ start }),
+		startedAt = now(),
+		studioId = nil,
+		look = { x = 0, z = -1 },
+		pathId = 0,
+		gone = false,
+	}
+	task.spawn(function()
+		local model = build(npc)
+		if not model then
+			return
+		end
+		if f.gone then
+			model:Destroy()
+			return
+		end
+		f.model = model
+		send(f)
+		model.Parent = folder
+	end)
+	return f
+end
+
+-- Server time at which the figure reaches the end of its way.
+function ClientFigures.arrivesAt(f: Figure): number
+	return f.startedAt + f.walk.length / SPEED
+end
+
+function ClientFigures.toQueue(f: Figure, index: number)
+	go(f, Route.toQueue(here(f), index, f.way), { x = -1, z = 0 }) -- looking along the line
+end
+
+-- To its place in a studio. `items`: the gear there (Layout.Placed). Called again when the gear moved.
+function ClientFigures.toStudio(f: Figure, studio: any, items: { any })
+	local spot = Stage.spot(studio, items)
+	local from = here(f)
+	local corner = plotConfig.studios[studio.id].position
+	local inside = f.studioId == studio.id and from.z > corner[2]
+	local start = if inside then { x = from.x - corner[1], z = from.z - corner[2] } else nil
+	local way = {}
+	for _, p in Stage.way(studio, items, spot, start) do
+		table.insert(way, Route.inStudio(studio.id, p))
+	end
+	local finish = way[#way]
+	f.studioId = studio.id
+	local last = f.walk.points[#f.walk.points]
+	if inside and math.abs(last.x - finish.x) + math.abs(last.z - finish.z) < 0.1 then
+		return -- still the right place
+	end
+	go(
+		f,
+		if inside then way else Route.toStudio(from, studio.id, studio.size[1], way, f.way),
+		Layout.facing(spot.r)
+	)
+end
+
+function ClientFigures.setPlaying(f: Figure, playing: boolean)
+	if f.model then
+		f.model:SetAttribute("Playing", playing)
+	end
+end
+
+-- Walks home and is gone. `studio` and `items`: where it is now, if in a studio.
+function ClientFigures.leave(f: Figure, studio: any?, items: { any }?)
+	if f.gone then
+		return
+	end
+	f.gone = true
+	ClientFigures.setPlaying(f, false)
+	local from = here(f)
+	local inStudio = nil
+	if studio and items and f.studioId == studio.id then
+		local corner = plotConfig.studios[studio.id].position
+		if from.z > corner[2] then
+			local door = { x = studio.size[1] / 2, z = Layout.WALL + 0.8 }
+			local at = { x = from.x - corner[1], z = from.z - corner[2] }
+			local way = {}
+			for _, p in Stage.way(studio, items, door, at) do
+				table.insert(way, Route.inStudio(studio.id, p))
+			end
+			inStudio = { studioId = studio.id, width = studio.size[1], way = way }
+		end
+	end
+	go(f, Route.home(from, f.way, inStudio), { x = 0, z = 1 })
+	if f.model then
+		Debris:AddItem(f.model, f.walk.length / SPEED + 0.5)
+	end
+end
+
+return ClientFigures

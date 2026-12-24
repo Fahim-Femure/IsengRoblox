@@ -1,0 +1,169 @@
+--!strict
+-- The way of a client on a plot (D36): out of a station beside the plot, along the sidewalk, through the
+-- gate to the waiting line, into a studio, and back. Plot coordinates (config/plot): x from the left as
+-- seen from the street, z away from the street; the street itself has z below 0.
+--
+-- A way only depends on where the client is now, so it can change its mind anywhere.
+local plot = require("../config/plot")
+
+export type Point = { x: number, z: number }
+
+local v = plot.visitors
+
+local Route = {}
+
+local INSIDE = 1 -- studs past the front of a studio
+local OUTSIDE = 3 -- studs in front of its door
+
+local function point(x: number, z: number): Point
+	return { x = x, z = z }
+end
+
+export type Way = { Point }
+
+-- The way from a station to the sidewalk, for a plot (0-based) and a side: 1 = left, 2 = right. Its
+-- first point is out of sight.
+function Route.approach(plotIndex: number, side: number): Way
+	local special = (v.besideStore :: any)[plotIndex]
+	local points = if special and special.side == side then special.way else v.approaches[side]
+	local list = {}
+	for _, p in points do
+		table.insert(list, point(p[1], p[2]))
+	end
+	return list
+end
+
+-- On the way out of the station: the number of the next point on it. Nil once on the sidewalk.
+local function nextOn(way: Way, here: Point): number?
+	for i = 1, #way - 1 do
+		local a, b = way[i], way[i + 1]
+		local dx, dz = b.x - a.x, b.z - a.z
+		local t = math.clamp(((here.x - a.x) * dx + (here.z - a.z) * dz) / (dx * dx + dz * dz), 0, 1)
+		local off = math.sqrt((a.x + dx * t - here.x) ^ 2 + (a.z + dz * t - here.z) ^ 2)
+		if off < 0.3 and (t < 1 or i < #way - 1) then
+			return if t < 1 then i + 1 else i + 2
+		end
+	end
+	return nil
+end
+
+-- Place `index` in the waiting line; 1 is served first.
+function Route.queue(index: number): Point
+	local spot = v.queue[math.clamp(index, 1, #v.queue)]
+	return point(spot[1], spot[2])
+end
+
+-- From studio coordinates (studio/Layout) to plot coordinates.
+function Route.inStudio(studioId: string, p: Point): Point
+	local corner = (plot.studios :: any)[studioId].position
+	return point(corner[1] + p.x, corner[2] + p.z)
+end
+
+-- The two sides of a studio's door.
+local function door(studioId: string, width: number): (Point, Point)
+	local corner = (plot.studios :: any)[studioId].position
+	local x = corner[1] + width / 2
+	return point(x, corner[2] - OUTSIDE), point(x, corner[2] + INSIDE)
+end
+
+type Zone = "sidewalk" | "gate" | "yard"
+
+-- The path nearest to `x`.
+local function gateNear(x: number): number
+	local best = v.gates[1]
+	for _, gate in v.gates do
+		if math.abs(gate - x) < math.abs(best - x) then
+			best = gate
+		end
+	end
+	return best
+end
+
+local function zoneOf(p: Point): Zone
+	if p.z < 0 then
+		return "sidewalk"
+	elseif p.z < v.yard - 0.5 and math.abs(p.x - gateNear(p.x)) < 1 then
+		return "gate"
+	end
+	return "yard"
+end
+
+-- From `here`, outside the studios, into the yard, by the path nearest to `goal`. `way`: the one the
+-- client came by. Without `here` itself.
+local function inwards(here: Point, goal: Point, way: Way): { Point }
+	local list = {}
+	local at = nextOn(way, here)
+	for i = at or #way + 1, #way do
+		table.insert(list, way[i])
+	end
+	local zone: Zone = if at then "sidewalk" else zoneOf(here)
+	local gate = gateNear(if zone == "gate" then here.x else goal.x)
+	if zone == "sidewalk" then
+		table.insert(list, point(gate, v.sidewalk))
+	end
+	if zone ~= "yard" then
+		table.insert(list, point(gate, v.yard))
+	end
+	return list
+end
+
+-- To a place in the waiting line.
+function Route.toQueue(here: Point, index: number, way: Way): { Point }
+	local goal = Route.queue(index)
+	local list = inwards(here, goal, way)
+	table.insert(list, goal)
+	return list
+end
+
+-- Into a studio of this width. `rest` leads from the door to where the client will stand, in plot
+-- coordinates.
+function Route.toStudio(here: Point, studioId: string, width: number, rest: { Point }, way: Way): { Point }
+	local outside, inside = door(studioId, width)
+	local list = inwards(here, outside, way)
+	table.insert(list, outside)
+	table.insert(list, inside)
+	for _, p in rest do
+		table.insert(list, p)
+	end
+	return list
+end
+
+-- Home, by the way it came. A client in a studio first follows `inStudio.way` from where it stands to
+-- the door.
+function Route.home(
+	here: Point,
+	way: Way,
+	inStudio: { studioId: string, width: number, way: { Point } }?
+): { Point }
+	local list = {}
+	local at = if inStudio then nil else nextOn(way, here)
+	if at then
+		for i = at - 1, 1, -1 do
+			table.insert(list, way[i])
+		end
+		return list
+	end
+	local zone = zoneOf(here)
+	local gate = gateNear(here.x)
+	if inStudio then
+		for _, p in inStudio.way do
+			table.insert(list, p)
+		end
+		local outside, inside = door(inStudio.studioId, inStudio.width)
+		table.insert(list, inside)
+		table.insert(list, outside)
+		zone, gate = "yard", gateNear(outside.x)
+	end
+	if zone == "yard" then
+		table.insert(list, point(gate, v.yard))
+	end
+	if zone == "yard" or zone == "gate" then
+		table.insert(list, point(gate, v.sidewalk))
+	end
+	for i = #way, 1, -1 do
+		table.insert(list, way[i])
+	end
+	return list
+end
+
+return Route

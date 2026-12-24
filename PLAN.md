@@ -77,6 +77,48 @@ Pemilik mulai dari nol, jadi setiap langkah punya bagian **"Yang Anda lakukan"**
 
 ---
 
+## Status (2026-12-07)
+- Langkah 1 selesai (toolchain).
+- Langkah 2 setengah: string require jalan di Lune. Di Roblox, path-nya sesuai dokumentasi `require` (`./` = `script.Parent`), tetapi belum dicoba di Studio. Pemeriksaannya ada di `src/server/init.server.luau`: saat Play, Output harus menampilkan `Signal self-check OK`.
+- Langkah 3–7 selesai: 37 tes lulus, lint dan format bersih. Uji mutasi (sengaja merusak dua aturan) membuat 7 tes gagal, jadi tes benar-benar menangkap kesalahan.
+- Penyesuaian terhadap rencana awal:
+  - Data daya (`powerDraw`, `powerCapacity`) disimpan di `devices.luau`; tidak ada file `power.luau`.
+  - Modul tambahan: `Catalog` (lookup + validasi) dan `Wiring` (menerapkan intent setelah dicek `Rules`).
+  - Kode `UNKNOWN_*` dan `LEVEL_INCOMPATIBLE` ditambahkan. `NO_POWER` menjadi alasan jalur putus (`PathResult.breakReason`), bukan penolakan sambungan: kabel boleh dipasang sebelum alat diberi daya.
+  - Sinyal berakhir di mixer (`isSink`). `main_out` belum dipakai di M0.
+- Berikutnya: langkah 8–9 (ruangan di Studio, `SignalService`, UI penyambungan).
+
+## Status (2026-12-09)
+- **D11.5 diterapkan:** mixer meneruskan sinyal lewat `main_out` ke `speaker_small` (kind `output`, `isSink`). Tes ditambah untuk `main_out` terbuka, speaker tanpa daya, dan dua sumber yang berbagi satu output. Total 40 tes lulus.
+- **Langkah 8 (kode selesai, belum diuji di Studio):**
+  - `src/server/services/SignalService.luau`: satu graf per pemain; remote dibuat server (`shared/Remotes.luau`); validasi `Guard.id`, rate limit, cek jarak (`maxReach`), dan daftar kabel yang diizinkan; snapshot dikirim ke klien setelah setiap aksi.
+  - `src/server/lib/RoomBuilder.luau`: ruangan dari blok sesuai `shared/config/m0Room.luau`. Port diberi warna + bentuk per konektor dan cincin terang (ART §4).
+  - Bootstrap dua fase di `init.server.luau`.
+- **Langkah 9 (kode selesai, belum diuji di Studio):**
+  - `src/client/controllers/WiringController.luau`: tap port lalu tap port tujuan (tap dibedakan dari geser kamera); port yang cocok diberi kotak hijau, yang cocok dengan peringatan kuning; tap dua kali pada port yang terpakai mencabut kabel; kabel digambar sebagai `Beam`; prediksi lokal memakai `Rules` bersama, tetapi server yang memutuskan.
+  - `src/client/controllers/HudController.luau`: kartu klien, bar skor sinyal, status per alat, baris pesan, tombol "Suggest connection" dan "Cable: Basic/Premium" (target sentuh ≥ 48 px).
+  - Teks UI berbahasa Inggris (GDD 10.3), dari `shared/config/messages.luau`.
+- Lint, format, dan `rojo build` bersih.
+- **Belum terverifikasi:** semua perilaku di Studio, termasuk string require di Roblox (langkah 2), posisi kamera dan karakter, ukuran label, dan HUD di HP.
+- Ditunda: kabel yang menyala sesuai skor (D8), suara klik, dan model final.
+
+## Status (2026-12-09, uji di Studio)
+Diuji langsung di Roblox Studio (Play solo, viewport desktop) oleh sesi utama:
+- **Langkah 2 selesai:** string require jalan di Roblox; server mencetak `Signal self-check OK`, tanpa error dari kode proyek.
+- **Alur lengkap lulus:** sambungan dari ruangan kosong sampai "All set!".
+  - Skor yang tampil cocok dengan tes: Mic 59, Gitar 46, total 55.
+  - Cabut kabel dengan tap dua kali: skor turun ke 15.
+  - Sambung ulang memakai kabel Premium: Mic naik ke 66, total 59.
+  - Tombol Suggest, peringatan "no power", dan tombol View (Rack/Free) semuanya bekerja.
+- **Bug yang ditemukan dan diperbaiki saat uji:**
+  - Port tidak ter-highlight karena StreamingEnabled: port belum ada saat klien memindai ruangan. Klien kini memperbarui daftar port saat part masuk atau keluar, dan model alat di-stream secara Atomic.
+  - Port terlalu kecil dan label bertumpuk: ukuran port 0.7 → 1; label port hanya muncul saat port dipilih atau ditawarkan sebagai tujuan.
+  - Tombol HUD bertumpuk di layar pendek: tombol kini disusun vertikal di kanan bawah.
+  - Karakter menutupi rak: ditambah **Rack view** (kamera tetap di depan rak, karakter transparan) sebagai tampilan awal, dengan tombol pindah ke Free view.
+  - Hint selalu menyebut kabel Premium: kini menyebut kabel sesuai pilihan Basic/Premium.
+- **Belum diuji:** layar HP (Device Emulator), dan playtest ke 3–5 orang (langkah 10).
+- **Catatan:** viewport Studio yang kecil membuat kartu HUD terasa besar. Di layar penuh dan di HP perlu dicek lagi.
+
 ## Kriteria selesai M0
 - `lune run tests/run` lulus. Semua aturan sambungan dan perhitungan skor punya tes.
 - `selene src tests` bersih, `stylua --check src tests` bersih.

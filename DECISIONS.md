@@ -560,3 +560,148 @@ Draf dibuat Antigravity (commit `8cf7ff6`), direview pemilik, lalu direvisi sesi
 4. **Warna kulit netral alami**, 6 nada (`COMMON_SKIN_TONES` S1–S6), diatur lewat body colors Roblox, bukan lewat palet tekstur.
 5. Anggota band istimewa tetap abu-abu tanpa wajah (D14 dan seterusnya). Aturan ini tidak berubah.
 6. **Klien biasa tidak memakai label grade** (pemilik: "Ya, hapus label"). Grade hanya untuk band istimewa dan alat koleksi (D16–D17). Warna `#968E84` tetap dipakai, tetapi sebagai warna kartu klien biasa di UI (`CLIENT_CARD` di `gen.mjs`), bukan sebagai grade. Lembar `common_grade_kit.svg` diganti nama menjadi `common_kit.svg`.
+
+---
+
+## 2026-12-24 — D29. Pengaman sesi pertama dan playtest gabungan M0 + M1
+
+Diputuskan sesi utama saat audit gelombang D; pemilik boleh membatalkan. (D28 ada di cabang `main`.)
+
+1. **Gitar akustik didahulukan.** Sebelum sesi pertama selesai, pembelian yang menyisakan Cash kurang dari harga gitar ditolak (`economy.firstPurchase`). Alasan: tanpa gitar tidak ada klien yang bisa dilayani, sehingga pemain tidak punya pemasukan dan buntu permanen.
+2. **Sesi pertama hanya bisa dimulai saat semua alat klien sampai ke speaker.** Setelah itu pemain bebas memulai dengan studio yang belum beres, dan dibayar rendah. Alasan: tutorial tidak boleh "tamat" tanpa pernah menyambung kabel.
+3. **Playtest M0 digabung ke `PLAYTEST_M1.md`.** Pertanyaan gerbang M0 (Q3–Q5) dijawab dengan build M1, karena sistem kabelnya sama.
+
+---
+
+## 2026-12-24 — D31. Model 3D dipasang di game
+
+Diminta pemilik ("Ya, pasang"). Rincian teknis diputuskan sesi utama; pemilik boleh membatalkan. (D28 dan D30 ada di cabang `main` dan `art-3d-blender`.)
+
+1. **Model hanya tampilan.** Balok dari config tetap menjadi lapisan tabrakan, sentuh, dan jangkauan, tetapi tidak terlihat. Kalau folder `Assets` tidak ada di place, balok itu muncul lagi sebagai greybox.
+2. **Folder `Assets` ada di place Studio, bukan di repo.** Cara mengimpornya: `art/blender/README.md` di cabang `art-3d-blender`. Saat server mulai, folder dipindah ke ServerStorage supaya klien tidak memuat seluruh pustaka.
+3. **Alat diperbesar 1,25–2,4 kali** dari ukuran di konsep (`deviceVisuals.scale`). Pada ukuran asli, colokan mixer dan power strip terlalu kecil untuk disentuh di HP.
+4. **Colokan berjajar di panel kecil di depan alat**, bukan di posisi `PORT_*` pada model. Banyak port asli ada di belakang alat dan tidak terlihat dari Rack view. `ports.json` tetap disimpan untuk dipakai nanti.
+5. **Tier alat mengikuti tahap studio** tempat alat dipasang: Garage Booth = T1, Practice Room = T2 (D8).
+6. **Arah plot dibetulkan.** Greybox lama terbalik kiri-kanan dari D25; sekarang x = 0 ada di kiri dilihat dari jalan.
+7. **NPC klien memakai model `CH_*`** (D28). Gerakannya dibuat kode di klien, bukan animasi Roblox, karena modelnya mesh terpisah tanpa rig.
+
+---
+
+## 2026-12-24 — D32. HUD baru bergaya perangkat studio
+
+Desain diminta dan disetujui pemilik ("Pasang ke game"). Sumber desain: file Figma di `art/concept/README.md`, halaman "HUD game (UI)". Rincian teknis diputuskan sesi utama; pemilik boleh membatalkan.
+
+1. **Gaya:** panel arang dan muka krem dari `T_Palette_512` (D9), aksen Amber. Nama klien ditulis di label selotip, skor sinyal memakai jarum VU dengan zona hijau mulai dari `targetSignal` klien.
+2. **Font:** Titillium Web untuk semua teks, Permanent Marker hanya untuk label selotip. Keduanya font bawaan Roblox.
+3. **Tanpa unggahan gambar.** Ikon dan jarum digambar dengan `Path2D`. Gambar alat dan klien adalah `ViewportFrame` berisi model dari folder `Assets`; server menyalin model yang diperlukan ke `ReplicatedStorage.UiModels` (`UiModelService`, daftar di `shared/ui/UiModels`). Kalau `Assets` tidak ada, kotak gambarnya kosong.
+4. **Skala:** ukuran ditulis dalam piksel desain (bingkai ponsel 844 × 390) lalu dikalikan satu angka menurut layar. HUD disusun ulang saat ukuran layar atau mode kamera berubah. Tombol tetap minimal 44 px.
+5. **Perubahan perilaku:**
+   - Kualitas kabel dipilih langsung (`Basic` / `Premium`). `Premium` terkunci sampai pemain punya minimal satu kabel premium; sebelumnya tombolnya bisa dipilih tetapi diam-diam memakai kabel biasa.
+   - "View: Free" menjadi "Walk".
+   - Baris alat menampilkan status singkat (`Plug in`, `No power`, `No output`, `Place it`, `Not owned`, `Live`), bukan skor per alat.
+   - Snapshot `SignalState` mengirim `archetypeId`, bukan `clientName`.
+6. **Tidak diubah:** panel Shop, Clients, dan Placement.
+7. **Sudah diperiksa di Studio (24 Des 2026, simpanan tiruan):**
+   - Desktop dan iPhone XR (simulator): tutorial langkah 1–6 sampai dibayar (Cash 50 → 102, Rep +1), semua status baris alat, jarum, banner "is here" → "is ready" → bermain, dan kabel premium (beli di Rep 3, gembok hilang, sambung ulang dengan ketukan, skor 55 → 59).
+   - Sampai langkah menyambung kabel: Samsung Galaxy S22 Ultra (tinggi 360), iPhone 7, iPhone 13, dan tablet 960 × 600. Tidak ada teks terpotong; di Rack semua colokan bebas dari HUD walau dua banner dan satu pesan tampil bersamaan.
+   - **Diperbaiki dari uji ini:**
+     - Mode ringkas ditentukan dari layar sentuh dan tinggi layar, bukan `KeyboardEnabled`. Nilai itu bisa berubah di tengah permainan, sehingga bar kabel hilang di Rack.
+     - Alat yang sudah tersambung tetapi berhenti di mixer berstatus `No output`, bukan `Plug in`.
+     - Di HP, pesan muncul di bawah banner, bukan di atas bar kabel, karena di sana ia menutupi colokan mic dan gitar.
+     - Sudut kamera Rack di HP dihitung dari letak bar kabel dan slot sumber, bukan angka tetap.
+     - Gambar Clients dan Shop memendek di layar 360 px supaya tombol Walk tidak tertindih tombol lompat.
+   - Practice Room di HP: kamera Rack juga digeser ke tengah ruang antara kartu klien dan kolom tombol, karena kartu menutupi speaker kiri.
+   - **Belum diperiksa:** HP sungguhan.
+   - Selama klien bermain, langkah terakhir tutorial menulis "They're playing! You get paid when the song ends." (`playingText`).
+
+## 2026-12-24 — D33. Perilaku saat Roblox gagal memuat atau menyimpan
+
+Diputuskan sesi utama (kriteria M1 "termasuk kasus gagal simpan"); pemilik boleh membatalkan.
+
+1. **Permainan jalan terus dari memori.** Pemain tidak dikeluarkan saat simpan gagal.
+2. **Simpan yang gagal dicoba lagi tiap 30 detik.** ProfileStore sendiri baru mencoba lagi pada auto-save berikutnya (5 menit).
+3. **Pemain diberi tahu** lewat remote `SaveNotice`: memuat lambat, gagal simpan, dan saat pulih. Pesan gagal simpan diulang setiap percobaan yang gagal, karena keluar saat itu yang berisiko menghilangkan progres.
+4. **Masuk lagi ke server yang sama menunggu simpanan terakhir selesai.** Tanpa ini ProfileStore memuat data lama dan membuang simpanan itu.
+5. **Batas:** kalau server mati selama gangguan, perubahan sejak simpanan terakhir yang berhasil tetap hilang.
+
+## 2026-12-24 — D34. Bermain sebagai karakter, kabel ditarik
+
+Dasar: pemilik mencoba sendiri dan melaporkan dua hal: kabel mic dan gitar tidak bisa disambung, dan "saya harusnya bermain sebagai player (bukan pov terbang)". Rincian diputuskan sesi utama; pemilik boleh membatalkan.
+
+1. **Tampilan utama = kamera orang ketiga di belakang karakter.** Pemain muncul di promenade menghadap studio pertama. Kamera rak (GDD 10.2) sekarang hanya close-up untuk menyambung kabel.
+2. **Tombol tampilan menulis apa yang akan terjadi:** `Wire` membuka close-up, `Walk` menutupnya. Berjalan juga menutupnya. (Mengganti D32 poin 5: dulu tombol menulis tampilan yang sedang aktif.)
+3. **Kabel ditarik dari colokan ke colokan,** atau ketuk satu lalu ketuk yang lain. Tidak ada batas waktu tekan; batas lama 0,35 detik membuang ketukan tanpa pesan.
+4. **Toleransi meleset:** ketukan menempel ke colokan terdekat (26 px mouse, 40 px jari, 16 px kalau tepat di badan alat). Saat memegang kabel, hanya colokan yang cocok yang dihitung, dan melepas kabel di atas alat memilih colokan pertama yang cocok.
+5. **Kabel tetap di tangan kalau meleset,** dan terlihat dari colokan ke kursor. Ketuk colokan asalnya untuk melepas.
+6. **HUD mengikuti studio yang dimasuki pemain.**
+7. **Diuji di Studio (24 Des 2026, simpanan tiruan):** 12 kasus ketuk dan tarik (lambat, meleset, salah colokan, terbalik) lewat fungsi input yang sama di desktop, iPhone 7, dan Galaxy S22 Ultra; ditambah ketuk lama, cabut, dan tarik dengan mouse asli di desktop. **Belum diuji:** jari sungguhan di HP.
+
+## 2026-12-24 — D35. Awal permainan, kabel, dan kursor
+
+Dasar: empat masukan pemilik setelah main sendiri: (1) tahap awal terlalu cepat, pemain harus memilih lokasi plot dulu, baru diberi modal untuk pembelian pertama; (2) kabel harus berbentuk kabel; (3) saat zoom penuh kursor terkunci, Alt harus membuka mode kursor; (4) bangunan di sebelah studio pertama belum boleh ada. Rincian diputuskan sesi utama; pemilik boleh membatalkan.
+
+1. **Memilih plot.** Pemain baru muncul di jalan di antara 6 lahan kosong. Ia berjalan atau memakai panah untuk pindah, lalu `Build here`. Server yang membagi plot. Pemain lama langsung ke plot yang dipilihnya dulu; kalau plot itu dipakai orang lain di server itu, ia mendapat plot kosong lain.
+2. **Modal awal 400 Cash,** diberikan sekali saat plot pertama diklaim. Garage Booth kosong: `starterKit` (D27 K3) dihapus, dan pemain membeli mic, gitar, mixer, speaker, dan power strip sendiri (total 360). Selama kelimanya belum lengkap, pembelian lain yang membuat modal tidak cukup ditolak.
+3. **Klien pertama datang setelah kelima alat terpasang,** bukan 5 detik setelah masuk.
+4. **Tutorial menjadi 7 langkah.** Langkah beli dan pasang menampilkan hitungan, misalnya (2/5).
+5. **Lobi dan toko dibangun bersama Practice Room (tahap 2).** Sebelumnya tempat itu lahan kosong. Hologram studio berikutnya dihapus; papan DIJUAL tetap ada. (Mengubah D24 dan D25: di tahap 1 lahannya sama, bangunannya belum ada.)
+6. **Kabel berupa tabung padat** dengan kepala colokan 3D (`SM_Plug_*`): keluar dari colokan, jatuh ke lantai, memutari alat, lalu naik ke colokan tujuan. Warna mengikuti jenis colokan; kabel premium lebih tebal. Bentuknya dihitung `shared/signal/CablePath`.
+7. **Mode kursor.** Saat zoom penuh, Alt membebaskan kursor dan Alt lagi menguncinya. Kursor juga bebas selama toko, daftar klien, pemilih plot, atau close-up kabel terbuka. Tombol Windows/Command diterima juga, karena keyboard yang ditukar (misalnya lewat PowerToys, seperti di laptop pemilik) mengirim Alt sebagai tombol itu.
+8. **Simpanan versi 2.** Simpanan versi 1 yang sudah pernah menyelesaikan satu sesi tetap utuh dan tidak mendapat modal lagi. Yang belum pernah, mulai dari awal dengan pembukaan baru.
+9. **Diuji di Studio (24 Des 2026, simpanan tiruan):** desktop dan Galaxy S22 Ultra (simulator), termasuk plot di seberang jalan, permintaan klaim yang tidak sah, 12 kasus kabel, pembelian Practice Room, dan pemain lama yang kembali. Mode kursor diukur lewat Windows: terkunci = kursor dikurung 1 × 1 piksel, setelah Alt = bebas. **Belum diuji:** dua pemain berebut plot yang sama, dan HP sungguhan.
+
+## 2026-12-24 — D36. Penempatan bebas, klien berjalan, kota, dan Music Store
+
+Dasar: enam masukan pemilik setelah main sendiri. Poin 1 dan 2 permintaan pemilik. Rincian lain diputuskan sesi utama; pemilik boleh membatalkan.
+
+1. **Music Store terpusat (ide pemilik; sudah dibangun, lihat D37).** Satu gedung toko bersama di kota menggantikan daftar Shop.
+   - Pemain berjalan kaki ke sana atau menekan tombol teleport. Tiap jenis barang punya section sendiri, dan gambar barangnya harus terlihat saat membeli.
+   - Desain dibuat sesi Figma dari prompt `HANDOFF_MUSIC_STORE.md`: cabang `art-2d-concepts`, commit `e784358`, ringkasan di `art/concept/music-store/README.md` cabang itu. Menurut ringkasan itu, denah dan bentuk gedung sudah disetujui pemilik; interior, perabot, dan UI menunggu review pemilik.
+   - Tempat: lahan 64 × 64 di ujung barat jalan (plaza di D25). Saat gedung dibangun, jalan dan pohon kota di ujung itu harus digeser. Practice Room tidak dijual di toko.
+   - Sampai toko itu ada, daftar Shop tetap dipakai dan sekarang bergambar. (Daftar itu dihapus di D37.)
+2. **Sesi klien 20 detik** (sebelumnya 45, D27 K7). Bayaran per sesi tidak diubah, jadi Cash per menit naik kira-kira dua kali. Periksa saat playtest.
+3. **Klien berjalan dan mengantre.**
+   - Klien keluar dari gedung "City Station" di samping plot, lewat trotoar dan gerbang, lalu berdiri di antrean `WAIT HERE` di promenade. Tidak ada yang muncul atau hilang di depan pemain.
+   - Klien boleh diterima saat masih berjalan. Sesi baru bisa dimulai setelah ia sampai di studio.
+   - Di studio ia berdiri di belakang mic kalau ada tempat, kalau tidak di lantai kosong terdekat, dan berjalan memutari alat.
+   - Setelah selesai, ditolak, atau bosan menunggu, ia pulang ke stasiun. Kesabaran dihitung sejak sampai di antrean.
+   - Server hanya mengirim jalur dan waktu mulai; gerakannya dihitung di layar tiap pemain.
+4. **Penempatan alat bebas** (mengganti D27 K3; titik slot dihapus).
+   - Alat boleh di mana saja di lantai studio dan diputar per 15 derajat. Batasnya: di dalam ruangan, tidak menimpa alat lain, dan 4 stud di belakang pintu tetap kosong. Karpet boleh di bawah alat, poster menempel ke dinding terdekat.
+   - Tombol baru **Gear** berisi barang yang belum dipasang dan alat yang sudah berdiri di studio itu. Memindahkan alat tidak mencabut kabelnya.
+   - Kabel memutari semua alat di lantai, tiap kabel di jalurnya sendiri. Jalur kabel belum bisa dibentuk sendiri oleh pemain.
+   - Close-up bisa diputar (tarik), didekatkan (roda mouse atau cubit), dan otomatis memuat semua colokan di bagian layar yang kosong.
+   - **Simpanan versi 3.** Alat di slot lama tetap di tempatnya, atau bergeser sedikit kalau aturan baru memintanya. Kabel tetap tersambung.
+5. **Ruangan berikutnya terlihat dan bisa dibeli di lahannya.** Lahan sebelah menampilkan garis bentuk ruangan, papan harga dengan kemajuan pemain, dan lingkaran tempat menahan E (atau mengetuk di HP) untuk membangun. Setelah tutorial, HUD menampilkan target yang sama, dengan tombol `Build it` saat syaratnya terpenuhi.
+6. **Suasana kota** dibuat dari part dan terrain tanpa aset impor: pohon, semak, bukit, gedung latar, trotoar, lampu jalan, zebra cross, bangku, dan langit. Lahan kosong berumput dan berpohon. Pohon jalan dijauhkan dari tengah plot supaya kamera tidak terhalang.
+7. **Diuji di Studio (24 Des 2026, simpanan tiruan):**
+   - Desktop dengan mouse asli: pilih plot, beli dan pasang 5 alat, sambung kabel, pindah dan putar alat bersama kabelnya, tempat terlarang ditolak, satu sesi penuh sampai dibayar, tolak klien, dan membangun Practice Room di lahannya.
+   - Galaxy S22 Ultra dan iPhone 16 (simulator): seret, ketuk, putar, pasang, tarik kabel, dan putar pandangan dengan jari.
+   - 196 tes lulus. Bagian kota berisi sekitar 2.300 part; di laptop pemilik tetap 60 fps.
+   - **Belum diuji:** HP sungguhan (kelancaran dan cubit dua jari), dua pemain sekaligus, dan simpanan lama asli di DataStore (pindahannya diuji lewat tes otomatis).
+
+## 2026-12-24 — D37. Music Store dibangun
+
+Dasar: pemilik menyetujui desain Figma dan meminta tokonya dibangun. Acuan: `art/concept/music-store/` di cabang `art-2d-concepts` (commit `96ad042`). Rincian di luar desain diputuskan sesi utama; pemilik boleh membatalkan.
+
+1. **Satu gedung bersama di ujung barat jalan,** lahan 64 × 64, di antara plot 1 dan plot 4. Dindingnya bata, atapnya kaca, pintunya menghadap jalan. Semuanya dibuat dari part dengan ukuran dari desain, tanpa aset impor (sekitar 470 part).
+2. **Alat, kabel, dan dekorasi hanya bisa dibeli di toko.** Server menolak pembelian kalau karakter pemain tidak ada di lahan toko. Practice Room tetap dibeli di lahannya.
+3. **Dua cara ke toko:** jalan kaki, atau tombol **Music Store** di HUD. Di toko tombol itu menjadi **Back to studio**. Perpindahan ditutup tirai singkat, dan server yang memilih tujuan serta memindahkan pemain. Pemain yang memegang kabel atau alat harus menyelesaikannya dulu.
+4. **Dua cara membeli:** dekati atau ketuk satu barang untuk membuka kartunya, atau tekan **Browse** di sebuah section untuk melihat isinya. Dari situ section lain bisa dibuka lewat tab. Setiap barang bergambar 3D dan menunjukkan harga, syarat reputasi, atau "Coming soon".
+5. **Toko kecil 12 × 12 di plot dihapus** (sesuai desain). Lobi tahap 2 dibangun ulang dari part tanpa toko itu.
+6. **Stasiun barat pindah ke belakang toko,** di sisi plot 4. Klien plot 1 dan plot 4 yang datang dari barat keluar dari sana.
+7. **Berbeda dari desain:**
+   - Kartu barang terbuka pada jarak 4,5 stud, bukan 6. Dengan 6, tombol Browse hampir tidak pernah terlihat.
+   - Barang dipajang sedikit lebih besar daripada di lembar desain, supaya terbaca dari kamera orang ketiga.
+   - Label harga muncul dalam jarak 20 stud, dan nama kabel di label dipendekkan.
+   - Tombol **Gear** (D36) tetap ada di HUD studio. Di toko hanya ada Clients dan Back to studio.
+   - Di layar HP panel section dimulai di kanan tombol bawaan Roblox. Kalau layar terlalu sempit, tombol HUD di kanan disembunyikan selama panel terbuka.
+8. **Pengaman ketukan (`client/ui/Taps`).** Di Studio 0.750, tombol yang baru digambar kadang terlihat normal tetapi tidak menerima klik, misalnya seluruh HUD setelah pulang dari toko. Penyebabnya di mesin Roblox: tombol itu tidak ada di `GetGuiObjectsAtPosition`. Modul ini memeriksa setiap tombol baru dan memasang ulang bingkainya kalau tidak terdaftar.
+9. **Diuji di Studio (24 Des 2026):**
+   - Desktop dengan mouse asli, tanpa kode uji: pilih plot, ke toko, beli kelima alat awal, pulang, pasang satu alat.
+   - Dengan simpanan tiruan: pembelian di luar toko ditolak, semua section, kabel premium, pesan saat memegang kabel atau alat, lobi tahap 2, serta klien untuk plot 1 dan plot 4 dari kedua arah.
+   - Simulator iPhone 7, iPhone 16, dan iPad Air: HUD, kartu, dan panel section.
+   - Dua pemain di satu server lokal: rebutan plot yang sama (satu menang, yang lain mendapat pesan), jalan kaki dari plot 1 dan plot 4 sampai ke dalam toko (±20 detik), belanja dan teleport bersamaan, lalu satu pemain keluar dan plotnya kosong lagi.
+   - 360 panggilan dengan isi aneh ke 12 remote: tidak ada error di server, Cash dan reputasi tidak berubah.
+   - 205 tes lulus.
+   - **Belum diuji:** HP sungguhan. Apakah masalah di poin 8 juga terjadi di aplikasi Roblox, bukan hanya di Studio, belum diketahui.
