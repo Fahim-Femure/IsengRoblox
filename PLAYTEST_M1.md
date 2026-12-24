@@ -12,7 +12,7 @@ Uji ke **3–5 orang** yang belum pernah melihat game ini. Satu orang per sesi, 
 1. Buka terminal di folder proyek, lalu jalankan `rojo serve`.
 2. Buka place **Rent The Studio** di Roblox Studio. Di panel Rojo klik **Connect**, lalu **Accept** kalau diminta.
 3. Buka **Window → Output**, lalu klik ikon sapu untuk mengosongkan isinya.
-4. Minimal satu penguji memakai tampilan HP (Device Emulator di Studio, preset HP, posisi landscape).
+4. Minimal satu penguji memakai tampilan HP: menu **Test → Device Simulator**, pilih HP, posisi mendatar. Lebih baik lagi HP sungguhan lewat publish privat.
 
 ### Uji simpan data (dikerjakan pemilik, sekali saja)
 Uji lokal sejauh ini memakai penyimpanan tiruan: data hilang setiap Play dihentikan. Untuk menguji penyimpanan asli:

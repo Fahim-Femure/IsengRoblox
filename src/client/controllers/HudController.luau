@@ -2,8 +2,10 @@
 -- M0 HUD (PLAN.md step 9): client card with signal score, per-item status, message line,
 -- "Suggest" and cable-tier buttons. Renders state only; it never decides anything.
 local Players = game:GetService("Players")
+local GuiService = game:GetService("GuiService")
 local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local FAST = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local POP = TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -30,6 +32,8 @@ local viewButton: TextButton
 local shopButton: TextButton
 local clientsButton: TextButton
 local wallet: TextLabel
+local column: Frame
+local actionsList: UIListLayout
 local fillTween: Tween?
 local messageToken = 0
 
@@ -191,7 +195,7 @@ function HudController.init()
 	actionsSize.MinSize = Vector2.new(150, 280)
 	actionsSize.MaxSize = Vector2.new(260, 400)
 	actionsSize.Parent = actions
-	local actionsList = Instance.new("UIListLayout")
+	actionsList = Instance.new("UIListLayout")
 	actionsList.Padding = UDim.new(0, 8)
 	actionsList.VerticalAlignment = Enum.VerticalAlignment.Bottom
 	actionsList.SortOrder = Enum.SortOrder.LayoutOrder
@@ -227,6 +231,21 @@ function HudController.init()
 	walletText.MaxTextSize = 22
 	walletText.Parent = wallet
 	wallet.Parent = gui
+
+	-- Banners (active client, tutorial) stack in the free column between the client card (ends at
+	-- 0.32) and the wallet (starts at 0.74), so they never overlap on short phone screens.
+	column = Instance.new("Frame")
+	column.Name = "Banners"
+	column.AnchorPoint = Vector2.new(0.5, 0)
+	column.Position = UDim2.fromScale(0.53, 0.03)
+	column.Size = UDim2.fromScale(0.4, 0.4)
+	column.BackgroundTransparency = 1
+	local columnList = Instance.new("UIListLayout")
+	columnList.Padding = UDim.new(0, 6)
+	columnList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	columnList.SortOrder = Enum.SortOrder.LayoutOrder
+	columnList.Parent = column
+	column.Parent = gui
 
 	gui.Parent = playerGui
 end
@@ -273,6 +292,21 @@ end
 function HudController.setWallet(cash: number, reputation: number)
 	wallet.Text = string.format("Cash %d · Rep %d", cash, reputation)
 	pop(wallet)
+end
+
+-- Parent for banners; each child is one full-width row, ordered by LayoutOrder.
+function HudController.banners(): Frame
+	return column
+end
+
+-- On a phone the thumbstick and the jump button cover the HUD. The rack view needs no walking, so
+-- they are hidden there; in the free view the wiring buttons under the jump button go instead.
+function HudController.setRackControls(rack: boolean)
+	GuiService.TouchControlsEnabled = not rack
+	local free = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled and not rack
+	cableButton.Visible = not free
+	suggestButton.Visible = not free
+	actionsList.VerticalAlignment = if free then Enum.VerticalAlignment.Top else Enum.VerticalAlignment.Bottom
 end
 
 -- Shared look for panels built by other controllers (shop, placement).

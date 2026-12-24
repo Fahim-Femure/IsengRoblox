@@ -9,7 +9,6 @@ local Catalog = require(Shared:WaitForChild("signal"):WaitForChild("Catalog") ::
 local Satisfaction =
 	require(Shared:WaitForChild("clients"):WaitForChild("Satisfaction") :: ModuleScript) :: any
 local archetypeList = require(Shared:WaitForChild("config"):WaitForChild("archetypes") :: ModuleScript) :: any
-local studioList = require(Shared:WaitForChild("config"):WaitForChild("studios") :: ModuleScript) :: any
 
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
@@ -21,7 +20,6 @@ local ClientPanelController = {}
 
 local catalog: any
 local archetypes: { [string]: any } = {}
-local studioNames: { [string]: string } = {}
 local clientState: any = { waiting = {}, active = nil }
 local panelOpen = false
 local lastWaitingIds: { [number]: boolean } = {}
@@ -114,19 +112,14 @@ local function updateBanner()
 		return
 	end
 	local archetype = archetypes[a.archetypeId]
-	local who = string.format(
-		"%s · %s · %s",
-		a.name,
-		if archetype then archetype.displayName else "",
-		studioNames[a.studioId] or ""
-	)
+	local who = a.name .. " · " .. (if archetype then archetype.displayName else "")
 	banner.Visible = true
 	if a.state == "playing" and remainingAt then
 		local left = math.max(0, math.ceil(remainingAt - os.clock()))
-		bannerText.Text = string.format("%s — playing %d:%02d", who, left // 60, left % 60)
+		bannerText.Text = string.format("%s\nPlaying %d:%02d", who, left // 60, left % 60)
 		bannerButton.Visible = false
 	else
-		bannerText.Text = who .. " — wire the studio, then start"
+		bannerText.Text = who .. "\nWire the studio, then start"
 		bannerButton.Visible = true
 	end
 end
@@ -135,17 +128,12 @@ local function buildBanner()
 	local style = HudController.style()
 	banner = Instance.new("Frame")
 	banner.Name = "ActiveClient"
-	banner.AnchorPoint = Vector2.new(0.5, 0)
-	banner.Position = UDim2.fromScale(0.53, 0.03)
-	banner.Size = UDim2.fromScale(0.38, 0.08)
+	banner.LayoutOrder = 1
+	banner.Size = UDim2.new(1, 0, 0, 52)
 	banner.BackgroundColor3 = style.panel
 	banner.BackgroundTransparency = 0.08
 	banner.Visible = false
 	style.corner(banner, 12)
-	local size = Instance.new("UISizeConstraint")
-	size.MinSize = Vector2.new(300, 48)
-	size.MaxSize = Vector2.new(640, 72)
-	size.Parent = banner
 	bannerText = Instance.new("TextLabel")
 	bannerText.BackgroundTransparency = 1
 	bannerText.Position = UDim2.fromOffset(12, 0)
@@ -168,12 +156,16 @@ local function buildBanner()
 	bannerButton.TextColor3 = style.cream
 	bannerButton.BackgroundColor3 = style.good
 	style.corner(bannerButton, 10)
+	local buttonPad = Instance.new("UIPadding")
+	buttonPad.PaddingLeft = UDim.new(0, 8)
+	buttonPad.PaddingRight = UDim.new(0, 8)
+	buttonPad.Parent = bannerButton
 	bannerButton.Parent = banner
 	bannerButton.Activated:Connect(function()
 		style.pop(bannerButton)
 		remote("RequestStartSession"):FireServer()
 	end)
-	banner.Parent = HudController.gui()
+	banner.Parent = HudController.banners()
 end
 
 local function onClientState(state: any)
@@ -238,9 +230,6 @@ function ClientPanelController.init()
 	catalog = Catalog.default()
 	for _, a in archetypeList do
 		archetypes[a.id] = a
-	end
-	for _, s in studioList do
-		studioNames[s.id] = s.displayName
 	end
 end
 

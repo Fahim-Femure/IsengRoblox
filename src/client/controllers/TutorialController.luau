@@ -16,18 +16,12 @@ local function build()
 	local style = HudController.style()
 	frame = Instance.new("Frame")
 	frame.Name = "Tutorial"
-	frame.AnchorPoint = Vector2.new(0.5, 0)
-	-- The free column between the client card (ends at 0.32) and the wallet (starts at 0.74).
-	frame.Position = UDim2.fromScale(0.53, 0.13)
-	frame.Size = UDim2.fromScale(0.38, 0.1)
+	frame.LayoutOrder = 2
+	frame.Size = UDim2.new(1, 0, 0, 58)
 	frame.BackgroundColor3 = Color3.fromRGB(0x23, 0x4A, 0x5C)
 	frame.BackgroundTransparency = 0.05
 	frame.Visible = false
 	style.corner(frame, 12)
-	local size = Instance.new("UISizeConstraint")
-	size.MinSize = Vector2.new(300, 56)
-	size.MaxSize = Vector2.new(700, 96)
-	size.Parent = frame
 	label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
 	label.Position = UDim2.fromOffset(12, 4)
@@ -60,7 +54,7 @@ local function build()
 			)
 		end
 	end)
-	frame.Parent = HudController.gui()
+	frame.Parent = HudController.banners()
 end
 
 local function onStep(step: any)
@@ -75,6 +69,7 @@ local function onStep(step: any)
 	currentId = step.id
 	label.Text = string.format("Step %d/%d · %s", step.index, step.total, step.text)
 	ok.Visible = step.needsAck == true
+	label.Size = UDim2.new(1, if ok.Visible then -110 else -24, 1, -8)
 	frame.Visible = true
 end
 

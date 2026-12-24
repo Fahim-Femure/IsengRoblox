@@ -190,8 +190,11 @@ Audit dikerjakan sesi utama dengan daftar periksa `roblox-security`; agen `roblo
 - `lib/AssetLibrary` mengambil salinan dari folder `Assets` dan memasang warna neon dari config `assetTints` (dibuat otomatis dari data Blender).
 - `lib/PlotBuilder` memakai model untuk lahan, lobi, toko, studio, alat, meja rak, dekorasi, dan pajangan kosong. Lahan dan dinding hanya dibangun ulang saat tahap plot berubah; pasang dan lepas alat hanya membangun ulang isi studio.
 - **Diuji di Studio (Play solo):** tutorial 1–6 sampai bayaran (52 Cash, Rep +1) dengan model 3D; semua jenis alat dan dekorasi M1 di Practice Room; papan DIJUAL dan hologram di tahap 1. Total 133 tes lulus.
-- **Belum diverifikasi:** tampilan dan kelancaran di HP, plot sisi selatan, dan lebih dari satu pemain dalam satu server.
-- **Belum dibuat:** animasi NPC, pajangan band istimewa, isi studio S3–S5.
+- **NPC hidup (`NpcController`):** masuk lewat pintu, diam, ikut bermain selama sesi, lalu keluar. Gerakannya dihitung di klien; server hanya memberi tanda `Playing` dan `Leaving`.
+- **Tampilan HP** (Device Simulator, iPhone XR mendatar): banner bersusun dan tidak menimpa, kontrol sentuh disembunyikan di Rack view, tombol kabel disembunyikan di Free view supaya tidak tertindih tombol lompat, kamera rak sedikit didongakkan di layar pendek, panel toko lebih tinggi.
+- **Dua pemain dalam satu server:** plot sisi utara dan selatan bermain bersamaan sampai dibayar; satu pemain keluar, yang lain tetap lanjut tanpa error.
+- **Belum diverifikasi:** kelancaran di HP sungguhan, dan lebih dari dua pemain.
+- **Belum dibuat:** pajangan band istimewa, isi studio S3–S5.
 
 ## 4. Urutan dan laporan
 | Gelombang | Langkah | Hasil yang dilaporkan ke pemilik |

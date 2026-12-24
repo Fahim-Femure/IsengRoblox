@@ -357,13 +357,17 @@ local function applyView()
 		local depth = floor.Size.Z
 		-- High enough to see the power strip's sockets over a mic stand in the source row.
 		local eye = floor.CFrame * Vector3.new(0, 14.5, -depth / 2 + 3)
-		local target = floor.CFrame * Vector3.new(0, 1.5, depth / 4) -- the rack row
+		-- Aim at the rack row; on short (phone) screens a little above it, which moves the row down
+		-- and out from under the banners.
+		local aim = if camera.ViewportSize.Y < 500 then 5 else 1.5
+		local target = floor.CFrame * Vector3.new(0, aim, depth / 4)
 		camera.CameraType = Enum.CameraType.Scriptable
 		camera.CFrame = CFrame.lookAt(eye, target)
 	else
 		camera.CameraType = Enum.CameraType.Custom
 	end
 	setCharacterGhost(rackView and floor ~= nil)
+	HudController.setRackControls(rackView and floor ~= nil)
 	HudController.setView(if rackView then "Rack" else "Free")
 end
 

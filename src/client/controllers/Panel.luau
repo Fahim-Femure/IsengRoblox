@@ -59,7 +59,7 @@ function Panel.open(title: string, rows: { Row })
 	frame.Name = "Panel"
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
 	frame.Position = UDim2.fromScale(0.5, 0.5)
-	frame.Size = UDim2.fromScale(0.5, 0.7)
+	frame.Size = UDim2.fromScale(0.5, 0.86)
 	frame.BackgroundColor3 = style.panel
 	frame.BackgroundTransparency = 0.05
 	style.corner(frame, 16)

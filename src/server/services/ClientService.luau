@@ -2,6 +2,7 @@
 -- Clients (GDD 4, D27 K7): a per-player queue, accept/decline, one active session at a time, an NPC
 -- in the studio, and payout through Actions.settle when the session ends. Queue and session live in
 -- memory (not saved): leaving ends them without pay.
+local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -29,6 +30,7 @@ local SaveService = require(script.Parent:WaitForChild("SaveService") :: ModuleS
 local StudioService = require(script.Parent:WaitForChild("StudioService") :: ModuleScript) :: any
 
 local TICK_SECONDS = 1
+local LEAVE_SECONDS = 1.6 -- the NPC walks out before it is removed (NpcController.WALK_SECONDS)
 local TUTORIAL_ARCHETYPE = "solo_acoustic"
 
 type Active = { session: any, archetype: any, npc: any, model: Model? }
@@ -137,6 +139,7 @@ local function spawnNpc(player: Player, studioId: string, npc: any): Model?
 	local spot = floor.CFrame * CFrame.new(0, floor.Size.Y / 2, -floor.Size.Z / 2 + 8)
 	local figure = AssetLibrary.clone("CH_" .. npc.id .. "_" .. npc.name, spot, nil, npcFolder)
 	if figure then
+		figure.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 		nameTag(figure, npc.name)
 		return figure
 	end
@@ -172,7 +175,7 @@ local function spawnNpc(player: Player, studioId: string, npc: any): Model?
 	return model
 end
 
--- Drops the active client and its NPC.
+-- Drops the active client; its NPC walks out.
 local function clearActive(player: Player)
 	local st = states[player]
 	local active = st and st.active
@@ -181,7 +184,8 @@ local function clearActive(player: Player)
 	end
 	st.active = nil
 	if active.model then
-		active.model:Destroy()
+		active.model:SetAttribute("Leaving", true)
+		Debris:AddItem(active.model, LEAVE_SECONDS)
 		active.model = nil
 	end
 end
@@ -338,6 +342,9 @@ local function onStart(player: Player)
 		return
 	end
 	local ok, err = Session.start(st.active.session, os.clock(), st.active.archetype.sessionSeconds)
+	if ok and st.active.model then
+		st.active.model:SetAttribute("Playing", true)
+	end
 	Net.remote("ActionResult"):FireClient(player, "start", ok, err)
 	push(player)
 end

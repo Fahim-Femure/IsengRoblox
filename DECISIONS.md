@@ -567,4 +567,4 @@ Diminta pemilik ("Ya, pasang"). Rincian teknis diputuskan sesi utama; pemilik bo
 4. **Colokan berjajar di panel kecil di depan alat**, bukan di posisi `PORT_*` pada model. Banyak port asli ada di belakang alat dan tidak terlihat dari Rack view. `ports.json` tetap disimpan untuk dipakai nanti.
 5. **Tier alat mengikuti tahap studio** tempat alat dipasang: Garage Booth = T1, Practice Room = T2 (D8).
 6. **Arah plot dibetulkan.** Greybox lama terbalik kiri-kanan dari D25; sekarang x = 0 ada di kiri dilihat dari jalan.
-7. **NPC klien memakai model `CH_*`** (D28) dan berdiri diam. Animasi menyusul.
+7. **NPC klien memakai model `CH_*`** (D28). Gerakannya dibuat kode di klien, bukan animasi Roblox, karena modelnya mesh terpisah tanpa rig.
