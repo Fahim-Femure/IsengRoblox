@@ -297,6 +297,109 @@ local function piano(): Model
 	return m
 end
 
+-- A studio monitor on its pole: two cones and a ring of light.
+local function monitor(): Model
+	local m = model("Monitor")
+	drum(m, "Foot", CHARCOAL, Vector3.zero, Vector3.new(0, 0.14, 0), 0.9)
+	drum(m, "Pole", SILVER, Vector3.new(0, 0.14, 0), Vector3.new(0, 1.7, 0), 0.12)
+	box(m, "Cabinet", CHARCOAL, -1, 1.8, -0.75, 1, 4.6, 0.9)
+	box(m, "Front", hex("#6F4429"), -0.92, 1.88, -0.82, 0.92, 4.52, -0.75)
+	drum(m, "Woofer", GRAPHITE, Vector3.new(0, 2.75, -0.92), Vector3.new(0, 0, 0.12), 0.72)
+	drum(m, "Cone", AMBER, Vector3.new(0, 2.75, -0.96), Vector3.new(0, 0, 0.06), 0.28)
+	drum(m, "Tweeter", GRAPHITE, Vector3.new(0, 3.95, -0.92), Vector3.new(0, 0, 0.12), 0.34)
+	return m
+end
+
+-- The console: fourteen channels, a meter bridge and wooden ends.
+local function console(): Model
+	local m = model("Console")
+	box(m, "Case", CHARCOAL, -4.3, 0, -1.4, 4.3, 0.55, 1.4)
+	box(m, "Face", hex("#5C626B"), -4.2, 0.55, -1.3, 4.2, 0.6, 1.1)
+	for _, x in { -4.5, 4.3 } do
+		box(m, "End", hex("#6F4429"), x, 0, -1.4, x + 0.2, 1.1, 1.4)
+	end
+	box(m, "Bridge", CHARCOAL, -4.3, 0.55, 1, 4.3, 1.1, 1.4)
+	for i = 0, 13 do
+		local x = 3.85 - i * 0.55
+		local tint = if i < 8 then hex("#2E8C86") elseif i < 10 then hex("#5CC06A") else AMBER
+		box(m, "Slot", CHARCOAL, x - 0.03, 0.6, -1.15, x + 0.03, 0.62, -0.2)
+		local z = -0.95 + (i * 3 % 5) * 0.14
+		box(m, "Fader", CREAM, x - 0.14, 0.6, z - 0.1, x + 0.14, 0.78, z + 0.1)
+		drum(m, "Knob", tint, Vector3.new(x, 0.6, 0.1), Vector3.yAxis * 0.15, 0.12)
+		drum(m, "Knob", SILVER, Vector3.new(x, 0.6, 0.5), Vector3.yAxis * 0.15, 0.12)
+		box(m, "Meter", tint, x - 0.12, 0.72, 0.97, x + 0.12, 0.8 + (i * 5 % 7) * 0.035, 1)
+	end
+	box(m, "Master", hex("#DE5A3E"), -4.1, 0.6, -0.8, -3.8, 0.8, -0.56)
+	return m
+end
+
+-- The backing player: a rack with a screen, two reels and buttons.
+local function backing(): Model
+	local m = model("Backing")
+	box(m, "Case", hex("#2E8C86"), -1.1, 0.2, -0.6, 1.1, 3.2, 0.75)
+	box(m, "Front", CHARCOAL, -0.98, 0.35, -0.68, 0.98, 3.05, -0.6)
+	for _, x in { -0.48, 0.48 } do
+		drum(m, "Reel", SILVER, Vector3.new(x, 2.45, -0.78), Vector3.new(0, 0, 0.1), 0.4)
+		drum(m, "Hub", CHARCOAL, Vector3.new(x, 2.45, -0.8), Vector3.new(0, 0, 0.05), 0.13)
+	end
+	box(m, "Screen", hex("#A9D3DC"), -0.8, 1.35, -0.73, 0.8, 1.85, -0.68)
+	for i = 0, 3 do
+		local tint = if i == 1 then hex("#5CC06A") elseif i == 2 then hex("#DE5A3E") else CREAM
+		box(m, "Button", tint, -0.8 + i * 0.43, 0.75, -0.76, -0.5 + i * 0.43, 1.05, -0.68)
+	end
+	for _, x in { -0.85, 0.65 } do
+		box(m, "Foot", CHARCOAL, x, 0, -0.5, x + 0.2, 0.2, 0.6)
+	end
+	return m
+end
+
+-- The patch panel: a slanted box full of sockets.
+local function patch(): Model
+	local m = model("Patch")
+	box(m, "Case", GRAPHITE, -1.8, 0, -0.6, 1.8, 2, 0.7)
+	box(m, "Lid", CHARCOAL, -1.8, 2, -0.7, 1.8, 2.2, 0.7)
+	box(m, "Plate", SILVER, -1.65, 0.95, -0.66, 1.65, 1.9, -0.6)
+	for i = 0, 7 do
+		local tint = if i < 6 then hex("#E9C24A") else hex("#5CC06A")
+		local x, y = 1.2 - (i % 4) * 0.8, if i < 4 then 1.65 else 1.2
+		drum(m, "Socket", CHARCOAL, Vector3.new(x, y, -0.7), Vector3.new(0, 0, 0.05), 0.17)
+		drum(m, "Core", tint, Vector3.new(x, y, -0.72), Vector3.new(0, 0, 0.03), 0.09)
+	end
+	for _, x in { -1.8, 1.6 } do
+		box(m, "Grip", AMBER, x, 2.2, -0.3, x + 0.2, 2.4, 0.3)
+	end
+	return m
+end
+
+-- A bass trap: a tall column of foam wedges for a corner.
+local function trap(): Model
+	local m = model("Trap")
+	local foam = hex("#3D3A5A")
+	box(m, "Base", CHARCOAL, -0.9, 0, -0.9, 0.9, 0.2, 0.9)
+	box(m, "Core", foam, -0.7, 0.2, -0.7, 0.7, 6.4, 0.7)
+	for i = 0, 7 do
+		local y = 0.35 + i * 0.76
+		box(m, "Wedge", foam, -0.9, y, -0.9, 0.9, y + 0.4, 0.9)
+	end
+	box(m, "Cap", AMBER, -0.75, 6.4, -0.75, 0.75, 6.5, 0.75)
+	return m
+end
+
+-- A diffuser: wooden blocks of different depth, on a wall.
+local function diffuser(): Model
+	local m = model("Diffuser")
+	local tints = { hex("#B9844F"), hex("#D8C09C"), hex("#6F4429") }
+	box(m, "Back", hex("#6F4429"), -2, 0, 0.1, 2, 2.6, 0.2)
+	for i = 0, 7 do
+		for j = 0, 4 do
+			local depth = 0.08 + ((i * 3 + j * 5) % 4) * 0.07
+			local x, y = -1.96 + i * 0.49, 0.03 + j * 0.51
+			box(m, "Block", tints[(i + 2 * j) % 3 + 1], x, y, 0.1 - depth, x + 0.46, y + 0.48, 0.1)
+		end
+	end
+	return m
+end
+
 -- The store in miniature, about 5.6 wide.
 local function store(): Model
 	local m = model("Store")
@@ -334,6 +437,12 @@ local BUILD: { [string]: () -> Model } = {
 	synth = synth,
 	pads = pads,
 	piano = piano,
+	monitor = monitor,
+	console = console,
+	backing = backing,
+	patch = patch,
+	trap = trap,
+	diffuser = diffuser,
 	store = store,
 }
 

@@ -1,6 +1,5 @@
 --!strict
--- Regular client NPCs (D28, D42; source: art/concept/common/ROSTER_COMMON.md; the c.. that are not here
--- belong to clients of later updates; c05 and c10 work for the player, see config/staff). Shown as the model CH_<id>_<name> from the Assets folder (D31); the colours are for the
+-- Regular client NPCs (D28, D42; source: art/concept/common/ROSTER_COMMON.md; c05 and c10 work for the player, see config/staff). Shown as the model CH_<id>_<name> from the Assets folder (D31); the colours are for the
 -- plain rig used when that model is not imported: torso/arms = top, legs = bottom, head = skin.
 export type NpcDef = {
 	id: string,
@@ -291,6 +290,30 @@ local npcs: { NpcDef } = {
 		skin = "#A87752",
 		top = "#FAF6EF",
 		bottom = "#3D3A5A",
+	},
+	{
+		id = "c38",
+		name = "Chloe",
+		archetypeId = "pop_group",
+		skin = "#E2B796",
+		top = "#E9C24A",
+		bottom = "#FAF6EF",
+	},
+	{
+		id = "c39",
+		name = "Luca",
+		archetypeId = "pop_group",
+		skin = "#C99872",
+		top = "#FAF6EF",
+		bottom = "#2E8C86",
+	},
+	{
+		id = "c40",
+		name = "Nina",
+		archetypeId = "pop_group",
+		skin = "#A87752",
+		top = "#F3E7D1",
+		bottom = "#2E8C86",
 	},
 }
 

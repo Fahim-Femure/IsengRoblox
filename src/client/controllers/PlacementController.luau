@@ -35,6 +35,9 @@ local MESSAGES: { [string]: string } = {
 	OUT_OF_ROOM = "That is outside the room.",
 	BLOCKS_DOOR = "Keep the doorway free.",
 	OVERLAP = "Something else stands there.",
+	IN_WALL = "The control room wall is in the way.",
+	TOP_LEVEL = "Nobody is better at it already.",
+	NEEDS_BIGGER_STUDIO = "Open the next studio first.",
 	NOT_PLACED = "That item isn't placed.",
 	CABLE_LOCKED = "Buy that cable in the Music Store first.",
 	NOT_IN_STORE = "Go to the Music Store to buy that.",
@@ -58,6 +61,7 @@ local SHORT: { [string]: string } = {
 	OUT_OF_ROOM = "Outside",
 	BLOCKS_DOOR = "In the doorway",
 	OVERLAP = "No room here",
+	IN_WALL = "In the wall",
 }
 
 local TURN_DELAY, TURN_EVERY = 0.35, 0.07 -- seconds: holding the turn key keeps turning
@@ -497,6 +501,7 @@ function PlacementController.start()
 			local done = {
 				build = "Your new room is ready! Walk in and place your gear.",
 				hire = "Welcome to the team!",
+				train = "Your staff got faster!",
 				duty = "Got it.",
 				quest = "Quest reward claimed!",
 				style = "Your studio has a new style!",

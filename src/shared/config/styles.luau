@@ -30,9 +30,9 @@ local list: { Types.StyleDef } = {
 		displayName = "Electronic",
 		accent = "#2E8C86",
 		icon = "mixer",
-		likes = { "synth_duo" },
+		likes = { "synth_duo", "pop_group" },
 		pay = 1.4,
-		text = { "+40% Cash from synth duos.", "+2% more for each point above their goal." },
+		text = { "+40% Cash from synth duos and pop.", "+2% more for each point above their goal." },
 		overshoot = { perPoint = 0.02, max = 0.2 },
 	},
 	{

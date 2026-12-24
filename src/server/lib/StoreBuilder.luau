@@ -478,6 +478,11 @@ local function buildFurniture()
 	for i, icon in { "mixer", "mixer", "amp", "mixer" } do
 		mixerTable(12 + i * 8, icon)
 	end
+	-- The console has a table of its own in front.
+	local desk = furniture(32, 51, 0)
+	box(desk, "Table", CHARCOAL, -3.9, 0, -1.3, 3.9, 2.5, 1.3)
+	box(desk, "TableGrill", WALNUT, -3.5, 0.4, 1.3, 3.5, 2.1, 1.4)
+	box(desk, "TableTop", OAK, -4.4, 2.5, -1.6, 4.4, 2.8, 1.6, WOOD)
 	speakerRack(35)
 	speakerRack(41)
 

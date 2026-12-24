@@ -11,7 +11,8 @@
 --   RequestAccept(clientId, studioId), RequestDecline(clientId), RequestStartSession(studioId)
 --   RequestTutorialAck(stepId)
 --   RequestClaimPlot(plotIndex)       0-based; only while the player has no plot
---   RequestHire(staffId), RequestDuty(staffId, on)   the people in the lobby (config/staff)
+--   RequestHire(staffId), RequestTrain(staffId), RequestDuty(staffId, on)   the people in the lobby
+--                                     (config/staff)
 --   RequestStyle(studioId, styleId)   what a studio is known for (config/styles)
 --   RequestClaimQuest(span, index)    "daily" or "weekly", and its place in that list
 -- Server -> client:
@@ -51,6 +52,7 @@ export type RemoteName =
 	| "RequestDuty"
 	| "RequestClaimQuest"
 	| "RequestStyle"
+	| "RequestTrain"
 
 local NAMES: { RemoteName } = {
 	"RequestConnect",
@@ -78,6 +80,7 @@ local NAMES: { RemoteName } = {
 	"RequestDuty",
 	"RequestClaimQuest",
 	"RequestStyle",
+	"RequestTrain",
 }
 
 return NAMES

@@ -43,7 +43,13 @@ return function(T)
 				NextStudio.goal({
 					cash = 1,
 					reputation = 1,
-					studios = { "garage_booth", "practice_room", "band_room" },
+					studios = {
+						"garage_booth",
+						"practice_room",
+						"band_room",
+						"recording_studio",
+						"pro_studio",
+					},
 				}),
 				nil
 			)

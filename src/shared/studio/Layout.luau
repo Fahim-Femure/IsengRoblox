@@ -12,7 +12,7 @@ local visuals = require("../config/deviceVisuals")
 export type Point = { x: number, z: number }
 export type Spot = { x: number, z: number, r: number }
 export type Placed = { defId: string, spot: Spot }
-export type LayoutError = "OUT_OF_ROOM" | "BLOCKS_DOOR" | "OVERLAP"
+export type LayoutError = "OUT_OF_ROOM" | "BLOCKS_DOOR" | "IN_WALL" | "OVERLAP"
 
 -- A rectangle on the floor, turned by `r` around (x, z): `half` studs to both sides, `front` studs
 -- towards where it faces and `back` studs the other way.
@@ -147,6 +147,23 @@ local function doorway(studio: Types.StudioDef): Box
 	}
 end
 
+-- The partition of a control room, as boxes on the floor.
+function Layout.walls(studio: Types.StudioDef): { Box }
+	local list = {}
+	for _, w in studio.walls or {} do
+		local depth = (w[4] - w[2]) / 2
+		table.insert(list, {
+			x = (w[1] + w[3]) / 2,
+			z = (w[2] + w[4]) / 2,
+			r = 0,
+			half = (w[3] - w[1]) / 2,
+			front = depth,
+			back = depth,
+		})
+	end
+	return list
+end
+
 local function round(value: number): number
 	return math.round(value / GRID) * GRID
 end
@@ -216,6 +233,11 @@ function Layout.check(
 	if not wall and not flat and Layout.overlaps(box, doorway(studio)) then
 		return false, "BLOCKS_DOOR"
 	end
+	for _, partition in if wall then {} else Layout.walls(studio) do
+		if Layout.overlaps(box, partition) then
+			return false, "IN_WALL"
+		end
+	end
 	for _, other in others do
 		-- Posters, rugs and gear on the floor never get in each other's way.
 		if Layout.isWallItem(other.defId) == wall and Layout.isFlat(other.defId) == flat then
@@ -255,9 +277,10 @@ function Layout.nearest(studio: Types.StudioDef, defId: string, wish: Spot, othe
 	return nil
 end
 
--- Boxes of everything that stands on the floor: what cables and clients go round.
-function Layout.obstacles(items: { Placed }): { Box }
-	local list = {}
+-- Boxes of everything that stands on the floor: what cables and clients go round. With `studio`, its
+-- partition as well.
+function Layout.obstacles(items: { Placed }, studio: Types.StudioDef?): { Box }
+	local list = if studio then Layout.walls(studio) else {}
 	for _, item in items do
 		if not Layout.isWallItem(item.defId) and not Layout.isFlat(item.defId) then
 			table.insert(list, Layout.box(item.defId, item.spot))

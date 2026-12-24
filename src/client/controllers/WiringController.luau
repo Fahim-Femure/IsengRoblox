@@ -121,6 +121,15 @@ local function indexPlot(folder: Folder)
 	end)
 end
 
+local function studioDef(studioId: string): any
+	for _, studio in studioList do
+		if studio.id == studioId then
+			return studio
+		end
+	end
+	return nil
+end
+
 local function mirrorOf(studioId: string): any
 	return mirrors[studioId] or Graph.new(catalog)
 end
@@ -292,7 +301,7 @@ local function redrawCables()
 	local wanted: { [string]: boolean } = {}
 	for studioId, mirror in mirrors do
 		local floor = studioFloor(studioId)
-		local boxes = Layout.obstacles(PlacementController.gearIn(studioId))
+		local boxes = Layout.obstacles(PlacementController.gearIn(studioId), studioDef(studioId))
 		for index, conn in mirror.connections do
 			local from, to = key(studioId, conn.from), key(studioId, conn.to)
 			local a, b = portParts[from], portParts[to]
@@ -335,7 +344,7 @@ local function guestOf(studioId: string): any?
 	local snap = snaps[studioId]
 	local archetype = snap and archetypes[snap.archetypeId]
 	local known = StateController.styleOf(studioId)
-	return archetype and Style.apply(archetype, if known then known.style else nil)
+	return archetype and Style.apply(archetype, if known then known.style else nil, studioId)
 end
 
 -- Where a required device stands on its way to the speaker (HudView.ItemStatus).
@@ -411,6 +420,7 @@ local function showHud(studioId: string)
 		styleName = if style then style.displayName else nil,
 		score = snap.signalScore,
 		goal = archetype.targetSignal,
+		room = snap.room,
 		lines = lines,
 	})
 end
@@ -517,7 +527,7 @@ local function setCharacterGhost(ghost: boolean)
 end
 
 -- The bars of the studio's open front and the sign over its door, see-through in the close-up: they cross the view from above.
-local FRONT_BARS = { TopRail = true, Mullion = true, DoorPost = true, StyleSign = true }
+local FRONT_BARS = { TopRail = true, Mullion = true, DoorPost = true, StyleSign = true, ControlPost = true }
 local clearedBars: { BasePart } = {}
 
 local function setClear(bar: BasePart, clear: boolean)
@@ -994,7 +1004,7 @@ local function drawHand()
 	local targetPart = if target and not samePort(from, target) then portParts[key(studioId, target)] else nil
 	local points: { any }
 	if targetPart then
-		local boxes = Layout.obstacles(PlacementController.gearIn(studioId))
+		local boxes = Layout.obstacles(PlacementController.gearIn(studioId), studioDef(studioId))
 		points = plugIn(floor, boxes, radius, 0, part, handPlugs[1], targetPart, handPlugs[2])
 	else
 		local start = CableMesh.plugInto(handPlugs[1], part.Position, portOut(part))

@@ -10,6 +10,7 @@ export type Goal = {
 	minReputation: number,
 	reputation: number,
 	ready: boolean,
+	pay: number, -- clients pay this many times as much there
 }
 
 local NextStudio = {}
@@ -32,6 +33,7 @@ function NextStudio.goal(state: { cash: number, reputation: number, studios: { s
 		cash = state.cash,
 		minReputation = best.minReputation,
 		reputation = state.reputation,
+		pay = best.pay or 1,
 		ready = state.cash >= best.price and state.reputation >= best.minReputation,
 	}
 end

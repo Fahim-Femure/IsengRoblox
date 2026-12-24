@@ -36,7 +36,7 @@ end
 -- What to show for a model that is not imported yet: a name for ui/StoreProps (deviceVisuals `prop`).
 function UiModels.propOf(modelName: string): string?
 	for _, v in visuals :: any do
-		if v.prop and string.match(modelName, "^(.-)_T%d$") == v.asset then
+		if v.prop and (modelName == v.asset or string.match(modelName, "^(.-)_T%d$") == v.asset) then
 			return v.prop
 		end
 	end

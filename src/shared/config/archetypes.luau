@@ -149,6 +149,30 @@ local archetypes: { Types.Archetype } = {
 			{ at = "drum_kit", npcs = { "c23", "c36" } },
 		},
 	},
+	{
+		-- The VIPs (GDD 4.1): little gear, but it has to sound great.
+		id = "pop_group",
+		displayName = "Pop Group",
+		items = {
+			{ defId = "keyboard", weight = 1 },
+			{ defId = "backing_player", weight = 1 },
+			{ defId = "mic_dynamic", weight = 2 },
+			{ defId = "mic_dynamic", weight = 1 },
+			{ defId = "mic_dynamic", weight = 1 },
+			{ defId = "mic_dynamic", weight = 1 },
+		},
+		targetSignal = 78,
+		environmentTarget = 8,
+		basePay = 650,
+		sessionSeconds = 20,
+		minReputation = 700,
+		members = {
+			{ at = "mic_dynamic", npcs = { "c38" } },
+			{ at = "mic_dynamic", npcs = { "c39" } },
+			{ at = "mic_dynamic", npcs = { "c40" } },
+			{ at = "keyboard", npcs = { "c22" } },
+		},
+	},
 }
 
 return archetypes

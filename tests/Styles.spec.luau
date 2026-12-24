@@ -106,6 +106,24 @@ return function(T)
 		end)
 	end)
 
+	T.describe("Pay by studio", function()
+		T.it("the big studios pay more, on top of the style", function()
+			local pop = byId.pop_group
+			T.eq(Style.apply(pop, nil, "garage_booth"), pop)
+			T.eq(Style.apply(pop, nil, "pro_studio").basePay, math.floor(pop.basePay * 1.5 + 0.5))
+			T.eq(
+				Style.apply(pop, "electronic", "pro_studio").basePay,
+				math.floor(pop.basePay * 1.5 * 1.4 + 0.5)
+			)
+			T.eq(
+				Style.apply(pop, "rock", "pro_studio").targetSignal,
+				pop.targetSignal,
+				"not a style they like"
+			)
+			T.eq(Style.apply(pop, nil, "nowhere"), pop)
+		end)
+	end)
+
 	T.describe("Choosing a style", function()
 		T.it("opens with the Band Room, the first one is free, another one costs", function()
 			local data = Starter.furnished(ctx)

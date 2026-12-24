@@ -31,22 +31,6 @@ export type Section = {
 	items: { Item },
 }
 
-local SOON = "Not for sale yet."
-
-local function soon(id: string, name: string, at: { number }, turn: number, prop: string?): Item
-	return {
-		id = id,
-		shop = nil,
-		ref = nil,
-		name = name,
-		use = SOON,
-		at = at,
-		turn = turn,
-		scale = 1,
-		prop = prop or "case",
-	}
-end
-
 local sections: { Section } = {
 	{
 		id = "guitars",
@@ -184,6 +168,16 @@ local sections: { Section } = {
 				turn = 0,
 				scale = 0.9,
 			},
+			{
+				id = "mixer_16ch",
+				shop = "buy_mixer_16ch",
+				ref = "mixer_16ch",
+				name = "Studio Console",
+				use = "14 inputs: every band stays plugged in.",
+				at = { 32, 2.9, 51 },
+				turn = 0,
+				scale = 0.8,
+			},
 		},
 	},
 	{
@@ -206,7 +200,16 @@ local sections: { Section } = {
 				turn = -90,
 				scale = 1.6,
 			},
-			soon("monitor", "Studio Monitor", { 57.4, 3.1, 41 }, -90),
+			{
+				id = "monitor",
+				shop = "buy_monitor",
+				ref = "monitor",
+				name = "Studio Monitor",
+				use = "The clearest speaker. Plays your mix in the room.",
+				at = { 57.4, 3.1, 41 },
+				turn = -90,
+				scale = 0.6,
+			},
 		},
 	},
 	{
@@ -239,6 +242,16 @@ local sections: { Section } = {
 				at = { 32, 2.82, 36.9 },
 				turn = 180,
 				scale = 0.7,
+			},
+			{
+				id = "patch_panel",
+				shop = "buy_patch_panel",
+				ref = "patch_panel",
+				name = "Patch Panel",
+				use = "8 cables in, 1 cable out to your mixer. Needs no power.",
+				at = { 36.2, 2.82, 36.9 },
+				turn = 180,
+				scale = 0.6,
 			},
 			{
 				id = "xlr_premium",
@@ -288,6 +301,17 @@ local sections: { Section } = {
 				scale = 1.4,
 			},
 			{
+				id = "diffuser",
+				shop = "buy_diffuser",
+				ref = "diffuser",
+				name = "Wall Diffuser",
+				short = "Diffuser",
+				use = "Adds 3% signal to a studio, up to 15% in all.",
+				at = { 12, 3.4, 58.7 },
+				turn = 0,
+				scale = 0.8,
+			},
+			{
 				id = "rug_round",
 				shop = "buy_rug_round",
 				ref = "rug_round",
@@ -306,6 +330,16 @@ local sections: { Section } = {
 				at = { 14, 0.42, 57.2 },
 				turn = 0,
 				scale = 1.5,
+			},
+			{
+				id = "bass_trap",
+				shop = "buy_bass_trap",
+				ref = "bass_trap",
+				name = "Bass Trap",
+				use = "Adds 3% signal to a studio, up to 15% in all.",
+				at = { 7.2, 0.42, 54 },
+				turn = 0,
+				scale = 0.8,
 			},
 		},
 	},
@@ -359,6 +393,17 @@ local sections: { Section } = {
 				at = { 55.6, 0.5, 46 },
 				turn = 0,
 				scale = 1,
+			},
+			{
+				id = "backing_player",
+				shop = "buy_backing_player",
+				ref = "backing_player",
+				name = "Backing Player",
+				short = "Backing",
+				use = "Plays along with a Pop Group. Line input, needs power.",
+				at = { 55, 0.5, 49.6 },
+				turn = 0,
+				scale = 0.9,
 			},
 			{
 				id = "piano",

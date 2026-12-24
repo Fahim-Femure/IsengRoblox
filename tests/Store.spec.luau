@@ -147,8 +147,9 @@ return function(T)
 			Actions.buy(data, ctx, cable.shop)
 			T.eq(Store.stateOf(cable, playerOf(data)), "owned")
 			T.eq(Store.note(cable, playerOf(data), "owned"), "Used on every cable")
-			T.eq(Store.stateOf(find("monitor"), playerOf(data)), "soon")
-			T.eq(Store.price(find("monitor"), playerOf(data)), 0)
+			local later = { id = "x", name = "x", use = "", at = { 0, 0, 0 }, turn = 0, scale = 1 }
+			T.eq(Store.stateOf(later, playerOf(data)), "soon")
+			T.eq(Store.price(later, playerOf(data)), 0)
 		end)
 
 		T.it("locked items still show their price", function()

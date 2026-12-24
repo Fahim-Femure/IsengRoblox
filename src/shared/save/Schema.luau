@@ -24,7 +24,7 @@ export type Data = {
 	stats: { sessions: number, revenue: number, purchases: number, accepted: number },
 	plot: number?, -- the plot the player chose last (0-based); nil = has not chosen yet
 	funded: boolean, -- the starting Cash was handed out
-	staff: { [string]: { on: boolean } }, -- who is hired, and not on a break (version 4)
+	staff: { [string]: { on: boolean, level: number } }, -- who is hired; on = not on a break (version 4)
 	quests: Quests.State, -- (version 4)
 }
 
@@ -231,7 +231,8 @@ function Schema.migrate(raw: any): (Data?, string?)
 		for _, person in staffList do
 			local saved = raw.staff[person.id]
 			if isMap(saved) then
-				data.staff[person.id] = { on = saved.on ~= false }
+				local level = math.floor(number(saved.level, 1, 1, #person.work))
+				data.staff[person.id] = { on = saved.on ~= false, level = level }
 			end
 		end
 	end

@@ -68,7 +68,7 @@ end
 
 -- A place for each of these clients, by the device they play. Nobody stands in gear or in another.
 function Stage.spots(studio: Types.StudioDef, items: { Layout.Placed }, plays: { string }): { Standing }
-	local boxes = Layout.obstacles(items)
+	local boxes = Layout.obstacles(items, studio)
 	local taken: { [Layout.Placed]: boolean } = {}
 	local spots: { Standing } = {}
 	for _, defId in plays do
@@ -122,7 +122,7 @@ function Stage.way(studio: Types.StudioDef, items: { Layout.Placed }, to: Point,
 	return FloorRoute.find(
 		from or { x = studio.size[1] / 2, z = edge },
 		{ x = to.x, z = to.z },
-		Layout.obstacles(items),
+		Layout.obstacles(items, studio),
 		KEEP_OFF,
 		{ x0 = edge, z0 = edge, x1 = studio.size[1] - edge, z1 = studio.size[2] - edge }
 	)

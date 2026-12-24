@@ -81,7 +81,7 @@ return function(T)
 							local s = Layout.fit(studio, id, spot(wish[1], wish[2], r))
 							local why = select(2, Layout.check(studio, id, s, {}))
 							T.truthy(
-								why == nil or why == "BLOCKS_DOOR",
+								why == nil or why == "BLOCKS_DOOR" or why == "IN_WALL",
 								id .. " " .. r .. " " .. tostring(why)
 							)
 						end

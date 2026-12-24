@@ -75,8 +75,12 @@ local function snapshot(data: any): any
 	end)
 	local staff = {}
 	for staffId, person in ctx.staff do
+		local step = Actions.nextLevel(data, ctx, staffId)
 		table.insert(staff, {
 			id = staffId,
+			level = Actions.levelOf(data, staffId),
+			nextPrice = if step then step.price else nil,
+			nextStage = if step then step.stage else nil,
 			price = person.price,
 			hired = data.staff[staffId] ~= nil,
 			on = Actions.onDuty(data, staffId),
@@ -91,6 +95,7 @@ local function snapshot(data: any): any
 		items = items,
 		cables = cables,
 		studios = studios,
+		stage = Actions.stageOf(data, ctx),
 		styles = styles, -- by studio; empty before they open
 		shop = shop,
 		staff = staff,

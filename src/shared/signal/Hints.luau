@@ -35,7 +35,7 @@ local function sortedCables(graph: Graph, available: { string }?): { string }
 	return ids
 end
 
-type Candidate = { to: PortRef, cableId: string, levelFactor: number, hops: number }
+type Candidate = { to: PortRef, cableId: string, levelFactor: number, hops: number, quality: number }
 
 local MAX_HOPS = 4 -- devices between a source and the speaker
 local NOWHERE = math.huge
@@ -94,12 +94,14 @@ local function better(a: Candidate, b: Candidate): boolean
 		return b.hops == NOWHERE
 	elseif a.levelFactor ~= b.levelFactor then
 		return a.levelFactor > b.levelFactor
+	elseif a.hops ~= b.hops then
+		return a.hops < b.hops
 	end
-	return a.hops < b.hops
+	return a.quality > b.quality
 end
 
 -- Best free input for an open output: one from where the signal can go on, then the highest level match,
--- the shortest way, the lowest noise, and device order.
+-- the shortest way, the better device, the lowest noise, and device order.
 local function bestTarget(graph: Graph, from: PortRef, cables: { string }): Candidate?
 	local best: Candidate? = nil
 	for _, deviceId in graph.deviceOrder do
@@ -115,6 +117,7 @@ local function bestTarget(graph: Graph, from: PortRef, cables: { string }): Cand
 							cableId = cableId,
 							levelFactor = check.levelFactor,
 							hops = hopsFrom(graph, to, cables, { from.deviceId }),
+							quality = def.qualityFactor,
 						}
 						if best == nil or better(candidate, best) then
 							best = candidate

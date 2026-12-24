@@ -31,7 +31,8 @@ local function arc(from: number, to: number, radius: number): { number }
 	return points
 end
 
-function SignalMeter.new(parent: Instance, x: number, y: number, w: number): Meter
+-- `room`: what the room does for the signal, 1 = nothing.
+function SignalMeter.new(parent: Instance, x: number, y: number, w: number, room: number?): Meter
 	local color = Theme.color
 	local face = Theme.box(parent, "SignalMeter", x, y, w, HEIGHT, color.face, 8)
 	local dial = Theme.box(face, "Dial", 0, 0, WIDTH, HEIGHT)
@@ -53,6 +54,12 @@ function SignalMeter.new(parent: Instance, x: number, y: number, w: number): Met
 	local number = Theme.textAt(face, "0", "big", color.ink, WIDTH - 4, 4, w - WIDTH + 4, 34)
 	number.TextTruncate = Enum.TextTruncate.None
 	local goalText = Theme.textAt(face, "", "small", color.inkMuted, WIDTH - 4, 38, w - WIDTH + 4, 16)
+
+	if room and room > 1.001 then
+		local text = string.format("Room +%d%%", math.floor((room - 1) * 100 + 0.5))
+		local label = Theme.textAt(face, text, "small", color.goodInk, 0, HEIGHT - 17, WIDTH, 16)
+		label.TextXAlignment = Enum.TextXAlignment.Center
+	end
 
 	local shown = Instance.new("NumberValue")
 	shown.Parent = face

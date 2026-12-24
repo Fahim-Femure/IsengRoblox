@@ -151,6 +151,39 @@ local shop: { Types.ShopItem } = {
 		growth = 1.3,
 		minReputation = 250,
 	},
+	-- Recording Studio and Pro Studio gear (D44)
+	{
+		id = "buy_monitor",
+		kind = "device",
+		refId = "monitor",
+		baseCost = 900,
+		growth = 1.25,
+		minReputation = 700,
+	},
+	{
+		id = "buy_mixer_16ch",
+		kind = "device",
+		refId = "mixer_16ch",
+		baseCost = 6000,
+		growth = 1.3,
+		minReputation = 700,
+	},
+	{
+		id = "buy_backing_player",
+		kind = "device",
+		refId = "backing_player",
+		baseCost = 800,
+		growth = 1.25,
+		minReputation = 700,
+	},
+	{
+		id = "buy_patch_panel",
+		kind = "device",
+		refId = "patch_panel",
+		baseCost = 2500,
+		growth = 1.3,
+		minReputation = 1500,
+	},
 	-- Cables: one purchase unlocks the type (D27 K1)
 	{
 		id = "unlock_xlr_premium",
@@ -193,6 +226,22 @@ local shop: { Types.ShopItem } = {
 		growth = 1.2,
 		minReputation = 2,
 	},
+	{
+		id = "buy_bass_trap",
+		kind = "decor",
+		refId = "bass_trap",
+		baseCost = 800,
+		growth = 1.15,
+		minReputation = 700,
+	},
+	{
+		id = "buy_diffuser",
+		kind = "decor",
+		refId = "diffuser",
+		baseCost = 700,
+		growth = 1.15,
+		minReputation = 700,
+	},
 	-- Studios (price from studios.luau is the source of truth; checked by the config test)
 	{
 		id = "unlock_practice_room",
@@ -209,6 +258,22 @@ local shop: { Types.ShopItem } = {
 		baseCost = 6000,
 		growth = 1,
 		minReputation = 150,
+	},
+	{
+		id = "unlock_recording_studio",
+		kind = "studio",
+		refId = "recording_studio",
+		baseCost = 25000,
+		growth = 1,
+		minReputation = 700,
+	},
+	{
+		id = "unlock_pro_studio",
+		kind = "studio",
+		refId = "pro_studio",
+		baseCost = 90000,
+		growth = 1,
+		minReputation = 1500,
 	},
 }
 

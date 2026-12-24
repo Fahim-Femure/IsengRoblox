@@ -2,6 +2,7 @@
 -- Player actions on save data (M1 wave B): buy, place, unplace, connect, disconnect, and building
 -- a studio's signal graph from what is placed. Pure: no Instances, no remotes. Server services call
 -- these after validating the request; they are the only code that changes a player's data.
+local Acoustics = require("../studio/Acoustics")
 local Catalog = require("../signal/Catalog")
 local Economy = require("../economy/Economy")
 local Fit = require("../clients/Fit")
@@ -9,6 +10,7 @@ local Graph = require("../signal/Graph")
 local Inventory = require("../studio/Inventory")
 local Layout = require("../studio/Layout")
 local Satisfaction = require("../clients/Satisfaction")
+local Score = require("../signal/Score")
 local Style = require("../clients/Style")
 local Types = require("../types")
 local Wiring = require("../signal/Wiring")
@@ -45,6 +47,8 @@ export type ActionError =
 	| "NEEDS_LOBBY"
 	| "NEEDS_BAND_ROOM"
 	| "SAME_STYLE"
+	| "TOP_LEVEL"
+	| "NEEDS_BIGGER_STUDIO"
 	| "BUSY"
 	| Layout.LayoutError
 
@@ -72,6 +76,17 @@ end
 local function studioUnlocked(data: any, studioId: string): boolean
 	local s = data.studios[studioId]
 	return s ~= nil and s.unlocked == true
+end
+
+-- The highest stage of the player's studios.
+function Actions.stageOf(data: any, ctx: Context): number
+	local stage = 0
+	for _, studio in ctx.studios do
+		if studioUnlocked(data, studio.id) then
+			stage = math.max(stage, studio.stage)
+		end
+	end
+	return stage
 end
 
 -- Price of the next purchase of this shop item, or nil with the reason it can't be bought.
@@ -186,17 +201,13 @@ function Actions.hire(data: any, ctx: Context, staffId: string): (number?, Actio
 	elseif data.staff[staffId] then
 		return nil, "ALREADY_OWNED"
 	end
-	local hasLobby = false
-	for _, studio in ctx.studios do
-		hasLobby = hasLobby or (studio.stage >= plotConfig.lobbyStage and studioUnlocked(data, studio.id))
-	end
-	if not hasLobby then
+	if Actions.stageOf(data, ctx) < plotConfig.lobbyStage then
 		return nil, "NEEDS_LOBBY"
 	elseif not Economy.canAfford(data.cash, person.price) then
 		return nil, "NOT_ENOUGH_CASH"
 	end
 	data.cash -= person.price
-	data.staff[staffId] = { on = true }
+	data.staff[staffId] = { on = true, level = 1 }
 	return person.price, nil
 end
 
@@ -208,6 +219,43 @@ function Actions.setDuty(data: any, staffId: string, on: boolean): boolean
 	end
 	person.on = on
 	return true
+end
+
+-- 0 before they are hired.
+function Actions.levelOf(data: any, staffId: string): number
+	local person = data.staff[staffId]
+	return if person then person.level else 0
+end
+
+-- What somebody gets done at their level (config/staff `work`).
+function Actions.workOf(data: any, ctx: Context, staffId: string): number
+	return ctx.staff[staffId].work[math.max(1, Actions.levelOf(data, staffId))]
+end
+
+-- The next level of somebody who is hired: its price and the studio stage it takes. Nil at the top.
+function Actions.nextLevel(data: any, ctx: Context, staffId: string): { price: number, stage: number }?
+	local level = Actions.levelOf(data, staffId)
+	return if level > 0 then ctx.staff[staffId].upgrades[level] else nil
+end
+
+-- Trains hired staff to the next level. Returns the price, or nil with the reason.
+function Actions.train(data: any, ctx: Context, staffId: string): (number?, ActionError?)
+	if not ctx.staff[staffId] then
+		return nil, "UNKNOWN_ITEM"
+	elseif not data.staff[staffId] then
+		return nil, "NOT_OWNED"
+	end
+	local step = Actions.nextLevel(data, ctx, staffId)
+	if not step then
+		return nil, "TOP_LEVEL"
+	elseif Actions.stageOf(data, ctx) < step.stage then
+		return nil, "NEEDS_BIGGER_STUDIO"
+	elseif not Economy.canAfford(data.cash, step.price) then
+		return nil, "NOT_ENOUGH_CASH"
+	end
+	data.cash -= step.price
+	data.staff[staffId].level += 1
+	return step.price, nil
 end
 
 function Actions.onDuty(data: any, staffId: string): boolean
@@ -222,12 +270,7 @@ function Actions.styleOf(data: any, studioId: string): string?
 end
 
 function Actions.stylesOpen(data: any, ctx: Context): boolean
-	for _, studio in ctx.studios do
-		if studio.stage >= stylesConfig.unlockStage and studioUnlocked(data, studio.id) then
-			return true
-		end
-	end
-	return false
+	return Actions.stageOf(data, ctx) >= stylesConfig.unlockStage
 end
 
 -- Cash for giving this studio a style now: nothing the first time.
@@ -463,6 +506,22 @@ function Actions.disconnect(data: any, studioId: string, ref: Types.PortRef): bo
 	return false
 end
 
+-- What the room does for the signal (studio/Acoustics); 1 = nothing.
+function Actions.roomFactor(data: any, ctx: Context, studioId: string): number
+	return Acoustics.factor(ctx.studios[studioId], gearIn(data, studioId, nil))
+end
+
+-- How well a studio is wired for these needs, room included.
+function Actions.evaluate(
+	data: any,
+	ctx: Context,
+	studioId: string,
+	requirement: Types.ClientRequirement
+): Types.Evaluation
+	local graph = Actions.buildGraph(data, ctx, studioId)
+	return Score.evaluate(graph, requirement, { roomFactor = Actions.roomFactor(data, ctx, studioId) })
+end
+
 -- Devices placed in a studio, as def ids (for Satisfaction.canServe).
 function Actions.placedDefs(data: any, studioId: string): { string }
 	local list = {}
@@ -572,7 +631,7 @@ function Actions.guideFor(
 	local style = Actions.styleOf(data, studioId)
 	local guide: Types.Archetype, best: Types.Archetype? = archetypes[1], nil
 	for _, plain in archetypes do
-		local archetype = Style.apply(plain, style)
+		local archetype = Style.apply(plain, style, studioId)
 		if archetype.id == ctx.studios[studioId].guide then
 			guide = archetype
 		end

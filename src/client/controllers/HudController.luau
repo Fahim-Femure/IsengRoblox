@@ -112,7 +112,8 @@ local function renderCard()
 		return
 	end
 	local client = hud.clients[card.studioId]
-	local words = { card.archetypeId, if client then client.name else "", card.styleName or "" }
+	local words =
+		{ card.archetypeId, if client then client.name else "", card.styleName or "", tostring(card.room) }
 	for _, line in card.lines do
 		table.insert(words, line.defId .. ":" .. line.status .. line.live)
 	end
@@ -272,7 +273,9 @@ local function build()
 	p.questKey.Position = UDim2.new(1, -margin - px(HudView.TILE_W) - gap, 0, keysY)
 
 	local cardY = topbar + gap
-	p.studioHolder = Theme.box(root, "Studios", 0, 0, HudView.CARD_W, HudView.STUDIOS_H)
+	local studiosW = HudView.studiosWidth(#hud.studios)
+	p.studioHolder = Theme.box(root, "Studios", 0, 0, studiosW, HudView.STUDIOS_H)
+	p.studiosW = studiosW
 	p.studioHolder.Position = UDim2.fromOffset(margin, cardY)
 	p.hasStudios = #hud.studios > 1
 	if p.hasStudios then
@@ -284,7 +287,7 @@ local function build()
 
 	-- Banners, wiring bar and messages stay as close to the screen centre as the free column between
 	-- the card and the right side allows.
-	local left = margin + px(HudView.CARD_W) + gap
+	local left = margin + px(studiosW) + gap
 	local function center(width: number, right: number): number
 		local lowest = left + width / 2
 		return math.floor(math.clamp(size.X / 2, lowest, math.max(lowest, size.X - right - width / 2)))
@@ -625,7 +628,8 @@ end
 -- The player's studios and what goes on in them (HudView.StudioKey).
 function HudController.setStudios(list: { any })
 	hud.studios = list
-	if parts and parts.hasStudios ~= (#list > 1) then
+	local width = HudView.studiosWidth(#list)
+	if parts and (parts.hasStudios ~= (#list > 1) or parts.studiosW ~= width) then
 		queueBuild()
 	else
 		renderStudios()

@@ -34,6 +34,32 @@ local studios: { Types.StudioDef } = {
 		size = { 32, 28 },
 		guide = "punk_trio",
 	},
+	{
+		id = "recording_studio",
+		displayName = "Recording Studio",
+		short = "Record",
+		stage = 4,
+		price = 25000,
+		minReputation = 700,
+		size = { 40, 32 },
+		guide = "pop_group",
+		control = 12,
+		pay = 1.2,
+		walls = { { 0.6, 12, 14, 12.5 }, { 26, 12, 39.4, 12.5 } },
+	},
+	{
+		id = "pro_studio",
+		displayName = "Pro Studio",
+		short = "Pro",
+		stage = 5,
+		price = 90000,
+		minReputation = 1500,
+		size = { 48, 36 },
+		guide = "pop_group",
+		control = 13,
+		pay = 1.5,
+		walls = { { 0.6, 13, 17, 13.5 }, { 31, 13, 47.4, 13.5 } },
+	},
 }
 
 return studios

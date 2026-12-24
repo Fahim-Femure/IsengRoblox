@@ -144,7 +144,7 @@ local function playingIn(a: any): (number?, number)
 	if not archetype then
 		return left, 0
 	end
-	return left, 1 - left / Style.apply(archetype, styleOf(a.studioId)).sessionSeconds
+	return left, 1 - left / Style.apply(archetype, styleOf(a.studioId), a.studioId).sessionSeconds
 end
 
 local function render()
@@ -154,9 +154,11 @@ local function render()
 		local archetype = archetypes[w.archetypeId]
 		if archetype then
 			local studioId, verdict, why = studioFor(archetype)
-			local there = Style.apply(archetype, if verdict == "OK" then styleOf(studioId) else nil)
-			local match = if there ~= archetype
-				then " (" .. Style.get(styleOf(studioId)).displayName .. ")"
+			local offered = if verdict == "OK" then studioId else nil
+			local style = styleOf(offered)
+			local there = Style.apply(archetype, style, offered)
+			local match = if Style.isLiked(style, archetype.id)
+				then " (" .. Style.get(style).displayName .. ")"
 				else ""
 			local leaves = math.floor(w.leavesIn)
 			table.insert(rows, {

@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
+local studioList = require(Shared:WaitForChild("config"):WaitForChild("studios") :: ModuleScript) :: any
 local staffList = require(Shared:WaitForChild("config"):WaitForChild("staff") :: ModuleScript) :: any
 
 local ui = script.Parent.Parent:WaitForChild("ui")
@@ -42,6 +43,15 @@ local function isOnDuty(staffId: string): boolean
 end
 StaffController.isOnDuty = isOnDuty
 
+local function studioName(stage: number): string
+	for _, studio in studioList do
+		if studio.stage == stage then
+			return studio.displayName
+		end
+	end
+	return "next studio"
+end
+
 local function render()
 	local state = StateController.get()
 	if not state then
@@ -52,7 +62,9 @@ local function render()
 		local known = StaffController.find(person.id)
 		if known then
 			local row: any = {
-				text = person.npc.name .. " · " .. person.title,
+				text = person.npc.name .. " · " .. person.title .. (if known.level > 1
+					then " " .. known.level
+					else ""),
 				model = UiModels.staff(person.id),
 				enabled = true,
 			}
@@ -73,6 +85,28 @@ local function render()
 				end
 			end
 			table.insert(rows, row)
+			if known.hired and known.nextPrice then
+				local bigEnough = state.stage >= known.nextStage
+				local short = known.nextPrice - state.cash
+				table.insert(rows, {
+					text = string.format("Train %s to level %d", person.npc.name, known.level + 1),
+					sub = string.format(
+						"%s, now %s.%s",
+						person.says[known.level + 1],
+						person.says[known.level],
+						if not bigEnough
+							then "\nOpens with the " .. studioName(known.nextStage) .. "."
+							elseif short > 0 then "\nYou need " .. HudView.withCommas(short) .. " more Cash."
+							else ""
+					),
+					model = UiModels.staff(person.id),
+					button = "Train " .. HudView.withCommas(known.nextPrice),
+					enabled = bigEnough and short <= 0,
+					onClick = function()
+						remote("RequestTrain"):FireServer(person.id)
+					end,
+				})
+			end
 		end
 	end
 	isOpen = true

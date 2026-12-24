@@ -67,6 +67,26 @@ local plot = {
 			floorAsset = "SM_Floor_Band",
 			panels = 5,
 		},
+		recording_studio = {
+			position = { 216, 44 },
+			wall = "#D8C09C",
+			trim = "#6F4429",
+			floor = "#B9844F",
+			ribs = "#B9844F",
+			wallAsset = "SM_Wall_Recording",
+			floorAsset = "SM_Floor_Recording",
+			panels = 6,
+		},
+		pro_studio = {
+			position = { 4, 44 },
+			wall = "#F3E7D1",
+			trim = "#2B2A2E",
+			floor = "#6F4429",
+			ribs = "#F2A33A",
+			wallAsset = "SM_Wall_Pro",
+			floorAsset = "SM_Floor_Pro",
+			panels = 7,
+		},
 	},
 	-- Clients on foot (D36, clients/Route), in plot coordinates; the street has z below 0. They come out
 	-- of a station in the gap on either side of the plot and go back there.

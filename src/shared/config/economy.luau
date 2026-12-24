@@ -26,19 +26,17 @@ local economy = {
 		maxSize = 3,
 		firstArrivalSeconds = 2, -- then they still have to walk here (config/plot visitors)
 		arrivalSeconds = 25, -- gap between arrivals while the queue has room, divided by the studios
-		minArrivalSeconds = 6,
+		minArrivalSeconds = 4,
 		patienceSeconds = 120, -- an untaken client leaves after this
 	},
+
+	-- What the room does for the signal (studio/Acoustics): the most that treatment (config/decor) can add,
+	-- and a control room that all mixers and speakers of the studio stand in.
+	acoustics = { maxTreatment = 0.15, controlRoom = 0.05 },
 
 	-- D27 K2: power cords plug themselves in when true. Stays false (manual, as in M0) until the
 	-- M0 playtest answers Q5; flip to true if players find plugging power a chore (Q5 >= 4).
 	autoPower = false,
-
-	-- How fast the staff works (config/staff): cables plugged or unplugged per second, and the seconds the
-	-- receptionist takes for each client, once to let them in and once to start. Slower than a player who
-	-- pays attention: the game must not play itself (GDD 7.4, checked with tools/pace).
-	technicianSpeed = 2,
-	receptionistSeconds = 15,
 
 	-- Cables unlocked from the start (D27 K1: one purchase unlocks a type).
 	starterCables = { "xlr_basic", "ts_basic", "trs_basic", "power_cord" },

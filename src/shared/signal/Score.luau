@@ -69,7 +69,7 @@ function Score.traceFrom(graph: Graph, start: PortRef, options: Options?): PathR
 				complete = true,
 				breakReason = nil,
 				breakAt = nil,
-				score = 100 * factor * roomFactor,
+				score = math.min(100, 100 * factor * roomFactor),
 				deviceIds = deviceIds,
 				cableIds = cableIds,
 			}

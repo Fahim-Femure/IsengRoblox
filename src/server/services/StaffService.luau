@@ -1,5 +1,5 @@
 --!strict
--- The people in a player's lobby (M2 K7): hiring them, sending them on a break, and showing whoever is on
+-- The people in a player's lobby (M2 K7): hiring and training them, sending them on a break, and showing whoever is on
 -- duty. What they do for the clients is in ClientService.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -57,6 +57,23 @@ local function onHire(player: Player, wanted: unknown)
 	Net.remote("ActionResult"):FireClient(player, "hire", cost ~= nil, err)
 end
 
+local function onTrain(player: Player, wanted: unknown)
+	if not RateLimit.allow(player, "RequestTrain", 2, 4) then
+		return
+	end
+	local data = SaveService.get(player)
+	local staffId = Guard.id(wanted)
+	if not (data and staffId) then
+		return
+	end
+	local cost, err = Actions.train(data, EconomyService.context(), staffId)
+	if cost then
+		EconomyService.logCash(player, true, cost, data.cash, "Staff", staffId .. "_level")
+		EconomyService.push(player)
+	end
+	Net.remote("ActionResult"):FireClient(player, "train", cost ~= nil, err)
+end
+
 local function onDuty(player: Player, wanted: unknown, on: unknown)
 	if not RateLimit.allow(player, "RequestDuty", 2, 4) then
 		return
@@ -86,6 +103,7 @@ end
 function StaffService.start()
 	Net.remote("RequestHire").OnServerEvent:Connect(onHire)
 	Net.remote("RequestDuty").OnServerEvent:Connect(onDuty)
+	Net.remote("RequestTrain").OnServerEvent:Connect(onTrain)
 end
 
 return StaffService

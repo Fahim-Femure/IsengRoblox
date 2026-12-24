@@ -35,6 +35,11 @@ local TILE_MIN_H = 60
 
 -- The studios of the player as a row of keys above the client card (M2 K2).
 HudView.STUDIOS_H = 48
+local STUDIO_MIN_W, STUDIO_GAP = 46, 3 -- a key keeps its 44 px at the smallest phone scale
+-- The row is as wide as the card, or wider for five studios.
+function HudView.studiosWidth(count: number): number
+	return math.max(CARD_W, count * STUDIO_MIN_W + (count - 1) * STUDIO_GAP)
+end
 local NARROW = 60 -- narrower keys carry the number of the studio and a shorter text
 
 export type ItemStatus = "live" | "plug" | "power" | "output" | "place" | "missing"
@@ -54,6 +59,7 @@ export type CardState = {
 	styleName: string?, -- what the studio is known for
 	score: number,
 	goal: number,
+	room: number?, -- what the room does for the signal, 1 = nothing
 	lines: { ItemLine },
 }
 export type Client = { name: string, archetypeId: string, studioId: string }
@@ -561,7 +567,7 @@ function HudView.card(
 		elseif card.styleName then card.styleName .. " studio"
 		else "No client yet"
 	Theme.textAt(frame, sub, "small", color.textMuted, 62, 39, CARD_W - 72, 17)
-	local meter = SignalMeter.new(frame, 10, 65, CARD_W - 20)
+	local meter = SignalMeter.new(frame, 10, 65, CARD_W - 20, card.room)
 	if dense then
 		sourceStrip(frame, card.lines, 137)
 		return meter.set
@@ -598,15 +604,15 @@ local STUDIO_INK: { [string]: Color3 } = {
 	playing = color.goodInk,
 }
 
--- Keys side by side, as wide as the card. The returned function shows new statuses of the same studios.
+-- Keys side by side. The returned function shows new statuses of the same studios.
 function HudView.studios(
 	parent: Instance,
 	list: { StudioKey },
 	current: string?,
 	pick: (studioId: string) -> ()
 ): (list: { StudioKey }) -> ()
-	local gap = 4
-	local w = (CARD_W - (#list - 1) * gap) / #list
+	local gap = STUDIO_GAP
+	local w = (HudView.studiosWidth(#list) - (#list - 1) * gap) / #list
 	local h = HudView.STUDIOS_H
 	local narrow = w < NARROW
 	local rows: { { status: TextLabel, bar: Frame } } = {}

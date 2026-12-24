@@ -200,6 +200,7 @@ end
 
 local hex = Color3.fromHex
 local CHALK, SAND, CONCRETE = hex("#FAF6EF"), hex("#D8C09C"), hex("#9A948C")
+local GLASS = hex("#A9D3DC")
 local LAWN, CREAM_WALL = hex("#6F9A4F"), hex("#F3E7D1")
 local GLOW, TOMATO = hex("#4FE3E0"), hex("#DE5A3E")
 local WALNUT, OAK, TEAL, CHARCOAL = hex("#6F4429"), hex("#B9844F"), hex("#2E8C86"), hex("#2B2A2E")
@@ -265,7 +266,7 @@ local function disc(
 	p.CanCollide = false
 end
 
-local function boardText(board: BasePart, value: string)
+local function boardText(board: BasePart, value: string, tint: Color3?)
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "BoardText"
 	gui.Face = Enum.NormalId.Front
@@ -278,7 +279,7 @@ local function boardText(board: BasePart, value: string)
 	text.Position = UDim2.fromScale(0.03, 0.05)
 	text.Font = Enum.Font.GothamBold
 	text.TextScaled = true
-	text.TextColor3 = CHARCOAL
+	text.TextColor3 = tint or CHARCOAL
 	text.Text = value
 	text.Parent = gui
 	gui.Parent = board
@@ -651,6 +652,62 @@ local function buildShell(sframe: CFrame, studio: any, folder: Folder)
 	end
 end
 
+-- The partition of a control room (D44): low walls with glass over them, open in the middle. The camera
+-- looks in from the street side, so it stays low and clear.
+local PARTITION_LOW, PARTITION_TOP = 2.2, 6.5
+local function buildPartition(sframe: CFrame, studio: any, folder: Folder)
+	if not studio.walls then
+		return
+	end
+	local place = plotConfig.studios[studio.id]
+	local w = studio.size[1]
+	local wall, trim = hex(place.wall), hex(place.trim)
+	for i, box in studio.walls do
+		local x0, x1, z0, z1 = w - box[3], w - box[1], box[2], box[4]
+		local y0, y1, y2 = FLOOR_TOP, GROUND + PARTITION_LOW, GROUND + PARTITION_TOP
+		boxIn(sframe, "ControlWall", x0, y0, z0, x1, y1, z1, wall, folder)
+		boxIn(sframe, "ControlSill", x0, y1, z0 - 0.1, x1, y1 + 0.2, z1 + 0.1, trim, folder)
+		local glass = boxIn(sframe, "ControlGlass", x0, y1 + 0.2, z0 + 0.15, x1, y2, z1 - 0.15, GLASS, folder)
+		glass.Transparency = 0.75
+		glass.CanQuery = false
+		glass.CastShadow = false
+		for _, x in { x0, x1 - 0.3 } do
+			boxIn(sframe, "ControlPost", x, y1, z0, x + 0.3, y2, z1, trim, folder)
+		end
+		if i == 1 then
+			local middle = (x0 + x1) / 2
+			local sign = boxIn(
+				sframe,
+				"ControlSign",
+				middle - 3,
+				y0 + 0.4,
+				z0 - 0.08,
+				middle + 3,
+				y1 - 0.3,
+				z0,
+				trim,
+				folder
+			)
+			boardText(sign, "CONTROL ROOM", CREAM)
+		end
+	end
+	local floor = boxIn(
+		sframe,
+		"ControlFloor",
+		0.6,
+		FLOOR_TOP - 0.01,
+		0.6,
+		w - 0.6,
+		FLOOR_TOP + 0.02,
+		studio.control,
+		trim,
+		folder
+	)
+	floor.CanCollide = false
+	floor.CanQuery = false
+	floor.Transparency = 0.45
+end
+
 -- Where an item stands: its base centre, facing the way its ports do.
 local function itemFrame(sframe: CFrame, studio: any, spot: any, v: any): CFrame
 	return sframe
@@ -769,6 +826,7 @@ local function buildStudio(frame: CFrame, studio: any, data: any, ctx: any, pare
 		created.Name = studio.id
 		created:SetAttribute("StudioId", studio.id)
 		buildShell(sframe, studio, created)
+		buildPartition(sframe, studio, created)
 		created.Parent = parent
 		folder = created
 	end

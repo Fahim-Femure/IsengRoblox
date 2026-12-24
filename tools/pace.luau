@@ -2,12 +2,13 @@
 --
 --   lune run tools/pace              60 minutes, average of several runs
 --   lune run tools/pace 120          120 minutes
---   lune run tools/pace 60 single    only one client at a time, as in M1, to compare
---   lune run tools/pace 60 polite    never sends a client away
---   lune run tools/pace 60 staff     hires the staff at the end of ROUTE, and plays on
---   lune run tools/pace 90 rock/acoustic/podcast   gives the Garage, the Practice Room and the Band Room
---                                    these styles once they open ("none" for a studio without)
---   lune run tools/pace 60 away      the same, but then leaves the keyboard: what the staff earns alone
+-- Words after the minutes, in any order:
+--   single        only one client at a time, as in M1, to compare
+--   polite        never sends a client away
+--   staff         hires and trains the staff along the way (HIRE)
+--   away          the same, and leaves the keyboard at the end of the route: what the staff earns alone
+--   stage3        stops the route at the studio of this stage, and plays on
+--   rock/acoustic/podcast   styles for the studios in their order, once they open ("none" for one without)
 --
 -- The player in here buys along ROUTE as soon as the Cash and reputation allow it, takes the best paying
 -- client a free studio can serve, and does one thing at a time. HANDS says how long each thing takes.
@@ -21,7 +22,6 @@ local Queue = require("../src/shared/clients/Queue")
 local Quests = require("../src/shared/quests/Quests")
 local Route = require("../src/shared/clients/Route")
 local Schema = require("../src/shared/save/Schema")
-local Score = require("../src/shared/signal/Score")
 local Session = require("../src/shared/clients/Session")
 local Sessions = require("../src/shared/clients/Sessions")
 local Walk = require("../src/shared/clients/Walk")
@@ -41,7 +41,7 @@ local HANDS = {
 	item = 8, -- buy one thing and place it
 	cable = 5, -- one cable
 }
-local SEEDS = 8
+local SEEDS = if (tonumber(process.args[1]) or 60) > 150 then 4 else 8 -- long runs even out by themselves
 local BEGIN = 1798070400 -- a day begins, so all quests fall into one
 local PLOT_INDEX = 1 -- an ordinary plot, with a station on both sides
 
@@ -119,11 +119,93 @@ local ROUTE = {
 		for_ = "jazz_quartet",
 		buy = { "piano", "mic_condenser" },
 	},
+	{ name = "Recording Studio", studio = "recording_studio", buy = { "recording_studio" } },
+	{
+		name = "Recording Studio: for a pop group",
+		studio = "recording_studio",
+		for_ = "pop_group",
+		buy = {
+			"mixer_16ch",
+			"monitor",
+			"power_strip_6",
+			"keyboard",
+			"backing_player",
+			"mic_broadcast",
+			"mic_broadcast",
+			"mic_broadcast",
+			"mic_broadcast",
+			"rug_round",
+			"rug_round",
+			"diffuser",
+			"diffuser",
+			"bass_trap",
+			"bass_trap",
+			"bass_trap",
+		},
+	},
+	{
+		name = "Recording Studio: and for a trio",
+		studio = "recording_studio",
+		for_ = "punk_trio",
+		buy = {
+			"drum_kit",
+			"bass",
+			"guitar_basic",
+			"guitar_basic",
+			"amp_basic",
+			"amp_basic",
+			"power_strip_6",
+		},
+	},
+	{ name = "Pro Studio", studio = "pro_studio", buy = { "pro_studio" } },
+	{
+		name = "Pro Studio: for a pop group",
+		studio = "pro_studio",
+		for_ = "pop_group",
+		buy = {
+			"mixer_16ch",
+			"monitor",
+			"power_strip_6",
+			"keyboard",
+			"backing_player",
+			"mic_broadcast",
+			"mic_broadcast",
+			"mic_broadcast",
+			"mic_condenser",
+			"rug_round",
+			"rug_round",
+			"diffuser",
+			"diffuser",
+			"bass_trap",
+			"bass_trap",
+			"bass_trap",
+		},
+	},
+	{
+		name = "Pro Studio: for jazz and a trio",
+		studio = "pro_studio",
+		for_ = "jazz_quartet",
+		buy = {
+			"drum_kit",
+			"bass",
+			"piano",
+			"guitar_basic",
+			"guitar_basic",
+			"amp_basic",
+			"amp_basic",
+			"power_strip_6",
+		},
+	},
 }
 
+-- With staff: each of these before the first step of ROUTE that starts with `before`.
 local HIRE = {
-	{ name = "Technician", hire = "technician" },
-	{ name = "Receptionist", hire = "receptionist" },
+	{ name = "Technician", hire = "technician", before = "Recording Studio" },
+	{ name = "Receptionist", hire = "receptionist", before = "Recording Studio" },
+	{ name = "Technician, level 2", train = "technician", before = "Pro Studio" },
+	{ name = "Receptionist, level 2", train = "receptionist", before = "Pro Studio" },
+	{ name = "Technician, level 3", train = "technician" },
+	{ name = "Receptionist, level 3", train = "receptionist" },
 }
 
 local ctx = Actions.context()
@@ -162,9 +244,12 @@ local function requirement(archetype)
 	return { id = archetype.id, displayName = archetype.displayName, items = archetype.items }
 end
 
--- Puts an item on the first place that will have it, from the back of the room to the front.
+-- Puts an item on the first place that will have it, from the back of the room to the front; mixers and
+-- speakers in the control room, if there is one.
 local function placeSomewhere(data, itemId: string, studio)
-	for z = studio.size[2] - 1, 1, -1 do
+	local def = ctx.catalog.devices[data.inventory.items[itemId].defId]
+	local inFront = def and studio.control and (def.kind == "mixer" or def.kind == "output")
+	for z = if inFront then studio.control else studio.size[2] - 1, 1, -1 do
 		for x = 1, studio.size[1] - 1 do
 			if Actions.place(data, ctx, itemId, studio.id, x, z, 0) then
 				return
@@ -197,12 +282,14 @@ local function wire(data, studioId: string, archetype): number
 end
 
 local function evaluate(data, studioId: string, archetype)
-	return Score.evaluate(Actions.buildGraph(data, ctx, studioId), requirement(archetype))
+	return Actions.evaluate(data, ctx, studioId, requirement(archetype))
 end
 
 local function costOf(data, step): (number, boolean)
 	if step.hire then
 		return ctx.staff[step.hire].price, true
+	elseif step.train then
+		return (Actions.nextLevel(data, ctx, step.train) :: any).price, true
 	end
 	local buy = step.buy
 	local copy =
@@ -225,6 +312,9 @@ local function follow(data, step): number
 	if step.hire then
 		assert(Actions.hire(data, ctx, step.hire))
 		return HANDS.visit + HANDS.accept
+	elseif step.train then
+		assert(Actions.train(data, ctx, step.train))
+		return HANDS.visit + HANDS.accept
 	end
 	local studio = ctx.studios[step.studio]
 	local time = 0
@@ -241,9 +331,9 @@ local function follow(data, step): number
 	return time + (if ctx.studios[step.buy[1]] then 0 else HANDS.trip)
 end
 
-local function play(seed: number, minutes: number, mode: string, route)
-	local wanted = string.split(mode, "/") -- styles, by stage
-	local single, polite = mode == "single", mode == "polite"
+local function play(seed: number, minutes: number, words, route)
+	local wanted = words.styles
+	local single, polite = words.single, words.polite
 	local data = Schema.template()
 	Actions.claim(data, ctx, PLOT_INDEX)
 	local queue = Queue.new(economy.queue, 0, seed)
@@ -252,7 +342,7 @@ local function play(seed: number, minutes: number, mode: string, route)
 	local reached, income = {}, {}
 	local declined = 0
 	local quested, questTimes = 0, {} -- Cash from quests, and when each was done
-	local deskFree = 0 -- when the receptionist has time again
+	local deskFree, techFree = 0, 0 -- when the receptionist and the technician have time again
 
 	for now = 1, minutes * 60 do
 		local owned = {}
@@ -327,15 +417,21 @@ local function play(seed: number, minutes: number, mode: string, route)
 		end
 		-- Takes a client in. Returns how long the wiring keeps the player busy.
 		local function admit(w, studioId: string, from: number): number
-			local archetype = Style.apply(archetypeById[w.archetypeId], Actions.styleOf(data, studioId))
+			local archetype =
+				Style.apply(archetypeById[w.archetypeId], Actions.styleOf(data, studioId), studioId)
 			Queue.take(queue, w.id)
 			local cables = wire(data, studioId, archetype)
+			local helped = Actions.onDuty(data, "technician")
+			if helped then -- one studio after the other
+				techFree = math.max(techFree, from) + cables / Actions.workOf(data, ctx, "technician")
+			end
+			local there = math.max(from, w.arrivedAt) + walkToStudio(ctx.studios[studioId])
 			Sessions.open(active, {
 				session = Session.new(w.id, w.archetypeId, studioId),
 				archetype = archetype,
-				seatAt = math.max(from, w.arrivedAt) + walkToStudio(ctx.studios[studioId]),
+				seatAt = if helped then math.max(there, techFree) else there,
 			})
-			return if Actions.onDuty(data, "technician") then 0 else cables * HANDS.cable
+			return if helped then 0 else cables * HANDS.cable
 		end
 
 		if Actions.onDuty(data, "receptionist") and now >= deskFree then
@@ -345,7 +441,7 @@ local function play(seed: number, minutes: number, mode: string, route)
 			end
 			if seated then
 				Session.start(seated.session, now, seated.archetype.sessionSeconds)
-				deskFree = now + economy.receptionistSeconds
+				deskFree = now + Actions.workOf(data, ctx, "receptionist")
 			else
 				local line = {}
 				for _, w in queue.waiting do
@@ -356,7 +452,7 @@ local function play(seed: number, minutes: number, mode: string, route)
 				local w, studioId = Assign.best(line, rooms, archetypeById)
 				if w then
 					admit(w, studioId, now)
-					deskFree = now + economy.receptionistSeconds
+					deskFree = now + Actions.workOf(data, ctx, "receptionist")
 				end
 			end
 		end
@@ -377,7 +473,7 @@ local function play(seed: number, minutes: number, mode: string, route)
 				freeAt = now + follow(data, step)
 				reached[nextStep] = freeAt
 				nextStep += 1
-				if mode == "away" and nextStep > #route then
+				if words.away and nextStep > #route then
 					freeAt = math.huge
 				end
 			elseif seated then
@@ -427,17 +523,48 @@ local function play(seed: number, minutes: number, mode: string, route)
 end
 
 local minutes = tonumber(process.args[1]) or 60
-local mode = process.args[2] or "normal"
-local route = table.clone(ROUTE)
-if mode == "staff" or mode == "away" then
-	table.move(HIRE, 1, #HIRE, #route + 1, route)
+local words: any, lastStage = { styles = {} }, 5
+for i = 2, #process.args do
+	local word = process.args[i]
+	local stage = tonumber(string.match(word, "^stage(%d)$"))
+	if stage then
+		lastStage = stage
+	elseif string.find(word, "/") then
+		words.styles = string.split(word, "/")
+	else
+		words[word] = true
+	end
+end
+local route = {}
+local function hireBefore(name: string?)
+	for _, step in HIRE do
+		if (words.staff or words.away) and step.before == name then
+			table.insert(route, step)
+		end
+	end
+end
+for _, step in ROUTE do
+	if ctx.studios[step.studio].stage <= lastStage then
+		if not step.for_ then
+			hireBefore(step.name)
+		end
+		table.insert(route, step)
+	end
+end
+for _, step in HIRE do -- whoever the route did not get to
+	local stage = if step.train
+		then ctx.staff[step.train].upgrades[tonumber(string.match(step.name, "%d")) - 1].stage
+		else 0
+	if (words.staff or words.away) and stage <= lastStage and not table.find(route, step) then
+		table.insert(route, step)
+	end
 end
 local runs = {}
 for seed = 1, SEEDS do
-	table.insert(runs, play(seed * 7919, minutes, mode, route))
+	table.insert(runs, play(seed * 7919, minutes, words, route))
 end
 
-print(string.format("%d runs of %d minutes, %s", SEEDS, minutes, mode))
+print(string.format("%d runs of %d minutes %s", SEEDS, minutes, table.concat(process.args, " ", 2)))
 for index, step in route do
 	local total, n = 0, 0
 	for _, run in runs do

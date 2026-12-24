@@ -64,7 +64,13 @@ local function render()
 		.. " Cash"
 	lines.reputation.Text =
 		string.format("Reputation %d / %d", math.min(g.reputation, g.minReputation), g.minReputation)
-	lines.hint.Text = if g.ready then "Stand here to build it!" else "Play sessions to earn more"
+	lines.hint.Text = if g.ready
+		then "Stand here to build it!"
+		elseif g.pay > 1 then string.format(
+			"Clients pay %d%% more here",
+			math.floor((g.pay - 1) * 100 + 0.5)
+		)
+		else "Play sessions to earn more"
 	lines.cash.TextColor3 = if g.cash >= g.price then Theme.color.good else Theme.color.text
 	lines.reputation.TextColor3 = if g.reputation >= g.minReputation
 		then Theme.color.good

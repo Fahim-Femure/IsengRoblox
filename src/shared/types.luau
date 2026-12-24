@@ -140,6 +140,7 @@ export type Snapshot = {
 	devices: { DeviceInstance },
 	connections: { Connection },
 	signalScore: number,
+	room: number, -- what the room does for it (studio/Acoustics), 1 = nothing
 	items: { SnapshotItem },
 	-- Outcome of the request that caused this snapshot, if any.
 	result: { ok: boolean, errors: { ErrorCode }, warnings: { WarningCode } }?,
@@ -170,6 +171,10 @@ export type StudioDef = {
 	minReputation: number,
 	size: { number }, -- x, z
 	guide: string, -- archetype whose needs it shows until it can serve somebody
+	-- A control room (D44): the floor up to this z, behind a partition of `walls` (x0, z0, x1, z1).
+	control: number?,
+	pay: number?, -- clients pay this many times as much there (D44); 1 if left out
+	walls: { { number } }?,
 }
 
 -- What a studio is known for (GDD 5.3): `likes` pay `pay` times as much there, and bring one more change.
@@ -195,9 +200,14 @@ export type StaffDef = {
 	npc: { id: string, name: string, skin: string, top: string, bottom: string },
 	at: { x: number, z: number },
 	look: { x: number, z: number },
+	-- By level: what they get done, and in words. To get better costs `upgrades[level]` once.
+	work: { number },
+	says: { string },
+	upgrades: { { price: number, stage: number } }, -- stage: of the studio it takes
 }
 
-export type DecorDef = { id: string, displayName: string, comfort: number }
+-- `signal`: what it adds to the sound of the room, as a share (acoustic treatment).
+export type DecorDef = { id: string, displayName: string, comfort: number, signal: number? }
 
 export type ShopKind = "device" | "cable" | "decor" | "studio"
 

@@ -69,7 +69,8 @@ local function snapshot(player: Player, data: any, studioId: string, result: any
 	local ctx = EconomyService.context()
 	local graph = Actions.buildGraph(data, ctx, studioId)
 	local requirement = requirementFor(player, data, studioId)
-	local evaluation = Score.evaluate(graph, requirement)
+	local room = Actions.roomFactor(data, ctx, studioId)
+	local evaluation = Score.evaluate(graph, requirement, { roomFactor = room })
 	local items = {}
 	for _, item in evaluation.items do
 		local path = item.path
@@ -96,6 +97,7 @@ local function snapshot(player: Player, data: any, studioId: string, result: any
 		devices = devices,
 		connections = graph.connections,
 		signalScore = evaluation.signalScore,
+		room = room,
 		items = items,
 		result = if result
 			then { ok = result.ok, errors = result.errors, warnings = result.warnings }

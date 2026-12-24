@@ -29,7 +29,7 @@ end
 function Assign.payIn(rooms: { Room }, archetype: Types.Archetype, studioId: string): number
 	for _, room in rooms do
 		if room.id == studioId then
-			return Style.apply(archetype, room.style).basePay
+			return Style.apply(archetype, room.style, room.id).basePay
 		end
 	end
 	return archetype.basePay
@@ -49,12 +49,12 @@ function Assign.choose(rooms: { Room }, archetype: Types.Archetype, current: str
 	local bestPay = 0
 	for _, room in fits do
 		if not room.busy then
-			bestPay = math.max(bestPay, Style.apply(archetype, room.style).basePay)
+			bestPay = math.max(bestPay, Style.apply(archetype, room.style, room.id).basePay)
 		end
 	end
 	local paying: { Room } = {}
 	for _, room in fits do
-		if Style.apply(archetype, room.style).basePay >= bestPay then
+		if Style.apply(archetype, room.style, room.id).basePay >= bestPay then
 			table.insert(paying, room)
 		end
 	end

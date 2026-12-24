@@ -14,7 +14,6 @@ local Queue = require(Shared:WaitForChild("clients"):WaitForChild("Queue") :: Mo
 local Assign = require(Shared:WaitForChild("clients"):WaitForChild("Assign") :: ModuleScript) :: any
 local AutoPatch = require(Shared:WaitForChild("signal"):WaitForChild("AutoPatch") :: ModuleScript) :: any
 local Fit = require(Shared:WaitForChild("clients"):WaitForChild("Fit") :: ModuleScript) :: any
-local Score = require(Shared:WaitForChild("signal"):WaitForChild("Score") :: ModuleScript) :: any
 local Session = require(Shared:WaitForChild("clients"):WaitForChild("Session") :: ModuleScript) :: any
 local Style = require(Shared:WaitForChild("clients"):WaitForChild("Style") :: ModuleScript) :: any
 local Sessions = require(Shared:WaitForChild("clients"):WaitForChild("Sessions") :: ModuleScript) :: any
@@ -238,8 +237,7 @@ end
 
 -- How well a client's studio is wired right now.
 local function evaluateActive(data: any, a: Active): any
-	local graph = Actions.buildGraph(data, EconomyService.context(), a.session.studioId)
-	return Score.evaluate(graph, requirementOf(a.archetype))
+	return Actions.evaluate(data, EconomyService.context(), a.session.studioId, requirementOf(a.archetype))
 end
 
 local function settle(player: Player, data: any, a: Active)
@@ -295,7 +293,7 @@ local function accept(
 	st.guests[id] = nil
 	local active: Active = {
 		session = Session.new(id, archetype.id, studioId),
-		archetype = Style.apply(archetype, Actions.styleOf(data, studioId)), -- as they are in this studio
+		archetype = Style.apply(archetype, Actions.styleOf(data, studioId), studioId), -- as they are in this studio
 		npc = guest.npc,
 		group = guest.group,
 		patch = nil,
@@ -337,7 +335,7 @@ local function technician(player: Player, st: PlayerClients, data: any)
 				patch = AutoPatch.plan(graph, requirementOf(active.archetype), cables)
 				active.patch = patch
 			end
-			for _ = 1, math.min(#patch, economy.technicianSpeed * TICK_SECONDS) do
+			for _ = 1, math.min(#patch, Actions.workOf(data, ctx, "technician") * TICK_SECONDS) do
 				local step = table.remove(patch, 1)
 				local done
 				if step.kind == "unplug" then
@@ -379,7 +377,7 @@ local function receptionist(player: Player, st: PlayerClients, data: any, now: n
 				and evaluation.signalScore >= active.archetype.targetSignal
 				and start(player, active)
 			then
-				st.deskFree = now + economy.receptionistSeconds
+				st.deskFree = now + Actions.workOf(data, EconomyService.context(), "receptionist")
 				return true
 			end
 		end
@@ -400,7 +398,7 @@ local function receptionist(player: Player, st: PlayerClients, data: any, now: n
 	end
 	local waiting, studioId = Assign.best(line, rooms, archetypes)
 	if waiting and accept(player, st, data, waiting.id, studioId) then
-		st.deskFree = now + economy.receptionistSeconds
+		st.deskFree = now + Actions.workOf(data, EconomyService.context(), "receptionist")
 		StudioService.push(player, studioId, nil)
 		EconomyService.push(player)
 		return true
