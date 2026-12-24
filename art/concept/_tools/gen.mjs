@@ -454,14 +454,13 @@ function separation(A, B, t) {
   return pos && neg ? 0 : pos ? 1 : neg ? -1 : 0;
 }
 
-function orderPrims(prims, t) {
+function orderPrims(prims, t, sep = (A, B) => separation(A, B, t), depth = prims.map((p) => dot(p.c, t))) {
   const n = prims.length;
-  const depth = prims.map((p) => dot(p.c, t));
   const after = Array.from({ length: n }, () => []); // i harus digambar sebelum j
   const indeg = new Array(n).fill(0);
   for (let i = 0; i < n; i++)
     for (let j = i + 1; j < n; j++) {
-      const s = separation(prims[i], prims[j], t);
+      const s = sep(prims[i], prims[j]);
       if (s > 0) { after[i].push(j); indeg[j]++; }
       else if (s < 0) { after[j].push(i); indeg[i]++; }
     }
@@ -4975,9 +4974,9 @@ const STORE_SEC = [
   { n: 1, name: "Guitars", zone: [5, 20, 8, 24], f: [5, 20, 3, 24], h: 9, acc: "P06", now: ["Acoustic Guitar", "Electric Guitar"], soon: ["Bass"] },
   { n: 2, name: "Microphones", zone: [51, 20, 8, 12], f: [56, 20, 3, 12], h: 4, acc: "P11", now: ["Dynamic Mic"], soon: ["Condenser Mic"] },
   { n: 3, name: "Mixers & Amps", zone: [16, 48, 32, 11], f: [16, 56, 32, 3], h: 3, acc: "P14", now: ["2-Ch Mixer", "4-Ch Mixer", "Guitar Amp"], soon: ["8-Ch Mixer"] },
-  { n: 4, name: "Speakers", zone: [51, 32, 8, 12], f: [56, 32, 3, 12], h: 6, acc: "P12", now: ["Small Speaker"], soon: ["Studio Monitor"] },
+  { n: 4, name: "Speakers", zone: [51, 32, 8, 12], f: [56, 32, 3, 12], h: 6, acc: "P05", now: ["Small Speaker"], soon: ["Studio Monitor"] },
   { n: 5, name: "Cables & Power", zone: [24, 32, 16, 8], f: [26, 34, 12, 4], h: 3, acc: "P02", now: ["Power Strip", "XLR Cable", "Instr. Cable"], soon: [], island: true },
-  { n: 6, name: "Decor", zone: [5, 44, 11, 15], f: [5, 44, 11, 15], h: 0.4, acc: "P07", now: ["Poster", "Round Rug", "Floor Lamp"], soon: [], walk: true },
+  { n: 6, name: "Decor", zone: [5, 44, 11, 15], f: [5, 44, 11, 15], h: 0.4, acc: "P12", now: ["Poster", "Round Rug", "Floor Lamp"], soon: [], walk: true },
   { n: 7, name: "Coming soon", zone: [48, 44, 11, 15], f: [48, 44, 11, 15], h: 0.4, acc: "P13", now: [], soon: ["Drums", "Keys"], walk: true },
 ];
 const STORE_EXTRA = [
@@ -5049,92 +5048,6 @@ function storeAvatar(x, z, top, bottom) {
     sBox("Kepala avatar", C.P05, x - 0.6, 4, z - 0.6, x + 0.6, 5.2, z + 0.6), sBox("Rambut avatar", C.P07, x - 0.65, 4.7, z - 0.65, x + 0.65, 5.4, z + 0.65),
   ];
 }
-function storeExterior() {
-  const { x0, x1, z0, z1, wallH: H, frontH: F, door: [d0, d1] } = STORE, zf = z0 + STORE.frontT, body = C.P11, trim = C.P03, p = [];
-  // tanah: jalan, halaman, jalan masuk, titik teleport
-  p.push(sBox("Halaman lahan", C.P13, 0, -0.4, 0, 64, 0, 64), sBox("Jalan utama", C.P02, 20, -0.4, -16, 44, -0.02, 0));
-  for (const [a, b] of [[16, 20], [44, 48]]) p.push(sBox("Tanah tepi jalan", C.P05, a - (a === 16 ? 16 : 0), -0.4, -16, b + (a === 44 ? 16 : 0), -0.02, 0));
-  for (const z of [-14, -8]) p.push(sBox("Marka jalan", C.P15, 31.6, -0.02, z, 32.4, 0.02, z + 4));
-  p.push(sBox("Jalan masuk", C.P15, d0, 0, 0, d1, 0.1, z0));
-  p.push(sBox("Titik teleport", C.P00, 28, 0.1, 2, 36, 0.25, 10));
-  for (const [a, b, c, d] of [[28.4, 2.4, 35.6, 3], [28.4, 9, 35.6, 9.6], [28.4, 3, 29, 9], [35, 3, 35.6, 9]]) p.push(sBox("Garis titik teleport", C.P08, a, 0.25, b, c, 0.32, d));
-  // toko: lantai + dinding
-  p.push(sBox("Lantai toko", C.P05, x0 + 1, 0, zf, x1 - 1, 0.1, z1 - 1), sBox("Ambang pintu", C.P07, d0, 0, z0, d1, 0.12, zf));
-  p.push(sBox("Dinding kiri", body, x0, 0, zf, x0 + 0.6, H, z1), sBox("Dinding kiri (dalam)", C.P04, x0 + 0.6, 0, zf, x0 + 1, H, z1 - 1));
-  p.push(sBox("Dinding kanan", body, x1 - 0.6, 0, zf, x1, H, z1), sBox("Dinding kanan (dalam)", C.P04, x1 - 1, 0, zf, x1 - 0.6, H, z1 - 1));
-  p.push(sBox("Dinding belakang", body, x0 + 0.6, 0, z1 - 0.6, x1 - 0.6, H, z1), sBox("Dinding belakang (dalam)", C.P04, x0 + 1, 0, z1 - 1, x1 - 1, H, z1 - 0.6));
-  p.push(sBox("Balok tepi atap", trim, x0 - 0.2, H, zf, x0 + 1.2, H + 0.6, z1 + 0.2), sBox("Balok tepi atap", trim, x1 - 1.2, H, zf, x1 + 0.2, H + 0.6, z1 + 0.2), sBox("Balok tepi atap", trim, x0 + 1.2, H, z1 - 1.2, x1 - 1.2, H + 0.6, z1 + 0.2));
-  for (let z = zf + 6; z < z1 - 1; z += 8) p.push(sBox("Sambungan modul dinding", C.P03, x1, 0, z - 0.12, x1 + 0.12, H, z + 0.12), sBox("Sambungan modul dinding", C.P03, x0 - 0.12, 0, z - 0.12, x0, H, z + 0.12));
-  p.push(sBox("Plint", C.P00, x1 + 0.12, 0, zf, x1 + 0.4, 1.2, z1), sBox("Plint", C.P00, x0 - 0.4, 0, zf, x0 - 0.12, 1.2, z1));
-  // fasad depan = kepala ampli raksasa
-  const pil = (a, b) => p.push(sBox("Tiang fasad", body, a, 0, z0, b, H, zf));
-  pil(x0, 8); pil(24, d0); pil(d1, 40); pil(56, x1);
-  for (const a of [8, 40]) {
-    p.push(sBox("Bawah jendela", body, a, 0, z0, a + 16, 2, zf));
-    p.push(sBox("Ambang jendela", trim, a - 0.3, 2, z0 - 0.4, a + 16.3, 2.5, zf), sBox("Tiang tengah jendela", trim, a + 7.8, 2.5, z0 + 0.4, a + 8.2, H, z0 + 0.8));
-    p.push({ ...sBox("Kaca jendela", "#BFE3EA", a, 2.5, z0 + 0.5, a + 16, H, z0 + 0.6), alpha: 0.22, noLine: true });
-  }
-  p.push(sBox("Kepala fasad", body, x0, H, z0, x1, F, zf));
-  p.push(sBox("Lis bawah kepala", trim, x0, H, z0 - 0.3, x1, H + 0.5, z0));
-  p.push(sBox("Bingkai panel nama", trim, 7.6, 13.4, z0 - 0.2, 56.4, 19, z0), sBox("Panel nama krem", C.P04, 8, 13.8, z0 - 0.4, 56, 18.6, z0 - 0.2));
-  const knob = (x) => {
-    p.push(cyl("Kenop", C.P00, { axis: "z", base: [SX(x), 16.2, -z0 + 0.4], len: 0.9, r0: 1.35, r1: 1.1, seg: 12 }));
-    p.push(plain(wrap(beam("Penunjuk kenop", C.P04, [SX(x), 16.2, -z0 + 1.32], [SX(x) + (x % 4 < 2 ? 0.6 : -0.55), 17.1, -z0 + 1.32], 0.24))));
-  };
-  [11.4, 15.4, 48.6].forEach(knob);
-  p.push(cyl("Lampu indikator (_Glow malam)", C.P08, { axis: "z", base: [SX(52.8), 16.2, -z0 + 0.4], len: 0.6, r0: 0.95, r1: 0.55, seg: 8 }));
-  const L = storeLetters("Music Store", 32, 14.8, z0 - 0.4, 0.95, C.P00, 0.5);
-  p.push(...L.prims);
-  // pelindung sudut perak + pegangan atas
-  for (const left of [true, false]) {
-    const a = left ? x0 : x1 - 2.4, b = left ? x0 + 2.4 : x1, sa = left ? x0 - 0.3 : x1, sb = left ? x0 : x1 + 0.3;
-    for (const [y0, y1] of [[F - 2.4, F], [0, 2]]) p.push(sBox("Pelindung sudut", trim, left ? a - 0.3 : a, y0, z0 - 0.6, left ? b : b + 0.3, y1, z0 - 0.3), sBox("Pelindung sudut", trim, sa, y0, z0 - 0.3, sb, y1, zf));
-    p.push(sBox("Pelindung sudut", trim, left ? a - 0.3 : a, F, z0 - 0.6, left ? b : b + 0.3, F + 0.3, zf));
-  }
-  for (const a of [22, 40]) p.push(sBox("Dudukan pegangan", trim, a, F, z0 + 0.3, a + 2, F + 1, zf - 0.3));
-  p.push(beam("Pegangan", C.P00, [SX(23), F + 1, -z0 - 1], [SX(25.5), F + 2.6, -z0 - 1], 0.9), beam("Pegangan", C.P00, [SX(25.5), F + 2.6, -z0 - 1], [SX(38.5), F + 2.6, -z0 - 1], 0.9), beam("Pegangan", C.P00, [SX(38.5), F + 2.6, -z0 - 1], [SX(41), F + 1, -z0 - 1], 0.9));
-  // isi (blok kasar; perabot dirancang di tahap interior)
-  for (const s of STORE_SEC) { const [fx, fz, fw, fd] = s.f, [zx, zz, zw, zd] = s.zone; if (!s.walk) p.push(sBox(`Zona ${s.name}`, C[s.acc], zx, 0.1, zz, zx + zw, 0.14, zz + zd)); p.push(sBox(`Perabot ${s.name}`, C[s.acc], fx, 0.14, fz, fx + fw, s.h, fz + fd)); }
-  for (const e of STORE_EXTRA) { const [fx, fz, fw, fd] = e.f; p.push(sBox(e.name, C[e.col], fx, 0.1, fz, fx + fw, e.h, fz + fd)); }
-  p.push(...translate(acousticTier(2), [SX(42), 1.6, -20.4]), ...translate(ampTier(2), [SX(45.6), 1.6, -20.4]));
-  // halaman: pot tanaman + lampu
-  for (const a of [9, 47]) { p.push(sBox("Pot tanaman", C.P07, a, 0, 11.6, a + 8, 1.6, 14)); for (const k of [1.4, 4, 6.6]) p.push(ball("Tanaman", C.P11, { center: [SX(a + k), 2.4, -12.8], r: 1.25, seg: 6, rings: 3 })); }
-  for (const a of [16, 48]) p.push(cyl("Tiang lampu", C.P00, { base: [SX(a), 0, -3], len: 9, r0: 0.25, seg: 6 }), ball("Lampu (_Glow malam)", C.P15, { center: [SX(a), 9.6, -3], r: 0.9, seg: 8, rings: 4 }));
-  p.push(...storeAvatar(32, 6, C.P14, C.P01), ...storeAvatar(21, 5, C.P12, C.P02));
-  return { prims: p, sign: L.width };
-}
-function storeExteriorSheet() {
-  const N = "Music Store — tampak luar 3/4 siang (S1)";
-  titlePart(N, "Fasad berbentuk kepala ampli: panel nama krem dengan kenop, pelindung sudut perak, pegangan di atas · gaya sama dengan SM_Amp_Basic · bangunan 56 × 44, fasad 20, dinding 12, atap terbuka · avatar ±5 stud");
-  const { prims, sign } = storeExterior();
-  part(N, "Tampak 3/4", 24, 96, 1872, 960, fitCell(prims, "q34store", 0, 0, 1872, 960, { title: "MUSIC STORE · 3/4 dari jalan utama · siang", pad: 40 }));
-  const w = (1872 - 24) / 3, y = 96 + 960 + 12;
-  textCell(N, "Bentuk", 24, y, w, 190, "BENTUK", [
-    "Kepala ampli raksasa: siluetnya beda dari studio pemain (dinding 9).",
-    "Panel nama 48 × 4,8 di tinggi 13,8–18,6, menghadap sepanjang jalan.",
-    `Huruf nama lebar ±${sign.toFixed(0)} stud, tinggi huruf besar ±3 stud.`,
-    "Pintu tanpa daun, lebar 12, tinggi bersih 12.",
-    "Dua jendela pajang 16 × 9,5: isi toko terlihat dari halaman.",
-    "Huruf = mesh balok, bukan gambar. Tidak ada merek atau logo.",
-  ]);
-  textCell(N, "Bahan", 24 + w + 12, y, w, 190, "BAHAN (T_Palette_512)", [
-    "Badan: P11 Teal · panel nama dan dinding dalam: P04 Cream",
-    "Lis, sudut, balok tepi: P03 Silver · kenop, huruf, pegangan: P00 Charcoal",
-    "Lampu indikator: P08 Amber (malam: glow G00)",
-    "Lantai: P05 Sand · ambang pintu, pot: P07 Walnut",
-    "Halaman: P13 Concrete · jalan masuk: P15 Chalk",
-    "Warna konektor (ART.md §4) tidak dipakai.",
-  ]);
-  textCell(N, "Kamera", 24 + 2 * (w + 12), y, w, 190, "KAMERA & BATAS", [
-    "Atap terbuka; balok hanya di tepi dinding (tinggi 12–12,6).",
-    "Tidak ada balok di atas lorong. Satu-satunya yang melintang:",
-    "fasad di atas pintu, tebal 2, mulai tinggi 12 (cek di greybox).",
-    "Isi toko di gambar ini masih blok kasar.",
-    "Perabot, malam, tampak depan dan samping dibuat setelah disetujui.",
-  ]);
-  return { N, H: y + 190 + 24 };
-}
-
 // ---------- denah
 function storePlanSheet() {
   const N = "Music Store — denah lahan dan toko (S1)";
@@ -5153,7 +5066,7 @@ function storePlanSheet() {
   s += T(32, -6, "JALAN UTAMA · 24", 13, `font-weight="700" fill="${C.P15}"`);
   s += T(9, -5, "ke semua plot ↑", 12, M);
   // lahan
-  s += R(0, 0, 64, 64, `fill="#ECE7DF"`) + R(26, 0, 12, 16, `fill="${C.P15}"`);
+  s += R(0, 0, 64, 64, `fill="#ECE7DF"`) + R(26, 0, 12, 16, `fill="${C.P12}" fill-opacity="0.35"`);
   s += R(5, 18, 54, 41, `fill="#F6EFE1"`) + R(26, 16, 12, 2, `fill="#E3D3BC"`);
   for (const q of STORE_SEC) s += R(...q.zone, `fill="${C[q.acc]}" fill-opacity="0.2"`);
   for (let v = 0; v <= 64; v += 4) s += ln(v, 0, v, 64, `stroke="#000" stroke-opacity="${v % 16 ? 0.07 : 0.18}"`) + ln(0, v, 64, v, `stroke="#000" stroke-opacity="${v % 16 ? 0.07 : 0.18}"`);
@@ -5204,7 +5117,7 @@ function storePlanSheet() {
   m += mr(0, 40, 64, 120, `fill="none" stroke="${MUTED}" stroke-dasharray="4 3"`) + mt(32, 56, "sisa plaza", 10, M) + mt(32, 149, "sisa plaza", 10, M);
   m += mr(10, 44, 44, 6, `fill="${C.P14}"`) + mt(32, 36, "leaderboard", 10, M);
   m += mr(72, 0, 260, 88, `fill="#EDE6DA" stroke="${INK}"`) + mt(202, 46, "PLOT 1", 13, B) + mr(72, 112, 260, 88, `fill="#EDE6DA" stroke="${INK}"`) + mt(202, 160, "PLOT 4", 13, B);
-  m += mr(0, 68, 64, 64, `fill="${C.P11}" fill-opacity="0.18" stroke="${INK}" stroke-width="2"`) + mr(4, 72, 44, 56, `fill="${C.P11}"`) + mr(46, 94, 2, 12, `fill="${C.P15}"`) + mr(54, 96, 8, 8, `fill="${C.P00}" stroke="${C.P08}" stroke-width="2"`);
+  m += mr(0, 68, 64, 64, `fill="${C.P12}" fill-opacity="0.18" stroke="${INK}" stroke-width="2"`) + mr(4, 72, 44, 56, `fill="${C.P12}"`) + mr(46, 94, 2, 12, `fill="${C.P15}"`) + mr(54, 96, 8, 8, `fill="${C.P00}" stroke="${C.P08}" stroke-width="2"`);
   m += `<text x="${MX(26)}" y="${MY(101)}" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF" ${FONT}>MUSIC STORE</text>`;
   m += mr(46, 114, 16, 6, `fill="none" stroke="#C0392B" stroke-width="2" stroke-dasharray="4 2"`);
   m += `<polyline points="${MX(198)},${MY(110)} ${MX(198)},${MY(100)} ${MX(64)},${MY(100)}" fill="none" stroke="#2563EB" stroke-width="2.5" stroke-dasharray="7 5"/>`;
@@ -5244,6 +5157,692 @@ function storePlanSheet() {
   console.log(`  [store] lorong: ${ai.slice(0, 4).map((q) => `${q.a}/${q.b}=${q.gap.toFixed(1)}`).join(", ")}; h4=${h4}`);
   for (const q of STORE_SEC) { const near = PORT_REF.slice(0, 5).map(([n, v]) => [n, deltaE(C[q.acc], v)]).sort((a, b) => a[1] - b[1])[0]; console.log(`  [store] aksen ${q.name} ${q.acc} ΔE port terdekat ${near[0]}=${near[1].toFixed(0)}`); }
   return { N, H: 96 + H1 + 24 };
+}
+
+// ---------------------------------------------------------------- Music Store: penggambar adegan (perspektif + ortografik, siang/malam)
+const f2 = (v) => (Math.round(v * 10) / 10).toString();
+const vCache = new WeakMap();
+const vertsOf = (p) => { let v = vCache.get(p); if (!v) vCache.set(p, (v = p.faces.flatMap((f) => f.pts))); return v; };
+// kamera perspektif: eye/target dalam koordinat dunia [x, y, z]; fov vertikal
+function perspCam(eye, target, fov, w, h) {
+  const f = norm(sub(target, eye)), r = norm(cross(f, [0, 1, 0])), u = cross(r, f), F = h / 2 / Math.tan(rad(fov) / 2);
+  return { eye, w, h, side: (n, d0) => dot(n, eye) - d0, depth: (c) => -Math.hypot(...sub(c, eye)),
+    z: (p) => dot(sub(p, eye), f), at: (p) => { const d = sub(p, eye), z = dot(d, f); return [w / 2 + (F * dot(d, r)) / z, h / 2 - (F * dot(d, u)) / z]; }, scale: (p) => F / dot(sub(p, eye), f) };
+}
+function orthoCam(view, prims, w, h, { pad = 24, top = 34, bottom = 16 } = {}) {
+  const c = camera(view), b = bounds(prims, c), S = Math.min((w - 2 * pad) / (b.x1 - b.x0), (h - top - bottom) / (b.y1 - b.y0));
+  const ox = w / 2 - ((b.x0 + b.x1) / 2) * S, oy = top + (h - top - bottom) / 2 - ((b.y0 + b.y1) / 2) * S;
+  return { w, h, side: (n) => dot(n, c.t), depth: (q) => dot(q, c.t), z: () => 1, at: (p) => { const [x, y] = project(c, p); return [ox + x * S, oy + y * S]; }, scale: () => S };
+}
+function sepSide(A, B, side) {
+  let pos = false, neg = false;
+  const test = (P, Q, sign) => {
+    const qv = vertsOf(Q);
+    for (const f of P.sepFaces ?? P.faces) {
+      const d0 = dot(f.n, f.pts[0]), e = side(f.n, d0);
+      if (Math.abs(e) < 1e-6) continue;
+      let out = true;
+      for (const v of qv) if (dot(f.n, v) - d0 < -1e-6) { out = false; break; }
+      if (out) { if (e > 0 === sign > 0) pos = true; else neg = true; if (pos && neg) return; }
+    }
+  };
+  test(A, B, 1);
+  if (!(pos && neg)) test(B, A, -1);
+  return pos === neg ? 0 : pos ? 1 : -1;
+}
+const mixHex = (a, b, t) => { const p = hexToRgb(a), q = hexToRgb(b); return "#" + p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
+const NEAR = 0.4;
+function clipPoly(pts, cam) {
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length], za = cam.z(a), zb = cam.z(b);
+    if (za >= NEAR) out.push(a);
+    if (za >= NEAR !== zb >= NEAR) out.push(add(a, mul(sub(b, a), (NEAR - za) / (zb - za))));
+  }
+  return out;
+}
+// night: lampu luar redup; prim.lit = kena lampu toko; prim.dayColor/nightColor lewat glow
+function renderScene(prims, cam, { night = false, line = 0.9 } = {}) {
+  const ordered = orderPrims(prims, null, (A, B) => sepSide(A, B, cam.side), prims.map((p) => cam.depth(p.c)));
+  let s = "";
+  const inView = (q) => { const xs = q.map((p) => p[0]), ys = q.map((p) => p[1]); return Math.max(...xs) >= 0 && Math.min(...xs) <= cam.w && Math.max(...ys) >= 0 && Math.min(...ys) <= cam.h; };
+  for (const p of ordered) {
+    let halo = "";
+    const faces = p.faces.map((f) => ({ f, e: cam.side(f.n, dot(f.n, f.pts[0])), d: cam.depth(avg(f.pts)) })).filter((q) => q.e > 1e-6).sort((a, b) => a.d - b.d);
+    for (const { f } of faces) {
+      const cl = clipPoly(f.pts, cam);
+      if (cl.length < 3) continue;
+      const q = cl.map(cam.at);
+      if (!inView(q)) continue;
+      const k = 0.66 + 0.34 * Math.max(0, dot(f.n, LIGHT)), pts = q.map(([x, y]) => `${f2(x)},${f2(y)}`).join(" ");
+      let fill = p.color;
+      if (!p.glow) fill = !night ? shadeHex(p.color, k) : p.lit ? shadeHex(mixHex(p.color, "#FFD9A0", 0.1), k * 0.94) : mixHex(shadeHex(p.color, k * 0.62), "#1B1A2E", 0.42);
+      s += `<polygon points="${pts}" fill="${fill}"${p.alpha ? ` fill-opacity="${p.alpha}" stroke="none"` : p.noLine || p.glow ? ` stroke="${fill}"` : ""}/>`;
+      if (p.glow && night) halo += `<polygon points="${pts}" fill="none" stroke="${p.color}"/>`;
+    }
+    if (halo) s += `<g stroke-width="${f2(Math.min(14, 0.5 * cam.scale(p.c)))}" stroke-opacity="0.3">${halo}</g>`;
+    for (const d of p.decal ?? []) {
+      if (cam.side(d.n, dot(d.n, d.lines[0][0])) <= 1e-6) continue;
+      for (const l of d.lines) {
+        let run = [], w = 0;
+        const flush = () => { if (run.length > 1 && inView(run)) s += `<polyline points="${run.map(([x, y]) => `${f2(x)},${f2(y)}`).join(" ")}" fill="none" stroke="${night && !p.lit && !p.glow ? mixHex(d.color, "#1B1A2E", 0.5) : d.color}" stroke-width="${f2(Math.max(0.6, w))}"${d.op ? ` stroke-opacity="${d.op}"` : ""} stroke-linecap="round"/>`; run = []; };
+        for (let i = 0; i < l.length; i++) {
+          if (cam.z(l[i]) < NEAR) { if (run.length && i) { const a = l[i - 1], b = l[i]; run.push(cam.at(add(a, mul(sub(b, a), (NEAR * 1.01 - cam.z(a)) / (cam.z(b) - cam.z(a)))))); } flush(); continue; }
+          if (!run.length && i && cam.z(l[i - 1]) < NEAR) { const a = l[i - 1], b = l[i]; run.push(cam.at(add(a, mul(sub(b, a), (NEAR * 1.01 - cam.z(a)) / (cam.z(b) - cam.z(a)))))); }
+          run.push(cam.at(l[i])); w = Math.max(w, Math.min(40, d.w * cam.scale(l[i])));
+        }
+        flush();
+      }
+    }
+  }
+  return `<g stroke="${INK}" stroke-width="${line}" stroke-linejoin="round">${s}</g>`;
+}
+// putar terhadap sumbu Y (derajat; 90 = muka +Z menjadi +X) lalu geser; decal ikut
+function placeP(prims, [ox, oy, oz], deg = 0) {
+  const c = Math.cos(rad(deg)), s = Math.sin(rad(deg)), rv = (v) => [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c], tr = (v) => { const q = rv(v); return [q[0] + ox, q[1] + oy, q[2] + oz]; };
+  return prims.map((p) => {
+    const faces = p.faces.map((f) => ({ n: rv(f.n), pts: f.pts.map(tr) }));
+    return { ...p, c: tr(p.c), faces, sepFaces: p.sepFaces ? p.sepFaces.map((sf) => faces[p.faces.indexOf(sf)]) : undefined, decal: p.decal?.map((d) => ({ ...d, n: rv(d.n), lines: d.lines.map((l) => l.map(tr)) })) };
+  });
+}
+const lit = (prims) => prims.map((p) => ({ ...p, lit: true }));
+const triCount = (prims) => prims.reduce((a, p) => a + p.faces.reduce((b, f) => b + f.pts.length - 2, 0), 0);
+
+// ---------- huruf garis (untuk papan section) dan ikon 24 × 24 (dipakai papan dan UI)
+const o_ = [[0.45, 0], [0, 0.5], [0, 1.5], [0.45, 2], [1.25, 2], [1.7, 1.5], [1.7, 0.5], [1.25, 0], [0.45, 0]];
+const GLYPH = { ...STORE_LETTERS,
+  G: [2.3, [[[2.2, 2.4], [1.7, 3], [0.6, 3], [0, 2.4], [0, 0.6], [0.6, 0], [1.7, 0], [2.3, 0.6], [2.3, 1.4], [1.3, 1.4]]]],
+  A: [2.4, [[[0, 0], [1.2, 3], [2.4, 0]], [[0.45, 1], [1.95, 1]]]],
+  C: [2.2, [[[2.2, 2.4], [1.6, 3], [0.6, 3], [0, 2.4], [0, 0.6], [0.6, 0], [1.6, 0], [2.2, 0.6]]]],
+  D: [2.2, [[[0, 0], [0, 3], [1.3, 3], [2.2, 2.2], [2.2, 0.8], [1.3, 0], [0, 0]]]],
+  P: [2, [[[0, 0], [0, 3], [1.4, 3], [2, 2.5], [2, 1.8], [1.4, 1.3], [0, 1.3]]]],
+  "&": [2.2, [[[2.2, 0], [0.4, 2], [0.4, 2.6], [0.8, 3], [1.2, 3], [1.5, 2.6], [1.4, 2.1], [0.2, 1.1], [0, 0.6], [0.5, 0], [1.2, 0], [2.1, 1.1]]]],
+  a: [1.6, [[[1.6, 0], [1.6, 1.5], [1.2, 2], [0.4, 2], [0.1, 1.7]], [[1.6, 1.1], [0.5, 1.1], [0, 0.7], [0, 0.4], [0.4, 0], [1.1, 0], [1.6, 0.4]]]],
+  b: [1.7, [[[0, 3], [0, 0]], o_]], d: [1.7, [[[1.7, 3], [1.7, 0]], o_]], p: [1.7, [[[0, 2], [0, -0.9]], o_]], g: [1.7, [o_, [[1.7, 2], [1.7, -0.4], [1.2, -0.9], [0.3, -0.9]]]],
+  h: [1.6, [[[0, 3], [0, 0]], [[0, 1.4], [0.6, 2], [1.2, 2], [1.6, 1.5], [1.6, 0]]]], n: [1.6, [[[0, 2], [0, 0]], [[0, 1.4], [0.6, 2], [1.2, 2], [1.6, 1.5], [1.6, 0]]]],
+  m: [2.6, [[[0, 2], [0, 0]], [[0, 1.4], [0.5, 2], [0.9, 2], [1.3, 1.5], [1.3, 0]], [[1.3, 1.5], [1.8, 2], [2.2, 2], [2.6, 1.5], [2.6, 0]]]],
+  k: [1.5, [[[0, 3], [0, 0]], [[1.4, 2], [0, 0.8]], [[0.5, 1.2], [1.5, 0]]]], l: [0, [[[0, 3], [0, 0]]]], w: [2.4, [[[0, 2], [0.6, 0], [1.2, 1.6], [1.8, 0], [2.4, 2]]]], x: [1.6, [[[0, 0], [1.6, 2]], [[0, 2], [1.6, 0]]]],
+};
+const strokeWidth = (t) => [...t].reduce((w, ch) => w + (ch === " " ? 1.3 : GLYPH[ch][0] + 1), -1);
+function strokeText(t, cx, y, z, k) {
+  let x = cx - (strokeWidth(t) * k) / 2;
+  const out = [];
+  for (const ch of t) { if (ch === " ") { x += 1.3 * k; continue; } for (const l of GLYPH[ch][1]) out.push(l.map(([a, b]) => [x + a * k, y + b * k, z])); x += (GLYPH[ch][0] + 1) * k; }
+  return out;
+}
+const oct = (cx, cy, r, n = 12) => Array.from({ length: n + 1 }, (_, i) => [cx + r * Math.cos((i / n) * 2 * Math.PI), cy + r * Math.sin((i / n) * 2 * Math.PI)]);
+const ICO = {
+  guitar: [[[18, 3], [21, 6]], [[19.5, 4.5], [13.5, 10.5]], [[13.5, 10.5], [11.5, 9], [9.5, 9.5], [8.5, 11.5], [6, 12], [3.2, 14.5], [3.2, 18.5], [5.5, 20.8], [9.5, 20.8], [12, 18], [12.5, 15.5], [14.5, 14.5], [15, 12.5], [13.5, 10.5]], oct(8.2, 15.8, 1.6, 8)],
+  mic: [[[9, 6], [9.8, 3.6], [12, 2.5], [14.2, 3.6], [15, 6], [15, 11], [14.2, 13.4], [12, 14.5], [9.8, 13.4], [9, 11], [9, 6]], [[5, 11], [6, 15], [9, 17.6], [12, 18.2], [15, 17.6], [18, 15], [19, 11]], [[12, 18.2], [12, 22]], [[8, 22], [16, 22]]],
+  mixer: [[[5, 3], [5, 21]], [[12, 3], [12, 21]], [[19, 3], [19, 21]], [[2.5, 8], [7.5, 8]], [[9.5, 15.5], [14.5, 15.5]], [[16.5, 10], [21.5, 10]]],
+  speaker: [[[5, 2.5], [19, 2.5], [19, 21.5], [5, 21.5], [5, 2.5]], oct(12, 15, 3.8), oct(12, 7, 1.4, 8)],
+  cable: [[[9, 2.5], [9, 8]], [[15, 2.5], [15, 8]], [[6, 8], [18, 8], [18, 11.5], [15.5, 15.5], [8.5, 15.5], [6, 11.5], [6, 8]], [[12, 15.5], [12, 22]]],
+  lamp: [[[8.5, 3], [15.5, 3], [19, 11], [5, 11], [8.5, 3]], [[12, 11], [12, 21.5]], [[8, 21.5], [16, 21.5]]],
+  clock: [oct(12, 12, 9.2, 16), [[12, 6.5], [12, 12], [15.8, 14.2]]],
+  lock: [[[5, 11], [19, 11], [19, 21.5], [5, 21.5], [5, 11]], [[7.5, 11], [7.5, 7], [9, 3.9], [12, 2.6], [15, 3.9], [16.5, 7], [16.5, 11]]],
+  check: [[[20, 6], [9, 17], [4, 12]]], close: [[[6, 6], [18, 18]], [[18, 6], [6, 18]]],
+  spin: [[[20.5, 9], [17.5, 5], [12, 3.2], [6.5, 5], [3.4, 9.6], [3.2, 13]], [[20.8, 3.8], [20.5, 9], [15.4, 8.6]], [[3.5, 15], [6.5, 19], [12, 20.8], [17.5, 19], [20.6, 14.4]]],
+  alert: [oct(12, 12, 9.2, 16), [[12, 7], [12, 13]], [[12, 16.6], [12, 16.8]]],
+  amp: [[[2.5, 5], [21.5, 5], [21.5, 20.5], [2.5, 20.5], [2.5, 5]], [[2.5, 9.5], [21.5, 9.5]], [[8, 5], [9, 2.8], [15, 2.8], [16, 5]], [[6, 13], [18, 13]], [[6, 16.8], [18, 16.8]], [[6, 7.2], [6.2, 7.2]], [[10, 7.2], [10.2, 7.2]], [[14, 7.2], [14.2, 7.2]]],
+  store: [[[3, 9], [5, 3], [19, 3], [21, 9], [3, 9]], [[4.5, 9], [4.5, 21], [19.5, 21], [19.5, 9]], [[9.5, 21], [9.5, 14], [14.5, 14], [14.5, 21]]],
+  home: [[[3, 11.5], [12, 3], [21, 11.5]], [[5.5, 9.5], [5.5, 21], [18.5, 21], [18.5, 9.5]], [[10, 21], [10, 14.5], [14, 14.5], [14, 21]]],
+};
+const SEC_ICON = { 1: "guitar", 2: "mic", 3: "mixer", 4: "speaker", 5: "cable", 6: "lamp", 7: "clock" };
+// papan section: papan krem, blok aksen berisi ikon, teks. Muka +Z, asal = tengah papan.
+const SIGN_AT = { // k = ukuran huruf; at = pusat papan [x, y, z]; deg = putar
+  1: { k: 0.42, at: [5.2, 10.4, 37.5], deg: 90 }, 2: { k: 0.33, at: [58.8, 9, 25.3], deg: -90 }, 3: { k: 0.4, at: [32, 9, 58.8], deg: 0 }, 4: { k: 0.33, at: [58.8, 9, 37.8], deg: -90 },
+  5: { k: 0.235, at: [32, 1.2, 34.05], deg: 0 }, 6: { k: 0.4, at: [10.5, 9, 58.8], deg: 0 }, 7: { k: 0.36, at: [51.6, 9, 58.8], deg: 0 },
+};
+function sectionSign(q, k = SIGN_AT[q.n].k) {
+  const H = 1.9, tw = strokeWidth(q.name) * k, W = Math.ceil((tw + 2.2 + 1.4) * 2) / 2, x0 = -W / 2, ic = 1.3, z = 0.2;
+  const icon = ICO[SEC_ICON[q.n]].map((l) => l.map(([a, b]) => [x0 + 1.05 - ic / 2 + (a / 24) * ic, ic / 2 - (b / 24) * ic, z + 0.02]));
+  return { W, prims: [
+    box("Bingkai papan section", C.P00, [x0 - 0.15, -H / 2 - 0.15, -0.15], [W / 2 + 0.15, H / 2 + 0.15, 0]),
+    { ...box("Muka papan section", C.P04, [x0 + 2.1, -H / 2, 0], [W / 2, H / 2, z]), decal: [{ n: [0, 0, 1], color: C.P00, w: 0.16, lines: strokeText(q.name, x0 + 2.1 + (W - 2.1) / 2, -0.6 * (k / 0.42), z + 0.02, k) }] },
+    { ...box("Blok ikon section", C[q.acc], [x0, -H / 2, 0], [x0 + 2.1, H / 2, z]), decal: [{ n: [0, 0, 1], color: q.acc === "P05" || q.acc === "P13" ? C.P00 : C.P15, w: 0.12, lines: icon }] },
+  ] };
+}
+
+// ---------- barang yang dipajang (model T2 yang sudah ada)
+const coil = (tie) => [
+  ...Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * 2 * Math.PI, b = ((i + 1) / 10) * 2 * Math.PI, r = 0.62; return plain(beam("Gulungan kabel", C.P01, [r * Math.cos(a), 0.12, r * Math.sin(a)], [r * Math.cos(b), 0.12, r * Math.sin(b)], 0.2)); }),
+  box("Pengikat kabel", tie, [-0.14, 0.02, 0.48], [0.14, 0.26, 0.78]),
+];
+const premiumCable = (plug) => [...coil(C.P08), ...translate(plug, [0, 0, 0])];
+const flightCase = () => [
+  box("Rangka koper", C.P03, [-1.3, 0, -0.8], [1.3, 0.16, 0.8]), box("Koper", C.P00, [-1.25, 0.16, -0.75], [1.25, 1.1, 0.75]), box("Rangka koper", C.P03, [-1.3, 1.1, -0.8], [1.3, 1.24, 0.8]), box("Tutup koper", C.P00, [-1.25, 1.24, -0.75], [1.25, 1.75, 0.75]), box("Rangka koper", C.P03, [-1.3, 1.75, -0.8], [1.3, 1.9, 0.8]),
+  box("Kunci koper", C.P08, [-0.8, 0.95, 0.8], [-0.5, 1.4, 0.9]), box("Kunci koper", C.P08, [0.5, 0.95, 0.8], [0.8, 1.4, 0.9]),
+];
+const drumKit = (c) => [cyl("Bass drum", c, { axis: "z", base: [0, 1.3, -0.7], len: 1.4, r0: 1.25, seg: 12 }), cyl("Tom", c, { base: [-0.8, 2.7, -0.2], len: 0.8, r0: 0.6, seg: 10 }), cyl("Tom", c, { base: [0.8, 2.7, -0.2], len: 0.8, r0: 0.6, seg: 10 }), cyl("Snare", c, { base: [-1.9, 1.3, 0.3], len: 0.6, r0: 0.7, seg: 10 }), cyl("Floor tom", c, { base: [2, 0.3, 0.1], len: 1.6, r0: 0.8, seg: 10 }),
+  cyl("Tiang simbal", c, { base: [-2.3, 0, -0.8], len: 4, r0: 0.07, seg: 5 }), cyl("Simbal", c, { base: [-2.3, 4, -0.8], len: 0.1, r0: 1, seg: 12 }), cyl("Tiang simbal", c, { base: [2.4, 0, -1.1], len: 4.3, r0: 0.07, seg: 5 }), cyl("Simbal", c, { base: [2.4, 4.3, -1.1], len: 0.1, r0: 1, seg: 12 })];
+const keysRig = (c) => [beam("Kaki keyboard", c, [-1.4, 0, 0], [1.4, 2.5, 0], 0.16), beam("Kaki keyboard", c, [1.4, 0, 0.18], [-1.4, 2.5, 0.18], 0.16), box("Keyboard", c, [-2.2, 2.55, -0.6], [2.2, 2.95, 0.7])];
+const ITEMS = [
+  { id: "guitar_acoustic", sec: 1, name: "Acoustic Guitar", use: "Plugs straight into a mixer. No amp needed.", price: 100, rep: 0, mesh: "SM_Guitar_Acoustic", m: () => acousticTier(2) },
+  { id: "guitar_basic", sec: 1, name: "Electric Guitar", use: "Plays through a guitar amp.", price: 150, rep: 8, mesh: "SM_Guitar_SStyle", m: () => guitarTier("SStyle", 2) },
+  { id: "bass", sec: 1, name: "Bass", soon: true }, { id: "mic_dynamic", sec: 2, name: "Dynamic Mic", use: "Sends a voice to your mixer.", price: 50, rep: 0, mesh: "SM_Mic_Dynamic", m: () => micTier(2) },
+  { id: "mic_condenser", sec: 2, name: "Condenser Mic", soon: true }, { id: "mixer_2ch", sec: 3, name: "2-Channel Mixer", use: "Mixes 2 sources into one speaker feed.", price: 80, rep: 0, mesh: "SM_Mixer_2ch", m: () => mixer2Tier(2) },
+  { id: "mixer_4ch", sec: 3, name: "4-Channel Mixer", use: "Mixes up to 4 sources at once.", price: 400, rep: 8, mesh: "SM_Mixer_4ch", m: () => mixerTier(2) },
+  { id: "amp_basic", sec: 3, name: "Guitar Amp", use: "Brings an electric guitar to your mixer.", price: 120, rep: 8, mesh: "SM_Amp_Basic", m: () => ampTier(2) },
+  { id: "mixer_8ch", sec: 3, name: "8-Channel Mixer", soon: true }, { id: "speaker_small", sec: 4, name: "Small Active Speaker", use: "Plays your mix in the room.", price: 90, rep: 0, mesh: "SM_Speaker_Small", m: () => speakerTier(2) },
+  { id: "monitor", sec: 4, name: "Studio Monitor", soon: true }, { id: "power_strip_4", sec: 5, name: "Power Strip", use: "Powers up to 4 devices.", price: 40, rep: 0, mesh: "SM_PowerStrip_4", m: () => powerTier(2) },
+  { id: "xlr_premium", sec: 5, name: "Premium XLR Cable", use: "Less noise on every mic cable. Buy once.", price: 80, rep: 3, once: true, mesh: "SM_Plug_XLR", m: () => premiumCable(plugXLR()) },
+  { id: "ts_premium", sec: 5, name: "Premium Instrument Cable", use: "Less noise on every guitar cable. Buy once.", price: 70, rep: 3, once: true, mesh: "SM_Plug_TS", m: () => premiumCable(plugJack("TS_QUARTER", [0.05])) },
+  { id: "poster_band", sec: 6, name: "Band Poster", use: "Adds 1 comfort to a studio.", price: 30, rep: 0, mesh: "SM_Decor_Poster", m: posterDecor },
+  { id: "rug_round", sec: 6, name: "Round Rug", use: "Adds 2 comfort to a studio.", price: 60, rep: 2, mesh: "SM_Decor_Rug", m: rugDecor },
+  { id: "lamp_floor", sec: 6, name: "Floor Lamp", use: "Adds 1 comfort to a studio.", price: 45, rep: 2, mesh: "SM_Decor_FloorLamp", m: lampDecor },
+  { id: "drums", sec: 7, name: "Drums", soon: true, m: () => drumKit(C.P01) }, { id: "keys", sec: 7, name: "Keys", soon: true, m: () => keysRig(C.P01) },
+];
+const itemOf = (id) => ITEMS.find((q) => q.id === id);
+const itemModel = (q) => (q.m ?? flightCase)();
+
+// ---------- perabot (asal: tengah bawah, muka +Z). dims = lebar × tinggi × dalam
+const slat = (w, y0, y1, z, col, frame) => [box("Bingkai panel", frame, [-w / 2, y0, z - 0.3], [w / 2, y1, z]), { ...box("Panel pajang", col, [-w / 2 + 0.3, y0 + 0.3, z], [w / 2 - 0.3, y1 - 0.3, z + 0.12]), decal: [{ n: [0, 0, 1], color: "#000000", op: 0.28, w: 0.06, lines: Array.from({ length: Math.floor(y1 - y0 - 1) }, (_, i) => [[-w / 2 + 0.3, y0 + 1 + i, z + 0.13], [w / 2 - 0.3, y0 + 1 + i, z + 0.13]]) }] }];
+const plinth = (w, h, d, z = 0) => [box("Alas", C.P00, [-w / 2, 0, z - d / 2], [w / 2, h - 0.15, z + d / 2]), box("Lis alas", C.P08, [-w / 2 - 0.05, h - 0.15, z - d / 2 - 0.05], [w / 2 + 0.05, h, z + d / 2 + 0.05])];
+const FURN = [
+  { mesh: "SM_Store_GuitarBay", name: "Gantungan gitar", dims: [8, 9, 3], n: 3, tris: 300, use: "panel slat 8 × 9, 2 gantungan, alas untuk gitar utama",
+    build: () => [...slat(8, 0, 9, -1.2, C.P01, C.P06), ...[-2.6, 2.6].map((x) => box("Gantungan", C.P03, [x - 0.25, 6.5, -1.08], [x + 0.25, 6.7, -0.55])), ...plinth(3.4, 1, 2.2, 0.35)], hero: [0, 1, 0.35], stock: [[-2.6, 4, -0.75], [2.6, 4, -0.75]] },
+  { mesh: "SM_Store_MicCounter", name: "Dudukan mic", dims: [6, 7, 3], n: 2, tris: 260, use: "meja 3, tiang pendek, panel aksen di belakang",
+    build: () => [...slat(5.6, 3.6, 7, -1.2, C.P11, C.P00), box("Badan meja", C.P00, [-2.7, 0, -1.4], [2.7, 2.7, 1.2]), box("Papan meja", C.P06, [-3, 2.7, -1.5], [3, 3, 1.5]), cyl("Alas mic", C.P03, { base: [0, 3, 0.2], len: 0.12, r0: 0.55, seg: 10 }), cyl("Tiang mic", C.P02, { base: [0, 3.12, 0.2], len: 0.6, r0: 0.09, seg: 6 })], hero: [0, 3.72, 0.2], soonHero: [0, 3, 0.2], stock: [] },
+  { mesh: "SM_Store_MixerTable", name: "Meja mixer dan amp", dims: [8, 7, 3], n: 4, tris: 220, use: "meja 2,8, panel aksen di belakang; amp di meja yang sama",
+    build: () => [...slat(7.6, 3.4, 7, -1.2, C.P14, C.P00), box("Badan meja", C.P00, [-3.4, 0, -1.4], [3.4, 2.5, 1.2]), { ...box("Kisi depan meja", C.P07, [-3, 0.4, 1.2], [3, 2.1, 1.3]) }, box("Papan meja", C.P06, [-3.9, 2.5, -1.5], [3.9, 2.8, 1.5])], hero: [0, 2.8, 0.1], stock: [] },
+  { mesh: "SM_Store_SpeakerRack", name: "Rak speaker", dims: [6, 6, 3], n: 2, tris: 260, use: "3 papan: stok di bawah, barang utama setinggi mata",
+    build: () => [box("Sisi rak", C.P00, [-3, 0, -1.4], [-2.7, 6, 1.4]), box("Sisi rak", C.P00, [2.7, 0, -1.4], [3, 6, 1.4]), box("Punggung rak", C.P05, [-2.7, 0.3, -1.4], [2.7, 6, -1.2]), box("Papan rak", C.P06, [-2.7, 0, -1.4], [2.7, 0.3, 1.4]), box("Papan rak", C.P06, [-2.7, 2.7, -1.2], [2.7, 3, 1.4]), box("Papan rak", C.P06, [-2.7, 5.75, -1.2], [2.7, 6, 1.4])], hero: [0, 3, 0.1], stock: [[-1.3, 0.3, 0.1], [1.3, 0.3, 0.1]] },
+  { mesh: "SM_Store_CableIsland", name: "Panel kabel (meja tengah)", dims: [12, 2.7, 4], n: 1, tris: 260, use: "3 titik pajang; papan section menempel di muka depan, jadi tidak menutupi section belakang",
+    build: () => [box("Badan meja", C.P00, [-5.7, 0, -1.7], [5.7, 2.3, 1.7]), box("Kisi depan meja", C.P07, [-5.3, 0.4, 1.7], [5.3, 1.9, 1.8]), box("Papan meja", C.P06, [-6, 2.3, -2], [6, 2.6, 2]), ...[-4, 0, 4].map((x) => box("Alas barang", C.P02, [x - 1.1, 2.6, 0], [x + 1.1, 2.72, 1.7]))], hero: [0, 2.72, 0.85], stock: [] },
+  { mesh: "SM_Store_DecorStage", name: "Area dekorasi", dims: [11, 0.4, 15], n: 1, tris: 240, use: "panggung rendah 0,4, bisa diinjak; karpet dan lampu berdiri di atasnya", foot: true,
+    build: () => [box("Panggung", C.P06, [-5.5, 0, -7.5], [5.5, 0.3, 7.5]), box("Lis panggung", C.P08, [-5.5, 0.3, 7.3], [5.5, 0.4, 7.5]), box("Lis panggung", C.P08, [5.3, 0.3, -7.5], [5.5, 0.4, 7.3])], hero: [0, 0.4, 0], stock: [] },
+  { mesh: "SM_Store_PosterBoard", name: "Papan poster", dims: [4.6, 4.8, 0.3], n: 1, tris: 30, use: "di dinding belakang area dekorasi, y 1,8", build: () => [box("Bingkai papan poster", C.P00, [-2.3, 0, -0.15], [2.3, 4.8, 0.05]), box("Papan poster", C.P04, [-2, 0.3, 0.05], [2, 4.5, 0.15])], hero: null, stock: [], y: 1.8 },
+  { mesh: "SM_Store_SoonStage", name: "Panggung Coming soon", dims: [11, 2.6, 15], n: 1, tris: 320, use: "panggung + tali pembatas; isi berupa siluet Drums dan Keys", foot: true,
+    build: () => [box("Panggung", C.P02, [-5.5, 0, -7.5], [5.5, 0.4, 7.5]), ...[[-5.2, 7.2], [0, 7.2], [5.2, 7.2]].map(([x, z]) => cyl("Tiang tali", C.P03, { base: [x, 0.4, z], len: 2.2, r0: 0.12, seg: 6 })), cyl("Tiang tali", C.P03, { base: [-5.2, 0.4, 0], len: 2.2, r0: 0.12, seg: 6 }), cyl("Tiang tali", C.P03, { base: [-5.2, 0.4, -7.2], len: 2.2, r0: 0.12, seg: 6 }), beam("Tali", C.P08, [-5, 2.2, 7.2], [-0.2, 2.2, 7.2], 0.14), beam("Tali", C.P08, [0.2, 2.2, 7.2], [5, 2.2, 7.2], 0.14), beam("Tali", C.P08, [-5.2, 2.2, 7], [-5.2, 2.2, 0.2], 0.14), beam("Tali", C.P08, [-5.2, 2.2, -0.2], [-5.2, 2.2, -7], 0.14)], hero: [0, 0.4, 0], stock: [] },
+  { mesh: "SM_Store_SoonCase", name: "Koper Coming soon", dims: [2.6, 1.9, 1.6], n: 4, tris: 150, use: "menggantikan barang yang belum dijual (Bass, Condenser, 8-Ch, Monitor)", build: flightCase, hero: null, stock: [] },
+  { mesh: "SM_Store_Checkout", name: "Kasir", dims: [8, 5, 3], n: 1, tris: 260, use: "hiasan; pembelian lewat kartu barang, bukan di kasir",
+    build: () => [box("Badan kasir", C.P00, [-3.7, 0, -1.2], [3.7, 3, 1.2]), box("Bingkai kisi", C.P08, [-3.3, 0.4, 1.2], [3.3, 2.6, 1.3]), box("Kisi kasir", C.P07, [-3.1, 0.6, 1.3], [3.1, 2.4, 1.4]), box("Papan kasir", C.P06, [-4, 3, -1.5], [4, 3.3, 1.5]), box("Mesin kasir", C.P01, [1.2, 3.3, -0.7], [3.2, 4.1, 0.7]), box("Layar kasir", C.P04, [1.4, 4.1, -0.3], [3, 5, -0.1])], hero: null, stock: [] },
+  { mesh: "SM_Store_SectionSign", name: "Papan section", dims: [10.5, 2.2, 0.35], n: 7, tris: 650, use: "7 varian, lebar menurut nama (lihat tabel); huruf dan ikon = garis tebal datar", build: () => sectionSign(STORE_SEC[0]).prims.map((p) => p), hero: null, stock: [], lift: 1.1 },
+  { mesh: "SM_Store_PanelIcon", name: "Ikon panel", dims: [2.3, 2.3, 0.1], n: 6, tris: 220, use: "4 varian: mic, mixer, amp, jam; menempel di panel belakang meja, warna P04", build: () => [{ ...box("Contoh panel", C.P14, [-1.7, 0, -0.1], [1.7, 3, 0]), decal: [{ n: [0, 0, 1], color: C.P04, w: 0.17, lines: ICO.amp.map((l) => l.map(([a, b]) => [(a / 24 - 0.5) * 2.3, 1.5 + (0.5 - b / 24) * 2.3, 0.01])) }] }], hero: null, stock: [] },
+  { mesh: "SM_Store_WindowPlinth", name: "Alas pajangan jendela", dims: [8, 1.6, 3], n: 1, tris: 60, use: "contoh barang yang sedang dijual, terlihat dari halaman", build: () => plinth(8, 1.6, 3), hero: null, stock: [] },
+];
+// ikon besar di panel belakang meja: barang kecil tetap dikenali dari jauh
+const panelIcon = (panel, icon, cy, k = 2.3) => { panel.decal = [...(panel.decal ?? []), { n: [0, 0, 1], color: C.P04, w: 0.17, lines: ICO[icon].map((l) => l.map(([a, b]) => [(a / 24 - 0.5) * k, cy + (0.5 - b / 24) * k, -1.06])) }]; return panel; };
+const furn = (mesh) => FURN.find((q) => q.mesh === mesh);
+// penempatan: [mesh, x, z, putar, barang]
+const STORE_PLACE = [
+  ...["guitar_acoustic", "guitar_basic", "bass"].map((id, i) => ["SM_Store_GuitarBay", 6.5, 24 + i * 8, 90, id]),
+  ...["mic_dynamic", "mic_condenser"].map((id, i) => ["SM_Store_MicCounter", 57.5, 23 + i * 6, -90, id]),
+  ...["mixer_2ch", "mixer_4ch", "amp_basic", "mixer_8ch"].map((id, i) => ["SM_Store_MixerTable", 20 + i * 8, 57.5, 0, id]),
+  ...["speaker_small", "monitor"].map((id, i) => ["SM_Store_SpeakerRack", 57.5, 35 + i * 6, -90, id]),
+  ["SM_Store_CableIsland", 32, 36, 0, null], ["SM_Store_DecorStage", 10.5, 51.5, 0, null], ["SM_Store_SoonStage", 53.5, 51.5, 0, null], ["SM_Store_PosterBoard", 8, 58.85, 0, null],
+  ["SM_Store_Checkout", 20, 23.5, 180, null], ["SM_Store_WindowPlinth", 44, 20.5, 180, null],
+];
+const wpos = (x, y, z) => [SX(x), y, -z];
+const STORE_LABEL = []; // [itemId, titik dunia di atas barang]
+function storeInterior() {
+  const p = [];
+  STORE_LABEL.length = 0;
+  const add1 = (id, prims, at, deg = 0) => { p.push(...placeP(prims, at, deg)); };
+  for (const [mesh, x, z, deg, id] of STORE_PLACE) {
+    const F = furn(mesh), at = wpos(x, F.y ?? 0.1, z), body = F.build();
+    if (id && (mesh === "SM_Store_MicCounter" || mesh === "SM_Store_MixerTable")) panelIcon(body.find((r) => r.part === "Panel pajang"), itemOf(id).soon ? "clock" : id === "amp_basic" ? "amp" : SEC_ICON[itemOf(id).sec], 5.25);
+    p.push(...placeP(body, at, deg));
+    if (!id) continue;
+    const q = itemOf(id), local = q.soon ? flightCase() : q.m(), h = Math.max(...local.flatMap((r) => vertsOf(r).map((v) => v[1])));
+    const hero = q.soon && F.soonHero ? F.soonHero : F.hero;
+    p.push(...placeP(translate(local, hero), at, deg));
+    if (!q.soon) for (const s of F.stock) p.push(...placeP(translate(q.m(), s), at, deg));
+    const c = Math.cos(rad(deg)), s = Math.sin(rad(deg)), [hx, hy, hz] = hero;
+    STORE_LABEL.push([id, [at[0] + hx * c + hz * s, at[1] + hy + h + 0.55, at[2] - hx * s + hz * c]]);
+  }
+  // meja tengah
+  ["power_strip_4", "xlr_premium", "ts_premium"].forEach((id, i) => { const at = wpos(28 + i * 4, 2.82, 35.15); add1(id, itemOf(id).m(), at); STORE_LABEL.push([id, [at[0], at[1] + (i ? 1.5 : 0.9), at[2]]]); });
+  // dekorasi
+  const D = [["poster_band", wpos(8, 3.3, 58.68)], ["rug_round", wpos(11, 0.5, 50)], ["lamp_floor", wpos(14, 0.5, 57.4)]];
+  for (const [id, at] of D) { add1(id, itemOf(id).m(), at); STORE_LABEL.push([id, [at[0], at[1] + { poster_band: 2.6, rug_round: 0.8, lamp_floor: 4 }[id], at[2]]]); }
+  add1("drums", drumKit(C.P01), wpos(53.2, 0.5, 54.5)); add1("keys", keysRig(C.P01), wpos(53.8, 0.5, 48.4));
+  STORE_LABEL.push(["drums", wpos(53.2, 5.9, 54.5)], ["keys", wpos(53.8, 4.2, 48.4)]);
+  // pajangan jendela menghadap jalan
+  add1("w", acousticTier(2), wpos(42, 1.7, 20.2)); add1("w", ampTier(2), wpos(45.6, 1.7, 20.4));
+  // papan section
+  for (const q of STORE_SEC) { const { at, deg } = SIGN_AT[q.n]; p.push(...placeP(sectionSign(q).prims, wpos(...at), deg)); }
+  return lit(p);
+}
+// ---------- bangunan. Warna "band": arang + bata + piping Amber, panel krem
+function storeShell({ night = false, facade = true, yard = true, floorOnly = false } = {}) {
+  const { x0, x1, z0, z1, wallH: H, frontH: F, door: [d0, d1] } = STORE, zf = z0 + STORE.frontT, body = C.P00, side = C.P12, pipe = C.P08, trim = C.P03, p = [], bulb = (q) => (night ? glow({ ...q, color: G.G00 }) : q);
+  if (yard) {
+    p.push(sBox("Halaman lahan", C.P13, 0, -0.4, 0, 64, 0, 64), sBox("Jalan utama", C.P02, 20, -0.4, -16, 44, -0.02, 0), sBox("Tanah tepi jalan", C.P05, 0, -0.4, -16, 20, -0.02, 0), sBox("Tanah tepi jalan", C.P05, 44, -0.4, -16, 64, -0.02, 0));
+    for (const z of [-14, -8]) p.push(sBox("Marka jalan", C.P15, 31.6, -0.02, z, 32.4, 0.02, z + 4));
+    p.push(sBox("Jalan masuk", C.P12, d0, 0, 0, d1, 0.1, z0), sBox("Titik teleport", C.P00, 28, 0.1, 2, 36, 0.25, 10));
+    for (const [a, b, c, d] of [[28.4, 2.4, 35.6, 3], [28.4, 9, 35.6, 9.6], [28.4, 3, 29, 9], [35, 3, 35.6, 9]]) p.push(bulb(sBox("Garis titik teleport", pipe, a, 0.25, b, c, 0.32, d)));
+    for (const a of [9, 47]) { p.push(sBox("Pot tanaman", C.P07, a, 0, 11.6, a + 8, 1.6, 14)); for (const k of [1.4, 4, 6.6]) p.push(ball("Tanaman", C.P11, { center: [SX(a + k), 2.4, -12.8], r: 1.25, seg: 6, rings: 3 })); }
+    for (const a of [16, 48]) p.push(cyl("Tiang lampu", C.P00, { base: [SX(a), 0, -3], len: 9, r0: 0.25, seg: 6 }), bulb(ball("Lampu (_Glow malam)", C.P15, { center: [SX(a), 9.6, -3], r: 0.9, seg: 8, rings: 4 })));
+  }
+  const lines = [];
+  for (let x = 8; x < 60; x += 4) lines.push([wpos(x, 0.11, zf), wpos(x, 0.11, z1 - 1)]);
+  p.push(...lit([{ ...sBox("Lantai toko", C.P06, x0 + 1, 0, zf, x1 - 1, 0.1, z1 - 1), decal: [{ n: [0, 1, 0], color: C.P07, op: 0.45, w: 0.05, lines }] }]));
+  for (const q of STORE_SEC) if (!q.walk) { const [x, z, w, d] = q.zone; p.push(...lit([sBox("Karpet zona", C.P01, x, 0.1, z, x + w, 0.13, z + d)])); }
+  // dinding: luar bata, dalam bata dengan garis nat
+  const brick = (ax, a, b, fix, n) => ({ n, color: C.P07, op: 0.55, w: 0.07, lines: [...[1.5, 3, 4.5, 6, 7.5, 9, 10.5].map((y) => [ax ? [a, y, fix] : [fix, y, a], ax ? [b, y, fix] : [fix, y, b]])] });
+  const wall = (name, dec, ...b) => ({ ...sBox(name, side, ...b), decal: [dec] });
+  p.push(wall("Dinding kiri", brick(false, -zf, -z1, SX(x0) - 0.01, [-1, 0, 0]), x0, 0, zf, x0 + 0.5, H, z1), wall("Dinding kanan", brick(false, -zf, -z1, SX(x1) + 0.01, [1, 0, 0]), x1 - 0.5, 0, zf, x1, H, z1), wall("Dinding belakang", brick(true, SX(x0), SX(x1), -z1 - 0.01, [0, 0, -1]), x0 + 0.5, 0, z1 - 0.5, x1 - 0.5, H, z1));
+  p.push(...lit([wall("Dinding kiri (dalam)", brick(false, -zf, -z1 + 1, SX(x0 + 1) + 0.01, [1, 0, 0]), x0 + 0.5, 0, zf, x0 + 1, H, z1 - 1), wall("Dinding kanan (dalam)", brick(false, -zf, -z1 + 1, SX(x1 - 1) - 0.01, [-1, 0, 0]), x1 - 1, 0, zf, x1 - 0.5, H, z1 - 1), wall("Dinding belakang (dalam)", brick(true, SX(x0 + 1), SX(x1 - 1), -z1 + 1.01, [0, 0, 1]), x0 + 1, 0, z1 - 1, x1 - 1, H, z1 - 0.5)]));
+  p.push(sBox("Balok tepi atap", body, x0 - 0.2, H, zf, x0 + 1.2, H + 0.6, z1 + 0.2), sBox("Balok tepi atap", body, x1 - 1.2, H, zf, x1 + 0.2, H + 0.6, z1 + 0.2), sBox("Balok tepi atap", body, x0 + 1.2, H, z1 - 1.2, x1 - 1.2, H + 0.6, z1 + 0.2));
+  // lampu tepi di sisi dalam balok (malam: menyala)
+  p.push(...[[x0 + 1.2, zf, x0 + 1.45, z1 - 1.45], [x1 - 1.45, zf, x1 - 1.2, z1 - 1.45], [x0 + 1.2, z1 - 1.45, x1 - 1.2, z1 - 1.2]].map(([a, b, c, d]) => bulb(sBox("Lampu tepi (_Glow malam)", pipe, a, H + 0.1, b, c, H + 0.4, d))));
+  p.push(sBox("Plint", body, x1 + 0.02, 0, zf, x1 + 0.35, 1.2, z1), sBox("Plint", body, x0 - 0.35, 0, zf, x0 - 0.02, 1.2, z1));
+  if (!facade) return p;
+  p.push(sBox("Ambang pintu", C.P07, d0, 0, z0, d1, 0.12, zf));
+  const pil = (a, b) => p.push(sBox("Tiang fasad", body, a, 0, z0, b, H, zf));
+  pil(x0, 8); pil(24, d0); pil(d1, 40); pil(56, x1);
+  for (const a of [8, 40]) {
+    p.push(sBox("Bawah jendela", side, a, 0, z0, a + 16, 2, zf), sBox("Ambang jendela", pipe, a - 0.3, 2, z0 - 0.4, a + 16.3, 2.4, zf), sBox("Tiang tengah jendela", body, a + 7.8, 2.4, z0 + 0.4, a + 8.2, H, z0 + 0.8));
+    p.push({ ...sBox("Kaca jendela", night ? "#FFE3B0" : "#BFE3EA", a, 2.4, z0 + 0.5, a + 16, H, z0 + 0.6), alpha: night ? 0.12 : 0.2, noLine: true, lit: true });
+  }
+  for (const x of [d0 - 0.35, d1]) p.push(bulb(sBox("Piping pintu", pipe, x, 0, z0 - 0.15, x + 0.35, H, z0)));
+  p.push(sBox("Kepala fasad", body, x0, H, z0, x1, F, zf), bulb(sBox("Piping kepala", pipe, x0, H, z0 - 0.3, x1, H + 0.4, z0)));
+  p.push(bulb(sBox("Bingkai panel nama", pipe, 7.6, 13.4, z0 - 0.2, 56.4, 19, z0)), ...lit([sBox("Panel nama krem", C.P04, 8, 13.8, z0 - 0.4, 56, 18.6, z0 - 0.2)]));
+  for (const x of [11.4, 15.4, 48.6]) p.push(...lit([cyl("Kenop", C.P00, { axis: "z", base: [SX(x), 16.2, -z0 + 0.4], len: 0.9, r0: 1.35, r1: 1.1, seg: 12 }), plain(wrap(beam("Penunjuk kenop", C.P04, [SX(x), 16.2, -z0 + 1.32], [SX(x) + (x % 4 < 2 ? 0.6 : -0.55), 17.1, -z0 + 1.32], 0.24)))]));
+  p.push(bulb(cyl("Lampu indikator (_Glow malam)", pipe, { axis: "z", base: [SX(52.8), 16.2, -z0 + 0.4], len: 0.6, r0: 0.95, r1: 0.55, seg: 8 })), ...lit(storeLetters("Music Store", 32, 14.8, z0 - 0.4, 0.95, C.P00, 0.5).prims));
+  for (const left of [true, false]) {
+    const a = left ? x0 : x1 - 2.4, b = left ? x0 + 2.4 : x1, sa = left ? x0 - 0.3 : x1, sb = left ? x0 : x1 + 0.3;
+    for (const [y0, y1] of [[F - 2.4, F], [0, 2]]) p.push(sBox("Pelindung sudut", trim, left ? a - 0.3 : a, y0, z0 - 0.6, left ? b : b + 0.3, y1, z0 - 0.3), sBox("Pelindung sudut", trim, sa, y0, z0 - 0.3, sb, y1, zf));
+    p.push(sBox("Pelindung sudut", trim, left ? a - 0.3 : a, F, z0 - 0.6, left ? b : b + 0.3, F + 0.3, zf));
+  }
+  for (const a of [22, 40]) p.push(sBox("Dudukan pegangan", trim, a, F, z0 + 0.3, a + 2, F + 1, zf - 0.3));
+  p.push(beam("Pegangan", C.P07, [SX(23), F + 1, -z0 - 1], [SX(25.5), F + 2.6, -z0 - 1], 0.9), beam("Pegangan", C.P07, [SX(25.5), F + 2.6, -z0 - 1], [SX(38.5), F + 2.6, -z0 - 1], 0.9), beam("Pegangan", C.P07, [SX(38.5), F + 2.6, -z0 - 1], [SX(41), F + 1, -z0 - 1], 0.9));
+  return p;
+}
+const avatarAt = (x, z, deg, top, bottom) => placeP(storeAvatar(32, 0, top, bottom), wpos(x, 0.1, z), deg);
+const storeFull = (night) => [...storeShell({ night }), ...storeInterior(), ...avatarAt(32, 6, 0, C.P14, C.P01), ...avatarAt(21, 5, 0, C.P12, C.P02)];
+const INTERIOR = () => [...storeShell({ facade: false, yard: false }), ...storeInterior()];
+
+// ---------- label harga di dunia (BillboardGui, ukuran piksel tetap)
+const UIF = `font-family="Titillium Web, Inter, Arial, sans-serif"`;
+const U = { panel: "#2B2A2E", raised: "#3A383E", well: "#1F1E21", line: "#4C4A52", face: "#F3E7D1", faceShade: "#E3D3B6", tape: "#E8DCC0", text: "#FAF6EF", muted: "#C4BEB6", ink: "#2B2A2E", inkMuted: "#64594B", accent: "#F2A33A", lip: "#C87A1C", good: "#7FCB8B", goodInk: "#2F6B3D", bad: "#F58A6E", badInk: "#A83A24", warn: "#E9C24A" };
+const tw = (t, s) => String(t).length * s * 0.485;
+const ut = (x, y, t, s, col, { b = false, a = "start" } = {}) => `<text x="${f2(x)}" y="${f2(y)}" text-anchor="${a}" font-size="${s}" font-weight="${b ? 700 : 600}" fill="${col}" ${UIF}>${esc(t)}</text>`;
+const uico = (n, x, y, s, col, w = 2) => `<g transform="translate(${f2(x)} ${f2(y)}) scale(${(s / 24).toFixed(3)})" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${ICO[n].map((l) => `<polyline points="${l.map((q) => q.map(f2).join(",")).join(" ")}"/>`).join("")}</g>`;
+const upick = (x, y, s, col = U.accent) => `<path transform="translate(${f2(x)} ${f2(y)}) scale(${(s / 24).toFixed(3)})" d="M12 22 C9.5 22 3 11 3 6.5 C3 3.5 7 2.5 12 2.5 C17 2.5 21 3.5 21 6.5 C21 11 14.5 22 12 22 Z" fill="${col}"/>`;
+const ustar = (x, y, s, col = U.warn) => `<path transform="translate(${f2(x)} ${f2(y)}) scale(${(s / 24).toFixed(3)})" d="M12 2 L15 8.6 L22 9.4 L16.8 14.2 L18.2 21.2 L12 17.7 L5.8 21.2 L7.2 14.2 L2 9.4 L9 8.6 Z" fill="${col}"/>`;
+const cash = (n) => n.toLocaleString("en-US");
+// me = {rep, owned:Set}; label dua baris: nama, lalu harga / gembok / jam
+function worldTag(id, x, y, { rep = 0, owned = [], k = 1, near = true } = {}) {
+  const q = itemOf(id), S = 12 * k, locked = !q.soon && q.rep > rep, own = q.once && owned.includes(id), t2 = q.soon ? "Coming soon" : own ? "Owned" : locked ? `Rep ${q.rep}` : cash(q.price);
+  const w = Math.max(tw(q.name, S), tw(t2, S) + S + 5) + 16 * k, h = 38 * k, x0 = x - w / 2, y0 = y - h - 5 * k, w2 = tw(t2, S) + S + 4 * k, xi = x - w2 / 2, yb = y0 + 30.5 * k;
+  const ic = q.soon ? uico("clock", xi, yb - S * 0.9, S, U.muted, 2.6) : own ? uico("check", xi, yb - S * 0.9, S, U.good, 3) : locked ? uico("lock", xi, yb - S * 0.9, S, U.warn, 2.8) : upick(xi, yb - S * 0.9, S);
+  return `<g${near ? "" : ' opacity="0.75"'}><path d="M ${f2(x - 5 * k)} ${f2(y - 5.5 * k)} L ${f2(x + 5 * k)} ${f2(y - 5.5 * k)} L ${f2(x)} ${f2(y)} Z" fill="${U.panel}"/><rect x="${f2(x0)}" y="${f2(y0)}" width="${f2(w)}" height="${f2(h)}" rx="${7 * k}" fill="${U.panel}" stroke="${U.line}" stroke-width="1"/>${ut(x, y0 + 15 * k, q.name, S, U.text, { b: true, a: "middle" })}${ic}${ut(xi + S + 4 * k, yb, t2, S, q.soon ? U.muted : own ? U.good : locked ? U.warn : U.text, { b: true })}</g>`;
+}
+function tagsFor(cam, ids, opt) {
+  return STORE_LABEL.filter(([id]) => ids.includes(id)).map(([id, p]) => { const [x, y] = cam.at(p); return worldTag(id, x, y, opt); }).join("");
+}
+
+// ---------------------------------------------------------------- lembar: tampak luar, interior, perabot, tabel mesh
+let clipN = 0;
+function sceneCell(sheetName, name, x, y, w, h, inner, { dark = false, title = "" } = {}) {
+  const id = `stc${++clipN}`;
+  return part(sheetName, name, x, y, w, h, `<defs><clipPath id="${id}"><rect width="${w}" height="${h}" rx="10"/></clipPath></defs><g clip-path="url(#${id})"><rect width="${w}" height="${h}" fill="${dark ? "#15141C" : "#DCE7EA"}"/>${inner}</g><rect width="${w}" height="${h}" rx="10" fill="none" stroke="#DDD6CC"/>` + (title ? `<rect x="12" y="12" width="${f1(title.length * 7.4 + 22)}" height="26" rx="6" fill="#FFFFFF"/><text x="23" y="30" font-size="13" font-weight="700" fill="${INK}" ${FONT}>${esc(title)}</text>` : ""));
+}
+function storeExteriorSheet() {
+  const N = "Music Store — tampak luar 3/4 siang";
+  titlePart(N, "Bentuk disetujui (S1) · warna baru: arang + bata + piping Amber, panel nama krem · bangunan 56 × 44, fasad 20, dinding 12, atap terbuka · avatar ±5 stud");
+  const prims = storeFull(false), cam = orthoCam("q34store", prims, 1872, 960);
+  sceneCell(N, "3/4 siang", 24, 96, 1872, 960, renderScene(prims, cam), { title: "3/4 dari jalan utama · siang" });
+  const w = (1872 - 24) / 3, y = 96 + 960 + 12;
+  textCell(N, "Bentuk", 24, y, w, 170, "BENTUK", ["Kepala ampli raksasa; bentuknya tidak berubah dari S1.", "Panel nama 48 × 4,8 di tinggi 13,8–18,6. Huruf = mesh balok.", "Pintu tanpa daun, lebar 12, tinggi bersih 12.", "Dua jendela pajang 16 × 9,6.", "Tidak ada merek atau logo."]);
+  textCell(N, "Bahan", 24 + w + 12, y, w, 170, "BAHAN (T_Palette_512)", ["Fasad, balok tepi, plint: P00 Charcoal · dinding: P12 Brick", "Piping, bingkai, lampu: P08 Amber · panel nama: P04 Cream", "Pelindung sudut: P03 Silver · pegangan, pot, ambang: P07 Walnut", "Lantai: P06 Oak · karpet zona: P01 Graphite", "P09, P10, dan warna konektor (ART.md §4) tidak dipakai."]);
+  textCell(N, "Kamera", 24 + 2 * (w + 12), y, w, 170, "KAMERA & BATAS", ["Atap terbuka; balok dan lampu hanya di tepi dinding.", "Tidak ada balok di atas lorong.", "Satu-satunya yang melintang: fasad di atas pintu,", "tebal 2, mulai tinggi 12 (cek di greybox)."]);
+  return { N, H: y + 170 + 24 };
+}
+function storeViewsSheet() {
+  const N = "Music Store — tampak depan, samping, dan malam";
+  titlePart(N, "Ortografik, skala sama antar gambar sejajar · malam: piping, lampu tepi, lampu halaman, dan garis teleport menyala G00 (mesh _Glow); panel nama kena cahaya");
+  const cw = 930, ch = 430, day = storeFull(false), night = storeFull(true);
+  const cell = (prims, view, x, y, w, h, title, nightOn, name, dims) => {
+    const cam = orthoCam(view, prims, w, h, { pad: dims ? 60 : 24, top: 56, bottom: dims ? 70 : 20 });
+    let o = renderScene(prims, cam, { night: nightOn });
+    if (dims) { const a = (p) => cam.at(p); const [xa, yb] = a(wpos(4, 0, 0)), [xb] = a(wpos(60, 0, 0)), [, y20] = a(wpos(4, 20, 0)), [, y12] = a(wpos(4, 12, 0)); if (view === "front") { const [d0] = a(wpos(26, 0, 0)), [d1] = a(wpos(38, 0, 0)); o += dimH(xa, xb, yb + 40, "56") + dimV(xa - 22, y20, yb, "20") + dimV(xb + 30, y12, yb, "12") + dimH(d0, d1, yb + 10, "pintu 12 × 12"); } else { const [za] = a(wpos(60, 0, 16)), [zb] = a(wpos(60, 0, 60)); o += dimH(Math.min(za, zb), Math.max(za, zb), yb + 24, "44") + dimV(Math.max(za, zb) + 26, y12, yb, "12"); } }
+    sceneCell(N, name, x, y, w, h, o, { dark: nightOn, title });
+  };
+  cell(day, "front", 24, 96, cw, ch, "Depan · siang", false, "Depan siang", true); cell(night, "front", 24 + cw + 12, 96, cw, ch, "Depan · malam", true, "Depan malam", false);
+  cell(day, "right", 24, 96 + ch + 12, cw, ch, "Samping kanan · siang", false, "Samping siang", true); cell(night, "right", 24 + cw + 12, 96 + ch + 12, cw, ch, "Samping kanan · malam", true, "Samping malam", false);
+  cell(night, "q34store", 24, 96 + 2 * (ch + 12), 1872, 940, "3/4 dari jalan utama · malam", true, "3/4 malam", false);
+  return { N, H: 96 + 2 * (ch + 12) + 940 + 24 };
+}
+const SEC_CAM = { 1: [[23.5, 7.5, 32], [5, 4.6, 32], 58], 2: [[45, 6.6, 27], [59, 5, 26], 58], 3: [[32, 7.6, 40], [32, 4.6, 59], 62], 4: [[45, 6.6, 39], [59, 5, 38], 58], 5: [[32, 6.8, 26.5], [32, 2.4, 36], 54], 6: [[21.5, 7.2, 41], [9.5, 3.6, 55], 62], 7: [[42.5, 7.2, 41], [54.5, 3.6, 55], 62] };
+const secCam = (n, w, h) => { const [e, t, f] = SEC_CAM[n]; return perspCam(wpos(...e), wpos(...t), f, w, h); };
+function storeInteriorSheet() {
+  const N = "Music Store — interior dari pintu dan tiap section";
+  titlePart(N, "Perspektif setinggi kamera orang ketiga · dari pintu terlihat 5 papan sekaligus; Guitars dan Microphones terlihat saat kamera menoleh sedikit · label harga = BillboardGui berukuran piksel tetap · contoh pemain: Reputation 3, kabel XLR premium sudah dimiliki");
+  const door = [...INTERIOR(), ...avatarAt(30, 27, 0, C.P14, C.P01), ...avatarAt(14, 33, 90, C.P11, C.P02), ...avatarAt(48, 31, -90, C.P12, C.P14)], me = { rep: 3, owned: ["xlr_premium"] };
+  const cd = perspCam(wpos(30, 10.6, 15.5), wpos(32.4, 2.6, 42), 66, 1872, 960);
+  sceneCell(N, "Dari pintu", 24, 96, 1872, 960, renderScene(door, cd), { title: "Dari pintu" });
+  const base = INTERIOR(), cw = 930, ch = 500, g = 12;
+  for (const [i, n, e, t] of [[0, "Dari pintu, menoleh ke kiri", [38, 10.6, 17], [13, 3.4, 41]], [1, "Dari pintu, menoleh ke kanan", [26, 10.6, 17], [51, 3.4, 37]]]) sceneCell(N, n, 24 + i * (cw + g), 96 + 960 + g, cw, ch, renderScene(door, perspCam(wpos(...e), wpos(...t), 66, cw, ch)), { title: n });
+  STORE_SEC.forEach((q, i) => {
+    const cam = secCam(q.n, cw, ch), ids = ITEMS.filter((r) => r.sec === q.n).map((r) => r.id);
+    const man = { 1: avatarAt(10.4, 28, 90, C.P14, C.P01), 2: avatarAt(54, 26, -90, C.P11, C.P14), 3: avatarAt(32, 53, 0, C.P11, C.P02), 4: avatarAt(54, 38, -90, C.P14, C.P02), 5: avatarAt(39.6, 33.4, 0, C.P11, C.P01), 6: avatarAt(7.4, 47, 0, C.P14, C.P02), 7: avatarAt(45.4, 52.5, 0, C.P11, C.P01) }[q.n];
+    sceneCell(N, `${q.n} ${q.name}`, 24 + (i % 2) * (cw + g), 96 + 960 + g + (1 + Math.floor(i / 2)) * (ch + g), cw, ch, renderScene([...base, ...man], cam) + tagsFor(cam, ids, me), { title: `${q.n} · ${q.name}` });
+  });
+  textCell(N, "Label harga", 24 + cw + g, 96 + 960 + g + 4 * (ch + g), cw, ch, "LABEL HARGA DI DUNIA", [
+    "Dua baris: nama barang, lalu harga dengan ikon Cash.",
+    "Terkunci: gembok dan Reputation yang dibutuhkan. Kabel premium yang sudah dibeli: centang dan Owned.",
+    "Belum dijual: jam dan Coming soon. Setiap keadaan punya ikon dan teks, jadi tidak bergantung pada warna.",
+    "",
+    "Pakai BillboardGui dengan ukuran piksel tetap (teks 12 piksel desain), supaya terbaca dari 12 stud",
+    "sama baiknya dengan dari dekat. Label memudar di atas 24 stud supaya toko tidak penuh tulisan.",
+    "",
+    "Hanya label section terdekat yang tampil penuh; dari pintu yang dibaca adalah papan section.",
+  ]);
+  return { N, H: 96 + 960 + g + 5 * (ch + g) + 12 };
+}
+function storeFurnitureSheet() {
+  const N = "Music Store — lembar perabot";
+  titlePart(N, "Ukuran = lebar × tinggi × dalam (stud) · pivot tengah bawah, muka depan +Z · 1 material per mesh (MAT_Palette) · target segitiga = batas atas, sudah dicek terhadap bentuk ini · barang abu-abu bukan bagian mesh");
+  const cw = 459, ch = 440, g = 12;
+  FURN.forEach((F, i) => {
+    const x = 24 + (i % 4) * (cw + g), y = 96 + Math.floor(i / 4) * (ch + g), base = F.lift ? translate(F.build(), [0, F.lift, 0]).map((p, k) => ({ ...p, decal: F.build()[k].decal?.map((d) => ({ ...d, lines: d.lines.map((l) => l.map((v) => [v[0], v[1] + F.lift, v[2]])) })) })) : F.build();
+    const first = STORE_PLACE.find((p) => p[0] === F.mesh && p[4]), extra = first && F.hero ? [...translate(itemOf(first[4]).m(), F.hero), ...F.stock.flatMap((s) => translate(itemOf(first[4]).m(), s))].map((p) => ({ ...p, color: C.P13, glow: false })) : [];
+    const cam = orthoCam("q34", base, cw, 300, { pad: 40, top: 44, bottom: 14 }), t = triCount(base) + 6 * Math.max(...(F.mesh === "SM_Store_SectionSign" ? STORE_SEC.map((q) => sectionSign(q).prims) : F.mesh === "SM_Store_PanelIcon" ? [base] : [[]]).map((ps) => ps.reduce((a, p) => a + (p.decal ?? []).reduce((b, d) => b + d.lines.reduce((c, l) => c + l.length - 1, 0), 0), 0)));
+    if (t > F.tris) throw new Error(`${F.mesh}: ${t} segitiga > target ${F.tris}`);
+    let s = `<rect width="${cw}" height="${ch}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="26" font-size="14" font-weight="700" fill="${INK}" ${FONT}>${esc(F.name)}</text>` + renderScene([...base, ...extra], cam);
+    s += `<text x="14" y="322" font-size="13" font-weight="700" fill="${INK}" ${FONT}>${F.mesh}</text><text x="14" y="344" font-size="12.5" fill="${INK}" ${FONT}>${F.dims.map((v) => String(v).replace(".", ",")).join(" × ")} stud · target ${F.tris} segitiga · dipakai ${F.n}×</text>`;
+    wrapText(F.use, 62).forEach((l, k) => (s += `<text x="14" y="${368 + k * 17}" font-size="12" fill="${MUTED}" ${FONT}>${esc(l.trim())}</text>`));
+    part(N, F.name, x, y, cw, ch, s);
+  });
+  const r = Math.ceil(FURN.length / 4), last = FURN.length % 4;
+  if (last) textCell(N, "Aturan", 24 + last * (cw + g), 96 + (r - 1) * (ch + g), cw, ch, "ATURAN PERABOT", ["Barang dijual memakai mesh T2 yang sudah ada,", "jadi tidak dihitung di target perabot.", "Satu barang utama per titik; stok gantung hanya", "pengulangan mesh yang sama (hemat memori).", "Depan setiap perabot minimal 8 stud kosong.", "Kaki perabot tidak menonjol ke lorong.", "Kolisi: kotak sederhana, bukan bentuk mesh."]);
+  return { N, H: 96 + r * (ch + g) + 12 };
+}
+const STORE_MESH = (() => {
+  const b = [
+    ["SM_Store_Floor", "4 × 0,1 × 4", "154", "mulai 6, 18 tiap 4", "papan Oak, dengan garis nat"], ["SM_Store_Wall", "4 × 12 × 1", "36", "kiri x 4,5 · kanan x 59,5 · belakang z 59,5", "bata; sudut bertumpuk 1 stud"],
+    ["SM_Store_Rim", "4 × 0,6 × 1,4", "36", "di atas dinding, y 12", "balok tepi"], ["SM_Store_Rim_Glow", "4 × 0,3 × 0,25", "36", "sisi dalam balok, y 12,1", "malam G00"],
+    ["SM_Store_Pillar_L", "4 × 12 × 2", "2", "6, 17 dan 58, 17", "tiang ujung fasad"], ["SM_Store_Pillar_S", "2 × 12 × 2", "2", "25, 17 dan 39, 17", "tiang pintu + piping"],
+    ["SM_Store_Window", "16 × 12 × 2", "2", "16, 17 dan 48, 17", "ambang, tiang tengah; kaca = Part"], ["SM_Store_FacadeHead", "56 × 8 × 2", "1", "32, 17 (y 12)", "badan ampli + bingkai panel"],
+    ["SM_Store_SignPanel", "48 × 4,8 × 0,2", "1", "32, 15,7 (y 13,8)", "panel krem"], ["SM_Store_SignLetters", "26 × 3 × 0,25", "1", "32, 15,5 (y 14,8)", "\"Music Store\"; huruf menyatu, tanpa sisi dalam"],
+    ["SM_Store_Knob", "2,7 × 2,7 × 0,9", "3", "11,4 / 15,4 / 48,6, 15,2 (y 14,85)", "kenop"], ["SM_Store_SignLamp_Glow", "1,9 × 1,9 × 0,6", "1", "52,8, 15,3 (y 15,25)", "lampu indikator"],
+    ["SM_Store_Handle", "20 × 3 × 1,4", "1", "32, 17 (y 20)", "pegangan + dudukan"], ["SM_Store_Corner", "2,7 × 2,7 × 2,6", "4", "4 dan 60, 16 (y 0 dan 17,6)", "pelindung sudut"],
+    ["SM_Store_TeleportPad", "8 × 0,3 × 8", "1", "32, 6", "garis tepi menyala malam"], ["SM_Store_Planter", "8 × 3,7 × 2,4", "2", "13 dan 51, 12,8", "pot"], ["SM_Store_LampPost", "1,8 × 10,5 × 1,8", "2", "16 dan 48, 3", "lampu halaman"],
+  ];
+  return b;
+})();
+for (const [axis, ids, lo, hi] of [[0, [6, 3, 7], 5, 59], [2, [2, 4], 18, 59], [2, [1], 18, 59], [0, [5], 26, 38]]) {
+  let at = lo;
+  for (const n of ids) { const W = sectionSign(STORE_SEC[n - 1]).W + 0.3, c = SIGN_AT[n].at[axis]; if (c - W / 2 < at - 1e-6 || c + W / 2 > hi + 1e-6) throw new Error(`Papan ${STORE_SEC[n - 1].name} tidak muat: ${c - W / 2}..${c + W / 2} batas ${at}..${hi}`); at = c + W / 2; }
+}
+function storeMeshSheet() {
+  const N = "Music Store — tabel mesh untuk pembuatan";
+  titlePart(N, "Pivot semua mesh: tengah bawah · x = kiri → kanan dilihat dari jalan, z = kedalaman dari tepi jalan, asal di sudut kiri depan lahan 64 × 64 · y ditulis kalau bukan 0 · putar 0° = muka ke jalan");
+  const cols = [14, 300, 480, 560, 650, 1040, 1180], head = ["Mesh", "Ukuran l × t × d", "Jumlah", "Segitiga", "Posisi x, z", "Putar", "Catatan"];
+  const by = (mesh) => STORE_PLACE.filter((p) => p[0] === mesh), nf = (v) => String(v).replace(".", ",");
+  const signPos = "7 posisi, lihat catatan";
+  const rows = [["BANGUNAN DAN HALAMAN"], ...STORE_MESH.map(([m, d, n, pos, note]) => [m, d, n, { SM_Store_Floor: "12", SM_Store_Wall: "12", SM_Store_SignLetters: "≤ 1.400", SM_Store_Knob: "≤ 60", SM_Store_FacadeHead: "≤ 80", SM_Store_Window: "≤ 60", SM_Store_Handle: "≤ 80", SM_Store_TeleportPad: "≤ 80", SM_Store_Planter: "≤ 100", SM_Store_LampPost: "≤ 120" }[m] ?? "≤ 40", pos, m === "SM_Store_Wall" || m.startsWith("SM_Store_Rim") ? "90 / −90 / 0°" : "0°", note]), ["PERABOT"],
+    ...FURN.map((F) => { const p = by(F.mesh); return [F.mesh, F.dims.map(nf).join(" × "), String(F.n), `≤ ${F.tris}`, F.mesh === "SM_Store_SectionSign" ? signPos : F.mesh === "SM_Store_SoonCase" ? "di perabot Bass, Condenser, 8-Ch, Monitor" : F.mesh === "SM_Store_PanelIcon" ? "panel mic (2) dan mixer (4), y 4,1" : p.map((q) => `${nf(q[1])}, ${nf(q[2])}`).join(" · ") + (F.y ? ` (y ${nf(F.y)})` : ""), p.length ? `${p[0][3]}°` : "—", F.name]; })];
+  const rh = 27, H = 64 + rows.length * rh + 16;
+  let s = `<rect width="1872" height="${H}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/>`;
+  head.forEach((h, i) => (s += `<text x="${cols[i]}" y="34" font-size="12" font-weight="700" fill="${MUTED}" ${FONT}>${h}</text>`));
+  rows.forEach((r, i) => { const y = 60 + i * rh; if (r.length === 1) { s += `<text x="14" y="${y}" font-size="13" font-weight="700" fill="${INK}" ${FONT}>${r[0]}</text>`; return; } if (i % 2) s += `<rect x="6" y="${y - 18}" width="1860" height="${rh}" fill="#F8F5F0"/>`; r.forEach((c, k) => (s += `<text x="${cols[k]}" y="${y}" font-size="12.5" ${k ? "" : 'font-weight="700"'} fill="${INK}" ${FONT}>${esc(c)}</text>`)); });
+  part(N, "Tabel mesh", 24, 96, 1872, H, s);
+  const signs = STORE_SEC.map((q) => { const { at, deg } = SIGN_AT[q.n], W = sectionSign(q).W; return `${q.name}: lebar ${nf(W)}, pusat ${at.map(nf).join(" / ")}, ${deg}°`; });
+  const y = 96 + H + 12, furnTris = FURN.reduce((a, F) => a + F.tris * F.n, 0);
+  textCell(N, "Catatan", 24, y, 1872, 176, "CATATAN", [
+    `Papan section (x / y / z pusat): ${signs.slice(0, 4).join(" · ")}`,
+    signs.slice(4).join(" · ") + ". Tinggi papan 2,2.",
+    `Perabot seluruh toko paling banyak ${furnTris.toLocaleString("id-ID")} segitiga, belum termasuk barang yang dipajang.`,
+    "Bagian yang menyala malam dipisah menjadi mesh _Glow (Neon, G00): Rim, piping pintu dan kepala, bingkai panel, garis teleport, bola lampu.",
+    "Kaca jendela, karpet zona, dan jalan masuk cukup Part biasa. Letak lahan di dunia: ujung barat jalan utama, D25 x 0–64, z 68–132; badan jalan berhenti di x 64.",
+    "Putar: 0° = muka ke jalan · 90° = ke kanan · −90° = ke kiri · 180° = ke belakang toko.",
+  ]);
+  return { N, H: y + 176 + 24 };
+}
+
+// ---------------------------------------------------------------- Music Store: UI (D32: panel arang, muka krem, Amber, Titillium Web)
+// Semua ukuran dalam piksel desain HP (844 × 390); desktop 1366 × 768 = skala 1,2 (sama seperti HUD).
+let K = 1;
+const at2 = (v) => f2(v * K);
+const uR = (x, y, w, h, col, r = 0, extra = "") => `<rect x="${at2(x)}" y="${at2(y)}" width="${at2(w)}" height="${at2(h)}" rx="${at2(r)}" fill="${col}" ${extra}/>`;
+const uT = (x, y, t, s, col, o) => ut(x * K, y * K, t, +(s * K).toFixed(1), col, o);
+const uI = (n, x, y, s, col, w) => uico(n, x * K, y * K, s * K, col, w);
+const uP = (x, y, s, col) => upick(x * K, y * K, s * K, col);
+const uS = (x, y, s, col) => ustar(x * K, y * K, s * K, col);
+const uPanel = (x, y, w, h, r = 12) => uR(x, y + 3, w, h, "#000000", r, 'fill-opacity="0.28"') + uR(x, y, w, h, U.panel, r, `stroke="${U.line}" stroke-width="1"`);
+const uTape = (cx, cy, t, s) => { const w = String(t).length * s * 0.62 + 18, h = s * 1.55; return `<g transform="rotate(-2 ${at2(cx)} ${at2(cy)})">${uR(cx - w / 2, cy - h / 2, w, h, U.tape, 2)}<text x="${at2(cx)}" y="${at2(cy + s * 0.36)}" text-anchor="middle" font-size="${at2(s)}" fill="${U.ink}" font-family="Permanent Marker, Comic Sans MS, cursive">${esc(t)}</text></g>`; };
+// tombol gaya perangkat: muka di atas bibir 3 px
+function uKey(x, y, w, h, label, { kind = "accent", icon = null, price = null, size = 15, sub = null } = {}) {
+  const st = { accent: [U.accent, U.lip, U.ink], dark: [U.raised, U.well, U.text], off: [U.well, U.well, U.muted], good: ["#2F4A36", "#243A2A", U.good] }[kind], wl = tw(label, size), wp = price !== null ? 8 + 15 + 3 + tw(price, size) : 0, wi = icon ? 18 + 6 : 0;
+  let s = uR(x, y, w, h, st[1], 8) + uR(x, y, w, h - (kind === "off" ? 0 : 3), st[0], 8, kind === "off" ? `stroke="${U.line}" stroke-width="1"` : ""), cx = x + (w - wl - wp - wi) / 2;
+  const by = y + (h - 3) / 2 + size * 0.36 - (sub ? 6 : 0);
+  if (icon) { s += uI(icon, cx, y + (h - 3) / 2 - 9 - (sub ? 6 : 0), 18, st[2], 2.4); cx += wi; }
+  s += uT(cx, by, label, size, st[2], { b: true });
+  if (price !== null) s += uP(cx + wl + 8, by - size * 0.82, 15, kind === "accent" ? U.ink : kind === "off" ? U.muted : U.accent) + uT(cx + wl + 26, by, price, size, st[2], { b: true });
+  if (sub) s += uT(x + w / 2, by + 13, sub, 11, st[2] === U.ink ? U.ink : U.muted, { a: "middle" });
+  return s;
+}
+// gambar barang di atas sumur krem; meja putar menandakan model berputar pelan
+function uPic(id, x, y, w, h, { spin = false, r = 8 } = {}) {
+  const q = itemOf(id), prims = itemModel(q), pw = w * K, ph = h * K, view = id === "rug_round" ? "q34hi" : id === "poster_band" ? "q34store" : "q34";
+  const cam = orthoCam(view, prims, pw, ph, { pad: 12 * K, top: (spin ? 14 : 7) * K, bottom: (spin ? 24 : 8) * K });
+  let s = uR(x, y, w, h, q.soon ? U.faceShade : U.face, r);
+  if (spin) s += `<ellipse cx="${at2(x + w / 2)}" cy="${at2(y + h - 17)}" rx="${at2(Math.min(w * 0.36, 78))}" ry="${at2(8)}" fill="${U.faceShade}" stroke="#C9B48F" stroke-width="1"/>`;
+  s += `<g transform="translate(${at2(x)} ${at2(y)})">${renderScene(prims, cam, { line: 0.6 })}</g>`;
+  if (spin) s += uI("spin", x + w - 24, y + h - 24, 16, U.inkMuted, 2);
+  return s;
+}
+// keadaan: buy, needed, short, locked, owned, bought, soon
+function stateOf(id, me) {
+  const q = itemOf(id), n = me.owned?.[id] ?? 0;
+  if (q.soon) return "soon";
+  if (me.bought === id) return "bought";
+  if (q.once && n) return "owned";
+  if (q.rep > me.rep) return "locked";
+  if (priceOf(id, me) > me.cash) return "short";
+  return me.needed?.includes(id) ? "needed" : "buy";
+}
+const GROWTH = { mixer_2ch: 1.3, mixer_4ch: 1.3, speaker_small: 1.3, power_strip_4: 1.3, xlr_premium: 1, ts_premium: 1, poster_band: 1.2, rug_round: 1.2, lamp_floor: 1.2 };
+const priceOf = (id, me) => me.price?.[id] ?? Math.floor(itemOf(id).price * (GROWTH[id] ?? 1.25) ** (me.owned?.[id] ?? 0) + 0.5);
+function uBadge(x, y, st) {
+  const B = { needed: ["alert", "Needed", U.accent, U.ink], locked: ["lock", "Locked", U.panel, U.warn], owned: ["check", "Owned", "#2F4A36", U.good], bought: ["check", "Bought", "#2F4A36", U.good], soon: ["clock", "Coming soon", U.panel, U.muted] }[st];
+  if (!B) return "";
+  const w = tw(B[1], 11) + 27;
+  return uR(x, y, w, 19, B[2], 9.5) + uI(B[0], x + 5, y + 3.5, 12, B[3], 2.8) + uT(x + 20, y + 13.4, B[1], 11, B[3], { b: true });
+}
+function uAction(x, y, w, h, id, st, me) {
+  const q = itemOf(id), p = priceOf(id, me);
+  if (st === "short") return uKey(x, y, w, h, `Need ${cash(p - me.cash)} more`, { kind: "off", icon: "alert", size: 13 });
+  if (st === "locked") return uKey(x, y, w, h, `Reputation ${me.rep}/${q.rep}`, { kind: "off", icon: "lock", size: 13 });
+  if (st === "owned") return uKey(x, y, w, h, "Owned", { kind: "good", icon: "check", size: 14 });
+  if (st === "bought") return uKey(x, y, w, h, "Bought", { kind: "good", icon: "check", size: 14 });
+  if (st === "soon") return uKey(x, y, w, h, "Coming soon", { kind: "off", icon: "clock", size: 13 });
+  return uKey(x, y, w, h, "Buy", { price: cash(p) });
+}
+const subOf = (id, st, me) => { const n = me.owned?.[id] ?? 0, q = itemOf(id); return st === "needed" ? "For your first client" : st === "short" ? `Price ${cash(priceOf(id, me))}` : st === "locked" ? `Price ${cash(priceOf(id, me))}` : st === "soon" ? "In a later update" : st === "owned" ? "Used on every cable" : st === "bought" ? (q.once ? "Used on every cable" : `You own ${n}`) : `You own ${n}`; };
+const subCol = (st) => (st === "needed" ? U.accent : st === "short" ? U.bad : st === "bought" ? U.good : U.muted);
+const fitName = (t, w, s) => { let v = s; while (tw(t, v) > w && v > 10) v -= 0.5; return v; };
+// kartu kisi
+function gridCard(x, y, w, h, id, me, stIn) {
+  const st = stIn ?? stateOf(id, me), q = itemOf(id), big = h > 200, ih = big ? h - 158 : h - 95;
+  let s = uR(x, y, w, h, U.raised, 10, st === "needed" ? `stroke="${U.accent}" stroke-width="2"` : "") + uPic(id, x + 6, y + 6, w - 12, ih, { spin: big, r: 7 }) + uBadge(x + 10, y + 10, st);
+  let ty = y + ih + 6 + 16;
+  s += uT(x + 8, ty, q.name, fitName(q.name, w - 16, 13.5), U.text, { b: true });
+  if (big) { wrapText(q.use ?? "Not for sale yet.", Math.floor((w - 16) / 5.6)).slice(0, 2).forEach((l, i) => (s += uT(x + 8, ty + 17 + i * 14, l.trim(), 11.5, U.muted))); ty += 17 + 14 + 6; }
+  s += uT(x + 8, ty + 14.5, subOf(id, st, me), 11.5, subCol(st));
+  return s + uAction(x + 6, y + h - 50, w - 12, 44, id, st, me);
+}
+const uClose = (x, y) => uR(x, y, 44, 44, U.raised, 8) + uI("close", x + 12, y + 12, 20, U.text, 2.4);
+// kartu barang besar: mendatar di HP, tegak di desktop
+function itemCard(x, y, id, me, { tall = false, st: stIn } = {}) {
+  const st = stIn ?? stateOf(id, me), q = itemOf(id);
+  if (!tall) {
+    const w = 456, h = 136;
+    let s = uPanel(x, y, w, h) + uPic(id, x + 8, y + 8, 138, h - 16, { spin: true }) + uBadge(x + 13, y + 13, st) + uT(x + 158, y + 27, q.name, fitName(q.name, 236, 18), U.text, { b: true });
+    wrapText(q.use ?? "Not for sale yet.", 40).slice(0, 2).forEach((l, i) => (s += uT(x + 158, y + 46 + i * 16, l.trim(), 13, U.muted)));
+    s += uT(x + 158, y + h - 26, subOf(id, st, me), 13, subCol(st));
+    return s + uClose(x + w - 50, y + 6) + uAction(x + w - 158, y + h - 52, 150, 44, id, st, me);
+  }
+  const w = 264, h = 376;
+  let s = uPanel(x, y, w, h) + uPic(id, x + 10, y + 10, w - 20, 186, { spin: true }) + uBadge(x + 16, y + 16, st) + uClose(x + w - 58, y + 14) + uT(x + 14, y + 222, q.name, fitName(q.name, w - 28, 19), U.text, { b: true });
+  wrapText(q.use ?? "Not for sale yet.", 42).slice(0, 2).forEach((l, i) => (s += uT(x + 14, y + 243 + i * 17, l.trim(), 13, U.muted)));
+  s += uT(x + 14, y + 302, subOf(id, st, me), 13, subCol(st));
+  return s + uAction(x + 10, y + h - 56, w - 20, 46, id, st, me);
+}
+// panel section dengan tab
+// desktop: tab mendatar dengan nama
+function secPanel(x, y, w, secN, me, { desk = true } = {}) {
+  const items = ITEMS.filter((q) => q.sec === secN), cols = desk ? 4 : 3, gap = 8, pad = 8, cw = (w - 2 * pad - gap * (cols - 1)) / cols, chh = desk ? 262 : 151, rows = desk ? 1 : 2, h = pad + 44 + pad + rows * chh + (rows - 1) * gap + pad;
+  let s = uPanel(x, y, w, h), tx = x + pad;
+  for (const q of STORE_SEC) {
+    const on = q.n === secN, label = on || desk, ww = label ? tw(q.name, desk ? 12 : 13) + (desk ? 37 : 36) : 41;
+    s += uR(tx, y + pad, ww, 44, on ? U.face : U.well, 8) + (on ? uR(tx + 8, y + pad + 39, ww - 16, 3, C[q.acc], 1.5) : "") + uI(SEC_ICON[q.n], tx + (label ? 7 : 11), y + pad + 12.5, 19, on ? U.ink : U.muted, 2);
+    if (label) s += uT(tx + (desk ? 28 : 30), y + pad + 27, q.name, desk ? 12 : 13, on ? U.ink : U.muted, { b: true });
+    tx += ww + (desk ? 4 : 3);
+  }
+  s += uClose(x + w - pad - 44, y + pad);
+  items.forEach((q, i) => (s += gridCard(x + pad + (i % cols) * (cw + gap), y + pad + 44 + pad + Math.floor(i / cols) * (chh + gap), cw, chh, q.id, me)));
+  return { s, h, tabsEnd: tx };
+}
+function secPanelPhone(x, y, secN, me) {
+  const items = ITEMS.filter((q) => q.sec === secN), w = 482, h = 370, gx = x + 60, cw = (w - 60 - 8 - 12) / 3, chh = 150, sec = STORE_SEC[secN - 1];
+  let s = uPanel(x, y, w, h);
+  const th = 48, t0 = y + (h - 7 * th - 6 * 2) / 2;
+  STORE_SEC.forEach((q, i) => { const on = q.n === secN, ty = t0 + i * (th + 2); s += uR(x + 8, ty, 44, th, on ? U.face : U.well, 8) + (on ? uR(x + 8, ty + 8, 4, th - 16, C[q.acc], 2) : "") + uI(SEC_ICON[q.n], x + 19.5, ty + 13, 22, on ? U.ink : U.muted, 2); });
+  s += uT(gx + 2, y + 35, sec.name, 18, U.text, { b: true });
+  const c = cash(me.cash), r = String(me.rep), wp = tw(c, 15) * 1.08 + tw(r, 15) * 1.08 + 74, px = x + w - 60 - wp;
+  s += uR(px, y + 8, wp, 44, U.well, 8) + uP(px + 9, y + 21, 17) + uT(px + 31, y + 35.5, c, 15, U.text, { b: true }) + uS(px + 31 + tw(c, 15) * 1.08 + 10, y + 21, 16) + uT(px + 31 + tw(c, 15) * 1.08 + 30, y + 35.5, r, 15, U.text, { b: true });
+  s += uClose(x + w - 52, y + 8);
+  items.forEach((q, i) => (s += gridCard(gx + (i % 3) * (cw + 6), y + 58 + Math.floor(i / 3) * (chh + 6), cw, chh, q.id, me)));
+  return { s, w, h };
+}
+// HUD tetap: ikon Roblox, dompet, tombol kanan
+const thumbStore = () => storeShell({}).concat([]);
+let THUMB = null;
+function uTile(x, y, w, label, kind, { hot = false } = {}) {
+  const h = 78;
+  let s = uR(x, y, w, h, U.well, 10) + uR(x, y, w, h - 3, U.panel, 10, `stroke="${hot ? U.accent : U.line}" stroke-width="${hot ? 2.5 : 1}"`) + uR(x + 7, y + 7, w - 14, 44, kind === "store" ? "#BFD3D8" : U.faceShade, 6);
+  const pw = (w - 14) * K, ph = 44 * K;
+  if (kind === "store") { THUMB ??= storeShell({}).filter((p) => !/Jalan|Tanah|Halaman|Marka|teleport|Tiang lampu|Lampu \(|Pot|Tanaman/.test(p.part)); s += `<g transform="translate(${at2(x + 7)} ${at2(y + 7)})">${renderScene(THUMB, orthoCam("q34store", THUMB, pw, ph, { pad: 5 * K, top: 3 * K, bottom: 2 * K }), { line: 0.4 })}</g>`; }
+  if (kind === "home") s += uI("home", x + w / 2 - 15, y + 13, 31, U.ink, 2);
+  if (kind === "clients") { const m = storeAvatar(32, 0, C.P11, C.P02).filter((p) => !/Kaki/.test(p.part)); s += `<g transform="translate(${at2(x + 7)} ${at2(y + 7)})">${renderScene(m, orthoCam("q34", m, pw, ph, { pad: 4 * K, top: 5 * K, bottom: 2 * K }), { line: 0.5 })}</g>`; }
+  return s + uT(x + w / 2, y + 66, label, fitName(label, w - 8, 13), U.text, { b: true, a: "middle" });
+}
+function hud(W, phone, me, { mode = "studio", hot = false, wallet = true } = {}) {
+  const L = phone ? 58 : 16, Rr = W - (phone ? 47 : 16), y = 14;
+  let s = `<circle cx="${at2(L + 22)}" cy="${at2(y + 22)}" r="${at2(22)}" fill="#000000" fill-opacity="0.6"/><rect x="${at2(L + 14)}" y="${at2(y + 14)}" width="${at2(16)}" height="${at2(16)}" rx="${at2(3)}" fill="#FFFFFF" transform="rotate(14 ${at2(L + 22)} ${at2(y + 22)})"/>` + uR(L + 52, y, 92, 44, "#000000", 22, 'fill-opacity="0.6"');
+  for (const d of [-6, 0, 6]) s += uR(L + 65, y + 21 + d, 20, 2.4, "#FFFFFF", 1);
+  s += `<path d="M ${at2(L + 109)} ${at2(y + 13)} h ${at2(20)} v ${at2(14)} h ${at2(-7)} l ${at2(-4)} ${at2(5)} l ${at2(-4)} ${at2(-5)} h ${at2(-5)} Z" fill="none" stroke="#FFFFFF" stroke-width="${at2(2)}" stroke-linejoin="round"/>`;
+  const c = cash(me.cash), r = String(me.rep), wc = tw(c, 18) * 1.08, wr = tw(r, 18) * 1.08, ww = 14 + 20 + 7 + wc + 13 + 1 + 12 + 20 + 6 + wr + 14, x = Rr - ww;
+  if (wallet) s += uPanel(x, y, ww, 44) + uP(x + 13, y + 12, 20) + uT(x + 41, y + 28.5, c, 18, U.text, { b: true }) + uR(x + 41 + wc + 12, y + 12, 1, 20, U.line) + uS(x + 41 + wc + 24, y + 12, 19) + uT(x + 41 + wc + 50, y + 28.5, r, 18, U.text, { b: true });
+  const tx = Rr - 84;
+  if (mode === "studio") s += uTile(tx, 70, 84, "Clients", "clients") + uTile(tx, 156, 84, "Music Store", "store", { hot }) + uKey(tx, 242, 84, 44, "Wire", { kind: "dark", icon: "cable" });
+  if (mode === "store") s += uTile(tx, 70, 84, "Clients", "clients") + uTile(tx, 156, 84, "Back to studio", "home", { hot });
+  if (phone) s += `<g fill="#FFFFFF"><circle cx="132" cy="312" r="54" fill-opacity="0.12" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="1.5"/><circle cx="132" cy="312" r="23" fill-opacity="0.75"/><circle cx="736" cy="336" r="36" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="1.5"/></g><polyline points="727,337 736,328 745,337" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return s;
+}
+// latar 3D
+function studioPrims(gear) {
+  const p = [box("Lantai studio", C.P13, [-14, -0.2, -12], [14, 0, 14]), box("Dinding studio", C.P12, [-14, 0, -12.5], [14, 9, -12]), box("Dinding studio", C.P12, [-14.5, 0, -12], [-14, 9, 14]), box("Dinding studio", C.P12, [14, 0, -12], [14.5, 9, 14]), box("Plint studio", C.P15, [-14, 0, -12], [14, 0.6, -11.9])];
+  p[0].decal = [{ n: [0, 1, 0], color: C.P02, op: 0.5, w: 0.05, lines: [...[-10, -6, -2, 2, 6, 10].map((x) => [[x, 0.01, -12], [x, 0.01, 14]]), ...[-8, -4, 0, 4, 8, 12].map((z) => [[-14, 0.01, z], [14, 0.01, z]])] }];
+  for (const x of [-9, -3, 3, 9]) p.push(box("Panel akustik", C.P14, [x - 1.6, 4, -12], [x + 1.6, 7.4, -11.7]));
+  for (const x of [-4, 5]) p.push(box("Papan meja studio", C.P05, [x - 2.2, 2.7, -9.6], [x + 2.2, 2.95, -7.4]), ...[[-2, -9.4], [2, -9.4], [-2, -7.6], [2, -7.6]].map(([a, z]) => box("Kaki meja studio", C.P01, [x + a - 0.12, 0, z - 0.12], [x + a + 0.12, 2.7, z + 0.12])));
+  if (gear) p.push(...placeP(mixer2Tier(1), [-4, 2.95, -8.5]), ...placeP(speakerTier(1), [10, 0, -8]), ...placeP(acousticTier(1), [2.2, 0, -5]), ...placeP(powerTier(1), [0.4, 0, -7.6]), ...placeP(standTier(1), [-3.4, 0, -4.6]), ...placeP(micTier(1), [-3.4, 2.75, -4.6]));
+  p.push(...placeP(storeAvatar(32, 0, C.P14, C.P01), [-6.6, 0, 1.6]));
+  return p;
+}
+const BG = {};
+function bg(kind, w, h) {
+  const key = `${kind}/${w}`; if (BG[key]) return BG[key];
+  let prims, cam, tags = null;
+  if (kind.startsWith("studio")) { prims = studioPrims(kind === "studio+"); cam = perspCam([-0.6, 8.2, 14], [0.4, 3, -7], 58, w, h); }
+  else if (kind === "front") { prims = storeFull(false).filter((p) => !/avatar/.test(p.part)).concat(avatarAt(32, 6, 0, C.P14, C.P01)); cam = perspCam(wpos(32, 9.6, -9.5), wpos(32, 9.4, 14), 66, w, h); }
+  else { const n = +kind, me = n === 1 ? avatarAt(16.6, 29, 90, C.P14, C.P01) : avatarAt(32, 50.5, 0, C.P14, C.P01); prims = [...INTERIOR(), ...me]; cam = n === 1 ? perspCam(wpos(29.6, 8, 30.4), wpos(5, 5.1, 31.6), 56, w, h) : perspCam(wpos(32, 8, 38), wpos(32, 4.6, 59), 58, w, h); storeInterior(); tags = (opt) => tagsFor(cam, ITEMS.filter((q) => q.sec === n).map((q) => q.id), opt); }
+  return (BG[key] = { svg: `<rect width="${w}" height="${h}" fill="#CFE0E5"/>` + renderScene(prims, cam, { line: 0.7 }), tags });
+}
+const UI_SIZES = [["phone", 844, 390, 1], ["desktop", 1366, 768, 1.2]];
+function uiScreens(size, w, h, k) {
+  const phone = size === "phone", W = w / k, H = h / k, out = {}, dim = (o) => `<rect width="${w}" height="${h}" fill="#141318" fill-opacity="${o}"/>`;
+  const start = { cash: 400, rep: 0, owned: {}, needed: ["guitar_acoustic", "mic_dynamic", "mixer_2ch", "speaker_small", "power_strip_4"] };
+  const after = { ...start, cash: 300, owned: { guitar_acoustic: 1 }, needed: start.needed.slice(1), bought: "guitar_acoustic" };
+  const wt = { rep: 0, k };
+  K = k;
+  const cx = W / 2, cardX = phone ? 200 : W - 16 - 84 - 12 - 264, cardY = phone ? H - 136 - 10 : 118;
+  const note = (t, s) => { const ww = tw(t, 13.5) + 44; return uPanel(cx - ww / 2, phone ? 66 : 18, ww, 40, 10) + uI("check", cx - ww / 2 + 13, (phone ? 66 : 18) + 11, 18, U.good, 3) + uT(cx - ww / 2 + 37, (phone ? 66 : 18) + 25, t, 13.5, U.text, { b: true }); };
+  out["1 Tombol Music Store"] = bg("studio", w, h).svg + hud(W, phone, start, { hot: true });
+  out["2 Transisi pindah"] = `<rect width="${w}" height="${h}" fill="${U.panel}"/>` + uR(0, H / 2 - 54, W, 3, U.accent) + uR(0, H / 2 + 51, W, 3, U.accent) + uTape(cx, H / 2 - 8, "Music Store", 34) + [0, 1, 2, 3, 4, 5, 6].map((i) => uR(cx - 45 + i * 14, H / 2 + 36 - [5, 9, 14, 10, 6, 4, 3][i], 6, [5, 9, 14, 10, 6, 4, 3][i], i < 4 ? U.accent : U.line, 2)).join("");
+  out["3 Tiba di depan toko"] = bg("front", w, h).svg + hud(W, phone, start, { mode: "store" });
+  const b1 = bg("1", w, h);
+  out["4 Menjelajah section"] = b1.svg + b1.tags(wt) + hud(W, phone, start, { mode: "store" }) + uKey(cx - 86, H - 58, 172, 46, "Browse Guitars", { kind: "dark", icon: "guitar" });
+  out["5 Kartu barang"] = b1.svg + dim(0.18) + hud(W, phone, start, { mode: "store" }) + itemCard(cardX, cardY, "guitar_acoustic", start, { tall: !phone });
+  if (phone) {
+    const P = secPanelPhone(206, (H - 370) / 2, 3, start);
+    if (206 + P.w > 700 || P.h + 8 > H) throw new Error(`Panel HP keluar batas: ${206 + P.w} ${P.h}`);
+    out["6 Panel section"] = bg("3", w, h).svg + dim(0.42) + hud(W, phone, start, { mode: "store", wallet: false }) + P.s;
+  } else {
+    const probe = secPanel(0, 0, 760, 3, start);
+    if (probe.tabsEnd > 760 - 8 - 44) throw new Error(`Tab panel desktop tidak muat: ${probe.tabsEnd}`);
+    out["6 Panel section"] = bg("3", w, h).svg + dim(0.42) + hud(W, phone, start, { mode: "store" }) + secPanel((W - 116 - 760) / 2 + 8, (H - probe.h) / 2 + 20, 760, 3, start).s;
+  }
+  out["7 Berhasil dibeli"] = b1.svg + dim(0.18) + hud(W, phone, after, { mode: "store" }) + note("Acoustic Guitar bought. Place it in your studio.") + itemCard(cardX, cardY, "guitar_acoustic", after, { tall: !phone });
+  const done = { cash: 40, rep: 0, owned: Object.fromEntries(start.needed.map((id) => [id, 1])) };
+  out["8 Kembali ke studio"] = bg("studio+", w, h).svg + hud(W, phone, done);
+  K = 1;
+  return out;
+}
+const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const STATE_LIST = [["buy", "Bisa dibeli", "poster_band", {}], ["needed", "Dibutuhkan klien pertama", "guitar_acoustic", { needed: ["guitar_acoustic"] }], ["short", "Cash kurang", "speaker_small", { cash: 55 }], ["locked", "Terkunci Reputation", "guitar_basic", {}], ["owned", "Sudah dimiliki (kabel premium)", "xlr_premium", { owned: { xlr_premium: 1 }, rep: 5 }], ["bought", "Berhasil dibeli", "mic_dynamic", { owned: { mic_dynamic: 1 } }], ["soon", "Coming soon", "drums", {}]];
+function storeStatesSheet() {
+  const N = "Music Store — UI: keadaan kartu, label, dan tombol";
+  titlePart(N, "Setiap keadaan dibedakan dengan ikon + teks, bukan warna saja · teks UI bahasa Inggris · gambar barang = ViewportFrame berisi model T2 yang berputar pelan");
+  const me0 = { cash: 400, rep: 3, owned: {} };
+  K = 1.2;
+  let s = `<rect width="1872" height="410" rx="10" fill="#E3D3B6"/><text x="16" y="28" font-size="14" font-weight="700" fill="${INK}" ${FONT}>KARTU KISI · desktop 1366 × 768</text>`;
+  STATE_LIST.forEach(([st, lab, id, ex], i) => { const x = 16 + i * 264; s += `<text x="${x}" y="58" font-size="13" fill="${INK}" ${FONT}>${esc(lab)}</text>` + gridCard(x / K, 70 / K, 206, 262, id, { ...me0, ...ex }, st); });
+  part(N, "Kartu kisi desktop", 24, 96, 1872, 410, s);
+  K = 1;
+  s = `<rect width="1872" height="240" rx="10" fill="#E3D3B6"/><text x="16" y="28" font-size="14" font-weight="700" fill="${INK}" ${FONT}>KARTU KISI · HP 844 × 390 (ukuran asli)</text>`;
+  STATE_LIST.forEach(([st, lab, id, ex], i) => { const x = 16 + i * 264; s += `<text x="${x}" y="56" font-size="13" fill="${INK}" ${FONT}>${esc(lab)}</text>` + gridCard(x, 68, 149, 151, id, { ...me0, ...ex }, st); });
+  part(N, "Kartu kisi HP", 24, 518, 1872, 240, s);
+  s = `<rect width="1872" height="660" rx="10" fill="#E3D3B6"/><text x="16" y="28" font-size="14" font-weight="700" fill="${INK}" ${FONT}>KARTU BARANG · HP (ukuran asli)</text>`;
+  STATE_LIST.forEach(([st, lab, id, ex], i) => { const x = 16 + (i % 2) * 480, y = 66 + Math.floor(i / 2) * 150; void lab; s += itemCard(x, y, id, { ...me0, ...ex }, { st }); });
+  s += itemCard(496, 66 + 3 * 150, "mixer_4ch", { cash: 612400, rep: 24, owned: { mixer_4ch: 28 }, price: { mixer_4ch: 620320 } });
+  s += `<text x="16" y="52" font-size="12.5" fill="${INK}" ${FONT}>Kanan bawah: contoh harga 6 digit.</text>`;
+  K = 1.2;
+  s += `<text x="1000" y="28" font-size="14" font-weight="700" fill="${INK}" ${FONT}>KARTU BARANG · desktop</text>`;
+  s += itemCard(1000 / K, 52 / K, "guitar_acoustic", { ...me0, needed: ["guitar_acoustic"] }, { tall: true }) + itemCard(1340 / K, 52 / K, "amp_basic", me0, { tall: true });
+  K = 1;
+  ["Tegak di desktop, mendatar di HP supaya", "joystick dan tombol lompat tetap bebas.", "", "Muncul saat pemain ≤ 6 stud dari pajangan", "atau mengetuk barangnya."].forEach((l, i) => (s += `<text x="1000" y="${550 + i * 19}" font-size="13" fill="${INK}" ${FONT}>${esc(l)}</text>`));
+  part(N, "Kartu barang", 24, 770, 1872, 660, s);
+  s = `<rect width="1872" height="250" rx="10" fill="#C9B48F"/><text x="16" y="28" font-size="14" font-weight="700" fill="${INK}" ${FONT}>LABEL HARGA DI DUNIA 3D (BillboardGui)</text>`;
+  [["guitar_acoustic", {}, "Bisa dibeli"], ["guitar_basic", {}, "Terkunci"], ["xlr_premium", { owned: ["xlr_premium"], rep: 5 }, "Sudah dimiliki"], ["bass", {}, "Belum dijual"]].forEach(([id, o, lab], i) => (s += worldTag(id, 100 + i * 170, 120, { rep: 3, ...o, k: 1.2 }) + `<text x="${100 + i * 170}" y="146" text-anchor="middle" font-size="12.5" fill="${INK}" ${FONT}>${lab}</text>`));
+  ["Ukuran piksel tetap, jadi teksnya sama besar dari 2 sampai 12 stud (12 px di HP, 14 px di desktop).", "Memudar di 12–24 stud, hilang di atas 24. Sembunyi saat kartu atau panel terbuka."].forEach((l, i) => (s += `<text x="16" y="${190 + i * 20}" font-size="13" fill="${INK}" ${FONT}>${l}</text>`));
+  s += `<text x="800" y="28" font-size="14" font-weight="700" fill="${INK}" ${FONT}>TOMBOL TELEPORT DI HUD (menggantikan tombol Shop)</text>`;
+  K = 1.4;
+  [["Music Store", "store", false, "Di studio"], ["Music Store", "store", true, "Tahap tutorial: beli alat"], ["Back to studio", "home", false, "Di toko"]].forEach(([l, kd, hot, lab], i) => (s += uTile((820 + i * 190) / K, 52 / K, 84, l, kd, { hot }) + `<text x="${820 + i * 190 + 59}" y="184" text-anchor="middle" font-size="12.5" fill="${INK}" ${FONT}>${lab}</text>`));
+  K = 1;
+  s += `<text x="1400" y="28" font-size="14" font-weight="700" fill="${INK}" ${FONT}>TOMBOL</text>` + uKey(1400, 52, 170, 46, "Browse Guitars", { kind: "dark", icon: "guitar" }) + uKey(1590, 52, 130, 44, "Buy", { price: "100" }) + uKey(1400, 116, 170, 44, "Need 35 more", { kind: "off", icon: "alert", size: 13 }) + uKey(1590, 116, 150, 44, "Reputation 3/8", { kind: "off", icon: "lock", size: 13 });
+  s += `<text x="1400" y="190" font-size="13" fill="${INK}" ${FONT}>Semua tombol setinggi 44 px atau lebih di HP.</text><text x="1400" y="210" font-size="13" fill="${INK}" ${FONT}>Browse muncul saat pemain berada di zona section.</text>`;
+  part(N, "Label dan tombol", 24, 1442, 1872, 250, s);
+  return { N, H: 1442 + 250 + 24 };
+}
+function storeFlowSheet(phone) {
+  const N = "Music Store — alur belanja";
+  titlePart(N, "Tekan teleport → tiba di depan toko → pilih section → beli → Back to studio · contoh pemain baru dengan 400 Cash");
+  const S = 0.72, w = 844 * S, h = 390 * S, g = 24, cap = 78, uid = (svg, k) => svg.replace(/(id="|url\(#)([a-z0-9]+)/g, `$1f${k}$2`);
+  const steps = [["1 Tombol Music Store", "Di studio, tekan \"Music Store\"", "Berjalan kaki juga bisa: 10 sampai 44 detik."], ["2 Transisi pindah", "Transisi 0,5 detik", "Tutup 0,2 dtk, pindah, buka 0,3 dtk. Input dikunci selama itu."], ["3 Tiba di depan toko", "Tiba di titik teleport", "Menghadap pintu. Tombol berubah menjadi \"Back to studio\"."], ["4 Menjelajah section", "Masuk ke sebuah section", "Label harga muncul. \"Browse Guitars\" membuka panel."], ["6 Panel section", "Pilih lewat panel", "Tab untuk pindah section tanpa berjalan."], ["5 Kartu barang", "atau dekati satu barang", "Kartu besar dengan gambar, kegunaan, harga, dan Buy."], ["7 Berhasil dibeli", "Beli", "Server yang memutuskan. Kartu, dompet, dan pesan diperbarui."], ["8 Kembali ke studio", "\"Back to studio\"", "Kelima alat terbeli (sisa 40 Cash) dan sudah dipasang."]];
+  steps.forEach(([key, t, d], i) => {
+    const c = i % 3, r = Math.floor(i / 3), x = 24 + c * (w + g), y = 96 + r * (h + cap + 14), id = `flw${i}`;
+    let s = `<defs><clipPath id="${id}"><rect width="${f2(w)}" height="${f2(h)}" rx="10"/></clipPath></defs><g clip-path="url(#${id})"><g transform="scale(${S})">${uid(phone[key], i)}</g></g><rect width="${f2(w)}" height="${f2(h)}" rx="10" fill="none" stroke="${INK}" stroke-width="1.5"/>`;
+    s += `<circle cx="16" cy="${f2(h + 26)}" r="14" fill="${INK}"/><text x="16" y="${f2(h + 31)}" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF" ${FONT}>${i + 1}</text><text x="40" y="${f2(h + 31)}" font-size="16" font-weight="700" fill="${INK}" ${FONT}>${esc(t)}</text><text x="40" y="${f2(h + 53)}" font-size="13" fill="${MUTED}" ${FONT}>${esc(d)}</text>`;
+    part(N, `${i + 1} ${t}`, x, y, Math.round(w), Math.round(h + cap), s);
+  });
+  const y = 96 + 2 * (h + cap + 14);
+  textCell(N, "Aturan alur", 24 + 2 * (w + g), Math.round(y), Math.round(w), Math.round(h), "ATURAN", ["Contoh: langkah 7 baru satu alat; langkah 8 setelah kelimanya.", "Teleport ditolak saat pemain memegang kabel: pesan \"Finish or drop the cable first.\"", "Klien yang sedang bermain tidak terganggu. Banner lagu tetap tampil di toko.", "Setelah beli, kartu menulis Bought 1,5 detik, lalu kembali ke Buy dengan harga berikutnya.", "Saat 5 alat pertama lengkap, tombol \"Back to studio\" diberi garis Amber.", "Harga, syarat, dan jumlah selalu dihitung server; layar hanya menampilkan.", "Bila pemain menjauh lebih dari 10 stud, kartu barang menutup sendiri."]);
+  return { N, H: Math.round(y + h + cap + 24) };
+}
+function storeUiWrite() {
+  let phone;
+  for (const [size, w, h, k] of UI_SIZES) {
+    const scr = uiScreens(size, w, h, k);
+    if (size === "phone") phone = scr;
+    for (const [n, s] of Object.entries(scr)) write(`music-store/ui/${size}_${slug(n)}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${s}</svg>`);
+  }
+  for (const [f, r] of [["store_ui_states", storeStatesSheet()], ["store_flow", storeFlowSheet(phone)]]) write(`music-store/${f}.svg`, composeSheet(r.N, 1920, r.H));
 }
 
 function paletteParts(svg) {
@@ -5802,9 +6401,9 @@ write("map/expand/plot_expand_plan.svg", composeSheet(xExpandPlanSheet(), 1920, 
 { const r = xPovSheet(); write("map/expand/plot_expand_pov.svg", composeSheet(r.N, 1920, r.H)); }
 { const r = xServerSheet(); write("map/expand/server_plan_expand.svg", composeSheet(r.N, 1920, r.H)); }
 { const r = xNightFacadeSheet(); write("map/expand/plot_expand_night_facades.svg", composeSheet(r.N, 1920, r.H)); }
-// Music Store (HANDOFF_MUSIC_STORE.md) — S1
-{ const r = storePlanSheet(); write("music-store/store_plan.svg", composeSheet(r.N, 1920, r.H)); }
-{ const r = storeExteriorSheet(); write("music-store/store_exterior.svg", composeSheet(r.N, 1920, r.H)); }
+// Music Store: tulis
+for (const [f, fn] of [["store_plan", storePlanSheet], ["store_exterior", storeExteriorSheet], ["store_views", storeViewsSheet], ["store_interior", storeInteriorSheet], ["store_furniture", storeFurnitureSheet], ["store_mesh_table", storeMeshSheet]]) { const r = fn(); write(`music-store/${f}.svg`, composeSheet(r.N, 1920, r.H)); }
+storeUiWrite();
 write("map/facades.svg", composeSheet(facadesSheet(), 1920, 96 + 2 * 342 + 420 + 24));
 write("map/city_moodboard.svg", composeSheet(cityMoodboard(), 1920, 96 + 640 + 12 + 120 + 24));
 write("special/roster/roster_35.svg", composeSheet(rosterSheet(), 1920, 96 + 30 * (ROSTER.length + 1) + 60));
