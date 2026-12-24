@@ -837,3 +837,44 @@ Rincian diputuskan sesi utama di dalam K5, K6, dan K10 yang sudah disetujui; pem
     Tidak ada susunan yang jauh lebih baik. Band Room sekarang terbeli di menit ke-53 (sebelumnya 48), karena pemain di simulator membeli alat Synth Duo dulu.
 11. **Untuk gelombang D:** dengan tiga studio, staf yang bekerja sendiri menghasilkan ±430 Cash per menit, lebih banyak daripada main aktif tanpa staf (387) tetapi separuh dari main aktif dengan staf (834). Tingkatan staf perlu menjaga jarak ini.
 12. **Diuji di Studio:** desktop dan simulator iPhone 7. Memilih dan mengganti gaya beserta biayanya, permintaan tidak sah ditolak, sesi Jazz Quartet di studio Acoustic dibayar 568 Cash, Synth Duo bermain bersamaan di Practice Room, kelima alat di toko, dan papan yang tembus pandang di mode Wire. 284 tes lulus. **Belum diuji:** HP sungguhan, dan panel toko berisi 5 barang di layar komputer penuh.
+
+## 2026-12-24 — D44. Recording Studio, Pro Studio, Pop Group, dan tingkatan staf (gelombang D)
+
+Rincian diputuskan sesi utama di dalam K7 dan K8 yang sudah disetujui; pemilik boleh membatalkan.
+
+1. **Studio 4 dan 5** di lahan dan ukuran D25:
+
+   | | Harga | Reputasi | Ukuran | Bayaran klien |
+   |---|---|---|---|---|
+   | Recording Studio | 25.000 | 700 | 40 × 32 | × 1,2 |
+   | Pro Studio | 90.000 | 1.500 | 48 × 36 | × 1,5 |
+
+   Pengali bayaran ditambahkan karena tanpa itu Pro Studio hanya menaikkan pendapatan ±10%, terlalu kecil untuk 90.000 Cash.
+2. **Ruang kontrol:** sekat rendah berkaca di bagian depan kedua studio, terbuka di tengah. Alat tidak bisa menembus sekat, dan kabel serta klien lewat bukaannya. **Kalau semua mixer dan speaker berdiri di ruang kontrol, sinyal studio naik 5%.**
+3. **Perawatan akustik** (`roomFactor`, GDD 3.4): Bass Trap (800) dan Wall Diffuser (700), masing-masing + 3% sinyal, paling banyak + 15%. Bisa dipasang di studio mana pun. Kartu di layar menulis totalnya, misalnya "Room +20%". Ruangan kosong tidak dihukum.
+4. **Alat baru:** Studio Monitor (900), Studio Console (6.000, `mixer_16ch`), Backing Player (800), dan Patch Panel (2.500). Bentuknya balok sederhana sampai modelnya ada.
+   - **Console punya 14 masukan, bukan 16:** 8 XLR, 2 Hi-Z, 4 line. Deretan 18 colokan terlalu lebar untuk layar HP. 14 cukup supaya alat setiap band tetap tersambung.
+   - **Patch Panel** adalah kotak colokan dekat band: 6 XLR dan 2 Hi-Z masuk, 1 line keluar ke mixer, tanpa daya. Dipilih supaya fungsinya berbeda dari Teknisi, yang sudah menyambung otomatis.
+5. **Pop Group (650 Cash, reputasi 700):** 4 mic, keyboard, dan backing player. Alatnya sedikit, tetapi target sinyalnya 78, jadi butuh mic bagus, monitor, dan ruangan yang dirawat. Klien ini menyukai gaya Electronic. Pemain keyboardnya dipinjam dari Cover Band, karena roster hanya punya 3 NPC Pop.
+6. **Tingkatan staf.** Tingkat 2 terbuka dengan Recording Studio, tingkat 3 dengan Pro Studio. Dibayar sekali di meja lobi.
+
+   | Tingkat | Teknisi | Resepsionis |
+   |---|---|---|
+   | 1 | 2 kabel per detik | 15 detik per klien |
+   | 2 | 4 (8.000 Cash) | 11 (12.000 Cash) |
+   | 3 | 8 (30.000 Cash) | 9 (45.000 Cash) |
+
+7. **HUD lima studio:** tombol studio menjadi angka 1–5, selebar 46, supaya tetap minimal 44 px di HP.
+8. **Klien datang sampai setiap 4 detik** (sebelumnya paling cepat 6) kalau studionya banyak.
+9. **Disetel dengan `tools/pace`,** yang sekarang menerima beberapa kata sekaligus (`staff`, `away`, `stage4`, gaya) dan menghitung waktu kerja Teknisi. Pemain cekatan dengan staf:
+
+   | | Menit di simulator | Target K8 pemain biasa |
+   |---|---|---|
+   | Practice Room | 16 | ±30 |
+   | Band Room | 53 | ±90 |
+   | Recording Studio | 105 | ±180 |
+   | Pro Studio | 175 | ±300 |
+
+   Perbandingannya hampir sama di keempat studio (0,53–0,6), jadi kurvanya mengikuti target. Pendapatan dengan lima studio dan staf ±2.660 Cash per menit. Staf yang ditinggal sendiri menghasilkan ±1.670, atau 63% dari main aktif. Tanpa merekrut staf, Pro Studio baru terbeli di sekitar menit ke-245 (dihitung sebelum pengali bayaran di poin 1 ditambahkan).
+10. **Uji beban:** 6 plot penuh dengan lima studio, 9.336 bagian di plot, dan 83–96 NPC. Di laptop tetap 58–60 fps, dan membangun satu plot penuh 33–50 ms. Ini di Studio dengan plot tetangga buatan, bukan enam pemain sungguhan.
+11. **Diuji di Studio:** desktop dan simulator iPhone 7. Metal Four-piece di Pro Studio dan Pop Group di Recording Studio bermain bersamaan dan dibayar, kabel lewat bukaan sekat, gaya, melatih Teknisi, dan tombol lima studio. 301 tes lulus. **Belum diuji:** HP sungguhan, enam pemain sungguhan, membeli studio 4 dan 5 lewat lingkaran bangun (jalurnya sama dengan Band Room), dan melatih staf sampai tingkat 3 di Studio (hanya lewat tes).

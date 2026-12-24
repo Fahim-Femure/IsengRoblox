@@ -1,6 +1,6 @@
 # PLAN — Milestone 2: Alpha
 
-Status: **K1–K10 disetujui pemilik 2026-12-24 (D38).** Gelombang A selesai (D39). Staf dari gelombang D (D40) dan quest dari gelombang E (D41) sudah dikerjakan lebih dulu. Gelombang B (D42) dan C (D43) selesai; pemilik melewati playtest M1 (K1). Berikutnya: gelombang D.
+Status: **K1–K10 disetujui pemilik 2026-12-24 (D38).** Gelombang A selesai (D39). Staf dari gelombang D (D40) dan quest dari gelombang E (D41) sudah dikerjakan lebih dulu. Gelombang B (D42), C (D43), dan D (D44) selesai; pemilik melewati playtest M1 (K1). Berikutnya: gelombang E.
 
 Cabang: `m2-alpha`, dibuat dari `main` setelah `m1-vertical-slice` digabung.
 
@@ -67,7 +67,7 @@ Channel = jumlah input mixer yang dipakai.
 | Controller | 1 keluaran TRS (line) + daya | 1 | Synth Duo | C |
 | Piano | 2 keluaran TRS (line) (D43) | 2 | Jazz | C |
 | Mixer 16ch, monitor studio, pemutar backing track | line dan XLR + daya | — / — / 1 | Pop, studio 4–5 | D |
-| Patch panel | mempercepat dan merapikan sambungan di studio 5 | — | studio 5 | D |
+| Patch panel | kotak colokan dekat band: 8 kabel masuk, 1 keluar ke mixer (D44) | — | studio 5 | D |
 
 - **Aturan pengganti:** klien yang meminta mic dinamis juga menerima mic kondenser atau broadcast. Ini aturan baru di logika klien.
 - **Cek hitungan band terbesar di gelombang B.** Punk Trio: drum 3 + 2 gitar lewat amp 2 + bass 1 + vokal 1 = 7 channel. Colokannya pas di mixer 8ch: 4 XLR, 1 Hi-Z, 2 line. Dayanya 4 soket: 2 amp, mixer, speaker. Cover Band memakai kedelapan channel: 5 XLR, 1 Hi-Z, 2 line (D42).
@@ -115,6 +115,7 @@ Setiap gelombang berakhir dengan tes, uji di Studio (desktop dan simulator HP), 
 - Recording Studio dan Pro Studio dengan ruang kontrol, perawatan akustik, alat sisanya, Pop Group.
 - ~~Teknisi dan Resepsionis di lobi.~~ Selesai lebih awal (D40). Di gelombang ini tinggal tingkatan staf untuk 3–5 studio.
 - Uji kelancaran: 6 plot penuh di satu server.
+- **Selesai 24 Des 2026 (D44),** dengan alat dan ruangan dari balok.
 
 ### Gelombang E — Quest dan penyetelan
 - ~~Quest harian dan mingguan.~~ Selesai lebih awal (D41).

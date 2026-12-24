@@ -162,7 +162,7 @@ satisfaction = 0.5 * signalFit        -- studioSignalScore terhadap target klien
 2. **Practice Room:** tambah gitar, amplifier, mixer 4 channel.
 3. **Band Room:** drum, bass, mixer 8 channel, power strip.
 4. **Recording Studio:** interface, monitor, perawatan akustik.
-5. **Pro Studio:** mixer 16+ channel, patch panel, ruang kontrol.
+5. **Pro Studio:** patch panel, ruang kontrol. Mixer besar dan ruang kontrol sudah ada sejak studio 4 (D44).
 
 ### 5.3 Spesialisasi (dipilih per studio)
 | Spesialisasi | Bonus | Alat khas | Klien utama |
