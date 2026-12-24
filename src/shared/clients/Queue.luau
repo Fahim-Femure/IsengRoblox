@@ -78,6 +78,26 @@ function Queue.choices(
 	return if #list > 0 then list else pool
 end
 
+-- Without the bands that are here already, in the line or in a studio (`playing`, archetype ids): two of the
+-- same band side by side look like a mistake. If nobody else is left, they come anyway.
+function Queue.others(
+	waiting: { Waiting },
+	pool: { Types.Archetype },
+	playing: { [string]: boolean }
+): { Types.Archetype }
+	local here = table.clone(playing)
+	for _, w in waiting do
+		here[w.archetypeId] = true
+	end
+	local list = {}
+	for _, archetype in pool do
+		if not (archetype.members and here[archetype.id]) then
+			table.insert(list, archetype)
+		end
+	end
+	return if #list > 0 then list else pool
+end
+
 -- Seconds between two arrivals with this many studios: twice the studios, twice the clients.
 function Queue.gap(config: QueueConfig, studios: number): number
 	return math.max(config.minArrivalSeconds or 0, config.arrivalSeconds / math.max(1, studios))
@@ -87,7 +107,7 @@ end
 -- `force` (optional) picks the archetype of the next arrival, e.g. for the tutorial. `gap` (optional):
 -- seconds from one arrival to the next, instead of the one for a single studio. `servable` (optional):
 -- the archetypes the player has the gear for. The line is never full of clients who have to be sent
--- away: if nobody in it can be served, the next one can.
+-- away: if nobody in it can be served, the next one can. `playing` (optional): see Queue.others.
 function Queue.tick(
 	q: Queue,
 	now: number,
@@ -95,7 +115,8 @@ function Queue.tick(
 	archetypes: { Types.Archetype },
 	force: string?,
 	gap: number?,
-	servable: { [string]: boolean }?
+	servable: { [string]: boolean }?,
+	playing: { [string]: boolean }?
 ): TickResult
 	local wait = gap or q.config.arrivalSeconds
 	local left: { Waiting } = {}
@@ -116,6 +137,7 @@ function Queue.tick(
 			force = nil
 		else
 			local from = if servable then Queue.choices(q.waiting, pool, servable) else pool
+			from = Queue.others(q.waiting, from, playing or {})
 			local pick = math.floor(nextRandom(q) * #from) + 1
 			archetypeId = from[math.min(pick, #from)].id
 		end

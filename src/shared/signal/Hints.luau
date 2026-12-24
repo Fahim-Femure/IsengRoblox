@@ -35,9 +35,57 @@ local function sortedCables(graph: Graph, available: { string }?): { string }
 	return ids
 end
 
-type Candidate = { to: PortRef, cableId: string, levelFactor: number }
+type Candidate = { to: PortRef, cableId: string, levelFactor: number, hops: number }
 
--- Best free input for an open output: highest level match, then lowest noise, then device order.
+local MAX_HOPS = 4 -- devices between a source and the speaker
+local NOWHERE = math.huge
+
+-- How many devices a signal still passes after it goes in at `to`, by the cables there are or could be;
+-- NOWHERE if it cannot arrive. `seen`: the devices it came through.
+local function hopsFrom(graph: Graph, to: PortRef, cables: { string }, seen: { string }): number
+	local def = Graph.getDef(graph, to.deviceId) :: Types.DeviceDef
+	if def.isSink then
+		return 0
+	end
+	local nextPort = if def.passThrough then def.passThrough[to.portId] else nil
+	if not nextPort or #seen >= MAX_HOPS or table.find(seen, to.deviceId) then
+		return NOWHERE
+	end
+	local through = table.clone(seen)
+	table.insert(through, to.deviceId)
+	local from = { deviceId = to.deviceId, portId = nextPort }
+	local conn = Graph.outgoing(graph, from)
+	if conn then
+		return 1 + hopsFrom(graph, conn.to, cables, through)
+	end
+	local best = NOWHERE
+	for _, deviceId in graph.deviceOrder do
+		for _, port in (Graph.getDef(graph, deviceId) :: Types.DeviceDef).ports do
+			if port.direction == "in" and port.signalClass ~= "POWER" then
+				local target = { deviceId = deviceId, portId = port.id }
+				for _, cableId in cables do
+					if Rules.check(graph, from, target, cableId).ok then
+						best = math.min(best, 1 + hopsFrom(graph, target, cables, through))
+						break
+					end
+				end
+			end
+		end
+	end
+	return best
+end
+
+local function better(a: Candidate, b: Candidate): boolean
+	if (a.hops == NOWHERE) ~= (b.hops == NOWHERE) then
+		return b.hops == NOWHERE
+	elseif a.levelFactor ~= b.levelFactor then
+		return a.levelFactor > b.levelFactor
+	end
+	return a.hops < b.hops
+end
+
+-- Best free input for an open output: one from where the signal can go on, then the highest level match,
+-- the shortest way, the lowest noise, and device order.
 local function bestTarget(graph: Graph, from: PortRef, cables: { string }): Candidate?
 	local best: Candidate? = nil
 	for _, deviceId in graph.deviceOrder do
@@ -48,8 +96,14 @@ local function bestTarget(graph: Graph, from: PortRef, cables: { string }): Cand
 				for _, cableId in cables do
 					local check = Rules.check(graph, from, to, cableId)
 					if check.ok then
-						if best == nil or check.levelFactor > best.levelFactor then
-							best = { to = to, cableId = cableId, levelFactor = check.levelFactor }
+						local candidate = {
+							to = to,
+							cableId = cableId,
+							levelFactor = check.levelFactor,
+							hops = hopsFrom(graph, to, cables, { from.deviceId }),
+						}
+						if best == nil or better(candidate, best) then
+							best = candidate
 						end
 						break -- cables are sorted; the first valid one is the best for this port
 					end

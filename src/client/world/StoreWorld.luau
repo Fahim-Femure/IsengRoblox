@@ -162,7 +162,9 @@ function StoreWorld.update(from: Vector3?, keyOf: (item: any) -> string, lookOf:
 	local reach = store.tagReach
 	for _, tag in tags do
 		local distance = if from then (tag.part.Position - from).Magnitude else math.huge
-		local near = distance < reach
+		-- Not from behind: the big strip shares its table with the cables on the other side.
+		local ahead = if from then (from - tag.part.Position):Dot(tag.part.CFrame.ZVector) > -1 else false
+		local near = distance < reach and ahead
 		tag.gui.Enabled = near
 		if near then
 			local key = keyOf(tag.item)

@@ -2,7 +2,6 @@
 -- Signal quality (GDD 3.4):
 --   pathScore = 100 * product(device quality) * product(1 - cable noise) * product(levelFactor) * roomFactor
 -- An incomplete path (disconnected, unpowered device, dead end) scores 0.
-local Catalog = require("./Catalog")
 local Graph = require("./Graph")
 local Types = require("../types")
 
@@ -83,13 +82,41 @@ function Score.traceFrom(graph: Graph, start: PortRef, options: Options?): PathR
 	return broken("DEAD_END", current, deviceIds, cableIds)
 end
 
--- Trace from a device's first signal output.
+-- Trace a device by all its signal outputs. It is complete when every one arrives (a drum kit has three);
+-- its score is their average, so each cable counts. The break is that of the first open output.
 function Score.traceDevice(graph: Graph, deviceId: string, options: Options?): PathResult
 	local def = Graph.getDef(graph, deviceId)
 	assert(def, "traceDevice: unknown device " .. deviceId)
-	local port = Catalog.firstPort(def, "out", true)
-	assert(port, "traceDevice: device has no signal output " .. deviceId)
-	return Score.traceFrom(graph, { deviceId = deviceId, portId = port.id }, options)
+	local paths: { PathResult } = {}
+	for _, port in def.ports do
+		if port.direction == "out" and port.signalClass ~= "POWER" then
+			table.insert(paths, Score.traceFrom(graph, { deviceId = deviceId, portId = port.id }, options))
+		end
+	end
+	local first = paths[1]
+	assert(first, "traceDevice: device has no signal output " .. deviceId)
+
+	local whole = table.clone(first)
+	local live, total = 0, 0
+	local deviceIds: { string }, cableIds: { string } = {}, {}
+	for _, path in paths do
+		total += path.score
+		if path.complete then
+			live += 1
+		elseif whole.complete then
+			whole = table.clone(path)
+		end
+		for _, id in path.deviceIds do
+			if not table.find(deviceIds, id) then
+				table.insert(deviceIds, id)
+			end
+		end
+		table.move(path.cableIds, 1, #path.cableIds, #cableIds + 1, cableIds)
+	end
+	whole.score = total / #paths
+	whole.deviceIds, whole.cableIds = deviceIds, cableIds
+	whole.live, whole.outputs = live, #paths
+	return whole
 end
 
 -- Weighted average of path scores for what a client needs. Missing devices score 0.

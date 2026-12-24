@@ -10,6 +10,8 @@ export type Visual = {
 	asset: string,
 	scale: number,
 	tiered: boolean?,
+	fromTier: number?, -- its first look, for gear that comes with a later studio (D11)
+	prop: string?, -- ui/StoreProps: how it looks until its model is imported. Built at `size`, so `scale` is 1
 	stand: string?, -- second model below the main one (the mic's stand), same scale
 	standHeight: number?, -- height of the main model's pivot on that stand, before scaling
 	wall: boolean?, -- hangs on the nearest wall
@@ -82,6 +84,57 @@ local visuals: { [string]: Visual } = {
 		asset = "SM_PowerStrip_4",
 		tiered = true,
 		scale = 2.4,
+	},
+	-- Band Room gear (D42). No models yet: set `scale` when they are imported.
+	drum_kit = {
+		size = { 6.8, 4.5, 3.4 },
+		elevation = 0,
+		color = { 0x45, 0x43, 0x4A },
+		asset = "SM_DrumKit",
+		tiered = true,
+		fromTier = 3,
+		prop = "drums",
+		scale = 1,
+	},
+	bass = {
+		size = { 1.8, 5.2, 0.8 },
+		elevation = 0,
+		color = { 0x2E, 0x8C, 0x86 },
+		asset = "SM_Bass",
+		tiered = true,
+		fromTier = 3,
+		prop = "bass",
+		scale = 1,
+	},
+	keyboard = {
+		size = { 4.4, 3, 1.4 },
+		elevation = 0,
+		color = { 0x45, 0x43, 0x4A },
+		asset = "SM_Keyboard",
+		tiered = true,
+		fromTier = 3,
+		prop = "keys",
+		scale = 1,
+	},
+	mixer_8ch = {
+		size = { 5.8, 0.9, 2.4 },
+		elevation = 2.5,
+		color = { 0x5C, 0x62, 0x6B },
+		asset = "SM_Mixer_8ch",
+		tiered = true,
+		fromTier = 3,
+		prop = "mixer8",
+		scale = 1,
+	},
+	power_strip_6 = {
+		size = { 5.6, 0.5, 0.9 },
+		elevation = 0,
+		color = { 0xE8, 0xE4, 0xDA },
+		asset = "SM_PowerStrip_6",
+		tiered = true,
+		fromTier = 3,
+		prop = "strip6",
+		scale = 1,
 	},
 	poster_band = {
 		size = { 2.3, 3.2, 0.2 },

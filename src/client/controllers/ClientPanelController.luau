@@ -48,6 +48,9 @@ local function needsText(archetype: any): string
 	for _, defId in order do
 		local def = catalog.devices[defId]
 		local name = if def then def.displayName else defId
+		if archetype.members and def then
+			name = def.short or name -- a band needs a long list
+		end
 		table.insert(parts, if counts[defId] > 1 then string.format("%d× %s", counts[defId], name) else name)
 	end
 	return table.concat(parts, ", ")
@@ -170,6 +173,12 @@ local function render()
 	Panel.open(TITLE, rows)
 end
 
+-- A band goes by what it is, somebody alone by their name.
+local function titleOf(a: any): string
+	local archetype = archetypes[a.archetypeId]
+	return if archetype and archetype.members then archetype.displayName else a.name
+end
+
 local function updateBanner()
 	local a = clientIn(HudController.currentStudio())
 	if not a then
@@ -179,7 +188,7 @@ local function updateBanner()
 	local left, progress = playingIn(a)
 	if left then
 		HudController.setClientBanner({
-			title = a.name .. " is playing",
+			title = titleOf(a) .. " is playing",
 			progress = progress,
 			timeLeft = clock(left),
 		})
@@ -187,7 +196,7 @@ local function updateBanner()
 	end
 	if a.state == "waiting" then
 		HudController.setClientBanner({
-			title = a.name .. " is walking in",
+			title = titleOf(a) .. " is walking in",
 			hint = if StaffController.isOnDuty("technician")
 				then "The technician plugs everything in"
 				else "Check the cables meanwhile",
@@ -198,7 +207,7 @@ local function updateBanner()
 	local score, goal = HudController.signal()
 	local ready = score >= goal
 	HudController.setClientBanner({
-		title = a.name .. (if ready then " is ready" else " is here"),
+		title = titleOf(a) .. (if ready then " is ready" else " is here"),
 		hint = if ready then "Signal above goal" else "Signal below goal",
 		ready = ready,
 	})

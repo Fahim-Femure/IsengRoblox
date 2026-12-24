@@ -47,10 +47,11 @@ local function nextOn(way: Way, here: Point): number?
 	return nil
 end
 
--- Place `index` in the waiting line; 1 is served first.
-function Route.queue(index: number): Point
+-- Place `index` in the waiting line; 1 is served first. `member`: which of a band, 1 = the first.
+function Route.queue(index: number, member: number?): Point
 	local spot = v.queue[math.clamp(index, 1, #v.queue)]
-	return point(spot[1], spot[2])
+	local beside = v.beside[math.clamp(member or 1, 1, #v.beside)]
+	return point(spot[1] + beside[1], spot[2] + beside[2])
 end
 
 -- From studio coordinates (studio/Layout) to plot coordinates.
@@ -108,8 +109,8 @@ local function inwards(here: Point, goal: Point, way: Way): { Point }
 end
 
 -- To a place in the waiting line.
-function Route.toQueue(here: Point, index: number, way: Way): { Point }
-	local goal = Route.queue(index)
+function Route.toQueue(here: Point, index: number, way: Way, member: number?): { Point }
+	local goal = Route.queue(index, member)
 	local list = inwards(here, goal, way)
 	table.insert(list, goal)
 	return list

@@ -393,7 +393,7 @@ end
 
 -- "Browse Guitars" at the bottom of the screen: opens the section the player stands in.
 function StoreView.browse(parent: Instance, section: any, open: () -> ()): TextButton
-	local text = if section.id == "soon" then section.name else "Browse " .. section.name
+	local text = "Browse " .. section.name
 	local textW = widthOf(text, "item")
 	local w = textW + 62
 	local b, face = Theme.key(parent, "Browse", color.raised, color.well, 10)

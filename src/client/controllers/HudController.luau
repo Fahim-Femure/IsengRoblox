@@ -114,7 +114,7 @@ local function renderCard()
 	local client = hud.clients[card.studioId]
 	local words = { card.archetypeId, if client then client.name else "" }
 	for _, line in card.lines do
-		table.insert(words, line.defId .. ":" .. line.status)
+		table.insert(words, line.defId .. ":" .. line.status .. line.live)
 	end
 	-- Same content: only the needle moves.
 	local key = table.concat(words, "|")
@@ -123,7 +123,7 @@ local function renderCard()
 		local first = parts.cardKey == nil
 		parts.cardKey = key
 		parts.cardHolder:ClearAllChildren()
-		parts.setMeter = HudView.card(parts.cardHolder, card, client, parts.compact)
+		parts.setMeter = HudView.card(parts.cardHolder, card, client, parts.compact, parts.cardRoom)
 		-- Start from the last score, so the needle swings on from where it was.
 		parts.setMeter(if first then card.score else parts.lastScore, card.goal, false)
 	end
@@ -280,6 +280,7 @@ local function build()
 	end
 	p.cardHolder = Theme.box(root, "ClientCard", 0, 0, HudView.CARD_W, 0)
 	p.cardHolder.Position = UDim2.fromOffset(margin, cardY)
+	p.cardRoom = (size.Y - cardY - margin) / Theme.scale()
 
 	-- Banners, wiring bar and messages stay as close to the screen centre as the free column between
 	-- the card and the right side allows.

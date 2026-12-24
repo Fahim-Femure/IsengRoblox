@@ -24,6 +24,7 @@ local studioList = require(config:WaitForChild("studios") :: ModuleScript) :: an
 
 local lib = script.Parent.Parent:WaitForChild("lib")
 local ClientFigures = require(lib:WaitForChild("ClientFigures") :: ModuleScript) :: any
+local ClientGroup = require(lib:WaitForChild("ClientGroup") :: ModuleScript) :: any
 local Guard = require(lib:WaitForChild("Guard") :: ModuleScript) :: any
 local Net = require(lib:WaitForChild("Net") :: ModuleScript) :: any
 local RateLimit = require(lib:WaitForChild("RateLimit") :: ModuleScript) :: any
@@ -39,10 +40,10 @@ local TUTORIAL_ARCHETYPE = "solo_acoustic"
 -- Error codes for a studio that cannot host a client (clients/Fit).
 local NOT_FIT = { GEAR = "NOT_SERVABLE", INPUT = "NO_INPUT", SPEAKER = "NO_SPEAKER", POWER = "NO_SOCKET" }
 
--- `figure` is what walks around in the world (ClientFigures).
-type Guest = { npc: any, figure: any, place: number } -- place in the waiting line
+-- `npc` speaks for the client, `group` is who walks around in the world (ClientGroup).
+type Guest = { npc: any, group: any, place: number } -- place in the waiting line
 -- `patch`: what the technician still has to do for this client, nil before they looked at it.
-type Active = { session: any, archetype: any, npc: any, figure: any, patch: { any }?, failed: number }
+type Active = { session: any, archetype: any, npc: any, group: any, patch: { any }?, failed: number }
 type PlayerClients = {
 	queue: any,
 	guests: { [number]: Guest },
@@ -54,6 +55,7 @@ local ClientService = {}
 
 local archetypes: { [string]: any } = {}
 local npcsByArchetype: { [string]: { any } } = {}
+local npcById: { [string]: any } = {}
 local states: { [Player]: PlayerClients } = {}
 local startedCallbacks: { (player: Player) -> () } = {}
 local settledCallbacks: { (player: Player, result: any) -> () } = {}
@@ -89,9 +91,9 @@ function ClientService.isPlaying(player: Player): boolean
 	return st ~= nil and Sessions.isPlaying(st.active)
 end
 
--- Seconds until a figure is where it is going.
-local function comingIn(figure: any): number
-	return math.max(0, ClientFigures.arrivesAt(figure) - Workspace:GetServerTimeNow())
+-- Seconds until everyone of a group is where they are going.
+local function comingIn(group: any): number
+	return math.max(0, ClientGroup.arrivesAt(group) - Workspace:GetServerTimeNow())
 end
 
 local function push(player: Player)
@@ -128,12 +130,44 @@ local function push(player: Player)
 	Net.remote("ClientState"):FireClient(player, { waiting = waiting, active = active })
 end
 
-local function pickNpc(archetypeId: string, waitingId: number): any
-	local list = npcsByArchetype[archetypeId] or {}
-	if #list == 0 then
-		return { id = "none", name = "Client", skin = "#C99872", top = "#6E6A74", bottom = "#45434A" }
+-- One of `list` for this client: the next in turn who is not on the plot already, if there is one.
+local function pick(list: { any }, waitingId: number, busy: { [string]: boolean }): any
+	for i = 0, #list - 1 do
+		local npc = list[(waitingId - 1 + i) % #list + 1]
+		if not busy[npc.id] then
+			return npc
+		end
 	end
 	return list[(waitingId - 1) % #list + 1]
+end
+
+-- The people of a new client, the one who speaks for them first (ClientGroup.Person).
+local function peopleOf(st: PlayerClients, archetypeId: string, waitingId: number): { any }
+	local busy: { [string]: boolean } = {}
+	local function note(group: any)
+		for _, id in group.ids do
+			busy[id] = true
+		end
+	end
+	for _, guest in st.guests do
+		note(guest.group)
+	end
+	for _, active in st.active do
+		note(active.group)
+	end
+	local archetype = archetypes[archetypeId]
+	if archetype.members then
+		local people = {}
+		for _, member in archetype.members do
+			local list = {}
+			for _, id in member.npcs do
+				table.insert(list, npcById[id])
+			end
+			table.insert(people, { npc = pick(list, waitingId, busy), at = member.at })
+		end
+		return people
+	end
+	return { { npc = pick(npcsByArchetype[archetypeId], waitingId, busy) } }
 end
 
 -- The gear in a studio as Layout sees it.
@@ -147,7 +181,7 @@ local function closeRanks(st: PlayerClients)
 		local guest = st.guests[w.id]
 		if guest and guest.place ~= place then
 			guest.place = place
-			ClientFigures.toQueue(guest.figure, place)
+			ClientGroup.toQueue(guest.group, place)
 		end
 	end
 end
@@ -157,7 +191,7 @@ local function sendAway(st: PlayerClients, id: number)
 	local guest = st.guests[id]
 	st.guests[id] = nil
 	if guest then
-		ClientFigures.leave(guest.figure)
+		ClientGroup.leave(guest.group)
 	end
 end
 
@@ -170,10 +204,10 @@ local function walkIn(player: Player, st: PlayerClients, active: Active)
 	if not (data and studio) then
 		return
 	end
-	ClientFigures.toStudio(active.figure, studio, gearIn(data, studioId))
+	ClientGroup.toStudio(active.group, studio, gearIn(data, studioId))
 	if active.session.state == "waiting" then
-		task.delay(comingIn(active.figure), function()
-			if states[player] == st and st.active[studioId] == active and comingIn(active.figure) < 0.05 then
+		task.delay(comingIn(active.group), function()
+			if states[player] == st and st.active[studioId] == active and comingIn(active.group) < 0.05 then
 				if Session.seat(active.session) then
 					push(player)
 				end
@@ -191,7 +225,7 @@ local function clearActive(player: Player, studioId: string)
 	end
 	local data = SaveService.get(player)
 	local studio = EconomyService.context().studios[studioId]
-	ClientFigures.leave(active.figure, studio, if data then gearIn(data, studioId) else nil)
+	ClientGroup.leave(active.group, studio, if data then gearIn(data, studioId) else nil)
 end
 
 -- How well a client's studio is wired right now.
@@ -255,7 +289,7 @@ local function accept(
 		session = Session.new(id, archetype.id, studioId),
 		archetype = archetype,
 		npc = guest.npc,
-		figure = guest.figure,
+		group = guest.group,
 		patch = nil,
 		failed = 0,
 	}
@@ -269,7 +303,7 @@ end
 local function start(player: Player, active: Active): (boolean, string?)
 	local ok, err = Session.start(active.session, os.clock(), active.archetype.sessionSeconds)
 	if ok then
-		ClientFigures.setPlaying(active.figure, true)
+		ClientGroup.setPlaying(active.group, true)
 		for _, callback in startedCallbacks do
 			task.spawn(callback, player)
 		end
@@ -397,16 +431,25 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 	local changed = false
 	local gap = Queue.gap(economy.queue, studiosOf(data))
 	local servable = Actions.servable(data, archetypeList, st.active)
-	local r = Queue.tick(st.queue, now, data.reputation, archetypeList, force, gap, servable)
+	local r = Queue.tick(
+		st.queue,
+		now,
+		data.reputation,
+		archetypeList,
+		force,
+		gap,
+		servable,
+		Sessions.kinds(st.active)
+	)
 	local plotIndex = PlotService.indexOf(player)
 	for _, w in r.arrived do
-		local npc = pickNpc(w.archetypeId, w.id)
 		if plotIndex then
-			local figure = ClientFigures.new(plotIndex, npc, w.id % 2 + 1)
+			local people = peopleOf(st, w.archetypeId, w.id)
+			local group = ClientGroup.new(plotIndex, people, w.id % 2 + 1)
 			local place = table.find(st.queue.waiting, w) or 1
-			ClientFigures.toQueue(figure, place)
-			st.guests[w.id] = { npc = npc, figure = figure, place = place }
-			w.arrivedAt = now + comingIn(figure) -- patience starts in the line
+			ClientGroup.toQueue(group, place)
+			st.guests[w.id] = { npc = people[1].npc, group = group, place = place }
+			w.arrivedAt = now + comingIn(group) -- patience starts in the line
 		end
 		changed = true
 	end
@@ -497,6 +540,7 @@ function ClientService.init()
 		archetypes[a.id] = a
 	end
 	for _, n in npcList do
+		npcById[n.id] = n
 		npcsByArchetype[n.archetypeId] = npcsByArchetype[n.archetypeId] or {}
 		table.insert(npcsByArchetype[n.archetypeId], n)
 	end

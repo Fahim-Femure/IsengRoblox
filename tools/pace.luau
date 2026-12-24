@@ -74,6 +74,35 @@ local ROUTE = {
 		for_ = "podcast_duo",
 		buy = { "mic_dynamic" },
 	},
+	{ name = "Band Room", studio = "band_room", buy = { "band_room" } },
+	{
+		name = "Band Room: gear for a trio",
+		studio = "band_room",
+		for_ = "punk_trio",
+		buy = {
+			"drum_kit",
+			"mic_dynamic",
+			"bass",
+			"guitar_basic",
+			"guitar_basic",
+			"amp_basic",
+			"amp_basic",
+			"mixer_8ch",
+			"speaker_small",
+			"power_strip_6",
+		},
+	},
+	{
+		name = "Band Room: rugs and a lamp",
+		studio = "band_room",
+		buy = { "rug_round", "rug_round", "lamp_floor" },
+	},
+	{
+		name = "Band Room: for a cover band",
+		studio = "band_room",
+		for_ = "cover_band",
+		buy = { "mic_dynamic", "keyboard" },
+	},
 }
 
 local HIRE = {
@@ -219,7 +248,8 @@ local function play(seed: number, minutes: number, mode: string, route)
 		Quests.refresh(data, BEGIN + now, seed, Actions.servable(data, archetypes, {}))
 		local gap = Queue.gap(economy.queue, #owned)
 		local servable = Actions.servable(data, archetypes, active)
-		local result = Queue.tick(queue, now, data.reputation, archetypes, force, gap, servable)
+		local result =
+			Queue.tick(queue, now, data.reputation, archetypes, force, gap, servable, Sessions.kinds(active))
 		for _, w in result.arrived do
 			w.arrivedAt = now + walkToQueue(w.id % 2 + 1, table.find(queue.waiting, w) or 1)
 		end

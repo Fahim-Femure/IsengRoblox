@@ -40,7 +40,11 @@ return function(T)
 
 		T.it("is over when every room is built", function()
 			T.eq(
-				NextStudio.goal({ cash = 1, reputation = 1, studios = { "garage_booth", "practice_room" } }),
+				NextStudio.goal({
+					cash = 1,
+					reputation = 1,
+					studios = { "garage_booth", "practice_room", "band_room" },
+				}),
 				nil
 			)
 		end)

@@ -363,15 +363,33 @@ local function showHud(studioId: string)
 	if not archetype then
 		return
 	end
-	local lines = {}
+	-- Two of the same share a line, and count together with devices that have several outputs.
+	local lines, lineOf = {}, {}
 	for _, item in snap.items do
 		local def = catalog.devices[item.defId]
-		table.insert(lines, {
-			defId = item.defId,
-			name = if def then def.displayName else item.defId,
-			status = statusOf(item),
-			connector = if def then outConnector(def) else nil,
-		})
+		local line = lineOf[item.defId]
+		if not line then
+			line = {
+				defId = item.defId,
+				name = if def then def.displayName else item.defId,
+				status = "live",
+				connector = if def then outConnector(def) else nil,
+				devices = 0,
+				live = 0,
+				outputs = 0,
+			}
+			lineOf[item.defId] = line
+			table.insert(lines, line)
+		end
+		line.devices += 1
+		line.live += item.live or 0
+		line.outputs += item.outputs or 1
+		if line.status == "live" then
+			line.status = statusOf(item)
+		end
+		if line.devices > 1 and def then
+			line.name = string.format("%s ×%d", def.short or def.displayName, line.devices)
+		end
 	end
 	HudController.setCard({
 		studioId = studioId,

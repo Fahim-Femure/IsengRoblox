@@ -13,6 +13,8 @@ local UiModels = {}
 
 UiModels.FOLDER = "UiModels"
 
+local DESK_WIDTH = 3 -- studs, on the scale it has under a mixer (studio/Layout.DESK)
+
 -- Plug on the end of a cable, by connector (config/portStyles).
 UiModels.plugs = {
 	XLR = "SM_Plug_XLR",
@@ -28,7 +30,17 @@ function UiModels.device(defId: string, tier: number?): string?
 	if not v then
 		return nil
 	end
-	return if v.tiered then v.asset .. "_T" .. (tier or 1) else v.asset
+	return if v.tiered then v.asset .. "_T" .. math.max(tier or 1, v.fromTier or 1) else v.asset
+end
+
+-- What to show for a model that is not imported yet: a name for ui/StoreProps (deviceVisuals `prop`).
+function UiModels.propOf(modelName: string): string?
+	for _, v in visuals :: any do
+		if v.prop and string.match(modelName, "^(.-)_T%d$") == v.asset then
+			return v.prop
+		end
+	end
+	return nil
 end
 
 -- Model name of the plug on a cable.
@@ -50,6 +62,16 @@ end
 -- The desk under a mixer, and its height at scale 1.
 UiModels.DESK = "SM_Rack_Slot_T1"
 UiModels.DESK_HEIGHT = 2.42
+
+-- Where the desks stand under something this wide, from its middle: side by side if it takes two.
+function UiModels.desks(width: number): { number }
+	local count = math.max(1, math.round(width / DESK_WIDTH))
+	local list = {}
+	for i = 1, count do
+		table.insert(list, (i - (count + 1) / 2) * DESK_WIDTH)
+	end
+	return list
+end
 
 -- Model name of a client NPC by the name the server sends.
 function UiModels.npc(name: string, archetypeId: string): string?

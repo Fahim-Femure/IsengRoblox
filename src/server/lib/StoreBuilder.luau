@@ -454,7 +454,7 @@ end
 
 local function buildFurniture()
 	for _, section in store.sections do
-		if section.id ~= "decor" and section.id ~= "soon" then
+		if section.id ~= "decor" and section.id ~= "drums" then
 			local z = section.zone
 			local rug = lot(
 				"ZoneCarpet",
@@ -475,7 +475,7 @@ local function buildFurniture()
 	end
 	micCounter(23, "mic", true)
 	micCounter(29, "clock", false)
-	for i, icon in { "mixer", "mixer", "amp", "clock" } do
+	for i, icon in { "mixer", "mixer", "amp", "mixer" } do
 		mixerTable(12 + i * 8, icon)
 	end
 	speakerRack(35)
@@ -488,6 +488,7 @@ local function buildFurniture()
 	for _, x in { -4, 0, 4 } do
 		box(island, "IslandPad", SLATE, x - 1.1, 2.6, 0, x + 1.1, 2.72, 1.7).CanCollide = false
 	end
+	box(island, "IslandPad", SLATE, -2.2, 2.6, -1.7, 2.2, 2.72, -0.1).CanCollide = false -- the big strip
 
 	local decor = furniture(10.5, 51.5, 0)
 	box(decor, "Stage", OAK, -5.5, 0, -7.5, 5.5, 0.3, 7.5, WOOD)
@@ -497,17 +498,11 @@ local function buildFurniture()
 	box(board, "PosterBoard", CHARCOAL, -2.3, 0, -0.15, 2.3, 4.8, 0.05)
 	box(board, "PosterBoard", CREAM, -2, 0.3, 0.05, 2, 4.5, 0.12)
 
-	-- Coming soon: a low stage behind a rope.
-	local soon = furniture(53.5, 51.5, 0)
-	box(soon, "Stage", SLATE, -5.5, 0, -7.5, 5.5, 0.4, 7.5)
-	local posts = { { -5.2, 7.2 }, { 0, 7.2 }, { 5.2, 7.2 }, { -5.2, 0 }, { -5.2, -7.2 } }
-	for _, p in posts do
-		rod(soon, "RopePost", SILVER, Vector3.new(p[1], 0.4, p[2]), Vector3.new(p[1], 2.6, p[2]), 0.12)
-	end
-	for _, r in { { 1, 2 }, { 2, 3 }, { 1, 4 }, { 4, 5 } } do
-		local a, b = posts[r[1]], posts[r[2]]
-		ghost(beam(soon, "Rope", AMBER, Vector3.new(a[1], 2.2, a[2]), Vector3.new(b[1], 2.2, b[2]), 0.14))
-	end
+	-- Drums and keys stand on a low stage, open to the shop.
+	local stage = furniture(53.5, 51.5, 0)
+	box(stage, "Stage", SLATE, -5.5, 0, -7.5, 5.5, 0.4, 7.5)
+	ghost(box(stage, "StageEdge", AMBER, -5.5, 0.3, 7.5, 5.5, 0.41, 7.6))
+	ghost(box(stage, "StageEdge", AMBER, -5.6, 0.3, -7.5, -5.5, 0.41, 7.6))
 
 	local till = furniture(20, 23.5, 180)
 	box(till, "Checkout", CHARCOAL, -3.7, 0, -1.2, 3.7, 3, 1.2)
@@ -532,11 +527,12 @@ local function buildSigns()
 		face:SetAttribute("SignText", section.name)
 		local block = box(f, "SignBlock", hex(section.accent), left, -h / 2, 0, left + 2.1, h / 2, 0.2)
 		block:SetAttribute("SignIcon", section.icon)
-		block:SetAttribute("SignDark", section.id == "speakers" or section.id == "soon")
+		block:SetAttribute("SignDark", section.id == "speakers" or section.id == "drums")
 	end
 end
 
 -- Goods ----------------------------------------------------------------------------
+local ON_WALL = 0.82 -- size of the guitars on the wall next to the one in front
 
 -- An item with its base centre at `at` (furniture axes: front towards +Z). Returns nil if its model is
 -- not imported.
@@ -569,7 +565,7 @@ local function buildGoods()
 			if section.id == "guitars" and not item.prop then
 				-- Two more on the wall behind it.
 				for _, x in { -2.6, 2.6 } do
-					goods(item, furniture(6.5, at[3], 90) * CFrame.new(x, 3.2, -0.72), 1.15)
+					goods(item, furniture(6.5, at[3], 90) * CFrame.new(x, 3.2, -0.72), item.scale * ON_WALL)
 				end
 			elseif item.id == "speaker_small" then
 				for _, x in { -1.35, 1.35 } do

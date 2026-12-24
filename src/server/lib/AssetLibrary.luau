@@ -1,15 +1,17 @@
 --!strict
 -- The imported 3D models (D30, D31): the `Assets` folder of the place, made in Blender and imported
 -- once (art/blender/README.md). It is not in this repository's Rojo tree, so every caller must cope
--- with a missing model: `clone` then returns nil and the greybox block stays visible.
+-- with a missing model: `clone` then returns nil and the greybox block stays visible. Newer gear has a
+-- simple look of its own until then (ui/StoreProps, deviceVisuals `prop`).
 --
 -- Models are visuals only. Collision, taps and reach use the blocks PlotBuilder makes around them.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
-local tints = require(
-	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("config"):WaitForChild("assetTints") :: ModuleScript
-) :: any
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local tints = require(Shared:WaitForChild("config"):WaitForChild("assetTints") :: ModuleScript) :: any
+local StoreProps = require(Shared:WaitForChild("ui"):WaitForChild("StoreProps") :: ModuleScript) :: any
+local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 
 local AssetLibrary = {}
 
@@ -55,7 +57,13 @@ function AssetLibrary.clone(name: string, cf: CFrame, scale: number?, parent: In
 	if index == nil then
 		index = build()
 	end
-	local source = (index :: { [string]: Model })[name]
+	local known = index :: { [string]: Model }
+	local prop = if known[name] then nil else UiModels.propOf(name)
+	if prop then
+		known[name] = StoreProps.build(prop)
+		known[name].Name = name
+	end
+	local source = known[name]
 	if not source then
 		return nil
 	end

@@ -1,5 +1,6 @@
 --!strict
--- M1 client archetypes (GDD 4.1, D11). Starting values: tune from playtest.
+-- Client archetypes (GDD 4.1, D11, D42). Starting values: tune with tools/pace and playtests.
+-- In a band, items are in the order the hints wire them: what fits only one kind of input goes first.
 local Types = require("../types")
 
 local archetypes: { Types.Archetype } = {
@@ -42,6 +43,72 @@ local archetypes: { Types.Archetype } = {
 		basePay = 70,
 		sessionSeconds = 20,
 		minReputation = 12,
+	},
+	{
+		id = "punk_trio",
+		displayName = "Punk Trio",
+		items = {
+			{ defId = "drum_kit", weight = 2 },
+			{ defId = "mic_dynamic", weight = 2 },
+			{ defId = "bass", weight = 1 },
+			{ defId = "guitar_basic", weight = 1 },
+			{ defId = "guitar_basic", weight = 1 },
+		},
+		targetSignal = 55,
+		environmentTarget = 4,
+		basePay = 170,
+		sessionSeconds = 20,
+		minReputation = 150,
+		members = {
+			{ at = "mic_dynamic", npcs = { "c16", "c17", "c20" } },
+			{ at = "drum_kit", npcs = { "c18" } },
+			{ at = "bass", npcs = { "c19" } },
+		},
+	},
+	{
+		id = "cover_band",
+		displayName = "Cover Band",
+		items = {
+			{ defId = "drum_kit", weight = 2 },
+			{ defId = "mic_dynamic", weight = 2 },
+			{ defId = "mic_dynamic", weight = 1 },
+			{ defId = "keyboard", weight = 1 },
+			{ defId = "bass", weight = 1 },
+			{ defId = "guitar_basic", weight = 1 },
+		},
+		targetSignal = 58,
+		environmentTarget = 5,
+		basePay = 200,
+		sessionSeconds = 20,
+		minReputation = 250,
+		members = {
+			{ at = "mic_dynamic", npcs = { "c21", "c24" } },
+			{ at = "keyboard", npcs = { "c22" } },
+			{ at = "drum_kit", npcs = { "c23" } },
+			{ at = "bass", npcs = { "c25" } },
+		},
+	},
+	{
+		id = "metal_four",
+		displayName = "Metal Four-piece",
+		items = {
+			{ defId = "drum_kit", weight = 2 },
+			{ defId = "mic_dynamic", weight = 2 },
+			{ defId = "bass", weight = 1 },
+			{ defId = "guitar_basic", weight = 1 },
+			{ defId = "guitar_basic", weight = 1 },
+		},
+		targetSignal = 60,
+		environmentTarget = 4,
+		basePay = 230,
+		sessionSeconds = 20,
+		minReputation = 400,
+		members = {
+			{ at = "mic_dynamic", npcs = { "c37" } },
+			{ at = "guitar_basic", npcs = { "c35" } },
+			{ at = "drum_kit", npcs = { "c36" } },
+			{ at = "bass", npcs = { "c19", "c25" } },
+		},
 	},
 }
 

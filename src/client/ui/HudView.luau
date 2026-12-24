@@ -38,7 +38,15 @@ HudView.STUDIOS_H = 48
 local NARROW = 60 -- narrower keys carry the number of the studio and a shorter text
 
 export type ItemStatus = "live" | "plug" | "power" | "output" | "place" | "missing"
-export type ItemLine = { defId: string, name: string, status: ItemStatus, connector: string? }
+-- One line per kind of device. `live` of its `outputs` arrive: a drum kit has three, two mics have two.
+export type ItemLine = {
+	defId: string,
+	name: string,
+	status: ItemStatus,
+	connector: string?,
+	live: number,
+	outputs: number,
+}
 export type CardState = {
 	studioId: string,
 	archetypeId: string,
@@ -463,7 +471,43 @@ local function tape(parent: Instance, value: string, x: number, y: number, maxW:
 		Theme.box(strip, "TornLeft", -out, (i - 1) * 4, out + 1, 4, color.tape)
 		Theme.box(strip, "TornRight", w - 1, (i - 1) * 4, teeth[7 - i] + 1, 4, color.tape)
 	end
-	centered(strip, value, "tape", color.ink).ZIndex = 2
+	local label = centered(strip, value, "tape", color.ink)
+	label.ZIndex = 2
+	Theme.fit(label, "tape", w - 4)
+end
+
+-- Sources with several plugs say how many are in.
+local function statusText(line: ItemLine): string
+	if line.status == "plug" and line.outputs > 1 then
+		return string.format("%d/%d in", line.live, line.outputs)
+	end
+	return STATUS[line.status].text
+end
+
+-- The sources of a band on a small screen: pictures side by side with a mark, and in words the first one
+-- that needs something.
+local DENSE_H = 70
+local function sourceStrip(parent: Instance, lines: { ItemLine }, y: number)
+	local size, w = 34, CARD_W - 20
+	local step = math.min(size + 6, (w - size) / math.max(1, #lines - 1))
+	local open: ItemLine? = nil
+	for i, line in lines do
+		local x = 10 + (i - 1) * step
+		local tint = STATUS[line.status].color
+		local box = Theme.box(parent, "PictureBox", x, y, size, size, color.face, 6)
+		ModelThumb.new(box, UiModels.device(line.defId), line.status == "missing")
+		if line.status == "live" then
+			local mark = Theme.box(parent, "Mark", x + size - 13, y + size - 13, 16, 16, color.panel, 8)
+			Icons.line(mark, "check", 2.5, 2.5, 11, color.good, 3.4)
+		else
+			Theme.box(parent, "Mark", x, y + size + 3, size, 4, tint, 2)
+			open = open or line
+		end
+	end
+	local text = if open then open.name .. ": " .. string.lower(statusText(open)) else "Everybody is live"
+	local tint = if open then STATUS[open.status].color else color.good
+	local label = Theme.textAt(parent, text, "small", tint, 10, y + size + 11, w, 18)
+	Theme.fit(label, "small", w)
 end
 
 local function sourceRow(parent: Instance, line: ItemLine, y: number)
@@ -472,8 +516,9 @@ local function sourceRow(parent: Instance, line: ItemLine, y: number)
 	local thumb = Theme.box(row, "PictureBox", 0, 0, 28, 28, color.face, 6)
 	ModelThumb.new(thumb, UiModels.device(line.defId), line.status == "missing")
 	local status = STATUS[line.status]
-	local right = w - widthOf(status.text, "small")
-	Theme.textAt(row, status.text, "small", status.color, right, 0, w - right, 28)
+	local text = statusText(line)
+	local right = w - widthOf(text, "small")
+	Theme.textAt(row, text, "small", status.color, right, 0, w - right, 28)
 	if line.status == "live" then
 		right -= 20
 		Icons.line(row, "check", right, 7, 14, color.good, 3)
@@ -488,15 +533,19 @@ local function sourceRow(parent: Instance, line: ItemLine, y: number)
 end
 
 -- `client` is the accepted client in this studio, or nil while nobody is there. A compact card has no
--- list of sources. Returns the meter's `set`.
+-- list of sources; one that would not fit in `room` (design pixels) shows them as pictures only.
+-- Returns the meter's `set`.
 function HudView.card(
 	parent: Instance,
 	card: CardState,
 	client: Client?,
-	compact: boolean
+	compact: boolean,
+	room: number
 ): (score: number, goal: number, animate: boolean?) -> ()
 	local rows = if compact then 0 else #card.lines
-	local frame = Theme.box(parent, "Card", 0, 0, CARD_W, 140 + rows * 36, color.panel, 14)
+	local dense = rows > 0 and 140 + rows * 36 > room
+	local h = 140 + (if dense then DENSE_H else rows * 36)
+	local frame = Theme.box(parent, "Card", 0, 0, CARD_W, h, color.panel, 14)
 	Theme.stroke(frame, color.line)
 	local portrait = Theme.box(frame, "PictureBox", 10, 11, 44, 44, color.faceShade, 8)
 	if client then
@@ -509,6 +558,10 @@ function HudView.card(
 	local sub = if client then card.archetypeName else "No client yet"
 	Theme.textAt(frame, sub, "small", color.textMuted, 62, 39, CARD_W - 72, 17)
 	local meter = SignalMeter.new(frame, 10, 65, CARD_W - 20)
+	if dense then
+		sourceStrip(frame, card.lines, 137)
+		return meter.set
+	end
 	for index = 1, rows do
 		sourceRow(frame, card.lines[index], 137 + (index - 1) * 36)
 	end
@@ -633,8 +686,11 @@ function HudView.clientBanner(
 	local textW = if kind == "walking" then w - 28 else w - 142
 	local title = Theme.textAt(frame, "", "item", color.text, 14, 10, textW, 20)
 	local hint = Theme.textAt(frame, "", "small", color.textMuted, 14, 31, textW, 18)
+	local size = title.TextSize
 	local function fill(banner: ClientBanner)
 		title.Text = banner.title
+		title.TextSize = size
+		Theme.fit(title, "item", textW)
 		hint.Text = banner.hint or ""
 	end
 	if kind == "walking" then

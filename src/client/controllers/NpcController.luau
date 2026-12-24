@@ -56,7 +56,13 @@ end
 
 -- Joint transforms for one moment. Positive X rotation swings a limb forward (-Z). `stride`: studs
 -- walked so far, nil while standing.
-local function pose(f: Figure, now: number, playing: boolean, stride: number?): { [string]: CFrame }
+local function pose(
+	f: Figure,
+	now: number,
+	playing: boolean,
+	plays: string?,
+	stride: number?
+): { [string]: CFrame }
 	local t = now + f.phase
 	local armL, armR, elbowL, elbowR, legL, legR, kneeL, kneeR = 0, 0, 0.05, 0.05, 0, 0, 0, 0
 	local spread = 0.04
@@ -68,6 +74,18 @@ local function pose(f: Figure, now: number, playing: boolean, stride: number?): 
 		kneeL, kneeR = -math.max(0, -s) * 0.6, -math.max(0, s) * 0.6
 		body = CFrame.new(0, math.abs(s) * 0.08, 0)
 		head = CFrame.identity
+	elseif playing and plays == "drum_kit" then
+		local beat = t * 8.4
+		armL, elbowL = 0.75 + math.sin(beat) * 0.3, 0.9 + math.sin(beat) * 0.35
+		armR, elbowR = 0.75 - math.sin(beat) * 0.3, 0.9 - math.sin(beat) * 0.35
+		body = CFrame.new(0, math.abs(math.sin(beat / 2)) * 0.04, 0)
+		head = around(NECK, -0.05 + math.sin(beat / 2) * 0.12, 0, 0)
+	elseif playing and plays == "keyboard" then
+		local beat = t * 4.2
+		armL, elbowL = 0.7, 0.85 + math.sin(beat * 1.5) * 0.14
+		armR, elbowR = 0.7, 0.85 + math.sin(beat * 2 + 1) * 0.14
+		body = around(WAIST, 0, math.sin(beat * 0.5) * 0.1, 0)
+		head = around(NECK, -0.12 + math.sin(beat) * 0.06, 0, 0)
 	elseif playing then
 		local beat = t * 4.2
 		armL, elbowL = 0.65 + math.sin(beat * 0.5) * 0.06, 1.15
@@ -200,7 +218,13 @@ local function step(dt: number)
 					model:PivotTo(root + Vector3.new(0, f.hip, 0))
 				else
 					local stride = if walking then distance else nil
-					local joints = pose(f, now, model:GetAttribute("Playing") == true, stride)
+					local joints = pose(
+						f,
+						now,
+						model:GetAttribute("Playing") == true,
+						model:GetAttribute("Plays"),
+						stride
+					)
 					for i, name in f.names do
 						f.frames[i] = root * (joints[name] or CFrame.identity) * f.rest[i]
 					end

@@ -57,6 +57,16 @@ local plot = {
 			floorAsset = "SM_Floor_Practice",
 			panels = 3,
 		},
+		band_room = {
+			position = { 60, 44 },
+			wall = "#9A948C",
+			trim = "#45434A",
+			floor = "#B9844F",
+			ribs = "#F3E7D1", -- metal ribs, until the wall modules are imported
+			wallAsset = "SM_Wall_Band",
+			floorAsset = "SM_Floor_Band",
+			panels = 5,
+		},
 	},
 	-- Clients on foot (D36, clients/Route), in plot coordinates; the street has z below 0. They come out
 	-- of a station in the gap on either side of the plot and go back there.
@@ -78,6 +88,9 @@ local plot = {
 		yard = 27, -- z where a path ends and the ways part; past the owner's spawn point on either side
 		queue = { { 139, 40 }, { 144, 40 }, { 149, 40 } }, -- the waiting line, first place first
 		sign = { 134.4, 42.9 }, -- beside the first place
+		-- A band shares one place in the line: its members stand here from it, towards the street (D42).
+		beside = { { 0, 0 }, { 1.3, -3.2 }, { 0, -6.4 }, { 1.3, -9.6 } },
+		file = 4, -- studs between two of them on the way
 		speed = 14, -- studs per second; players walk 16
 	},
 	-- Where the next room is bought (D36): in front of its lot, `front` studs before the room.

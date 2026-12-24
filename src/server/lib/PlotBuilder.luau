@@ -619,6 +619,16 @@ local function buildShell(sframe: CFrame, studio: any, folder: Folder)
 		for _, p in walls do
 			hide(p)
 		end
+	elseif place.ribs then
+		-- No modules yet: sheets between ribs, and the panels against the blocks.
+		local rib = hex(place.ribs)
+		for x = 4, w - 4, 4 do
+			boxIn(sframe, "Rib", x - 0.15, GROUND, d - WALL_THICK - 0.12, x + 0.15, top, d - 0.3, rib, shell)
+		end
+		for z = 4, d - 4, 4 do
+			boxIn(sframe, "Rib", 0.3, GROUND, z - 0.15, WALL_THICK + 0.12, top, z + 0.15, rib, shell)
+			boxIn(sframe, "Rib", w - WALL_THICK - 0.12, GROUND, z - 0.15, w - 0.3, top, z + 0.15, rib, shell)
+		end
 	end
 	shell.Parent = folder
 
@@ -663,10 +673,15 @@ local function buildItem(sframe: CFrame, studio: any, placed: any, def: any, fol
 		local dw, dd = math.max(Layout.DESK[1], sx), math.max(Layout.DESK[2], sz)
 		local desk = boxIn(at, "Table", -dw / 2, -v.elevation, -dd / 2, dw / 2, 0, dd / 2, WALNUT, model)
 		local deskAt = at * CFrame.new(0, -v.elevation, 0)
-		hideIf(
-			AssetLibrary.clone("SM_Rack_Slot" .. tier, deskAt, v.elevation / UiModels.DESK_HEIGHT, model),
-			{ desk }
-		)
+		for _, x in UiModels.desks(sx) do
+			local rack = AssetLibrary.clone(
+				"SM_Rack_Slot" .. tier,
+				deskAt * CFrame.new(x, 0, 0),
+				v.elevation / UiModels.DESK_HEIGHT,
+				model
+			)
+			hideIf(rack, { desk })
+		end
 		depth = dd
 	end
 
@@ -678,13 +693,13 @@ local function buildItem(sframe: CFrame, studio: any, placed: any, def: any, fol
 		label(body, def.displayName, sy / 2 + 1.2, 1, 60)
 	end
 	if v.asset then
-		local suffix = if v.tiered then tier else ""
 		local lift = if v.stand then v.standHeight * v.scale else 0
-		local visual = AssetLibrary.clone(v.asset .. suffix, at * CFrame.new(0, lift, 0), v.scale, model)
+		local name = UiModels.device(placed.defId, studio.stage)
+		local visual = AssetLibrary.clone(name, at * CFrame.new(0, lift, 0), v.scale, model)
 		if visual then
 			hide(body, true)
 			if v.stand then
-				AssetLibrary.clone(v.stand .. suffix, at, v.scale, model)
+				AssetLibrary.clone(v.stand .. tier, at, v.scale, model)
 			end
 		end
 	end

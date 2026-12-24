@@ -74,7 +74,9 @@ local function build(defId: string): Model
 		add(UiModels.stand(defId), CFrame.identity, v.scale)
 	end
 	if v.elevation > 0 and not v.wall then
-		add(UiModels.DESK, CFrame.new(0, -v.elevation, 0), v.elevation / UiModels.DESK_HEIGHT)
+		for _, x in UiModels.desks(v.size[1]) do
+			add(UiModels.DESK, CFrame.new(x, -v.elevation, 0), v.elevation / UiModels.DESK_HEIGHT)
+		end
 	end
 	if not found then
 		local c = v.color

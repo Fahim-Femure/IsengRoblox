@@ -1,7 +1,7 @@
 --!strict
--- Where a client stands in a studio, and the way there from the door (D36): behind the mic if there is
--- room, else on the nearest free floor. Gear can stand anywhere, but never in the doorway, so there is
--- always a place. Studio coordinates, see studio/Layout.
+-- Where clients stand in a studio, and the way there from the door (D36, D42): each behind what they play
+-- if there is room, else on the nearest free floor. Gear can stand anywhere, but never in the doorway, so
+-- there is always a place. Studio coordinates, see studio/Layout.
 local FloorRoute = require("../studio/FloorRoute")
 local Layout = require("../studio/Layout")
 local Types = require("../types")
@@ -10,11 +10,11 @@ type Point = Layout.Point
 export type Standing = { x: number, z: number, r: number } -- r: the way the client looks
 
 local BODY = { half = 1.6, depth = 0.8 } -- floor a client needs
-local BEHIND = 0.5 -- studs between a mic and the client behind it
-local FRONT = 8 -- preferred distance from the front when there is no mic
+local BEHIND = 0.5 -- studs between an instrument and the client behind it
+local FRONT = 8 -- preferred distance from the front for who has no instrument
 local STEP = 0.5
 local KEEP_OFF = 1 -- studs from the gear while walking
-local SINGS_AT = { mic_dynamic = true }
+local SOLO = { "mic_dynamic" } -- a client who comes alone sings
 
 local Stage = {}
 
@@ -39,38 +39,77 @@ local function free(studio: Types.StudioDef, spot: Standing, boxes: { Layout.Box
 	return true
 end
 
-function Stage.spot(studio: Types.StudioDef, items: { Layout.Placed }): Standing
-	local boxes = Layout.obstacles(items)
-	for _, item in items do
-		if (SINGS_AT :: any)[item.defId] then
-			local _, _, back = Layout.footprint(item.defId)
-			local out = Layout.facing(item.spot.r)
-			local reach = back + BEHIND + BODY.depth
-			local behind = {
-				x = item.spot.x - out.x * reach,
-				z = item.spot.z - out.z * reach,
-				r = item.spot.r,
-			}
-			if free(studio, behind, boxes) then
-				return behind
-			end
-		end
-	end
-	local best: Standing = { x = studio.size[1] / 2, z = 2, r = 0 } -- in the doorway, which is always free
-	local bestDistance = math.huge
+-- The free floor nearest to a point, looking the way `r`. Nil if there is none.
+local function nearest(studio: Types.StudioDef, near: Standing, boxes: { Layout.Box }): Standing?
+	local tries: { { x: number, z: number, distance: number } } = {}
 	for x = 0, studio.size[1], STEP do
 		for z = 0, studio.size[2], STEP do
-			local dx, dz = x - studio.size[1] / 2, z - FRONT
-			local distance = dx * dx + dz * dz
-			if distance < bestDistance then
-				local spot = { x = x, z = z, r = 0 }
+			local dx, dz = x - near.x, z - near.z
+			table.insert(tries, { x = x, z = z, distance = dx * dx + dz * dz })
+		end
+	end
+	table.sort(tries, function(a, b)
+		if a.distance ~= b.distance then
+			return a.distance < b.distance
+		end
+		return a.x * 1000 + a.z < b.x * 1000 + b.z
+	end)
+	for _, try in tries do
+		local spot = { x = try.x, z = try.z, r = near.r }
+		if free(studio, spot, boxes) then
+			return spot
+		end
+	end
+	return nil
+end
+
+-- A place for each of these clients, by the device they play. Nobody stands in gear or in another.
+function Stage.spots(studio: Types.StudioDef, items: { Layout.Placed }, plays: { string }): { Standing }
+	local boxes = Layout.obstacles(items)
+	local taken: { [Layout.Placed]: boolean } = {}
+	local spots: { Standing } = {}
+	for _, defId in plays do
+		local mine: Layout.Placed? = nil
+		local behind: Standing? = nil
+		local _, _, back = Layout.footprint(defId)
+		local reach = back + BEHIND + BODY.depth
+		for _, item in items do
+			if item.defId == defId and not taken[item] and not behind then
+				local out = Layout.facing(item.spot.r)
+				local spot = {
+					x = item.spot.x - out.x * reach,
+					z = item.spot.z - out.z * reach,
+					r = item.spot.r,
+				}
 				if free(studio, spot, boxes) then
-					best, bestDistance = spot, distance
+					mine, behind = item, spot
+				else
+					mine = mine or item
 				end
 			end
 		end
+		if mine then
+			taken[mine] = true
+		end
+		local near = if mine then mine.spot else { x = studio.size[1] / 2, z = FRONT, r = 0 }
+		-- In a packed room the doorway is left, which is always free of gear.
+		local spot = behind or nearest(studio, near, boxes) or { x = studio.size[1] / 2, z = 2, r = 0 }
+		table.insert(spots, spot)
+		table.insert(boxes, {
+			x = spot.x,
+			z = spot.z,
+			r = spot.r,
+			half = BODY.half,
+			front = BODY.depth,
+			back = BODY.depth,
+		})
 	end
-	return best
+	return spots
+end
+
+-- The place of a client who comes alone.
+function Stage.spot(studio: Types.StudioDef, items: { Layout.Placed }): Standing
+	return Stage.spots(studio, items, SOLO)[1]
 end
 
 -- From one point in the room to another, round the gear. Leave out `from` to start at the door.

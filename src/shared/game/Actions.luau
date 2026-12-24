@@ -491,6 +491,31 @@ function Actions.servable(
 	return set
 end
 
+-- Whose needs a studio without a client shows: the best paying one it is ready to take, or the one it is
+-- meant for as long as there is none.
+function Actions.guideFor(
+	data: any,
+	ctx: Context,
+	studioId: string,
+	archetypes: { Types.Archetype }
+): Types.Archetype
+	local defIds = Actions.placedDefs(data, studioId)
+	local guide: Types.Archetype, best: Types.Archetype? = archetypes[1], nil
+	for _, archetype in archetypes do
+		if archetype.id == ctx.studios[studioId].guide then
+			guide = archetype
+		end
+		if
+			data.reputation >= archetype.minReputation
+			and (best == nil or archetype.basePay > best.basePay)
+			and Fit.check(defIds, archetype) == "OK"
+		then
+			best = archetype
+		end
+	end
+	return best or guide
+end
+
 -- Comfort points of the decor placed in a studio (GDD 4.2 environmentFit).
 function Actions.comfort(data: any, ctx: Context, studioId: string): number
 	local total = 0

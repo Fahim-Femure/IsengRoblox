@@ -24,9 +24,8 @@ local MAX_REACH = 40 -- studs from the character to a port it wires
 
 local StudioService = {}
 
--- Until clients arrive (wave C) the HUD shows readiness for the tutorial archetype.
-local previewRequirement: any
--- The active client of a studio decides what the HUD and hints aim for (set by ClientService).
+-- The active client of a studio decides what the HUD and hints aim for (set by ClientService). Without one
+-- it is Actions.guideFor.
 local requirementProvider: ((player: Player, studioId: string) -> any?)? = nil
 local afterPush: { (player: Player, studioId: string, snap: any) -> () } = {}
 
@@ -38,12 +37,13 @@ function StudioService.onPushed(callback: (player: Player, studioId: string, sna
 	table.insert(afterPush, callback)
 end
 
-local function requirementFor(player: Player, studioId: string): any
+local function requirementFor(player: Player, data: any, studioId: string): any
 	local r = if requirementProvider then requirementProvider(player, studioId) else nil
 	if r then
 		return r
 	end
-	return previewRequirement
+	local a = Actions.guideFor(data, EconomyService.context(), studioId, archetypes)
+	return { id = a.id, displayName = a.displayName, items = a.items }
 end
 
 local ports: { [Player]: { [string]: BasePart } } = {}
@@ -68,7 +68,7 @@ end
 local function snapshot(player: Player, data: any, studioId: string, result: any?): any
 	local ctx = EconomyService.context()
 	local graph = Actions.buildGraph(data, ctx, studioId)
-	local requirement = requirementFor(player, studioId)
+	local requirement = requirementFor(player, data, studioId)
 	local evaluation = Score.evaluate(graph, requirement)
 	local items = {}
 	for _, item in evaluation.items do
@@ -81,6 +81,8 @@ local function snapshot(player: Player, data: any, studioId: string, result: any
 			score = if path then path.score else 0,
 			breakReason = if path then path.breakReason else nil,
 			breakAt = if path then path.breakAt else nil,
+			live = if path then path.live else 0,
+			outputs = if path then path.outputs else 1,
 		})
 	end
 	local devices = {}
@@ -213,16 +215,10 @@ local function onHint(player: Player, studio: unknown)
 		end
 	end
 	local graph = Actions.buildGraph(data, EconomyService.context(), s)
-	Net.remote("HintResult"):FireClient(player, s, Hints.next(graph, requirementFor(player, s), cables))
+	Net.remote("HintResult"):FireClient(player, s, Hints.next(graph, requirementFor(player, data, s), cables))
 end
 
 function StudioService.init()
-	for _, a in archetypes do
-		if a.minReputation == 0 then
-			previewRequirement = { id = a.id, displayName = a.displayName, items = a.items }
-			break
-		end
-	end
 	PlotService.onRebuilt(function(player)
 		indexPorts(player)
 		StudioService.pushAll(player)

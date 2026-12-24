@@ -50,6 +50,15 @@ function Sessions.isPlaying(list: Sessions): boolean
 	return false
 end
 
+-- The archetypes in a studio now, as a set.
+function Sessions.kinds(list: Sessions): { [string]: boolean }
+	local set = {}
+	for _, entry in list do
+		set[entry.session.archetypeId] = true
+	end
+	return set
+end
+
 function Sessions.count(list: Sessions): number
 	local n = 0
 	for _ in list do

@@ -171,8 +171,9 @@ return function(T)
 
 		T.it("the line has a place for everyone, off the door and the spawn point", function()
 			T.truthy(#plot.visitors.queue >= economy.queue.maxSize)
-			for i = 1, economy.queue.maxSize do
-				local p = Route.queue(i)
+			for i = 1, economy.queue.maxSize * #plot.visitors.beside do
+				local member = (i - 1) // economy.queue.maxSize + 1
+				local p = Route.queue((i - 1) % economy.queue.maxSize + 1, member)
 				T.truthy(p.z > 20 and p.z < 44, "on the promenade")
 				local doorX = plot.studios.garage_booth.position[1] + booth.size[1] / 2
 				T.truthy(math.abs(p.x - doorX) > 5, "beside the door")

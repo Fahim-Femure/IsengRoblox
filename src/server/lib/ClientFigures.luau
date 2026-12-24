@@ -1,5 +1,5 @@
 --!strict
--- The clients a player sees (D36): one figure per client, walking along shared/clients/Route. The server
+-- The people a player sees (D36): clients, one by one (lib/ClientGroup keeps a band together), walking along shared/clients/Route. The server
 -- only says where a figure goes and since when (attributes `Path` and `StartsAt`, `PathId` last); every
 -- screen moves it there by itself (NpcController). The parts themselves stand at the end of the way, so
 -- they stream in where the figure is needed.
@@ -33,6 +33,7 @@ export type Figure = {
 	look: { x: number, z: number }, -- the way it looks when it has arrived
 	pathId: number,
 	gone: boolean,
+	playing: boolean,
 }
 
 local ClientFigures = {}
@@ -149,7 +150,8 @@ local function withHeight(p: any, inside: boolean): any
 	return { x = p.x, y = if inside then PlotBuilder.FLOOR_TOP else PlotBuilder.GROUND, z = p.z }
 end
 
-local function go(f: Figure, way: { any }, look: any)
+-- `delay`: seconds until it sets off, so a band walks in single file.
+local function go(f: Figure, way: { any }, look: any, delay: number?)
 	local from = here(f)
 	local points = { { x = from.x, y = from.y, z = from.z } }
 	for _, p in way do
@@ -157,18 +159,20 @@ local function go(f: Figure, way: { any }, look: any)
 		table.insert(points, withHeight(p, studio ~= nil and p.z > studio.position[2]))
 	end
 	f.walk = Walk.new(points)
-	f.startedAt = now()
+	f.startedAt = now() + (delay or 0)
 	f.look = look
 	send(f)
 end
 
 -- Builds the model and puts it in the world, unless the figure is gone by then.
-local function appear(f: Figure, npc: any)
+local function appear(f: Figure, npc: any, plays: string?)
 	task.spawn(function()
 		local model = build(npc)
 		if not model then
 			return
 		end
+		model:SetAttribute("Plays", plays)
+		model:SetAttribute("Playing", f.playing)
 		if f.gone then
 			model:Destroy()
 			return
@@ -180,8 +184,8 @@ local function appear(f: Figure, npc: any)
 end
 
 -- A client comes out of the station on one side of the plot (1 = left, 2 = right). Walks nowhere until
--- it is told to.
-function ClientFigures.new(plotIndex: number, npc: any, side: number): Figure
+-- it is told to. `plays`: the device it plays in a band, for its moves.
+function ClientFigures.new(plotIndex: number, npc: any, side: number, plays: string?): Figure
 	local way = Route.approach(plotIndex, side)
 	local start = withHeight(way[1], false)
 	local f: Figure = {
@@ -194,8 +198,9 @@ function ClientFigures.new(plotIndex: number, npc: any, side: number): Figure
 		look = { x = 0, z = -1 },
 		pathId = 0,
 		gone = false,
+		playing = false,
 	}
-	appear(f, npc)
+	appear(f, npc, plays)
 	return f
 end
 
@@ -211,6 +216,7 @@ function ClientFigures.stand(plotIndex: number, npc: any, at: any, look: any): F
 		look = look,
 		pathId = 0,
 		gone = false,
+		playing = false,
 	}
 	appear(f, npc)
 	return f
@@ -229,13 +235,13 @@ function ClientFigures.arrivesAt(f: Figure): number
 	return f.startedAt + f.walk.length / SPEED
 end
 
-function ClientFigures.toQueue(f: Figure, index: number)
-	go(f, Route.toQueue(here(f), index, f.way), { x = -1, z = 0 }) -- looking along the line
+function ClientFigures.toQueue(f: Figure, index: number, member: number?, delay: number?)
+	go(f, Route.toQueue(here(f), index, f.way, member), { x = -1, z = 0 }, delay) -- looking along the line
 end
 
--- To its place in a studio. `items`: the gear there (Layout.Placed). Called again when the gear moved.
-function ClientFigures.toStudio(f: Figure, studio: any, items: { any })
-	local spot = Stage.spot(studio, items)
+-- To its place in a studio, `spot` (clients/Stage). `items`: the gear there (Layout.Placed). Called again
+-- when the gear moved.
+function ClientFigures.toStudio(f: Figure, studio: any, items: { any }, spot: any, delay: number?)
 	local from = here(f)
 	local corner = plotConfig.studios[studio.id].position
 	local inside = f.studioId == studio.id and from.z > corner[2]
@@ -253,18 +259,20 @@ function ClientFigures.toStudio(f: Figure, studio: any, items: { any })
 	go(
 		f,
 		if inside then way else Route.toStudio(from, studio.id, studio.size[1], way, f.way),
-		Layout.facing(spot.r)
+		Layout.facing(spot.r),
+		if inside then nil else delay
 	)
 end
 
 function ClientFigures.setPlaying(f: Figure, playing: boolean)
+	f.playing = playing
 	if f.model then
 		f.model:SetAttribute("Playing", playing)
 	end
 end
 
 -- Walks home and is gone. `studio` and `items`: where it is now, if in a studio.
-function ClientFigures.leave(f: Figure, studio: any?, items: { any }?)
+function ClientFigures.leave(f: Figure, studio: any?, items: { any }?, delay: number?)
 	if f.gone then
 		return
 	end
@@ -284,9 +292,9 @@ function ClientFigures.leave(f: Figure, studio: any?, items: { any }?)
 			inStudio = { studioId = studio.id, width = studio.size[1], way = way }
 		end
 	end
-	go(f, Route.home(from, f.way, inStudio), { x = 0, z = 1 })
+	go(f, Route.home(from, f.way, inStudio), { x = 0, z = 1 }, delay)
 	if f.model then
-		Debris:AddItem(f.model, f.walk.length / SPEED + 0.5)
+		Debris:AddItem(f.model, f.walk.length / SPEED + (delay or 0) + 0.5)
 	end
 end
 

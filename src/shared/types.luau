@@ -18,6 +18,7 @@ export type PortDef = {
 export type DeviceDef = {
 	id: string,
 	displayName: string,
+	short: string?, -- in lists of what a band plays
 	kind: DeviceKind,
 	qualityFactor: number, -- 0..1
 	ports: { PortDef },
@@ -89,8 +90,11 @@ export type PathResult = {
 	score: number, -- 0..100, 0 when incomplete
 	deviceIds: { string },
 	cableIds: { string },
+	live: number?, -- traceDevice: outputs of the device that arrive ...
+	outputs: number?, -- ... of this many
 }
 
+export type Member = { at: string, npcs: { string } } -- stands at this device; one of these (config/npcs)
 export type RequirementItem = { defId: string, weight: number }
 export type ClientRequirement = { id: string, displayName: string, items: { RequirementItem } }
 
@@ -126,6 +130,8 @@ export type SnapshotItem = {
 	score: number,
 	breakReason: PathBreak?,
 	breakAt: PortRef?,
+	live: number, -- outputs that arrive, of this many (a drum kit has three)
+	outputs: number,
 }
 
 export type Snapshot = {
@@ -149,6 +155,7 @@ export type Archetype = {
 	basePay: number,
 	sessionSeconds: number,
 	minReputation: number,
+	members: { Member }?, -- of a band, the one who speaks for it first; without: one client
 }
 
 export type StudioDef = {
@@ -159,6 +166,7 @@ export type StudioDef = {
 	price: number,
 	minReputation: number,
 	size: { number }, -- x, z
+	guide: string, -- archetype whose needs it shows until it can serve somebody
 }
 
 export type StaffDef = {

@@ -69,6 +69,47 @@ local shop: { Types.ShopItem } = {
 		growth = 1.3,
 		minReputation = 0,
 	},
+	-- Band Room gear (D42)
+	{
+		id = "buy_drum_kit",
+		kind = "device",
+		refId = "drum_kit",
+		baseCost = 700,
+		growth = 1.3,
+		minReputation = 150,
+	},
+	{
+		id = "buy_bass",
+		kind = "device",
+		refId = "bass",
+		baseCost = 250,
+		growth = 1.25,
+		minReputation = 150,
+	},
+	{
+		id = "buy_keyboard",
+		kind = "device",
+		refId = "keyboard",
+		baseCost = 350,
+		growth = 1.25,
+		minReputation = 150,
+	},
+	{
+		id = "buy_mixer_8ch",
+		kind = "device",
+		refId = "mixer_8ch",
+		baseCost = 800,
+		growth = 1.3,
+		minReputation = 150,
+	},
+	{
+		id = "buy_power_strip_6",
+		kind = "device",
+		refId = "power_strip_6",
+		baseCost = 100,
+		growth = 1.3,
+		minReputation = 150,
+	},
 	-- Cables: one purchase unlocks the type (D27 K1)
 	{
 		id = "unlock_xlr_premium",
@@ -119,6 +160,14 @@ local shop: { Types.ShopItem } = {
 		baseCost = 1200,
 		growth = 1,
 		minReputation = 10,
+	},
+	{
+		id = "unlock_band_room",
+		kind = "studio",
+		refId = "band_room",
+		baseCost = 6000,
+		growth = 1,
+		minReputation = 150,
 	},
 }
 
