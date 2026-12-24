@@ -39,7 +39,7 @@ Perkiraan ukuran plot: **±120 × 100 stud**. Denah harus memastikan:
 | Plaza spawn | titik masuk server, papan petunjuk ke plot | M1 |
 | Papan leaderboard | pendapatan mingguan, "Koleksi dengan valuasi tertinggi" (GDD 16.4) | M5 |
 | Pos trading | tempat bertemu untuk trading (GDD 16.3) | M5 (sediakan lahannya sekarang) |
-| Panggung kedatangan band istimewa | momen dramatis saat band Rare/Epic/Legendary/Mythical datang (efek per grade, D17) | M3 (sediakan lahannya sekarang) |
+| Panggung kedatangan band istimewa | momen dramatis saat band Rare/Epic/Legendary/Mythical datang (efek per grade, D17) | M5 (ditunda dari M3, D47) |
 
 ## 4. Tema kota (prestige, GDD 6)
 - Tata letak plot dan jalan **sama** di semua kota. Yang berubah: skybox, warna jalan, fasad bersama, dekorasi, dan band Legendary kota itu.

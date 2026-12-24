@@ -38,7 +38,7 @@ Semua alat dan ruangan sejak Band Room masih berbentuk balok (`src/shared/ui/Sto
 3. **Setel angka:** isi `HANDS` di `tools/pace.luau` dengan waktu dari laporan, jalankan simulator, lalu ubah harga di `config/shop.luau` dan `config/studios.luau` atau bayaran di `config/archetypes.luau`. Catat sebagai keputusan baru.
 4. **Yang bisa dikerjakan tanpa menunggu playtest:**
    - Perintah desain ART2D untuk alat gelombang C dan D. Id, colokan, dan ukurannya ada di `config/devices.luau` dan `config/deviceVisuals.luau`.
-5. **M3:** rencananya di `PLAN_M3.md` (draf, menunggu persetujuan K1–K10).
+5. **M3** di cabang `m3-prestige`: rencana disetujui (D47), gelombang A (band istimewa) selesai (D48). Berikutnya gelombang B di `PLAN_M3.md`. Perbaikan dari pengujian masuk ke `m2-alpha`, lalu digabung ke `m3-prestige`.
 6. Gabungkan `m2-alpha` ke `main` setelah playtest dan persetujuan pemilik.
 
 **Sesi desain ART2D** (di akun lama) mengerjakan cabang `art-2d-concepts`. Gambar drum kit dan bass menunggu persetujuan pemilik; keyboard, mixer 8ch, power strip 6, dan ruangan Band Room belum digambar. Perintahnya: `HANDOFF_ART2D_M2.md`. Alat gelombang C dan D belum punya perintah desain.
@@ -63,10 +63,10 @@ Sebelum commit: tes lulus, `stylua --check`, `selene`, dan `rojo build` bersih, 
 |---|---|
 | `src/shared/config/` | Semua angka dan daftar: alat, klien, harga, studio, gaya, staf, quest, tata letak plot dan toko |
 | `src/shared/signal/` | Aturan kabel, skor, petunjuk (`Hints`), penyambung otomatis (`AutoPatch`) |
-| `src/shared/clients/` | Antrean, sesi, tempat berdiri, pilihan studio (`Assign`), kecocokan alat (`Fit`), gaya (`Style`) |
+| `src/shared/clients/` | Antrean, sesi, tempat berdiri, pilihan studio (`Assign`), kecocokan alat (`Fit`), gaya (`Style`), band istimewa (`Bands`) dan jadwalnya (`Encore`) |
 | `src/shared/studio/` | Penempatan bebas (`Layout`), jalan di lantai (`FloorRoute`), akustik |
 | `src/shared/game/Actions.luau` | Satu-satunya tempat yang mengubah data pemain |
-| `src/shared/save/Schema.luau` | Simpanan versi 4 dan pemindahan dari versi lama |
+| `src/shared/save/Schema.luau` | Simpanan versi 5 dan pemindahan dari versi lama |
 | `src/server/services/` | Remote dan keadaan server; setiap remote divalidasi dengan `Guard` dan `RateLimit` |
 | `src/server/lib/` | Pembangun plot dan toko, NPC (`ClientFigures`, `ClientGroup`), model (`AssetLibrary`) |
 | `src/client/controllers/`, `ui/`, `world/` | Tampilan saja; server yang memutuskan |

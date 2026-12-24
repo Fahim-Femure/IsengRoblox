@@ -910,3 +910,41 @@ Pemilik memilih "Pendekkan pembukaan" sebelum ada penguji. Rincian diputuskan se
 5. **`tools/report` menampilkan** lama membeli dan lama menaruh alat secara terpisah, dan kapan `Set up` ditekan.
 6. **Perbaikan: laporan sesi yang panjang hilang (D45).** Log Studio memotong setiap baris di 1.023 karakter. Sesi 2,6 menit saja sudah lebih panjang, lalu `tools/report` melewatinya tanpa pesan. Sekarang laporan dicetak dalam beberapa baris pendek dan disatukan lagi. Sesi yang tidak terbaca disebutkan jumlahnya. Laporan dari build sebelum ini tidak terbaca lagi.
 7. **Diuji di Studio:** desktop dengan mouse asli dari memilih plot sampai klien dibayar, dengan satu alat ditaruh sendiri dan sisanya lewat `Set up`. Kabel pertama 59 detik setelah beli pertama, tetapi itu dimainkan Claude, bukan pemain baru. Simulator iPhone 7: tampilan dan tombol di kotak tutorial, sementara pembeliannya dijalankan skrip. 319 tes lulus. **Belum diuji:** HP sungguhan, dan pemain yang belum pernah melihat game ini.
+
+## 2026-12-25 — D47. Rencana Milestone 3 (K1–K10)
+
+Disetujui pemilik ("Setuju, mulai"). Rincian dan alasan: `PLAN_M3.md` §1. Yang mengubah keputusan lama:
+
+1. **K1 — M3 dibangun di cabang `m3-prestige` dari `m2-alpha`,** sementara pengujian M2 dikerjakan di akun lain.
+2. **K2 — Band istimewa punya jadwal sendiri, terpisah dari antrean.** Klien biasa bisa datang lebih cepat lewat pembelian Robux nanti. Kalau band ikut antrean yang sama, pembelian itu menaikkan peluang band, dan itu dilarang D13.
+3. **K5 — Panggung kedatangan dan mobil van (MAP §3, D22) ditunda ke M5.**
+4. **K6–K7 — Prestige mengulang studio, alat, staf, Cash, dan reputasi.** Empat kota dibedakan lewat warna dan cahaya.
+5. **K8 — Klien dan alat baru per kota ditunda ke M5** (mengubah GDD 6).
+6. **K9 — Produk "Reset spesialisasi" (GDD 8.2) tidak dibuat.**
+7. **K10 — Simpanan versi 5.**
+
+## 2026-12-25 — D48. Band istimewa datang (M3 gelombang A)
+
+Rincian diputuskan sesi utama di dalam K2–K5; pemilik boleh membatalkan.
+
+1. **17 band** di `config/bands` dengan nama D26 dan model yang sudah diimpor (D30). Tiap band meniru satu jenis klien biasa: alat, target sinyal, dan gaya studio yang disukai sama, bayarannya lebih besar.
+2. **Jadwal band (`clients/Encore`).** Setiap 8 menit bermain sejak Practice Room ada satu undian. Waktunya berhenti selama ada band di plot. Modul itu hanya menerima tahap studio, kota, prestige, dan alat yang tersedia. **Jangan pernah menambahkan masukan yang bisa diubah pembelian Robux.**
+
+   | Grade | Peluang per undian | Mulai | Bayaran | Dianggap minimal |
+   |---|---|---|---|---|
+   | Rare | 32% | studio 2 | × 3 | 70 |
+   | Epic | 9% | studio 3 | × 5 | 170 |
+   | Legendary | 2,7% | studio 3, di kotanya | × 8 | 230 |
+   | Mythical | 0,7% | setelah prestige pertama | × 15 | 350 |
+
+   Kolom terakhir membuat band bergrade tinggi tidak pernah dibayar lebih kecil daripada grade di bawahnya, walaupun alatnya sedikit.
+3. **Band pertama pasti datang** 10 menit setelah Practice Room dan selalu Rare. Kalau alatnya belum ada, ia menunggu sampai ada.
+4. **Band mendapat tempat antre keempat** dan menunggu 5 menit. Klien biasa tidak terpengaruh: siapa yang datang dan kapan tetap persis sama, dan ini dites.
+5. **Hanya pemain yang bisa menerimanya.** Resepsionis melewatinya. Tombol **Decline tidak ada** untuk band, karena letaknya persis di sebelah Accept dan band langka bisa hilang karena salah ketuk.
+6. **Tampilan:** pengumuman satu kotak penuh berwarna grade selama 8 detik, dan pesan klien biasa menunggu. Di dunia ada cincin cahaya, lampu sorot, dan pelat grade dengan nama band. Di tampilan Wire cahayanya mati, supaya warna colokan tidak berubah (D17). Band ada di urutan teratas daftar Clients.
+7. **Panel info peluang** ada di daftar Clients, muncul sejak studio kedua. Angkanya diambil dari config yang sama dengan undiannya, dan tes membandingkannya dengan 20.000 undian.
+8. **Quest:** band dihitung sebagai jenis klien yang ditirunya.
+9. **Simpanan versi 5** berisi jam undian dan band yang pernah datang.
+10. **Belum dibuat:** peluang Epic lebih besar untuk gaya studio yang cocok (GDD 16.0). Kota dan prestige belum ada, jadi sekarang hanya Copper Howl yang bisa datang di antara band Legendary, dan Tidebell belum bisa.
+11. **Dicek dengan `tools/pace`:** ±3 Rare per 75 menit, seperti rencana. Band mempercepat progres 4–5% (Pro Studio di menit ke-196, tanpa band ke-204).
+12. **Diuji di Studio:** desktop dan simulator iPhone 7. Band pertama datang lewat undian asli. Legendary dan Mythical dipanggil skrip. Tiga sesi band dibayar (273, 273, dan 2.326 Cash). 337 tes lulus. **Belum diuji:** HP sungguhan, sesi Mythical sampai dibayar, band yang pulang karena tidak diterima (hanya lewat tes), dan undian selama berjam-jam di Studio.

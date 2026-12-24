@@ -1,6 +1,6 @@
 # PLAN — Milestone 3: Band istimewa, prestige, monetisasi
 
-Status: **DRAF, menunggu persetujuan pemilik (K1–K10).** Ditulis 25 Des 2026.
+Status: **K1–K10 disetujui pemilik 25 Des 2026 (D47).** Gelombang A selesai (D48).
 
 Cabang: `m3-prestige`, dibuat dari `m2-alpha` (K1).
 
@@ -17,7 +17,7 @@ Band langka datang → alatnya dibeli dan dipajang → pemain pindah ke kota bar
 
 ---
 
-## 1. Keputusan yang diminta
+## 1. Keputusan
 
 | # | Usulan | Alasan |
 |---|---|---|
@@ -84,6 +84,7 @@ Setiap gelombang berakhir dengan tes, uji di Studio (desktop dan simulator iPhon
 - Rombongan band berjalan, antre, bermain, dan membayar lewat jalur klien yang sudah ada.
 - Pengumuman, lampu sorot, label grade (warna D17 dan teks), panel info peluang.
 - **Hasil untuk pemilik:** band langka pertama datang ke studio Anda.
+- **Selesai 25 Des 2026 (D48).**
 
 ### Gelombang B — Koleksi dan pajangan
 - Selama band berkunjung, pemain boleh membeli satu alat khasnya dengan Cash. Nama, harga, dan sisa pasokan terlihat sebelum membeli.
@@ -106,7 +107,7 @@ Setiap gelombang berakhir dengan tes, uji di Studio (desktop dan simulator iPhon
 
 ## 5. Yang Anda (pemilik) lakukan
 
-1. Setujui atau ubah K1–K10.
+1. ~~Setujui atau ubah K1–K10.~~ Selesai.
 2. Tidak ada lagi sampai gelombang D.
 3. Di gelombang D: publikasikan game, lalu buat 4 pass dan 5 produk di Creator Hub. Saya pandu satu per satu. Harga Robux Anda yang tentukan.
 
