@@ -5145,7 +5145,7 @@ function storePlanSheet() {
   const ln = (a, b, c, d, at) => `<line x1="${X(a)}" y1="${Y(b)}" x2="${X(c)}" y2="${Y(d)}" ${at}/>`;
   const T = (x, z, t, size, a = "", anchor = "middle") => `<text x="${X(x)}" y="${Y(z)}" text-anchor="${anchor}" font-size="${size}" ${FONT} ${a}>${esc(t)}</text>`;
   const B = `font-weight="700" fill="${INK}"`, M = `fill="${MUTED}"`;
-  let s = `<defs><marker id="stA" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#2563EB"/></marker></defs>`;
+  let s = "";
   s += `<rect width="${W1}" height="${H1}" rx="10" fill="#FFFFFF" stroke="#DDD6CC"/><text x="14" y="24" font-size="13" font-weight="700" fill="${INK}" ${FONT}>DENAH (atas = jalan, bawah = belakang) · 1 stud = ${S} px</text>`;
   // jalan
   s += R(20, -12, 24, 12, `fill="${C.P02}"`) + R(20, -12, 4, 12, `fill="${C.P13}"`) + R(40, -12, 4, 12, `fill="${C.P13}"`);
@@ -5175,7 +5175,7 @@ function storePlanSheet() {
   for (const q of STORE_SEC) s += R(...q.f, `fill="${C[q.acc]}" fill-opacity="${q.walk ? 0.3 : 0.85}" stroke="${INK}" stroke-width="1.5" ${q.n === 7 ? 'stroke-dasharray="6 4"' : ""}`);
   for (const e of STORE_EXTRA) s += R(...e.f, `fill="${C[e.col]}" stroke="${INK}" stroke-width="1.5"`) + T(e.f[0] + e.f[2] / 2, e.f[1] + 1.8, e.name, 11, B);
   // rute contoh
-  s += `<polyline points="${STORE_ROUTE.map(([x, z]) => `${X(x)},${Y(z)}`).join(" ")}" fill="none" stroke="#2563EB" stroke-width="2.5" stroke-dasharray="7 5" stroke-linejoin="round" marker-end="url(#stA)"/>`;
+  s += `<polyline points="${STORE_ROUTE.map(([x, z]) => `${X(x)},${Y(z)}`).join(" ")}" fill="none" stroke="#2563EB" stroke-width="2.5" stroke-dasharray="7 5" stroke-linejoin="round"/><path d="M ${X(32.4)} ${Y(11.4)} L ${X(33.6)} ${Y(11.4)} L ${X(33)} ${Y(10.3)} Z" fill="#2563EB"/>`;
   // titik barang + nama section
   for (const d of STORE_DOTS) s += `<circle cx="${X(d.x)}" cy="${Y(d.z)}" r="7" fill="${d.on ? "#FFFFFF" : "none"}" stroke="${d.on ? INK : "#FFFFFF"}" stroke-width="2" ${d.on ? "" : 'stroke-dasharray="3 2"'}/>`;
   const label = { 1: [13.6, 32, "start"], 2: [50.4, 24.4, "end"], 3: [32, 50.4, "middle"], 4: [50.4, 38, "end"], 5: [32, 42, "middle"], 6: [9, 57.6, "middle"], 7: [53.5, 57.6, "middle"] };
@@ -5184,9 +5184,10 @@ function storePlanSheet() {
     s += `<rect x="${f1(x)}" y="${f1(oy + lz * S - 13)}" width="${f1(wd)}" height="26" rx="13" fill="#FFFFFF" stroke="${C[q.acc]}" stroke-width="3"/><circle cx="${f1(x + 14)}" cy="${f1(oy + lz * S)}" r="8" fill="${INK}"/><text x="${f1(x + 14)}" y="${f1(oy + lz * S + 4)}" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF" ${FONT}>${q.n}</text><text x="${f1(x + 27)}" y="${f1(oy + lz * S + 4.5)}" font-size="13" font-weight="700" fill="${INK}" ${FONT}>${esc(q.name)}</text>`;
   }
   // ukuran lorong
-  const gap = (a, z, b, t) => ln(a, z, b, z, `stroke="${INK}" stroke-width="1.2"`) + ln(a, z - 0.4, a, z + 0.4, `stroke="${INK}"`) + ln(b, z - 0.4, b, z + 0.4, `stroke="${INK}"`) + T((a + b) / 2, z - 0.5, t, 11, `${B} stroke="#F6EFE1" stroke-width="4" paint-order="stroke"`);
+  const tag = (x, z, t) => `<rect x="${f1(ox + x * S - 11)}" y="${f1(oy + z * S - 9)}" width="22" height="18" rx="4" fill="#FFFFFF" stroke="${INK}" stroke-width="1"/><text x="${X(x)}" y="${f1(oy + z * S + 4)}" text-anchor="middle" font-size="12" font-weight="700" fill="${INK}" ${FONT}>${t}</text>`;
+  const gap = (a, z, b, t) => ln(a, z, b, z, `stroke="${INK}" stroke-width="1.2"`) + ln(a, z - 0.4, a, z + 0.4, `stroke="${INK}"`) + ln(b, z - 0.4, b, z + 0.4, `stroke="${INK}"`) + tag((a + b) / 2, z, t);
   s += gap(8, 23.5, 16, "8") + gap(48, 21.2, 56, "8") + gap(8, 36, 26, "18") + gap(38, 36, 56, "18");
-  s += ln(22, 38, 22, 56, `stroke="${INK}" stroke-width="1.2"`) + T(21.5, 47, "18", 11, `${B} stroke="#F6EFE1" stroke-width="4" paint-order="stroke"`, "end");
+  s += ln(22, 38, 22, 56, `stroke="${INK}" stroke-width="1.2"`) + tag(22, 46, "18");
   // ukuran luar
   s += dimV(ox + 64 * S + 20, oy, oy + 16 * S, "") + dimV(ox + 64 * S + 20, oy + 16 * S, oy + 60 * S, "") + dimV(ox + 64 * S + 20, oy + 60 * S, oy + 64 * S, "");
   s += T(66.6, 8.3, "16", 12, B, "middle") + T(66.6, 38.3, "44", 12, B, "middle") + T(66.6, 62.3, "4", 12, B, "middle");
