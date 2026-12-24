@@ -66,6 +66,7 @@ Sebelum commit: tes lulus, `stylua --check`, `selene`, dan `rojo build` bersih, 
 | `src/shared/clients/` | Antrean, sesi, tempat berdiri, pilihan studio (`Assign`), kecocokan alat (`Fit`), gaya (`Style`), band istimewa (`Bands`) dan jadwalnya (`Encore`) |
 | `src/shared/studio/` | Penempatan bebas (`Layout`), jalan di lantai (`FloorRoute`), akustik |
 | `src/shared/game/Actions.luau` | Satu-satunya tempat yang mengubah data pemain |
+| `src/shared/tutorial/` | Langkah tutorial (`Tutorial`), dan kalimat serta sasaran sorotannya (`Guide`, D52); digambar oleh `client/controllers/GuideController` dan `client/ui/GuideView` |
 | `src/shared/collection/` | Alat khas band yang dimiliki (`Collection`) dan transaksinya (`Deal`); nomor seri di `src/server/lib/SerialBook` |
 | `src/shared/city/` | Kota, syarat pindah, Brand Equity, dan bonus (`City`); kalimatnya (`CityText`); angkanya di `config/cities` |
 | `src/shared/robux/` | Pass, produk, dan booster (`Robux`), dan pembayaran struk tepat satu kali (`Receipts`); daftarnya di `config/robux`, layanannya `PassService` dan `PurchaseService` |

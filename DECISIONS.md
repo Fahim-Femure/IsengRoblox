@@ -1036,3 +1036,26 @@ Rincian diputuskan sesi utama di dalam K9 dan D13; pemilik boleh membatalkan. Id
 9. **Diuji tanpa Studio:** layanan aslinya dijalankan di atas ProfileStore asli dengan Roblox tiruan. Kasusnya: struk datang dua kali, datang sebelum data dimuat, DataStore mati, pemain keluar di tengah jalan, pindah server, pass berakhir, dan Roblox tidak menjawab.
 10. **Diuji di Studio** (desktop dan simulator iPhone 7) dengan id palsu dan struk buatan skrip, tanpa menekan tombol beli: toko dan harga dari Roblox, hiasan dan tanda VIP termasuk saat pass berakhir, tempat antre kelima, Auto-Patch memasang kabel, booster berakhir, dan **Get Cash** kembali ke kartu alat dengan tombol Buy aktif. Struk yang sama dikirim tiga kali bersamaan dibayar sekali.
 11. **Belum diuji:** jendela pembelian Roblox dan pembelian sungguhan, struk di DataStore sungguhan, dan HP sungguhan. Menunggu id dari pemilik.
+
+## 2026-12-25 — D52. Tutorial menyorot benda yang dituju
+
+Permintaan pemilik setelah mencoba sendiri: tutorialnya kurang menjelaskan. Log percobaannya menunjukkan hal yang sama: 100 detik di Music Store tanpa membeli apa pun. Rincian diputuskan sesi utama; pemilik boleh membatalkan.
+
+1. **Enam langkahnya tetap,** tetapi tiap langkah dipecah menurut keadaan layar pemain (`shared/tutorial/Guide`). Selalu ada satu hal yang harus dilakukan, dan kotak tutorial menjelaskan hal itu beserta alasannya. Contoh: "This is the Power Strip. Nothing works without power. Tap Buy." Aturannya murni dan dites; server tetap yang menentukan langkahnya.
+2. **Sorotan** (`client/ui/GuideView`): cincin berdenyut dan gelembung "Tap here" di tombol yang dituju. Sesaat setelah sasaran berganti, bagian layar lain digelapkan. Sorotan tidak menahan ketukan.
+
+   | Langkah | Yang disorot |
+   |---|---|
+   | Pilih plot | **Build here**, atau panah kalau plotnya sudah terisi |
+   | Belanja | **Music Store**, lalu setiap barang di toko, lalu **Buy** |
+   | Taruh alat | **Back to studio**, **Set up**, atau **Place** saat memegang alat |
+   | Klien | **Clients**, lalu **Accept** |
+   | Kabel | **Wire**, lalu dari colokan ke colokan, satu kabel setiap kali |
+   | Sesi | **Start session**; setelah klien membayar, kartu tujuan berikutnya |
+
+3. **Benda di luar layar** ditunjuk gelembung "This way" di tepi. Barang yang dituju tidak berganti selama pemain berjalan ke sana.
+4. **Daftar yang menghalangi** disorot tombol tutupnya.
+5. **Toko:** selama alat klien pertama belum lengkap, hanya kartu barang yang dibutuhkan yang terbuka sendiri. Setelah dibeli, kartunya menutup. Barang lain tetap bisa dibuka dengan ketukan.
+6. **Di ponsel** pesan sukses tidak ditampilkan selama tutorial, karena tempatnya sama dengan kotak tutorial. Peringatan dan kesalahan tetap tampil.
+7. **Diuji di Studio** dengan mouse sungguhan: tutorial penuh di desktop dan di simulator iPhone 7, dari memilih plot sampai klien membayar. Setelah perbaikan terakhir, putaran penuh diulang di ponsel; di desktop diulang sampai bagian toko. **Belum diuji:** HP sungguhan, dan pemain yang belum pernah melihat game ini. Yang terakhir yang paling menentukan.
+8. **Hanya ada di `m3-prestige`.** Playtest M2 di `m2-alpha` masih memakai tutorial lama.
