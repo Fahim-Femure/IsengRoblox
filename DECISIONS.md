@@ -800,3 +800,40 @@ Pemilik memutuskan melewati playtest M1 (K1): "lewati playtest, langsung kerjaka
 
     Pendapatan naik dari 226 menjadi sekitar 400 Cash per menit. Target K8 untuk pemain biasa ±1,5 jam; kecepatan tangan di simulator masih dugaan.
 12. **Diuji di Studio:** desktop dan simulator iPhone 7. Beli ruangan dari HUD, beli dan taruh alat, band berjalan sampai alatnya, kabel dipasang tangan dan oleh Teknisi, sesi dibayar, dan bagian toko yang baru. Dengan 15 NPC tetap 60 fps di laptop. 268 tes lulus. **Belum diuji:** HP sungguhan, 6 plot penuh dengan band, dan satu band penuh yang disambung tangan di HP. Di iPhone 7 colokan mixer berjarak kira-kira 12 titik; kabel tetap masuk karena memilih colokan terdekat yang cocok, tetapi mencabut kabel yang tepat perlu dicubit (zoom) dulu.
+
+## 2026-12-24 — D43. Gaya studio, Synth Duo, dan Jazz Quartet (gelombang C)
+
+Rincian diputuskan sesi utama di dalam K5, K6, dan K10 yang sudah disetujui; pemilik boleh membatalkan. Di game, spesialisasi disebut **style**.
+
+1. **Dipilih per studio, terbuka saat Band Room dibeli (K6).** Pilihan pertama gratis, menggantinya 20% harga studio dan minimal 500 Cash. Tidak bisa diganti selama ada klien di studio itu. Caranya lewat papan di atas pintu studio, yang juga menunjukkan gaya studio itu ke semua pemain.
+
+   | Gaya | Klien | Bayaran | Efek kedua |
+   |---|---|---|---|
+   | Rock | Garage, Punk, Cover, Metal | × 1,3 | target sinyal turun 8 |
+   | Acoustic | Solo, Jazz | × 1,4 | butuh 2 kenyamanan lebih sedikit |
+   | Electronic | Synth | × 1,4 | + 2% per poin sinyal di atas target, maksimal 20% |
+   | Podcast | Podcast | × 1,5 | sesi 30% lebih singkat |
+
+2. **Berubah dari rencana:**
+   - Efek Electronic semula "satu channel ekstra di mixer". Colokan tambahan yang muncul dan hilang mengikuti gaya akan mencabut kabel pemain saat gaya diganti. Sebagai gantinya, sinyal yang bagus dibayar lebih.
+   - Bayaran Acoustic, Electronic, dan Podcast dinaikkan, karena klien yang cocok lebih sedikit daripada Rock.
+3. **Klien yang suka gaya studio pemain datang dua kali lebih sering,** dan diarahkan ke studio tempat mereka membayar paling mahal.
+4. **Lima alat baru:** mic broadcast (250), mic kondenser (400), synth (350), beat controller (250), dan piano (1.200). Bentuknya balok sederhana sampai modelnya ada (`SM_Mic_Broadcast`, `SM_Mic_Condenser`, `SM_Synth`, `SM_Controller`, `SM_Piano`, mulai T3).
+5. **Piano memakai 2 keluaran line, bukan 2 mic.** Dengan mic, Jazz Quartet butuh 6 colokan XLR, padahal mixer 8ch punya 5.
+6. **Synth Duo (140 Cash, reputasi 60)** memakai 1 synth, 1 controller, dan 1 mic, bukan 2 synth dan 1 controller (GDD 4.1). Tiga alat line tidak muat di mixer mana pun. Klien ini sudah bisa dilayani di Practice Room. **Jazz Quartet (290 Cash, reputasi 320)** memakai piano, mic kondenser, drum, dan bass.
+7. **Aturan alat pengganti:** mic broadcast dan kondenser boleh dipakai klien yang meminta mic dinamis, tidak sebaliknya. Dari beberapa alat yang cocok, klien memakai yang sudah tersambung, lalu yang terbaik.
+8. **Suggest dan Teknisi menyisakan colokan speaker untuk mixer.** Sebelumnya piano atau synth bisa disambungkan langsung ke speaker, lalu alat lain tidak punya jalan.
+9. **Disimpan di versi 4** (K10): `studios[id].style`.
+10. **Disetel dengan `tools/pace`,** pemain cekatan, 15 menit terakhir dari 130 menit. Pemain di simulator sekarang juga menimbang banyaknya kabel yang harus dipindah.
+
+    | Garage / Practice / Band | Cash per menit |
+    |---|---|
+    | tanpa gaya | 387 |
+    | Podcast / Electronic / Rock | 491 |
+    | Acoustic / Electronic / Acoustic | 468 |
+    | Podcast / Electronic / Acoustic | 466 |
+    | Acoustic / Rock / Rock | 465 |
+
+    Tidak ada susunan yang jauh lebih baik. Band Room sekarang terbeli di menit ke-53 (sebelumnya 48), karena pemain di simulator membeli alat Synth Duo dulu.
+11. **Untuk gelombang D:** dengan tiga studio, staf yang bekerja sendiri menghasilkan ±430 Cash per menit, lebih banyak daripada main aktif tanpa staf (387) tetapi separuh dari main aktif dengan staf (834). Tingkatan staf perlu menjaga jarak ini.
+12. **Diuji di Studio:** desktop dan simulator iPhone 7. Memilih dan mengganti gaya beserta biayanya, permintaan tidak sah ditolak, sesi Jazz Quartet di studio Acoustic dibayar 568 Cash, Synth Duo bermain bersamaan di Practice Room, kelima alat di toko, dan papan yang tembus pandang di mode Wire. 284 tes lulus. **Belum diuji:** HP sungguhan, dan panel toko berisi 5 barang di layar komputer penuh.

@@ -123,8 +123,8 @@ pathScore = 100
 | Garage Duo (D11) | 1 gitar listrik (lewat amp), 1 mic vokal | 2 | sedang | sedang | rendah |
 | Punk Trio | drum, 2 gitar, bass, 1 mic | 7 | tinggi | tinggi | sedang |
 | Cover Band | drum, gitar, bass, keyboard, 2 mic | 8 | sedang | sedang | sedang |
-| Synth Duo | 2 synth, 1 controller | 4 | rendah | sedang | sedang |
-| Jazz Quartet | piano/keys, bass, drum, 1 mic | 6 | rendah | rendah | tinggi |
+| Synth Duo (D43) | 1 synth, 1 controller, 1 mic | 3 | rendah | sedang | sedang |
+| Jazz Quartet (D43) | piano, bass, drum, 1 mic kondenser | 7 | rendah | rendah | tinggi |
 | Metal Four-piece | drum, 2 gitar, bass, 1 mic | 7 | tinggi | sangat tinggi | tinggi |
 | Pop Group (VIP) | 4 mic, keys, pemutar backing track (D11) | 10 | sangat rendah | sedang | sangat tinggi |
 
@@ -169,7 +169,7 @@ satisfaction = 0.5 * signalFit        -- studioSignalScore terhadap target klien
 |---|---|---|---|
 | Rock | + bayaran band keras, toleransi noise | amp, drum kit | Punk, Metal, Cover |
 | Akustik/Jazz | + bonus kepuasan, akustik | mic kondenser, piano | Solo, Jazz |
-| Elektronik | + kapasitas channel, otomatisasi | synth, controller | Synth Duo |
+| Elektronik | + bayaran untuk sinyal di atas target (D43) | synth, controller | Synth Duo |
 | Podcast/Voice | + kecepatan sesi | mic broadcast | Podcast |
 
 Mengubah spesialisasi dikenai biaya (tidak gratis) agar keputusan terasa bermakna.

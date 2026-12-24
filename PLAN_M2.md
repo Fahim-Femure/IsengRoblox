@@ -1,6 +1,6 @@
 # PLAN — Milestone 2: Alpha
 
-Status: **K1–K10 disetujui pemilik 2026-12-24 (D38).** Gelombang A selesai (D39). Staf dari gelombang D (D40) dan quest dari gelombang E (D41) sudah dikerjakan lebih dulu. Gelombang B selesai (D42); pemilik melewati playtest M1 (K1). Berikutnya: gelombang C.
+Status: **K1–K10 disetujui pemilik 2026-12-24 (D38).** Gelombang A selesai (D39). Staf dari gelombang D (D40) dan quest dari gelombang E (D41) sudah dikerjakan lebih dulu. Gelombang B (D42) dan C (D43) selesai; pemilik melewati playtest M1 (K1). Berikutnya: gelombang D.
 
 Cabang: `m2-alpha`, dibuat dari `main` setelah `m1-vertical-slice` digabung.
 
@@ -65,7 +65,7 @@ Channel = jumlah input mixer yang dipakai.
 | Mic broadcast | 1 keluaran XLR | 1 | Podcast; pengganti lebih baik untuk mic dinamis | C |
 | Synth | 1 keluaran TRS (line) + daya | 1 | Synth Duo | C |
 | Controller | 1 keluaran TRS (line) + daya | 1 | Synth Duo | C |
-| Piano | 2 keluaran XLR (mic) | 2 | Jazz | C |
+| Piano | 2 keluaran TRS (line) (D43) | 2 | Jazz | C |
 | Mixer 16ch, monitor studio, pemutar backing track | line dan XLR + daya | — / — / 1 | Pop, studio 4–5 | D |
 | Patch panel | mempercepat dan merapikan sambungan di studio 5 | — | studio 5 | D |
 
@@ -78,9 +78,9 @@ Channel = jumlah input mixer yang dipakai.
 | Spesialisasi | Klien yang cocok | Bonus bayaran | Efek kedua |
 |---|---|---|---|
 | Rock | Garage, Punk, Cover, Metal | × 1,3 | target sinyal klien turun 8 poin (lebih tahan noise) |
-| Acoustic | Solo, Jazz | × 1,3 | kenyamanan ruangan dihitung + 2 |
-| Electronic | Synth, Pop | × 1,3 | satu channel ekstra di mixer studio itu |
-| Podcast | Podcast | × 1,2 | sesi 30% lebih singkat |
+| Acoustic | Solo, Jazz | × 1,4 (D43) | kenyamanan ruangan dihitung + 2 |
+| Electronic | Synth, Pop | × 1,4 (D43) | + 2% bayaran per poin sinyal di atas target, maksimal 20% (D43) |
+| Podcast | Podcast | × 1,5 (D43) | sesi 30% lebih singkat |
 
 Klien yang tidak cocok tetap boleh dilayani dengan bayaran normal. Tidak ada penalti.
 
@@ -109,6 +109,7 @@ Setiap gelombang berakhir dengan tes, uji di Studio (desktop dan simulator HP), 
 - Pilih dan ganti spesialisasi per studio, simpanan versi 4.
 - 5 alat, Synth Duo dan Jazz Quartet, aturan alat pengganti.
 - Antrean lebih sering mengirim klien yang cocok dengan spesialisasi studio pemain.
+- **Selesai 24 Des 2026 (D43),** dengan alat dari balok.
 
 ### Gelombang D — Studio 4 dan 5, staf
 - Recording Studio dan Pro Studio dengan ruang kontrol, perawatan akustik, alat sisanya, Pop Group.
