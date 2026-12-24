@@ -3,6 +3,10 @@
 local economy = {
 	startingCash = 150,
 
+	-- The purchase the first client depends on. Until the player owns it, a purchase that would
+	-- leave too little Cash for it is refused: without it there is no way to earn (Actions.buy).
+	firstPurchase = "buy_guitar_acoustic",
+
 	-- satisfaction 0..1 maps linearly onto this payout multiplier (GDD 7.2).
 	satisfactionMult = { min = 0.5, max = 1.5 },
 

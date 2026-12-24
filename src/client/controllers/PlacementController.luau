@@ -14,6 +14,7 @@ local StateController = require(script.Parent:WaitForChild("StateController") ::
 
 local MESSAGES: { [string]: string } = {
 	NOT_ENOUGH_CASH = "Not enough Cash.",
+	SAVE_FOR_FIRST_CLIENT = "Buy the Acoustic Guitar first. Your first client needs it.",
 	LOCKED = "You need more reputation for that.",
 	ALREADY_OWNED = "You already own that.",
 	NEEDS_PREVIOUS_STUDIO = "Open the previous studio first.",

@@ -29,6 +29,7 @@ export type ActionError =
 	| "LOCKED"
 	| "ALREADY_OWNED"
 	| "NOT_ENOUGH_CASH"
+	| "SAVE_FOR_FIRST_CLIENT"
 	| "NEEDS_PREVIOUS_STUDIO"
 	| "STUDIO_LOCKED"
 	| "UNKNOWN_SLOT"
@@ -107,6 +108,20 @@ function Actions.price(data: any, ctx: Context, shopItemId: string): (number?, A
 	return Economy.itemCost(item.baseCost, item.growth, owned), nil
 end
 
+-- True if spending `cost` would make the tutorial purchase unaffordable before the first session.
+-- Nothing earns Cash until then, so allowing it would leave the player stuck for good.
+local function breaksFirstPurchase(data: any, ctx: Context, shopItemId: string, cost: number): boolean
+	local first = ctx.shop[ctx.economy.firstPurchase]
+	if data.stats.sessions > 0 or not first or shopItemId == first.id then
+		return false
+	end
+	if Inventory.count(data.inventory, first.refId) > 0 then
+		return false
+	end
+	local needed = Economy.itemCost(first.baseCost, first.growth, 0)
+	return data.cash >= needed and data.cash - cost < needed
+end
+
 export type BuyResult = { cost: number, itemId: string? }
 
 function Actions.buy(data: any, ctx: Context, shopItemId: string): (BuyResult?, ActionError?)
@@ -116,6 +131,9 @@ function Actions.buy(data: any, ctx: Context, shopItemId: string): (BuyResult?, 
 	end
 	if not Economy.canAfford(data.cash, cost) then
 		return nil, "NOT_ENOUGH_CASH"
+	end
+	if breaksFirstPurchase(data, ctx, shopItemId, cost) then
+		return nil, "SAVE_FOR_FIRST_CLIENT"
 	end
 	local item = ctx.shop[shopItemId]
 	data.cash -= cost

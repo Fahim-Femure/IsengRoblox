@@ -46,6 +46,21 @@ local function replaceContents(target: { [any]: any }, source: { [any]: any })
 	end
 end
 
+-- Runs the removing callbacks once and forgets the profile. Every way a session can end goes
+-- through here: the player leaves, or another server takes the session over.
+local function release(player: Player)
+	if not profiles[player] then
+		return
+	end
+	for _, callback in removingCallbacks do
+		local ok, err = pcall(callback, player)
+		if not ok then
+			warn("[SaveService] removing callback failed: " .. tostring(err))
+		end
+	end
+	profiles[player] = nil
+end
+
 local function onPlayerAdded(player: Player)
 	local profile = store:StartSessionAsync("Player_" .. player.UserId, {
 		Cancel = function()
@@ -60,13 +75,14 @@ local function onPlayerAdded(player: Player)
 	if data == nil then
 		-- Newer save than this server understands: never overwrite it.
 		warn("[SaveService] " .. tostring(err) .. " for " .. player.Name)
+		profile:EndSession() -- release the lock so an up-to-date server can load it
 		player:Kick("This server is out of date. Please rejoin.")
 		return
 	end
 	profile:AddUserId(player.UserId)
 	replaceContents(profile.Data, data)
 	profile.OnSessionEnd:Connect(function()
-		profiles[player] = nil
+		release(player)
 		if player.Parent == Players then
 			player:Kick("Your data was opened somewhere else. Please rejoin.")
 		end
@@ -86,13 +102,7 @@ local function onPlayerRemoving(player: Player)
 	if not profile then
 		return
 	end
-	for _, callback in removingCallbacks do
-		local ok, err = pcall(callback, player)
-		if not ok then
-			warn("[SaveService] removing callback failed: " .. tostring(err))
-		end
-	end
-	profiles[player] = nil
+	release(player)
 	profile:EndSession()
 end
 

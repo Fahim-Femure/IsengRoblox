@@ -104,6 +104,7 @@ local function pickNpc(archetypeId: string, waitingId: number): any
 	return list[(waitingId - 1) % #list + 1]
 end
 
+-- Yields while Roblox builds the rig: callers must re-check their state afterwards.
 local function spawnNpc(player: Player, studioId: string, npc: any): Model?
 	local plot = PlotService.folderOf(player)
 	local studios = plot and plot:FindFirstChild("Studios")
@@ -121,7 +122,7 @@ local function spawnNpc(player: Player, studioId: string, npc: any): Model?
 	desc.LeftLegColor = bottom
 	desc.RightLegColor = bottom
 	local ok, model = pcall(function()
-		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+		return Players:CreateHumanoidModelFromDescriptionAsync(desc, Enum.HumanoidRigType.R15)
 	end)
 	if not ok or not model then
 		warn("[ClientService] NPC rig failed: " .. tostring(model))
@@ -142,15 +143,17 @@ local function spawnNpc(player: Player, studioId: string, npc: any): Model?
 	return model
 end
 
-local function endActive(player: Player)
+-- Drops the active client and its NPC.
+local function clearActive(player: Player)
 	local st = states[player]
-	if st and st.active then
-		if st.active.model then
-			st.active.model:Destroy()
-		end
-		local studioId = st.active.session.studioId
-		st.active = nil
-		StudioService.push(player, studioId, nil)
+	local active = st and st.active
+	if not active then
+		return
+	end
+	st.active = nil
+	if active.model then
+		active.model:Destroy()
+		active.model = nil
 	end
 end
 
@@ -170,7 +173,8 @@ local function settle(player: Player)
 	result.name = a.npc.name
 	result.archetypeId = a.archetype.id
 	Net.remote("SessionResult"):FireClient(player, result)
-	endActive(player)
+	clearActive(player)
+	StudioService.push(player, studioId, nil)
 	EconomyService.push(player)
 	push(player)
 	for _, callback in settledCallbacks do
@@ -190,7 +194,8 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 			w.arrivedAt = now
 		end
 	end
-	local force = if inTutorial and data.stats.accepted == 0 then TUTORIAL_ARCHETYPE else nil
+	-- Until the first finished session (also after leaving halfway through it).
+	local force = if inTutorial then TUTORIAL_ARCHETYPE else nil
 	local changed = false
 	local r = Queue.tick(st.queue, now, data.reputation, archetypeList, force)
 	for _, w in r.arrived do
@@ -248,9 +253,21 @@ local function onAccept(player: Player, clientId: unknown, studio: unknown)
 	st.npcOf[id] = nil
 	local session = Session.new(id, archetype.id, studioId)
 	Session.seat(session)
-	st.active =
-		{ session = session, archetype = archetype, npc = npc, model = spawnNpc(player, studioId, npc) }
+	-- Claim the studio before anything yields, so a second accept is refused as BUSY.
+	local active: Active = { session = session, archetype = archetype, npc = npc, model = nil }
+	st.active = active
 	data.stats.accepted += 1
+	task.spawn(function()
+		local model = spawnNpc(player, studioId, npc)
+		if model == nil then
+			return
+		end
+		if states[player] == st and st.active == active then
+			active.model = model
+		else
+			model:Destroy() -- the client or the player left while the rig was being built
+		end
+	end)
 	Net.remote("ActionResult"):FireClient(player, "accept", true, nil)
 	push(player)
 	StudioService.push(player, studioId, nil)
@@ -303,7 +320,7 @@ function ClientService.init()
 		push(player)
 	end)
 	SaveService.onRemoving(function(player)
-		endActive(player)
+		clearActive(player)
 		states[player] = nil
 	end)
 end

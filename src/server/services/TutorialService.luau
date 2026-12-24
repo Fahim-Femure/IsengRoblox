@@ -34,7 +34,10 @@ local function progressOf(player: Player, data: any): any
 		acks = data.tutorial.acks,
 		owned = owned,
 		placed = placed,
-		accepted = data.stats.accepted,
+		-- The client itself is not saved: after leaving mid-visit the player accepts a new one.
+		accepted = if data.stats.sessions > 0 or ClientService.hasActive(player)
+			then data.stats.accepted
+			else 0,
 		ready = ready[player] == true,
 		sessions = data.stats.sessions,
 	}

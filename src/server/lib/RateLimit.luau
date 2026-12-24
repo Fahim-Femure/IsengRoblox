@@ -2,9 +2,9 @@
 -- Per-player, per-key token bucket for remote handlers (roblox-security).
 local Players = game:GetService("Players")
 
-type Bucket = { tokens: number, last: number }
+local TokenBucket = require(script.Parent:WaitForChild("TokenBucket") :: ModuleScript) :: any
 
-local buckets: { [Player]: { [string]: Bucket } } = {}
+local buckets: { [Player]: { [string]: any } } = {}
 
 local RateLimit = {}
 
@@ -17,16 +17,10 @@ function RateLimit.allow(player: Player, key: string, ratePerSec: number, burst:
 	end
 	local bucket = perPlayer[key]
 	if not bucket then
-		bucket = { tokens = burst, last = now }
+		bucket = TokenBucket.new(burst, now)
 		perPlayer[key] = bucket
 	end
-	bucket.tokens = math.min(burst, bucket.tokens + (now - bucket.last) * ratePerSec)
-	bucket.last = now
-	if bucket.tokens < 1 then
-		return false
-	end
-	bucket.tokens -= 1
-	return true
+	return TokenBucket.take(bucket, now, ratePerSec, burst)
 end
 
 Players.PlayerRemoving:Connect(function(player)
