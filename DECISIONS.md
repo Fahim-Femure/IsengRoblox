@@ -878,3 +878,15 @@ Rincian diputuskan sesi utama di dalam K7 dan K8 yang sudah disetujui; pemilik b
    Perbandingannya hampir sama di keempat studio (0,53–0,6), jadi kurvanya mengikuti target. Pendapatan dengan lima studio dan staf ±2.660 Cash per menit. Staf yang ditinggal sendiri menghasilkan ±1.670, atau 63% dari main aktif. Tanpa merekrut staf, Pro Studio baru terbeli di sekitar menit ke-245 (dihitung sebelum pengali bayaran di poin 1 ditambahkan).
 10. **Uji beban:** 6 plot penuh dengan lima studio, 9.336 bagian di plot, dan 83–96 NPC. Di laptop tetap 58–60 fps, dan membangun satu plot penuh 33–50 ms. Ini di Studio dengan plot tetangga buatan, bukan enam pemain sungguhan.
 11. **Diuji di Studio:** desktop dan simulator iPhone 7. Metal Four-piece di Pro Studio dan Pop Group di Recording Studio bermain bersamaan dan dibayar, kabel lewat bukaan sekat, gaya, melatih Teknisi, dan tombol lima studio. 301 tes lulus. **Belum diuji:** HP sungguhan, enam pemain sungguhan, membeli studio 4 dan 5 lewat lingkaran bangun (jalurnya sama dengan Band Room), dan melatih staf sampai tingkat 3 di Studio (hanya lewat tes).
+
+## 2026-12-24 — D45. Ringkasan telemetri dan lembar playtest (gelombang E, bagian kode)
+
+Rincian diputuskan sesi utama; pemilik boleh membatalkan.
+
+1. **Satu laporan per sesi main** (`server/lib/SessionReport`): waktu ke tiap langkah dan studio, klien per jenis (datang, diterima, ditolak, pulang, dibayar), kabel, waktu tunggu, uang, jeda terpanjang, dan kegiatan terakhir sebelum keluar. Laporannya tidak berisi nama atau id pemain. Ini menggantikan `PlaytestLog` dari M0.
+2. **Keluar lewat dua jalan:** baris `[PlaytestData]` di Output Studio (setiap 5 menit dan saat keluar), dan beberapa event `AnalyticsService`. Roblox hanya menerima event dari game yang sudah dipublikasikan, bukan dari Studio. Event dijumlahkan per sesi supaya tidak melewati batas per menit.
+3. **`lune run tools/report`** membaca log Studio di komputer pemilik dan menampilkan semua sesi berdampingan, jadi tidak ada yang perlu disalin dari Output.
+4. **Lama bermain disimpan** (`stats.seconds`, simpanan versi 4), supaya waktu ke studio 4 dan 5 benar walaupun dimainkan dalam beberapa kali masuk.
+5. **`PLAYTEST_M2.md` menggantikan lembar M0 dan M1.**
+6. **Diuji di Studio:** pembukaan sampai klien pertama dibayar, dimainkan skrip, lalu dibaca `tools/report`. 308 tes lulus. **Belum diuji:** event di Creator Hub (butuh game yang dipublikasikan) dan sesi yang lebih lama dari 5 menit.
+7. **Belum bisa dikerjakan:** menyetel angka dari data. Itu menunggu playtest dengan orang lain. Petunjuk awal dari satu sesi pemilik sendiri (24 Des, 12 menit, memakai build sebelum ini): beli pertama 37 detik setelah memilih plot, tetapi kabel pertama baru di menit ke-6,3. Bagian belanja dan menaruh alat mungkin terlalu panjang bagi pemain baru.

@@ -1,5 +1,7 @@
 # PLAYTEST M1 — Lembar uji vertical slice
 
+> **Sudah diganti oleh `PLAYTEST_M2.md` (D45).** Disimpan sebagai catatan.
+
 Tujuan (ROADMAP M1): **pemain baru bisa bermain 15 menit tanpa bantuan dan paham tujuannya.**
 
 Build M1 sudah memuat sistem kabel M0, jadi lembar ini sekaligus menjawab gerbang M0 (Q3–Q5 di bawah). Tidak perlu menjalankan `PLAYTEST_M0.md` secara terpisah.

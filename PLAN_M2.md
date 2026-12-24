@@ -1,6 +1,6 @@
 # PLAN — Milestone 2: Alpha
 
-Status: **K1–K10 disetujui pemilik 2026-12-24 (D38).** Gelombang A selesai (D39). Staf dari gelombang D (D40) dan quest dari gelombang E (D41) sudah dikerjakan lebih dulu. Gelombang B (D42), C (D43), dan D (D44) selesai; pemilik melewati playtest M1 (K1). Berikutnya: gelombang E.
+Status: **K1–K10 disetujui pemilik 2026-12-24 (D38).** Gelombang A selesai (D39). Staf dari gelombang D (D40) dan quest dari gelombang E (D41) sudah dikerjakan lebih dulu. Gelombang B (D42), C (D43), dan D (D44) selesai; pemilik melewati playtest M1 (K1). Gelombang E: ringkasan telemetri dan lembar playtest selesai (D45); penyetelan angka menunggu playtest.
 
 Cabang: `m2-alpha`, dibuat dari `main` setelah `m1-vertical-slice` digabung.
 
@@ -119,7 +119,7 @@ Setiap gelombang berakhir dengan tes, uji di Studio (desktop dan simulator HP), 
 
 ### Gelombang E — Quest dan penyetelan
 - ~~Quest harian dan mingguan.~~ Selesai lebih awal (D41).
-- Ringkasan telemetri: waktu ke tiap studio, klien yang paling sering ditolak, titik berhenti.
+- ~~Ringkasan telemetri: waktu ke tiap studio, klien yang paling sering ditolak, titik berhenti.~~ Selesai (D45): `lune run tools/report`.
 - Setel harga dan bayaran dari data, lalu playtest internal.
 
 ## 6. Aset (sesi ART2D dan Blender, berjalan paralel)
@@ -144,7 +144,7 @@ Permintaan desain untuk gelombang B: `HANDOFF_ART2D_M2.md`. Gelombang C dan D me
 ## 8. Yang Anda (pemilik) lakukan
 
 1. ~~Setujui atau ubah K1–K10.~~ Selesai.
-2. Jalankan playtest M1 dengan 3–5 orang memakai `PLAYTEST_M1.md`, minimal satu di HP sungguhan. Bisa berjalan selama gelombang A dikerjakan.
+2. Jalankan playtest dengan 3–5 orang memakai `PLAYTEST_M2.md`, minimal satu di HP sungguhan. Bisa berjalan selama gelombang A dikerjakan.
 3. Meneruskan perintah desain ke sesi ART2D.
 
 ## 9. Risiko

@@ -1,5 +1,7 @@
 # PLAYTEST M0 — Lembar uji prototipe sinyal
 
+> **Sudah diganti oleh `PLAYTEST_M2.md` (D45).** Disimpan sebagai catatan.
+
 Tujuan (ROADMAP M0): menjawab **"apakah menyambung sinyal itu menyenangkan dan mudah dipahami?"**
 
 Kriteria lulus:
