@@ -11,7 +11,9 @@ local Store = require(Shared:WaitForChild("store"):WaitForChild("Store") :: Modu
 local plotConfig = require(Shared:WaitForChild("config"):WaitForChild("plot") :: ModuleScript) :: any
 local storeConfig = require(Shared:WaitForChild("config"):WaitForChild("store") :: ModuleScript) :: any
 
+local Fence = require(script.Parent:WaitForChild("Fence") :: ModuleScript) :: any
 local Landmarks = require(script.Parent:WaitForChild("Landmarks") :: ModuleScript) :: any
+local Park = require(script.Parent:WaitForChild("Park") :: ModuleScript) :: any
 local PlotBuilder = require(script.Parent:WaitForChild("PlotBuilder") :: ModuleScript) :: any
 local Trees = require(script.Parent:WaitForChild("Trees") :: ModuleScript) :: any
 
@@ -19,17 +21,20 @@ local hex = Color3.fromHex
 local ROOF, LIT = hex("#45434A"), hex("#FFE3B0")
 local CHARCOAL, CHALK, STONE = hex("#2B2A2E"), hex("#FAF6EF"), hex("#B9B3AA")
 local LAWN = hex("#6F9A4F")
-local ASPHALT, TEAL, OAK = hex("#4A4850"), hex("#2E8C86"), hex("#B9844F")
+local ASPHALT, TEAL = hex("#4A4850"), hex("#2E8C86")
 
 local W, DEPTH, GAP = plotConfig.size[1], plotConfig.size[2], plotConfig.plotGap
 local HALF_ROW = (3 * W + 2 * GAP) / 2 -- the plots reach from -HALF_ROW to HALF_ROW
 local STREET_HALF = 12
 -- The street runs from the Music Store's lot (D37) to the far end of the town.
 local STREET_START = Store.FRONT
-local STREET_END = HALF_ROW + 60
+local END_LAND = 64 -- open ground past the last plots
+local STREET_END = HALF_ROW + END_LAND
 local SIDEWALK = 5
 local BACK = STREET_HALF + DEPTH -- where the plots end, away from the street
 local GROUND = PlotBuilder.GROUND
+local EDGE = BACK + 9 -- where the town ends, on both sides of the street
+local WEST = Store.FRONT - storeConfig.size[2] - 18 -- behind the Music Store
 -- Beside the middle of a plot, in studs. No trees close to it: the player's camera is there.
 local STREET_TREES = { 50, 100 }
 local STREET_LAMPS = { 26, 75, 124 }
@@ -116,10 +121,10 @@ local function buildGround()
 			Vector3.new(wide - STREET_END, 8, BACK * 2),
 			grass
 		)
-		for _, x in { -HALF_ROW - 30, HALF_ROW + 30 } do
+		for _, x in { -HALF_ROW - END_LAND / 2, HALF_ROW + END_LAND / 2 } do
 			terrain:FillBlock(
 				CFrame.new(x, -4, side * (STREET_HALF + BACK) / 2),
-				Vector3.new(60, 8, DEPTH),
+				Vector3.new(END_LAND, 8, DEPTH),
 				grass
 			)
 		end
@@ -156,6 +161,7 @@ local function buildGround()
 		table.insert(hills, { x = x, z = z, radius = radius, top = top })
 		terrain:FillBall(Vector3.new(x, top - radius, z), radius, grass)
 	end
+	hill(STREET_END + 53, 0, 52, 30) -- the street goes into this one (Fence)
 	for _, side in { -1, 1 } do
 		for x = -wide + 60, wide - 60, 120 do
 			local top = random:NextNumber(16, 34)
@@ -238,25 +244,6 @@ local function lamp(x: number, side: number)
 		Enum.Material.Neon
 	)
 	head.CastShadow = false
-end
-
-local function bench(x: number, side: number)
-	-- At the back of the gap, facing the street.
-	local at = CFrame.new(x, GROUND, side * (STREET_HALF + 2.5))
-	if side < 0 then
-		at *= CFrame.Angles(0, math.pi, 0)
-	end
-	part("BenchSeat", Vector3.new(4.6, 0.3, 1.5), at * CFrame.new(0, 1.5, 0), OAK, Enum.Material.Wood)
-	part("BenchBack", Vector3.new(4.6, 1.4, 0.25), at * CFrame.new(0, 2.6, 0.7), OAK, Enum.Material.Wood)
-	for _, s in { -1.9, 1.9 } do
-		deco(
-			"BenchLeg",
-			Vector3.new(0.3, 1.4, 1.3),
-			at * CFrame.new(s, 0.7, 0),
-			CHARCOAL,
-			Enum.Material.Metal
-		)
-	end
 end
 
 -- Stations ------------------------------------------------------------------------
@@ -388,6 +375,34 @@ local function buildStations()
 	station(CFrame.lookAlong(from + out * depth, out))
 end
 
+-- Open ground -----------------------------------------------------------------------
+
+-- Gardens in the gaps between the plots, behind the stations (nothing else lies under them), and the corners of
+-- the town. Free plots bring their own park (PlotBuilder).
+local function buildGardens()
+	local behind = plotConfig.visitors.approaches[1][1][2] + 5.5 -- a station is this deep
+	local n = 0
+	for _, side in { -1, 1 } do
+		for _, gap in { 0, 1, 2 } do
+			-- The left edge as seen from the street.
+			local x = -HALF_ROW + (gap + 1) * W + gap * GAP
+			local at = if side > 0
+				then CFrame.new(x + GAP, GROUND, STREET_HALF)
+				else CFrame.new(x, GROUND, -STREET_HALF) * CFrame.Angles(0, math.pi, 0)
+			n += 1
+			Park.garden(at, GAP, behind, DEPTH, n, folder)
+		end
+	end
+	local function corner(x0: number, x1: number, z: number, kind: string)
+		local at = if z > 0 then CFrame.new(x1, 0, z) else CFrame.new(x0, 0, z) * CFrame.Angles(0, math.pi, 0)
+		Park.corner(at, kind, folder)
+	end
+	corner(HALF_ROW + 17, STREET_END - 3, STREET_HALF + 3, "bus")
+	corner(HALF_ROW + 17, STREET_END - 3, -STREET_HALF - 3, "camp")
+	corner(WEST + 10, WEST + 54, 34, "tower")
+	corner(WEST + 10, WEST + 54, -54, "yard")
+end
+
 -- Everything together ------------------------------------------------------------------
 
 local function plant()
@@ -418,29 +433,9 @@ local function plant()
 			local z = side * (BACK + random:NextNumber(100, 180))
 			anyTree(x, heightAt(x, z) - 0.6, z, random:NextNumber(1.6, 2.6))
 		end
-		-- Both ends of the street.
-		for _, x in { -STREET_END - 14, STREET_END + 14 } do
-			for z = 8, BACK, 17 do
-				anyTree(x + random:NextNumber(-5, 5), 0, side * z, random:NextNumber(1.2, 1.8))
-			end
-		end
-		-- Beside the end stations, and along the sidewalk away from the middle of the plots.
-		for _, x in { -HALF_ROW - 40, HALF_ROW + 40 } do
-			for z = STREET_HALF + 12, BACK - 6, 22 do
-				anyTree(
-					x + random:NextNumber(-8, 8),
-					0,
-					side * (z + random:NextNumber(-3, 3)),
-					random:NextNumber(1.1, 1.6)
-				)
-			end
-		end
-		-- The gaps between plots, behind the stations.
-		for col = 0, 1 do
-			local x = -HALF_ROW + (col + 1) * W + (col + 0.5) * GAP
-			for z = STREET_HALF + 30, BACK - 8, 15 do
-				anyTree(x + random:NextNumber(-1.5, 1.5), 0, side * z, random:NextNumber(0.95, 1.2))
-			end
+		-- Past the tunnel at the end of the street.
+		for z = 26, BACK, 17 do
+			anyTree(STREET_END + 16 + random:NextNumber(-4, 4), 0, side * z, random:NextNumber(1.2, 1.8))
 		end
 		for col = 0, 2 do
 			local middle = PlotBuilder.plotFrame(col).Position.X + W / 2
@@ -453,9 +448,6 @@ local function plant()
 				end
 			end
 		end
-	end
-	for _, side in { -1, 1 } do
-		bench(HALF_ROW + 34, side)
 	end
 end
 
@@ -503,6 +495,8 @@ function Scenery.build(parent: Instance)
 	buildGround()
 	buildStreet()
 	buildStations()
+	buildGardens()
+	Fence.build(WEST, STREET_END, EDGE, folder)
 	Landmarks.build(-HALF_ROW - 24, HALF_ROW + 24, BACK + 68, folder)
 	plant()
 	buildSky()

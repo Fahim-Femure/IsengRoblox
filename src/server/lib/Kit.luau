@@ -78,7 +78,8 @@ function Kit.at(at: CFrame, folder: Instance, name: string): Kit
 		p.CFrame = at * cf
 		p.Color = color
 		p.Material = material or M.SmoothPlastic
-		p.CastShadow = p.Material ~= M.Neon
+		-- The shadow of something small costs as much as that of a house.
+		p.CastShadow = p.Material ~= M.Neon and p.Size.Magnitude > 4
 		p.TopSurface = Enum.SurfaceType.Smooth
 		p.BottomSurface = Enum.SurfaceType.Smooth
 		p.Parent = folder

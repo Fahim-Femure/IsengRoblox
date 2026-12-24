@@ -133,12 +133,142 @@ return function(T)
 		end)
 	end)
 
-	T.describe("Building the town", function()
-		T.it("works, store included", function()
-			local world = folder()
-			env.require("server/lib/Scenery").build(world)
-			env.require("server/lib/StoreBuilder").build(world)
-			T.truthy(#Offline.parts(world) > 500)
+	T.describe("The town", function()
+		local world = folder()
+		env.require("server/lib/Scenery").build(world)
+		env.require("server/lib/StoreBuilder").build(world)
+		for index = 0, 5 do
+			PlotBuilder.buildVacant(index, world)
+		end
+		local parts = Offline.parts(world)
+
+		local edge = { x0 = math.huge, x1 = -math.huge, z0 = math.huge, z1 = -math.huge }
+		local walls = {}
+		for _, p in parts do
+			if p.name == "Boundary" then
+				table.insert(walls, p)
+			end
+		end
+
+		T.it("is not more than a phone can take", function()
+			T.truthy(#parts > 500)
+			T.truthy(#parts < 7000, #parts .. " parts")
+		end)
+
+		T.it("has a wall on every side that nobody jumps over, without a gap at the corners", function()
+			T.eq(#walls, 4)
+			for _, p in walls do
+				T.truthy(p.solid and p.clear == 1)
+				T.truthy(p.at[2] + p.size[2] / 2 > 100, "too high")
+				T.truthy(p.at[2] - p.size[2] / 2 < 0, "from below the ground")
+				if p.size[1] > p.size[3] then
+					edge.z0, edge.z1 = math.min(edge.z0, p.at[3]), math.max(edge.z1, p.at[3])
+				else
+					edge.x0, edge.x1 = math.min(edge.x0, p.at[1]), math.max(edge.x1, p.at[1])
+				end
+			end
+			for _, p in walls do
+				if p.size[1] > p.size[3] then
+					T.truthy(p.at[1] - p.size[1] / 2 <= edge.x0 and p.at[1] + p.size[1] / 2 >= edge.x1)
+				else
+					T.truthy(p.at[3] - p.size[3] / 2 <= edge.z0 and p.at[3] + p.size[3] / 2 >= edge.z1)
+				end
+			end
+		end)
+
+		-- What a player can stand on near the ground: solid parts and terrain.
+		local floors, holes = {}, {}
+		for _, p in parts do
+			local top = p.at[2] + p.size[2] / 2
+			if
+				p.solid
+				and p.name ~= "Boundary"
+				and top > -0.6
+				and top < 1.6
+				and p.size[1] * p.size[3] > 12
+			then
+				table.insert(floors, { cf = roblox.CFrame.new(table.unpack(p.at)), size = p.size })
+			end
+		end
+		for _, t in env.terrain do
+			if t.shape == "Block" then
+				local size = { t.size.X, t.size.Y, t.size.Z }
+				table.insert(
+					if t.material == "Air" then holes else floors,
+					{ cf = t.cf, size = size, terrain = true }
+				)
+			end
+		end
+		local function over(list, x, z, terrain)
+			for _, f in list do
+				if terrain == nil or f.terrain ~= terrain then
+					local at = f.cf:PointToObjectSpace(roblox.Vector3.new(x, f.cf.Y, z))
+					if
+						math.abs(at.X) <= f.size[1] / 2
+						and math.abs(at.Y) <= f.size[2] / 2
+						and math.abs(at.Z) <= f.size[3] / 2
+					then
+						return f.name or true
+					end
+				end
+			end
+			return false
+		end
+
+		T.it("has ground everywhere inside the wall", function()
+			for x = edge.x0 + 5, edge.x1 - 5, 5.3 do
+				for z = edge.z0 + 5, edge.z1 - 5, 5.3 do
+					-- Terrain that was taken out again does not carry anybody.
+					local carried = if over(holes, x, z) then over(floors, x, z, true) else over(floors, x, z)
+					T.truthy(carried, string.format("a hole at %.0f, %.0f", x, z))
+				end
+			end
+		end)
+
+		T.it("nothing solid stands on the way from a station to the plots", function()
+			local solid = {}
+			for _, p in parts do
+				local low, high = p.at[2] - p.size[2] / 2, p.at[2] + p.size[2] / 2
+				if
+					p.solid
+					and p.name ~= "Boundary"
+					and high > 1.5
+					and low < 4
+					and p.name ~= "StationDark"
+				then
+					table.insert(
+						solid,
+						{ cf = roblox.CFrame.new(table.unpack(p.at)), size = p.size, name = p.name }
+					)
+				end
+			end
+			for index = 0, 5 do
+				for side = 1, 2 do
+					local way = Route.approach(index, side)
+					for i = 2, #way do
+						for t = 0, 1, 0.05 do
+							local a, b = way[i - 1], way[i]
+							local x, z =
+								worldOf(index, { x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t })
+							T.falsy(
+								over(solid, x, z),
+								string.format("plot %d side %d: %s", index, side, tostring(over(solid, x, z)))
+							)
+						end
+					end
+				end
+			end
+		end)
+
+		T.it("a rented plot takes the place of its park", function()
+			local rented = folder()
+			local data = Schema.template()
+			Actions.claim(data, ctx, 2)
+			local owner = { Name = "Owner", DisplayName = "Owner", UserId = 1 }
+			PlotBuilder.build(owner, 2, data, ctx, rented, {})
+			for _, p in Offline.parts(rented) do
+				T.falsy(p.group == "Park", "no park on it")
+			end
 		end)
 	end)
 end

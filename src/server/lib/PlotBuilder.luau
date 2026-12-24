@@ -33,6 +33,7 @@ local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: M
 local AssetLibrary = require(script.Parent:WaitForChild("AssetLibrary") :: ModuleScript) :: any
 local GradeTag = require(script.Parent:WaitForChild("GradeTag") :: ModuleScript) :: any
 local Lounge = require(script.Parent:WaitForChild("Lounge") :: ModuleScript) :: any
+local Park = require(script.Parent:WaitForChild("Park") :: ModuleScript) :: any
 local Trees = require(script.Parent:WaitForChild("Trees") :: ModuleScript) :: any
 local VipTag = require(script.Parent:WaitForChild("VipTag") :: ModuleScript) :: any
 
@@ -464,17 +465,6 @@ local function buildNextRoom(frame: CFrame, studio: any, folder: Folder)
 	anchor:SetAttribute("StudioId", studio.id)
 end
 
--- A few trees on land nobody uses, at these x, far enough from the street to leave the view open.
-local function grove(frame: CFrame, xs: { number }, seed: number, folder: Folder)
-	local random = Random.new(seed)
-	for _, x in xs do
-		local z = random:NextNumber(48, 76)
-		local at = plotPoint(frame, x + random:NextNumber(-4, 4), GROUND, z).Position
-		Trees.any(at, random:NextNumber(1, 1.4), random, folder)
-		Trees.bush(plotPoint(frame, x + 9, GROUND, z - 9).Position, 1, random, folder)
-	end
-end
-
 local function buildLand(
 	frame: CFrame,
 	stage: number,
@@ -506,7 +496,7 @@ local function buildLand(
 		)
 		if not owned and index > stage + 1 then
 			ground.Material = Enum.Material.Grass
-			grove(frame, { x0 + parcel.width * 0.3, x0 + parcel.width * 0.72 }, index, folder)
+			Park.meadow(frame * CFrame.new(PLOT_W, GROUND, 0), x0, x1, index, folder)
 		end
 		local suffix = if owned then "_Owned" elseif index == stage + 1 then "_ForSale" else nil
 		if suffix then
@@ -546,7 +536,7 @@ local function buildLand(
 	folder.Parent = parent
 end
 
--- A plot nobody owns yet: bare sand behind a low fence, with a sign (D35). The folder's attributes
+-- A plot nobody owns yet: a park behind a low fence, with a sign (D35, D53). The folder's attributes
 -- tell the client's plot picker where it is; parts far away may not have streamed in.
 function PlotBuilder.buildVacant(index: number, parent: Instance): Folder
 	local frame = PlotBuilder.plotFrame(index)
@@ -559,7 +549,7 @@ function PlotBuilder.buildVacant(index: number, parent: Instance): Folder
 	folder:SetAttribute("Size", Vector3.new(w, 0, depth))
 	plotBox(frame, "VacantLand", 0, 0, 0, w, g, depth, LAWN, folder).Material = Enum.Material.Grass
 	local middle = w / 2
-	grove(frame, { 24, 62, 96, 164, 200, 238 }, 100 + index, folder)
+	Park.free(frame * CFrame.new(w, g, 0), index, folder)
 	for _, span in { { 0, middle - 14 }, { middle + 14, w } } do
 		plotBox(frame, "FenceRail", span[1], g + 1.5, 1, span[2], g + 1.8, 1.3, OAK, folder)
 		for x = span[1], span[2], (span[2] - span[1]) / 12 do

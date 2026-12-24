@@ -13,8 +13,8 @@ Tandai `[x]` begitu poinnya di-commit. Kalau pekerjaan terputus, lanjutkan dari 
 - [x] 7. Ikon buatan sendiri yang lebih matang (Cash, rumah, dan lainnya), satu tema dengan game.
 - [x] 8. WAIT HERE jadi ruang tunggu dengan sofa dan kursi; klien duduk.
 - [x] 9. Gedung latar jadi parodi gedung dunia nyata, masing-masing unik.
-- [ ] 10. Pembatas di sisi luar peta.
-- [ ] 11. Isi dataran kosong di area City Station di tengah peta.
+- [x] 10. Pembatas di sisi luar peta.
+- [x] 11. Isi dataran kosong di area City Station di tengah peta.
 - [ ] 12. Transisi ke Music Store dan kembali yang lebih halus dan cocok dengan peta.
 - [ ] 13. Poles tambahan yang membuang kesan asal jadi.
 - [ ] 14. Catat keputusan (D53), perbarui HANDOFF, laporan penutup.
