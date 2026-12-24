@@ -1,0 +1,2021 @@
+{
+ "SM_Mic_Dynamic_T1": {
+  "out": {
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "XLR"
+  }
+ },
+ "SM_Mic_Dynamic_T2": {
+  "out": {
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "XLR"
+  }
+ },
+ "SM_Mic_Dynamic_T3": {
+  "out": {
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "XLR"
+  }
+ },
+ "SM_Mic_Dynamic_T4": {
+  "out": {
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "XLR"
+  }
+ },
+ "SM_Mic_Dynamic_T5": {
+  "out": {
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "XLR"
+  }
+ },
+ "SM_Amp_Basic_T1": {
+  "in": {
+   "position": [
+    0.72,
+    1.44,
+    -0.512
+   ],
+   "normal": [
+    0,
+    0,
+    -1
+   ],
+   "connector": "TS_QUARTER"
+  },
+  "line_out": {
+   "position": [
+    0.3,
+    1.24,
+    0.512
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "power": {
+   "position": [
+    -0.32,
+    1.06,
+    0.512
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_Amp_Basic_T2": {
+  "in": {
+   "position": [
+    0.72,
+    1.44,
+    -0.512
+   ],
+   "normal": [
+    0,
+    0,
+    -1
+   ],
+   "connector": "TS_QUARTER"
+  },
+  "line_out": {
+   "position": [
+    0.3,
+    1.24,
+    0.512
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "power": {
+   "position": [
+    -0.32,
+    1.06,
+    0.512
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_Amp_Basic_T3": {
+  "in": {
+   "position": [
+    0.72,
+    1.44,
+    -0.512
+   ],
+   "normal": [
+    0,
+    0,
+    -1
+   ],
+   "connector": "TS_QUARTER"
+  },
+  "line_out": {
+   "position": [
+    0.3,
+    1.24,
+    0.512
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "power": {
+   "position": [
+    -0.32,
+    1.06,
+    0.512
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_Amp_Basic_T4": {
+  "in": {
+   "position": [
+    0.72,
+    1.44,
+    -0.512
+   ],
+   "normal": [
+    0,
+    0,
+    -1
+   ],
+   "connector": "TS_QUARTER"
+  },
+  "line_out": {
+   "position": [
+    0.3,
+    1.24,
+    0.512
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "power": {
+   "position": [
+    -0.32,
+    1.06,
+    0.512
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_Amp_Basic_T5": {
+  "in": {
+   "position": [
+    0.72,
+    1.44,
+    -0.512
+   ],
+   "normal": [
+    0,
+    0,
+    -1
+   ],
+   "connector": "TS_QUARTER"
+  },
+  "line_out": {
+   "position": [
+    0.3,
+    1.24,
+    0.512
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "power": {
+   "position": [
+    -0.32,
+    1.06,
+    0.512
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_PowerStrip_4_T1": {
+  "s1": {
+   "position": [
+    0.54,
+    0.182,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "connector": "POWER"
+  },
+  "s2": {
+   "position": [
+    0.22,
+    0.182,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "connector": "POWER"
+  },
+  "s3": {
+   "position": [
+    -0.1,
+    0.182,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "connector": "POWER"
+  },
+  "s4": {
+   "position": [
+    -0.42,
+    0.182,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_PowerStrip_4_T2": {
+  "s1": {
+   "position": [
+    0.54,
+    0.182,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "connector": "POWER"
+  },
+  "s2": {
+   "position": [
+    0.22,
+    0.182,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "connector": "POWER"
+  },
+  "s3": {
+   "position": [
+    -0.1,
+    0.182,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "connector": "POWER"
+  },
+  "s4": {
+   "position": [
+    -0.42,
+    0.182,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_PowerStrip_4_T3": {
+  "s1": {
+   "position": [
+    0.54,
+    0.182,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "connector": "POWER"
+  },
+  "s2": {
+   "position": [
+    0.22,
+    0.182,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "connector": "POWER"
+  },
+  "s3": {
+   "position": [
+    -0.1,
+    0.182,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "connector": "POWER"
+  },
+  "s4": {
+   "position": [
+    -0.42,
+    0.182,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_PowerStrip_4_T4": {
+  "s1": {
+   "position": [
+    0.54,
+    0.182,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "connector": "POWER"
+  },
+  "s2": {
+   "position": [
+    0.22,
+    0.182,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "connector": "POWER"
+  },
+  "s3": {
+   "position": [
+    -0.1,
+    0.182,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "connector": "POWER"
+  },
+  "s4": {
+   "position": [
+    -0.42,
+    0.182,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_PowerStrip_4_T5": {
+  "s1": {
+   "position": [
+    0.54,
+    0.182,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "connector": "POWER"
+  },
+  "s2": {
+   "position": [
+    0.22,
+    0.182,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "connector": "POWER"
+  },
+  "s3": {
+   "position": [
+    -0.1,
+    0.182,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "connector": "POWER"
+  },
+  "s4": {
+   "position": [
+    -0.42,
+    0.182,
+    0
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_Guitar_SStyle_T1": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Guitar_SStyle_T2": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Guitar_SStyle_T3": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Guitar_SStyle_T4": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Guitar_SStyle_T5": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Guitar_TStyle_T1": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Guitar_TStyle_T2": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Guitar_TStyle_T3": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Guitar_TStyle_T4": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Guitar_TStyle_T5": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Guitar_LPStyle_T1": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Guitar_LPStyle_T2": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Guitar_LPStyle_T3": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Guitar_LPStyle_T4": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Guitar_LPStyle_T5": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Mixer_4ch_T1": {
+  "in1": {
+   "position": [
+    0.55,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "XLR"
+  },
+  "in2": {
+   "position": [
+    0.33,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "XLR"
+  },
+  "in3": {
+   "position": [
+    0.1,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "in4": {
+   "position": [
+    -0.1,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "main_out": {
+   "position": [
+    -0.35,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "power": {
+   "position": [
+    -0.6,
+    0.13,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_Mixer_4ch_T2": {
+  "in1": {
+   "position": [
+    0.55,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "XLR"
+  },
+  "in2": {
+   "position": [
+    0.33,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "XLR"
+  },
+  "in3": {
+   "position": [
+    0.1,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "in4": {
+   "position": [
+    -0.1,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "main_out": {
+   "position": [
+    -0.35,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "power": {
+   "position": [
+    -0.6,
+    0.13,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_Mixer_4ch_T3": {
+  "in1": {
+   "position": [
+    0.55,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "XLR"
+  },
+  "in2": {
+   "position": [
+    0.33,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "XLR"
+  },
+  "in3": {
+   "position": [
+    0.1,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "in4": {
+   "position": [
+    -0.1,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "main_out": {
+   "position": [
+    -0.35,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "power": {
+   "position": [
+    -0.6,
+    0.13,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_Mixer_4ch_T4": {
+  "in1": {
+   "position": [
+    0.55,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "XLR"
+  },
+  "in2": {
+   "position": [
+    0.33,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "XLR"
+  },
+  "in3": {
+   "position": [
+    0.1,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "in4": {
+   "position": [
+    -0.1,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "main_out": {
+   "position": [
+    -0.35,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "power": {
+   "position": [
+    -0.6,
+    0.13,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_Mixer_4ch_T5": {
+  "in1": {
+   "position": [
+    0.55,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "XLR"
+  },
+  "in2": {
+   "position": [
+    0.33,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "XLR"
+  },
+  "in3": {
+   "position": [
+    0.1,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "in4": {
+   "position": [
+    -0.1,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "main_out": {
+   "position": [
+    -0.35,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "power": {
+   "position": [
+    -0.6,
+    0.13,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_Mixer_2ch_T1": {
+  "in1": {
+   "position": [
+    0.26,
+    0.12,
+    0.372
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "XLR"
+  },
+  "in2": {
+   "position": [
+    0.09,
+    0.12,
+    0.372
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TS_QUARTER"
+  },
+  "main_out": {
+   "position": [
+    -0.09,
+    0.12,
+    0.372
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "power": {
+   "position": [
+    -0.26,
+    0.1,
+    0.372
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_Mixer_2ch_T2": {
+  "in1": {
+   "position": [
+    0.26,
+    0.12,
+    0.372
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "XLR"
+  },
+  "in2": {
+   "position": [
+    0.09,
+    0.12,
+    0.372
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TS_QUARTER"
+  },
+  "main_out": {
+   "position": [
+    -0.09,
+    0.12,
+    0.372
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "power": {
+   "position": [
+    -0.26,
+    0.1,
+    0.372
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_Mixer_2ch_T3": {
+  "in1": {
+   "position": [
+    0.26,
+    0.12,
+    0.372
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "XLR"
+  },
+  "in2": {
+   "position": [
+    0.09,
+    0.12,
+    0.372
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TS_QUARTER"
+  },
+  "main_out": {
+   "position": [
+    -0.09,
+    0.12,
+    0.372
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "power": {
+   "position": [
+    -0.26,
+    0.1,
+    0.372
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_Mixer_2ch_T4": {
+  "in1": {
+   "position": [
+    0.26,
+    0.12,
+    0.372
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "XLR"
+  },
+  "in2": {
+   "position": [
+    0.09,
+    0.12,
+    0.372
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TS_QUARTER"
+  },
+  "main_out": {
+   "position": [
+    -0.09,
+    0.12,
+    0.372
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "power": {
+   "position": [
+    -0.26,
+    0.1,
+    0.372
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_Mixer_2ch_T5": {
+  "in1": {
+   "position": [
+    0.26,
+    0.12,
+    0.372
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "XLR"
+  },
+  "in2": {
+   "position": [
+    0.09,
+    0.12,
+    0.372
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TS_QUARTER"
+  },
+  "main_out": {
+   "position": [
+    -0.09,
+    0.12,
+    0.372
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "power": {
+   "position": [
+    -0.26,
+    0.1,
+    0.372
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_Speaker_Small_T1": {
+  "in": {
+   "position": [
+    0.12,
+    0.72,
+    0.362
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "power": {
+   "position": [
+    -0.12,
+    0.46,
+    0.362
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_Speaker_Small_T2": {
+  "in": {
+   "position": [
+    0.12,
+    0.72,
+    0.362
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "power": {
+   "position": [
+    -0.12,
+    0.46,
+    0.362
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_Speaker_Small_T3": {
+  "in": {
+   "position": [
+    0.12,
+    0.72,
+    0.362
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "power": {
+   "position": [
+    -0.12,
+    0.46,
+    0.362
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_Speaker_Small_T4": {
+  "in": {
+   "position": [
+    0.12,
+    0.72,
+    0.362
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "power": {
+   "position": [
+    -0.12,
+    0.46,
+    0.362
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_Speaker_Small_T5": {
+  "in": {
+   "position": [
+    0.12,
+    0.72,
+    0.362
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "power": {
+   "position": [
+    -0.12,
+    0.46,
+    0.362
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_Guitar_Acoustic_T1": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Guitar_Acoustic_T2": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Guitar_Acoustic_T3": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Guitar_Acoustic_T4": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Guitar_Acoustic_T5": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Guitar_Legend_CopperHowl": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Mic_Legend_LanternQuarter": {
+  "out": {
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "XLR"
+  }
+ },
+ "SM_Synth_Legend_NeonAbacus": {
+  "out": {
+   "position": [
+    0.3,
+    0.16,
+    0.412
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "power": {
+   "position": [
+    -0.3,
+    0.16,
+    0.412
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_Guitar_Legend_StarlingAvenue": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Guitar_Epic_EmberTurbine": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Guitar_Epic_MoonlitTram": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Mic_Epic_SugarSatellite": {
+  "out": {
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "XLR"
+  }
+ },
+ "SM_Guitar_Epic_JuniperFerry": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Guitar_Rare_BrittleCoil": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Guitar_Rare_TinBasilisk": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Guitar_Rare_BrineFins": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Amp_Rare_SaffronQuay": {
+  "in": {
+   "position": [
+    0.72,
+    1.44,
+    -0.512
+   ],
+   "normal": [
+    0,
+    0,
+    -1
+   ],
+   "connector": "TS_QUARTER"
+  },
+  "line_out": {
+   "position": [
+    0.3,
+    1.24,
+    0.512
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "power": {
+   "position": [
+    -0.32,
+    1.06,
+    0.512
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_Guitar_Rare_CobaltTeaRoom": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Mixer_Rare_VaultDaybreak": {
+  "in1": {
+   "position": [
+    0.55,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "XLR"
+  },
+  "in2": {
+   "position": [
+    0.33,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "XLR"
+  },
+  "in3": {
+   "position": [
+    0.1,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "in4": {
+   "position": [
+    -0.1,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "main_out": {
+   "position": [
+    -0.35,
+    0.2,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TRS_QUARTER"
+  },
+  "power": {
+   "position": [
+    -0.6,
+    0.13,
+    0.562
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "POWER"
+  }
+ },
+ "SM_Mic_Rare_GumdropSignal": {
+  "out": {
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "XLR"
+  }
+ },
+ "SM_Guitar_Rare_WillowBench": {
+  "out": {
+   "position": [
+    -0.05,
+    0,
+    0
+   ],
+   "normal": [
+    0,
+    -1,
+    0
+   ],
+   "connector": "TS_QUARTER"
+  }
+ },
+ "SM_Lyre_Mythic_Tidebell": {
+  "out": {
+   "position": [
+    0,
+    0.24,
+    0.11
+   ],
+   "normal": [
+    0,
+    0,
+    1
+   ],
+   "connector": "TS_QUARTER"
+  }
+ }
+}

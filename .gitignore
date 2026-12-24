@@ -14,3 +14,7 @@ roblox.yml
 .vscode/
 .DS_Store
 Thumbs.db
+
+# 3D pipeline intermediates
+art/blender/_tools/build/
+*.blend1

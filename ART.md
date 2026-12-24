@@ -2,7 +2,7 @@
 
 Status: v0.2, 2026-12-09. Keputusan pendukung: `DECISIONS.md` D7, D8, D9, D10. Daftar aset M1–M3: D11.
 
-**Kapan:** model final dibuat **setelah gerbang M0 lulus**. Prototipe M0 memakai blok berwarna. Sebelum itu, yang dikerjakan hanya standar dan satu style tile.
+**Kapan:** model 3D dibuat lebih dulu, sebelum kode M1 dilanjutkan (D30, mengganti rencana menunggu gerbang M0). Hasilnya di `art/blender/` (mulai dari `README.md`) dan `art/export/`.
 
 ---
 

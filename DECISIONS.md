@@ -560,3 +560,15 @@ Draf dibuat Antigravity (commit `8cf7ff6`), direview pemilik, lalu direvisi sesi
 4. **Warna kulit netral alami**, 6 nada (`COMMON_SKIN_TONES` S1–S6), diatur lewat body colors Roblox, bukan lewat palet tekstur.
 5. Anggota band istimewa tetap abu-abu tanpa wajah (D14 dan seterusnya). Aturan ini tidak berubah.
 6. **Klien biasa tidak memakai label grade** (pemilik: "Ya, hapus label"). Grade hanya untuk band istimewa dan alat koleksi (D16–D17). Warna `#968E84` tetap dipakai, tetapi sebagai warna kartu klien biasa di UI (`CLIENT_CARD` di `gen.mjs`), bukan sebagai grade. Lembar `common_grade_kit.svg` diganti nama menjadi `common_kit.svg`.
+
+---
+
+## 2026-12-24 — D30. Desain Figma diterapkan ke Blender sebelum kode dilanjutkan
+
+Diminta pemilik ("kita lebih baik menerapkan design yang ada di figma ke blender terlebih dahulu. semuanya"). (D29 ada di cabang `m1-vertical-slice`.)
+
+1. **Urutan kerja berubah.** ART.md semula menunda model final sampai gerbang M0 lulus. Sekarang aset 3D dikerjakan lebih dulu; kode M1 berhenti di cabang `m1-vertical-slice` (gelombang D) dan dilanjutkan setelahnya. Gerbang M0 tetap harus dijawab lewat playtest.
+2. **Geometri diambil langsung dari `art/concept/_tools/gen.mjs`**, sumber lembar Figma, bukan digambar ulang. Hasil dan cara membuat ulang: `art/blender/README.md`.
+3. **Cakupan:** semua desain yang punya lembar bentuk: 12 alat × 5 tier, 4 colokan, 2 ruangan, dekorasi, 17 band istimewa (alat, pajangan, anggota), 40 NPC, dan plot melebar tahap 1–5.
+4. **Tidak dibuat:** gedung 5 lantai (dibatalkan D24), denah plot dan server versi lama (diganti D24–D25), moodboard kota (belum desain final), logo band (gambar 2D, menjadi decal), 23 band roster yang baru berupa daftar, dan alat M2 (ART.md §7.3) yang belum punya konsep.
+5. **Tekstur karakter terpisah** (`T_Palette_NPC_512`): palet bersama ditambah 6 warna kulit, 2 warna wajah, dan abu netral. `T_Palette_512` tidak berubah.
