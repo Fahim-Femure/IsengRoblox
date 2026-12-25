@@ -48,7 +48,7 @@ return function(T)
 			T.eq(NextStudio.missing(goal), "The Practice Room needs 250 more Cash.")
 			local two = { "garage_booth", "practice_room" }
 			goal = NextStudio.goal({ cash = 500, reputation = 50, studios = two })
-			T.eq(NextStudio.missing(goal), "The Band Room needs 5,500 more Cash and 100 more reputation.")
+			T.eq(NextStudio.missing(goal), "The Band Room needs 5.5K more Cash and 100 more reputation.")
 		end)
 
 		T.it("is over when every room is built", function()

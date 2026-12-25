@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Money = require(Shared:WaitForChild("economy"):WaitForChild("Money") :: ModuleScript) :: any
 local Store = require(Shared:WaitForChild("store"):WaitForChild("Store") :: ModuleScript) :: any
 local StoreProps = require(Shared:WaitForChild("ui"):WaitForChild("StoreProps") :: ModuleScript) :: any
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
@@ -124,7 +125,7 @@ local function action(parent: Instance, x: number, y: number, w: number, item: a
 		local b, face = Theme.key(parent, "Buy", color.accent, color.accentShade, 8)
 		b.Position = UDim2.fromOffset(px(x), px(y))
 		b.Size = UDim2.fromOffset(px(w), px(KEY_H))
-		local price = Store.withCommas(Store.price(item, player))
+		local price = Money.short(Store.price(item, player))
 		local wordW, priceW = widthOf("Buy", "item"), widthOf(price, "item")
 		local at = (w - wordW - priceW - 27) / 2
 		Theme.textAt(face, "Buy", "item", color.ink, at, 0, wordW, KEY_H - 3)
@@ -139,7 +140,7 @@ local function action(parent: Instance, x: number, y: number, w: number, item: a
 	local good = state == "owned" or state == "bought"
 	local text, icon = "Coming soon", "clock"
 	if state == "short" then
-		text = string.format("Need %s more", Store.withCommas(Store.price(item, player) - player.cash))
+		text = string.format("Need %s more", Money.short(Store.price(item, player) - player.cash))
 		icon = "alert"
 	elseif state == "locked" then
 		text = string.format("Reputation %d/%d", player.reputation, Store.minReputation(item))
@@ -343,7 +344,7 @@ function StoreView.panel(
 		local title = Theme.textAt(frame, section.name, "number", color.text, 62, 8, 170, 44)
 		closeKey(frame, w - 52, 8, calls.close)
 		-- The panel covers the wallet, so it shows Cash and Reputation itself.
-		local cash, reputation = Store.withCommas(player.cash), Store.withCommas(player.reputation)
+		local cash, reputation = Money.short(player.cash), Money.short(player.reputation)
 		local cashW, repW = widthOf(cash, "item"), widthOf(reputation, "item")
 		local wallet =
 			Theme.box(frame, "Wallet", w - 60 - cashW - repW - 74, 8, cashW + repW + 74, 44, color.well, 8)
@@ -415,7 +416,7 @@ end
 function StoreView.tag(gui: BillboardGui, item: any, look: Look)
 	gui:ClearAllChildren()
 	local state, player = look.state, look.player
-	local second, icon, tint = Store.withCommas(Store.price(item, player)), nil :: string?, color.text
+	local second, icon, tint = Money.short(Store.price(item, player)), nil :: string?, color.text
 	if state == "soon" then
 		second, icon, tint = "Coming soon", "clock", color.textMuted
 	elseif state == "owned" then

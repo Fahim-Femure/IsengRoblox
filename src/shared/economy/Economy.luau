@@ -1,6 +1,8 @@
 --!strict
 -- Prices and payouts (GDD 7.2). Pure: every number is checked, nothing here can return NaN,
 -- infinity or a negative amount, so callers can trust the results without re-checking.
+local Money = require("./Money")
+
 local Economy = {}
 
 -- A finite number, or nil (rejects NaN, +/-inf and non-numbers).
@@ -24,14 +26,14 @@ local function nonNegative(value: unknown, fallback: number): number
 end
 
 -- Price of the next copy when `owned` copies are already owned: baseCost * growth ^ owned. `cut`: the share
--- the player pays less (city/City).
+-- the player pays less (city/City). Large prices are round, so a tag can tell all of it (Money).
 function Economy.itemCost(baseCost: number, growth: number, owned: number, cut: number?): number
 	local base = nonNegative(baseCost, 0)
 	local g = math.max(1, nonNegative(growth, 1))
 	local n = math.floor(nonNegative(owned, 0))
 	local share = 1 - math.clamp(nonNegative(cut, 0), 0, 1)
-	local cost = math.floor(base * g ^ n * share + 0.5)
-	return Economy.finite(cost) or math.huge
+	local cost = Economy.finite(base * g ^ n * share)
+	return if cost then Money.round(cost) else math.huge
 end
 
 -- satisfaction 0..1 -> payout multiplier min..max (linear, clamped).

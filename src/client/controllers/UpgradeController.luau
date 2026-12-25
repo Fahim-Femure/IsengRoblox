@@ -60,10 +60,7 @@ local function render()
 	prompt.ActionText = if g.ready then "Build" else "What do I need?"
 	prompt.HoldDuration = if g.ready then HOLD_SECONDS else 0
 	lines.name.Text = g.name
-	lines.cash.Text = HudView.withCommas(math.min(g.cash, g.price))
-		.. " / "
-		.. HudView.withCommas(g.price)
-		.. " Cash"
+	lines.cash.Text = HudView.short(math.min(g.cash, g.price)) .. " / " .. HudView.short(g.price) .. " Cash"
 	lines.reputation.Text = if g.minReputation > 0
 		then string.format("Reputation %d / %d", math.min(g.reputation, g.minReputation), g.minReputation)
 		else "No reputation needed"

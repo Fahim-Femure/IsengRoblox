@@ -98,8 +98,8 @@ end
 
 -- Two amounts of the same thing.
 local function amounts(icon: string, text: string, sub: string, command: string, list: { number }): any
-	local r = send(icon, text, sub, "+" .. HudView.withCommas(list[2]), command, list[2])
-	r.secondButton = "+" .. HudView.withCommas(list[1])
+	local r = send(icon, text, sub, "+" .. HudView.short(list[2]), command, list[2])
+	r.secondButton = "+" .. HudView.short(list[1])
 	r.secondCalm = true
 	r.onSecond = function()
 		ask(command, list[1])

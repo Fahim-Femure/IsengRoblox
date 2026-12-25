@@ -5,8 +5,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-local Store = require(
-	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("store"):WaitForChild("Store") :: ModuleScript
+local Money = require(
+	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("economy"):WaitForChild("Money") :: ModuleScript
 ) :: any
 local ui = script.Parent.Parent:WaitForChild("ui")
 local Icons = require(ui:WaitForChild("Icons") :: ModuleScript) :: any
@@ -140,7 +140,7 @@ local function rowKey(
 	end
 	if look.cost then
 		Theme.fit(word(face, value, look.ink, 4, 19), "item", w - 12)
-		local price = Store.withCommas(look.cost)
+		local price = Money.short(look.cost)
 		local priceW = math.min(Theme.textWidth(price, "item") / Theme.scale(), w - 30)
 		local at = (w - priceW - 19) / 2
 		Icons.draw(face, "cash", at, 23, 16, nil, look.face)
@@ -185,7 +185,7 @@ local function addRow(list: ScrollingFrame, index: number, row: Row)
 	if pills then
 		local x = left
 		if row.cash then
-			x = pill(r, "cash", Store.withCommas(row.cash), x, 30, GOLD_FACE, color.accent, GOLD_TEXT)
+			x = pill(r, "cash", Money.short(row.cash), x, 30, GOLD_FACE, color.accent, GOLD_TEXT)
 		end
 		if row.reputation then
 			x = pill(r, "reputation", "+" .. row.reputation, x, 30, color.panel, color.line, color.text)

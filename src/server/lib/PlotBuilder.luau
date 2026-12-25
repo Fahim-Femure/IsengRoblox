@@ -27,6 +27,7 @@ local Collection =
 local Inventory = require(studioFolder:WaitForChild("Inventory") :: ModuleScript) :: any
 local Layout = require(studioFolder:WaitForChild("Layout") :: ModuleScript) :: any
 local Robux = require(Shared:WaitForChild("robux"):WaitForChild("Robux") :: ModuleScript) :: any
+local Money = require(Shared:WaitForChild("economy"):WaitForChild("Money") :: ModuleScript) :: any
 local Store = require(Shared:WaitForChild("store"):WaitForChild("Store") :: ModuleScript) :: any
 local Style = require(Shared:WaitForChild("clients"):WaitForChild("Style") :: ModuleScript) :: any
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
@@ -406,7 +407,7 @@ local function buildSaleSign(frame: CFrame, parcel: any, studio: any, folder: Fo
 	board.CanCollide = false
 	boardText(
 		board,
-		string.format("FOR SALE\n%s\n%s Cash", studio.displayName, Store.withCommas(studio.price))
+		string.format("FOR SALE\n%s\n%s Cash", studio.displayName, Money.short(studio.price))
 			.. (
 				if studio.minReputation > 0
 					then string.format(" and %s reputation", Store.withCommas(studio.minReputation))

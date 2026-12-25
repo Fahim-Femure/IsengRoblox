@@ -2,7 +2,9 @@
 -- Draws the parts of the HUD (D32) from plain data: wallet, picture keys, wiring bar, client card,
 -- banners. It keeps no game state and decides nothing; HudController owns the data and the layout.
 -- Design: Figma page "HUD game (UI)". Sizes are design pixels, see Theme.
+local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Icons = require(script.Parent:WaitForChild("Icons") :: ModuleScript) :: any
 local ModelThumb = require(script.Parent:WaitForChild("ModelThumb") :: ModuleScript) :: any
@@ -11,6 +13,7 @@ local Theme = require(script.Parent:WaitForChild("Theme") :: ModuleScript) :: an
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
+local Money = require(Shared:WaitForChild("economy"):WaitForChild("Money") :: ModuleScript) :: any
 local Store = require(Shared:WaitForChild("store"):WaitForChild("Store") :: ModuleScript) :: any
 local StoreProps = require(Shared:WaitForChild("ui"):WaitForChild("StoreProps") :: ModuleScript) :: any
 local portStyles = require(Shared:WaitForChild("config"):WaitForChild("portStyles") :: ModuleScript) :: any
@@ -140,7 +143,8 @@ end
 
 -- Wallet -------------------------------------------------------------------------
 
-HudView.withCommas = Store.withCommas
+HudView.withCommas = Store.withCommas -- counts
+HudView.short = Money.short -- Cash
 
 -- Fills `frame` and makes it as wide as the numbers need.
 function HudView.wallet(frame: Frame, cash: number, reputation: number)
@@ -159,14 +163,42 @@ function HudView.wallet(frame: Frame, cash: number, reputation: number)
 	end
 	Icons.draw(frame, "cash", x - 1, 12, 20)
 	x += 26
-	number(HudView.withCommas(cash))
+	number(HudView.short(cash))
 	x += 8
 	Theme.box(frame, "Divider", x, 11, 1, 22, color.line)
 	x += 9
 	Icons.draw(frame, "reputation", x - 1, 12, 20)
 	x += 26
-	number(HudView.withCommas(reputation))
+	number(HudView.short(reputation))
 	frame.Size = UDim2.fromOffset(px(x + 14), px(44))
+end
+
+-- How wide `wallet` makes itself, in screen pixels.
+function HudView.walletWidth(cash: number, reputation: number): number
+	local numbers = widthOf(HudView.short(cash), "number") + widthOf(HudView.short(reputation), "number")
+	return px(14 + 26 + 8 + 9 + 26 + 14 + numbers)
+end
+
+-- "+1.2K" rises out of the wallet and fades.
+function HudView.gain(frame: Frame, amount: number)
+	local holder = frame.Parent
+	if not holder then
+		return
+	end
+	local label = Theme.text(holder, "+" .. HudView.short(amount), "number", color.accent)
+	label.Name = "Gain"
+	label.AnchorPoint = Vector2.new(0, 0)
+	label.TextStrokeTransparency = 0.5
+	label.TextStrokeColor3 = color.ink
+	label.Size = UDim2.fromOffset(px(120), px(24))
+	label.ZIndex = 6
+	local from = frame.Position + UDim2.fromOffset(px(40) - frame.Size.X.Offset, px(44))
+	label.Position = from + UDim2.fromOffset(0, px(22))
+	local info = TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(label, info, { Position = from }):Play()
+	local fade = TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.75)
+	TweenService:Create(label, fade, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	Debris:AddItem(label, 1.3)
 end
 
 -- Right column: Clients, Music Store, Gear, view; in the store only Clients and the way back ---------
@@ -807,9 +839,7 @@ function HudView.goal(parent: Instance, goal: Goal, w: number, build: () -> ()):
 		else
 			Icons.draw(frame, icon, x - 1, y - 1, 16)
 		end
-		local value = if met
-			then HudView.withCommas(need)
-			else HudView.withCommas(have) .. " / " .. HudView.withCommas(need)
+		local value = if met then HudView.short(need) else HudView.short(have) .. " / " .. HudView.short(need)
 		local textW = widthOf(value, "small")
 		Theme.textAt(
 			frame,

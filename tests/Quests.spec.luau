@@ -222,12 +222,12 @@ return function(T)
 			for _, list in { config.daily, config.weekly } do
 				for _, t in list do
 					local q = { id = t.id, goal = 1234, archetypeId = archetypes[1].id }
-					T.truthy(string.find(Quests.textOf(q), "1,?234"), t.id .. ": " .. Quests.textOf(q))
+					T.truthy(string.find(Quests.textOf(q), "1%.?23"), t.id .. ": " .. Quests.textOf(q))
 					T.truthy(t.goal > 0 and t.cash > 0 and t.reputation >= 0)
 				end
 			end
 			T.truthy(#config.daily > config.dailyCount, "without a client quest there must still be enough")
-			T.eq(Quests.textOf({ id = "d_earn", goal = 1200 }), "Earn 1,200 Cash from clients")
+			T.eq(Quests.textOf({ id = "d_earn", goal = 1200 }), "Earn 1.2K Cash from clients")
 			T.eq(Quests.textOf({ id = "d_earn", goal = 600 }), "Earn 600 Cash from clients")
 		end)
 	end)

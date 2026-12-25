@@ -48,7 +48,7 @@ local function render()
 			button = if quest.claimed
 				then "Done"
 				elseif done then "Claim"
-				else HudView.withCommas(quest.progress) .. " / " .. HudView.withCommas(quest.goal),
+				else HudView.short(quest.progress) .. " / " .. HudView.short(quest.goal),
 			enabled = done and not quest.claimed,
 			onClick = function()
 				local remotes = ReplicatedStorage:WaitForChild("Remotes")

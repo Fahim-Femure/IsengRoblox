@@ -3,6 +3,7 @@
 -- server uses it to check that a buyer is in the store, the client for its cards and price tags. The
 -- purchase itself is decided by game/Actions.
 local Economy = require("../economy/Economy")
+local Money = require("../economy/Money")
 local Types = require("../types")
 local plot = require("../config/plot")
 local shopList = require("../config/shop")
@@ -147,7 +148,7 @@ function Store.note(item: Item, player: Player, state: ItemState): string
 	elseif state == "needed" then
 		return "For your first client"
 	elseif state == "short" or state == "locked" then
-		return "Price " .. Store.withCommas(Store.price(item, player))
+		return "Price " .. Money.short(Store.price(item, player))
 	elseif entry and entry.kind == "cable" and state ~= "buy" then
 		return "Used on every cable"
 	end

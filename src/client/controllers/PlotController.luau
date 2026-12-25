@@ -8,6 +8,8 @@ local Workspace = game:GetService("Workspace")
 
 local world = script.Parent.Parent:WaitForChild("world")
 local CameraAim = require(world:WaitForChild("CameraAim") :: ModuleScript) :: any
+local HudView =
+	require(script.Parent.Parent:WaitForChild("ui"):WaitForChild("HudView") :: ModuleScript) :: any
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 
 local LOOK_SECONDS = 0.25
@@ -174,7 +176,11 @@ function PlotController.start()
 		drawOutline(nil)
 		HudController.setPicker(nil)
 		if typeof(s.granted) == "number" and s.granted > 0 then
-			HudController.showMessage(string.format("You got %d Cash to start!", s.granted), "success", 4)
+			HudController.showMessage(
+				string.format("You got %s Cash to start!", HudView.short(s.granted)),
+				"success",
+				4
+			)
 		end
 	end)
 end

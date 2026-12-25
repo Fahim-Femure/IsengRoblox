@@ -2,6 +2,7 @@
 -- Daily and weekly quests (GDD 9, M2 K9). Pure: the time (Unix seconds, UTC) and a seed are passed in, so
 -- the same player gets the same quests on every server. Days change at 00:00 UTC, weeks on Monday.
 -- Nothing is lost by staying away: what was finished and not claimed is paid when new quests come.
+local Money = require("../economy/Money")
 local archetypes = require("../config/archetypes")
 local config = require("../config/quests")
 local studios = require("../config/studios")
@@ -210,17 +211,12 @@ function Quests.claim(data: any, span: string, index: number): (number?, string?
 	return reward(data, quest), nil
 end
 
-local function withCommas(n: number): string
-	local text = tostring(math.floor(n))
-	return (string.gsub(string.reverse(string.gsub(string.reverse(text), "(%d%d%d)", "%1,")), "^,", ""))
-end
-
 function Quests.textOf(quest: Quest): string
 	local kind = templates[quest.id].kind
 	if kind == "sessions" then
 		return string.format("Finish %d sessions", quest.goal)
 	elseif kind == "earn" then
-		return "Earn " .. withCommas(quest.goal) .. " Cash from clients"
+		return "Earn " .. Money.short(quest.goal) .. " Cash from clients"
 	elseif kind == "great" then
 		return string.format("Play %d great sessions", quest.goal)
 	end

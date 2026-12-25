@@ -64,7 +64,7 @@ local function render(studioId: string)
 			model = faceOf(style),
 			button = if current
 				then "Yours"
-				elseif now.cost > 0 then "Switch " .. HudView.withCommas(now.cost)
+				elseif now.cost > 0 then "Switch " .. HudView.short(now.cost)
 				else "Choose",
 			enabled = not current and affordable,
 			onClick = function()

@@ -251,7 +251,7 @@ return function(T)
 			}
 			Panel.open("Clients waiting", { row, { text = "More" } })
 			T.truthy(Panel.isOpen("Clients waiting"))
-			T.contains(texts(panels), "1,250")
+			T.contains(texts(panels), "1.25K")
 			T.truthy(Panel.find("PanelAccept"), "the tutorial finds the key")
 			T.truthy(Panel.find("PanelClose"))
 			Panel.open("Clients waiting", {})

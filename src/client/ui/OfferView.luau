@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Bands = require(Shared:WaitForChild("clients"):WaitForChild("Bands") :: ModuleScript) :: any
+local Money = require(Shared:WaitForChild("economy"):WaitForChild("Money") :: ModuleScript) :: any
 local Store = require(Shared:WaitForChild("store"):WaitForChild("Store") :: ModuleScript) :: any
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 
@@ -97,7 +98,7 @@ local function action(
 		local b, face = Theme.key(parent, "Buy", color.accent, color.accentShade, 8)
 		b.Position = UDim2.fromOffset(px(x), px(y))
 		b.Size = UDim2.fromOffset(px(w), px(KEY_H))
-		local price = Store.withCommas(offer.price)
+		local price = Money.short(offer.price)
 		local wordW, priceW = widthOf("Buy", "item"), widthOf(price, "item")
 		local at = (w - wordW - priceW - 27) / 2
 		Theme.textAt(face, "Buy", "item", color.ink, at, 0, wordW, KEY_H - 3)
@@ -113,8 +114,8 @@ local function action(
 		then "Sold out"
 		else string.format(
 			"%s Cash, %s short",
-			Store.withCommas(offer.price),
-			Store.withCommas(offer.price - cash)
+			Money.short(offer.price),
+			Money.short(offer.price - cash)
 		)
 	if getCash and offer.left ~= 0 then
 		local keyW = widthOf("Get Cash", "item") + 26

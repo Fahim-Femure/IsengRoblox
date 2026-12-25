@@ -165,7 +165,7 @@ local function pieceRow(piece: any, slot: number?): any
 			"#%03d of %s, worth %s\n%s",
 			piece.serial,
 			HudView.withCommas(grade.supply),
-			HudView.withCommas(Collection.worth(piece.band)),
+			HudView.short(Collection.worth(piece.band)),
 			where
 		),
 		model = UiModels.gear(piece.band),
@@ -200,7 +200,7 @@ local function render(slot: number?)
 		end
 	else
 		table.insert(rows, 1, {
-			text = "Worth " .. HudView.withCommas(state.collectionValue),
+			text = "Worth " .. HudView.short(state.collectionValue),
 			sub = string.format(
 				"%d %s. Special bands sell one per visit.",
 				#state.collection,

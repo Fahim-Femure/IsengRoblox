@@ -148,7 +148,7 @@ local function confirm(cityId: string, sure: boolean)
 			text = "Studios, gear, cables, staff",
 			sub = string.format(
 				"Also %s Cash and %s reputation. Clients who are here leave unpaid.",
-				HudView.withCommas(state.cash),
+				HudView.short(state.cash),
 				HudView.withCommas(state.reputation)
 			),
 		},
@@ -164,7 +164,7 @@ local function confirm(cityId: string, sure: boolean)
 		},
 		{
 			text = "You start with "
-				.. HudView.withCommas(economy.startingCash + City.startCash(state.city))
+				.. HudView.short(economy.startingCash + City.startCash(state.city))
 				.. " Cash",
 			sub = "And an empty Garage Booth. " .. city.about,
 		},

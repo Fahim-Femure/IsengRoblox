@@ -18,6 +18,8 @@ local economy = require(Shared:WaitForChild("config"):WaitForChild("economy") ::
 local studioList = require(Shared:WaitForChild("config"):WaitForChild("studios") :: ModuleScript) :: any
 
 local BandGearController = require(script.Parent:WaitForChild("BandGearController") :: ModuleScript) :: any
+local HudView =
+	require(script.Parent.Parent:WaitForChild("ui"):WaitForChild("HudView") :: ModuleScript) :: any
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
 local StaffController = require(script.Parent:WaitForChild("StaffController") :: ModuleScript) :: any
@@ -430,10 +432,10 @@ local function onSessionResult(result: any)
 	local rep = result.reputationDelta
 	HudController.showMessage(
 		string.format(
-			"%s %s paid %d Cash. Reputation %s%d",
+			"%s %s paid %s Cash. Reputation %s%d",
 			TIER_TEXT[result.tier] or "Session done",
 			tostring(result.name),
-			result.pay,
+			HudView.short(result.pay),
 			if rep >= 0 then "+" else "",
 			rep
 		),

@@ -79,7 +79,7 @@ local function render()
 			else
 				local short = known.price - state.cash
 				row.sub = person.job
-					.. (if short > 0 then "\nYou need " .. HudView.withCommas(short) .. " more Cash." else "")
+					.. (if short > 0 then "\nYou need " .. HudView.short(short) .. " more Cash." else "")
 				row.button, row.cost = "Hire", known.price
 				row.enabled = short <= 0
 				row.onClick = function()
@@ -98,7 +98,7 @@ local function render()
 						person.says[known.level],
 						if not bigEnough
 							then "\nOpens with the " .. studioName(known.nextStage) .. "."
-							elseif short > 0 then "\nYou need " .. HudView.withCommas(short) .. " more Cash."
+							elseif short > 0 then "\nYou need " .. HudView.short(short) .. " more Cash."
 							else ""
 					),
 					model = UiModels.staff(person.id),

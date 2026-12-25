@@ -1,6 +1,7 @@
 --!strict
 -- The words for cities and bonuses on the player's screen (city/City has the rules).
 local City = require("./City")
+local Money = require("../economy/Money")
 local Store = require("../store/Store")
 local staff = require("../config/staff")
 
@@ -39,7 +40,7 @@ function CityText.effect(bonusId: string, level: number): string
 	if bonusId == "pay" then
 		return "Clients bring " .. percent(City.payBonus(state)) .. " more Cash and reputation"
 	elseif bonusId == "start" then
-		return "Begin with " .. Store.withCommas(City.startCash(state)) .. " more Cash"
+		return "Begin with " .. Money.short(City.startCash(state)) .. " more Cash"
 	elseif bonusId == "crew" then
 		return crewText(state)
 	elseif bonusId == "prices" then

@@ -27,6 +27,7 @@ local BANNER_W = 300
 local PHONE_HEIGHT = 500 -- screen pixels; shorter screens use the phone scale
 local KEYS_ROOM = 104 -- kept free on the right for the keys beside an open section of the store
 local SECTION_W = 440 -- the narrowest an open section may get before the keys make way for it
+local COUNT_SECONDS = 0.7 -- the wallet counts up or down to what is in it now
 local JUMP_ROOM = 90 -- screen pixels Roblox's jump button takes at the bottom of a phone screen
 local MIN_WIDTH = 660 -- card, banner and wallet side by side
 local MESSAGE_SECONDS = 4
@@ -81,6 +82,7 @@ local gui: ScreenGui
 local panels: ScreenGui
 local root: Frame
 local rebuildQueued = false
+local countToken = 0
 local messageToken = 0
 
 local function press(name: string, value: any)
@@ -556,13 +558,39 @@ function HudController.setWallet(cash: number, reputation: number)
 	if hud.cash == cash and hud.reputation == reputation then
 		return
 	end
+	local from, gained = hud.cash, cash - hud.cash
 	hud.cash, hud.reputation = cash, reputation
-	if parts then
-		HudView.wallet(parts.wallet, cash, reputation)
-		Theme.pop(parts.wallet)
-		if parts.wallet.Size.X.Offset > parts.walletW then
-			queueBuild() -- the banners must make room
+	if not parts then
+		return
+	end
+	Theme.pop(parts.wallet)
+	countToken += 1
+	local token = countToken
+	local function show(value: number)
+		HudView.wallet(parts.wallet, value, reputation)
+	end
+	-- Only what can be seen changing is counted; the first state of a player is just there.
+	if from <= 0 or HudView.short(from) == HudView.short(cash) then
+		show(cash)
+	else
+		local began = os.clock()
+		task.spawn(function()
+			while token == countToken and parts do
+				local share = math.min(1, (os.clock() - began) / COUNT_SECONDS)
+				show(from + (cash - from) * (1 - (1 - share) ^ 3))
+				if share >= 1 then
+					break
+				end
+				task.wait()
+			end
+		end)
+		if gained > 0 then
+			HudView.gain(parts.wallet, gained)
 		end
+	end
+	-- As wide as it will be at the end, or the banners would jump while it counts.
+	if HudView.walletWidth(cash, reputation) > parts.walletW then
+		queueBuild() -- the banners must make room
 	end
 end
 

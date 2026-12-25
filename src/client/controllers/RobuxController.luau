@@ -121,7 +121,7 @@ render = function()
 	local pack = if missing then Robux.packFor(missing) else nil
 	if missing and pack then
 		table.insert(rows, {
-			text = "You need " .. HudView.withCommas(missing) .. " more Cash",
+			text = "You need " .. HudView.short(missing) .. " more Cash",
 			sub = "Clients bring it in time. A pack brings it now.",
 		})
 		table.insert(rows, rowOf(pack, state))
@@ -156,7 +156,7 @@ local function onBought(key: string)
 		return
 	end
 	local text = if entry.cash
-		then "Thank you! " .. HudView.withCommas(entry.cash) .. " Cash is in your wallet."
+		then "Thank you! " .. HudView.short(entry.cash) .. " Cash is in your wallet."
 		elseif entry.minutes then entry.name .. " is on! " .. entry.about
 		else entry.name .. " is yours. Thank you!"
 	HudController.showMessage(text, "success", NEWS_SECONDS)
