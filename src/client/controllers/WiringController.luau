@@ -37,6 +37,7 @@ local RightClick =
 local Room = require(world:WaitForChild("Room") :: ModuleScript) :: any
 local GearTags = require(world:WaitForChild("GearTags") :: ModuleScript) :: any
 local Roofs = require(world:WaitForChild("Roofs") :: ModuleScript) :: any
+local RoomLight = require(world:WaitForChild("RoomLight") :: ModuleScript) :: any
 local SocketTip = require(world:WaitForChild("SocketTip") :: ModuleScript) :: any
 local WireCamera = require(world:WaitForChild("WireCamera") :: ModuleScript) :: any
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
@@ -526,6 +527,7 @@ local function applyView()
 	ProximityPromptService.Enabled = not on -- they would cover the ports
 	setCharacterGhost(on)
 	Roofs.lookInto(if on and floor then floor.Parent else nil)
+	RoomLight.lookInto(if on and floor then floor.Parent else nil)
 	GearTags.lookInto(if on and floor then floor.Parent else nil)
 	HudController.setRackControls(on)
 	HudController.setView(if closeUp then "Walk" else "Wire") -- the button says what it does

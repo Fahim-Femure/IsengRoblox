@@ -199,39 +199,6 @@ return function(T)
 			end
 		)
 
-		T.it("every studio is lit from one end to the other, without a dark corner", function()
-			local Shells = env.require("server/lib/Shells")
-			local Studios = env.require("shared/studio/Studios")
-			for _, kind in Studios.types do
-				local w, d = kind.size[1], kind.size[2]
-				local root = folder()
-				Shells.build(roblox.CFrame.new(-w, 0, 0), Studios.def(kind.id), root)
-				local lamps = {}
-				for _, inst in root:FindFirstChild("Roof"):GetDescendants() do
-					if inst:IsA("PointLight") then
-						T.truthy(inst.Range <= 60, "Roblox has no more")
-						table.insert(lamps, inst)
-					end
-				end
-				T.truthy(#lamps <= 8, kind.id .. ": " .. #lamps .. " lamps")
-				-- Roughly what arrives at the height of a player's chest: less with every stud.
-				local low, high = math.huge, 0
-				for x = 1.5, w - 1.5, 3 do
-					for z = 1.5, d - 1.5, 3 do
-						local sum = 0
-						for _, lamp in lamps do
-							local away = (lamp.Parent.CFrame.Position - roblox.Vector3.new(x - w, 3, z)).Magnitude
-							sum += lamp.Brightness * math.max(0, 1 - away / lamp.Range)
-						end
-						low, high = math.min(low, sum), math.max(high, sum)
-					end
-				end
-				local words = string.format("%s: %.2f to %.2f", kind.id, low, high)
-				T.truthy(low > 1, words)
-				T.truthy(high < low * 2.4, words)
-			end
-		end)
-
 		T.it("only builds again what has changed, and says what is new", function()
 			local _, world, data, owner = plotWith(2)
 			local plotFolder = world:FindFirstChild("1")

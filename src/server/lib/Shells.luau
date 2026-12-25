@@ -141,8 +141,9 @@ local function recordingLight(m: Make, z: number, opening: number)
 end
 
 -- The ceiling, with clouds that keep the sound from bouncing, and lamps down both sides, so that every corner has light
--- (tests/Map). `more`: for rooms whose walls are dark.
-local LIGHT = 4.2 -- of all lamps of a room together
+-- (tests/RoomLight). Off here: their light goes through walls, so each screen switches on only those of the studio its
+-- player is in (client/world/RoomLight). `more`: for a room whose lamps are far apart.
+local LIGHT = 2.8 -- of all lamps of a room together: with the ambient light less than the sun gives outside
 local function ceiling(m: Make, color: Color3, cloud: Color3, rows: number, more: number?)
 	local k, w, d, T = m.roof, m.w, m.d, m.t
 	k.box(w / 2, T, d / 2, w, 0.3, d, color)
@@ -156,6 +157,7 @@ local function ceiling(m: Make, color: Color3, cloud: Color3, rows: number, more
 			light.Range = math.clamp(w, 42, 60) -- 60 is the most there is
 			light.Brightness = LIGHT / (2 * rows) * (more or 1)
 			light.Shadows = false
+			light.Enabled = false
 			light.Parent = strip
 		end
 	end
@@ -231,7 +233,7 @@ function kinds.band_room(m: Make)
 		end)
 	end
 	traps(m, hex("#2F2529"))
-	ceiling(m, hex("#3B3138"), hex("#A83F3A"), 3, 1.25)
+	ceiling(m, hex("#3B3138"), hex("#A83F3A"), 3)
 end
 
 function kinds.recording_studio(m: Make)
@@ -283,7 +285,7 @@ function kinds.pro_studio(m: Make)
 	end
 	traps(m, hex("#28242C"))
 	recordingLight(m, 18.25, 18)
-	ceiling(m, hex("#2F2B34"), hex("#6A6272"), 4, 1.35)
+	ceiling(m, hex("#2F2B34"), hex("#6A6272"), 4, 1.2)
 end
 
 -- The partition of a control room (D44): low walls with glass over them, open in the middle. The camera
