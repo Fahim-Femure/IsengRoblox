@@ -28,6 +28,7 @@ export type DeviceDef = {
 	passThrough: { [string]: string }?, -- input port id -> output port id
 	isSink: boolean?, -- a path ends here (mixer / interface)
 	standsFor: { string }?, -- devices it does as well as, or better than, for a client
+	rent: number?, -- instruments: the share a client who plays it pays on top (clients/Rent)
 }
 
 export type CableDef = {
@@ -103,6 +104,7 @@ export type ItemEvaluation = {
 	defId: string,
 	weight: number,
 	deviceId: string?, -- nil when the studio lacks this device
+	uses: string?, -- which device that is: defId, or one that stands for it
 	path: PathResult?,
 }
 

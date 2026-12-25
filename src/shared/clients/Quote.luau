@@ -8,10 +8,17 @@ local Robux = require("../robux/Robux")
 local Quote = {}
 
 -- `archetype` as clients/Style gives it for the studio it would go to; `city`, `perks` and `boosts` as in the
--- player's state.
-function Quote.cash(archetype: any, economy: any, city: any, perks: Robux.Perks, boosts: Robux.Boosts): number
+-- player's state. `rent`: what the instruments there add (Rent.best).
+function Quote.cash(
+	archetype: any,
+	economy: any,
+	city: any,
+	perks: Robux.Perks,
+	boosts: Robux.Boosts,
+	rent: number?
+): number
 	return Economy.payout(
-		archetype.basePay * City.scale(city),
+		archetype.basePay * (1 + (rent or 0)) * City.scale(city),
 		economy.thresholds.bonus,
 		economy.satisfactionMult,
 		{

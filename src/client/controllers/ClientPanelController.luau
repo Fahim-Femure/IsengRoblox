@@ -12,6 +12,7 @@ local Fit = require(Shared:WaitForChild("clients"):WaitForChild("Fit") :: Module
 local Assign = require(Shared:WaitForChild("clients"):WaitForChild("Assign") :: ModuleScript) :: any
 local Bands = require(Shared:WaitForChild("clients"):WaitForChild("Bands") :: ModuleScript) :: any
 local Quote = require(Shared:WaitForChild("clients"):WaitForChild("Quote") :: ModuleScript) :: any
+local Rent = require(Shared:WaitForChild("clients"):WaitForChild("Rent") :: ModuleScript) :: any
 local Style = require(Shared:WaitForChild("clients"):WaitForChild("Style") :: ModuleScript) :: any
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 local bandConfig = require(Shared:WaitForChild("config"):WaitForChild("bands") :: ModuleScript) :: any
@@ -199,6 +200,16 @@ local function showBands()
 	Panel.open(BANDS_TITLE, rows)
 end
 
+-- What stands in one of the studios.
+local function defsIn(rooms: { any }, studioId: string?): { string }
+	for _, room in rooms do
+		if room.id == studioId then
+			return room.defIds
+		end
+	end
+	return {}
+end
+
 local function render()
 	local state = StateController.get()
 	local rows: { any } = {}
@@ -256,7 +267,14 @@ local function render()
 					then archetype.displayName
 					else string.format("%s, %s", w.name, archetype.displayName),
 				cash = if state
-					then Quote.cash(there, economy, state.city, state.perks, state.boosts)
+					then Quote.cash(
+						there,
+						economy,
+						state.city,
+						state.perks,
+						state.boosts,
+						Rent.best(defsIn(rooms, offered), archetype.items)
+					)
 					else there.basePay,
 				-- Said only where it is more than usual.
 				reputation = if Fame.more(archetype, economy) > 0

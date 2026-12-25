@@ -185,6 +185,7 @@ function Score.evaluate(
 			defId = item.defId,
 			weight = item.weight,
 			deviceId = if best then best.deviceId else nil,
+			uses = if best then graph.devices[best.deviceId].defId else nil,
 			path = if best then best.path else nil,
 		})
 	end

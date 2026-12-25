@@ -21,6 +21,7 @@ local Scale = require("../economy/Scale")
 local Score = require("../signal/Score")
 local Site = require("../plot/Site")
 local Studios = require("../studio/Studios")
+local Rent = require("../clients/Rent")
 local Style = require("../clients/Style")
 local Types = require("../types")
 local Wiring = require("../signal/Wiring")
@@ -917,6 +918,7 @@ function Actions.settle(
 	local r = Satisfaction.evaluate(evaluation, archetype, comfort, ctx.economy)
 	local basePay = archetype.basePay
 		* (1 + Style.overshoot(archetype, evaluation.signalScore))
+		* (1 + Rent.played(evaluation))
 		* City.scale(data.city)
 	local mods: Economy.PayoutMods = { prestige = City.payBonus(data.city) }
 	local earned = Economy.payout(basePay, r.satisfaction, ctx.economy.satisfactionMult, mods)

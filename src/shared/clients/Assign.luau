@@ -4,6 +4,7 @@
 -- player's screen shows the same.
 local Bands = require("./Bands")
 local Fit = require("./Fit")
+local Rent = require("./Rent")
 local Style = require("./Style")
 local Types = require("../types")
 local bandConfig = require("../config/bands")
@@ -32,11 +33,16 @@ local function firstFree(list: { Room }, current: string?): string?
 	return first
 end
 
+-- The kind of studio, its style and the instruments in it all count.
+local function payFor(room: Room, archetype: Types.Archetype): number
+	return Style.apply(archetype, room.style, room.id).basePay * (1 + Rent.best(room.defIds, archetype.items))
+end
+
 -- What this client pays in that studio.
 function Assign.payIn(rooms: { Room }, archetype: Types.Archetype, studioId: string): number
 	for _, room in rooms do
 		if room.id == studioId then
-			return Style.apply(archetype, room.style, room.id).basePay
+			return payFor(room, archetype)
 		end
 	end
 	return archetype.basePay
@@ -60,7 +66,7 @@ end
 local function best(rooms: { Room }, archetype: Types.Archetype, current: string?, worst: boolean?): Room?
 	local found: Room?, foundPay = nil, 0
 	for _, room in rooms do
-		local pay = Style.apply(archetype, room.style, room.id).basePay
+		local pay = payFor(room, archetype)
 		local now = found
 		if
 			now == nil
