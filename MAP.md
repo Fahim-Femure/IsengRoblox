@@ -125,16 +125,16 @@ Pemain menaruh studionya sendiri, sebanyak dan sejenis apa pun, selama muat. Tid
 
 | Hal | Nilai |
 |---|---|
-| Plot | 320 × 140 (tadinya 260 × 88). Tengahnya di x 160 |
-| Tidak boleh dibangun | halaman depan x 124–208, z 0–44; lobi dan Green Room x 160–208, z 44–82; Panggung Encore x 97–123, z 0–16; 4 stud pertama sepanjang trotoar |
-| Panggung Encore (D56) | tengahnya x 110, z 9,6; lebar 23, tinggi 14; muncul setelah pemilik membuka kotak pertama |
-| Tinggi ruang studio (D55) | 15, 15, 17, 18, 20 (Garage, Practice, Band, Recording, Pro) |
+| Plot (D57) | 400 × 176 (tadinya 320 × 140). Tengahnya di x 200 |
+| Tidak boleh dibangun | halaman depan x 164–248, z 0–44; lobi dan Green Room x 200–248, z 44–82; Panggung Encore x 137–163, z 0–16; 4 stud pertama sepanjang trotoar |
+| Panggung Encore (D56) | tengahnya x 150, z 9,6; lebar 23, tinggi 14; muncul setelah pemilik membuka kotak pertama |
+| Tinggi ruang studio (D57) | 15, 16, 18, 20, 22 (Garage, Practice, Band, Recording, Pro) |
 | Grid | 2 stud, putaran per 90 derajat |
 | Jarak | 2 antar-studio, 2 ke tepi plot, 6 bebas di depan pintu |
 | Jalan | semua pintu harus tetap bisa dicapai dari gerbang |
-| Meja gambar (membuka daftar bangun) | x 130, z 39 |
+| Meja gambar (membuka daftar bangun) | x 170, z 39 |
 | Lobi | muncul bersama studio kedua |
-| Stasiun klien | x −8 dan 328 |
+| Stasiun klien | x −8 dan 408 |
 
 Aturannya di `src/shared/plot/Site.luau`, dipakai server dan klien; angkanya di `config/plot`. Rumput tetap berisi pohon sampai ada yang dibangun di situ, dan jalan setapak ke tiap pintu dibuat sendiri mengitari bangunan.
 
@@ -142,10 +142,19 @@ Aturannya di `src/shared/plot/Site.luau`, dipakai server dan klien; angkanya di 
 
 | Studio | Bentuk | Dalam |
 |---|---|---|
-| Garage Booth 24 × 24 | garasi bata, atap pelana, pintu gulung | busa, selimut, bass trap |
-| Practice Room 28 × 24 | bangunan blok rendah di tepi jalan, kanopi seng, papan di atap | panel kain, difuser kayu |
-| Band Room 32 × 28 | toko bata di sudut, jendela besar, papan neon tegak, lantai atas | kain merah, busa, difuser kayu |
-| Recording Studio 40 × 32 | rumah kota putih, jendela geser, tiang teras, pagar besi, cerobong | difuser sepanjang dinding belakang, lampu REC |
-| Pro Studio 48 × 36 | menara bundar bersirip dengan tiang lampu | difuser berlampu, panel gelap dan emas |
+| Garage Booth 36 × 32 | garasi bata, atap pelana, pintu gulung | busa, selimut, bass trap |
+| Practice Room 44 × 36 | bangunan blok rendah di tepi jalan, kanopi seng, papan di atap | panel kain, difuser kayu |
+| Band Room 52 × 40 | toko bata di sudut, jendela besar, papan neon tegak, lantai atas | kain merah, busa, difuser kayu |
+| Recording Studio 60 × 48 | rumah kota putih, jendela geser, tiang teras, pagar besi, cerobong | difuser sepanjang dinding belakang, lampu REC |
+| Pro Studio 72 × 52 | menara bundar bersirip dengan tiang lampu | difuser berlampu, panel gelap dan emas |
 
 §7.3 butir 2 dan 3 (tanpa atap, sisi depan rendah) tidak berlaku lagi: atap menyingkir di layar pemain yang sedang di dalam, dan sisi depan ikut memudar dalam tampilan dekat (`client/world/Roofs`).
+
+**Area bersama sejak D57.** Titik 0, 0 dunia adalah tengah peta.
+
+| Hal | Nilai |
+|---|---|
+| Bulevar | 68 stud dari plot ke plot: trotoar 5, lajur 10, taman 38, lajur 10, trotoar 5 (`config/plot.street`) |
+| Encore Hall | di titik 0, 0; jari-jari 18; enam podium pada jarak 11,5; atap di ketinggian 14 |
+| Music Store | lahan 64 × 131; toko z 16–60, Instrument Hall z 60–126, pintunya di kanan belakang toko |
+| Instrument Hall | enam baris berjarak 10 stud; isi tiap baris ada di `config/store` (`hall.rows`) |

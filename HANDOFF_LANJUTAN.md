@@ -41,7 +41,8 @@ Semua alat dan ruangan sejak Band Room masih berbentuk balok (`src/shared/ui/Sto
 5. **M3** di cabang `m3-prestige`: rencana disetujui (D47), gelombang A (band istimewa, D48), B (koleksi dan pajangan, D49), dan C (pindah kota, D50) selesai. Kode gelombang D (monetisasi, D51) siap, sudah diuji di Studio, dan tersembunyi selama id di `config/robux` masih 0. Berikutnya: pemilik menerbitkan game dan membuat pass serta produk dengan `PANDUAN_ROBUX.md`. Perbaikan dari pengujian masuk ke `m2-alpha`, lalu digabung ke `m3-prestige`.
    - **Revisi 1 (D53, `REVISI_1.md`) selesai dikodekan di `m3-prestige`, belum dicoba di Studio.** Untuk revisi, pemilik meminta tanpa uji coba di Studio. Berikutnya: pemilik mencoba dengan menu admin (tombol mahkota), lalu memperbaiki yang ditemukan.
    - **Revisi 2 (D54, `REVISI_2.md`) selesai dikodekan di `m3-prestige`, belum dicoba di Studio dan belum di-push.** Plot bebas, studio meniru yang nyata, uang sampai triliunan, colokan realistis, aura, dan pemotret band. Ekonominya berubah total, jadi angka di `PLAYTEST_M2.md` tidak berlaku untuk cabang ini.
-   - **Revisi 3 (D55, D56, `REVISI_3.md`) selesai dikodekan di `m3-prestige`, belum dicoba di Studio dan belum di-push.** Plafon tinggi, klien terbaik ke studio terbaik, bayaran di atas NPC, toko Robux bergambar, dan kotak Encore dengan panggungnya. **Satu poin menunggu:** pilihan upgrade alat musik, sampai desainnya jadi di sesi lain. Untuk mencoba kotak tanpa Robux: tombol toko sebagai admin, tab **Cases**.
+   - **Revisi 3 (D55, D56, `REVISI_3.md`) selesai dikodekan di `m3-prestige`, belum dicoba di Studio dan belum di-push.** Plafon tinggi, klien terbaik ke studio terbaik, bayaran di atas NPC, toko Robux bergambar, dan kotak Encore dengan panggungnya. 
+   - **Revisi 4 (D57, `REVISI_4.md`) selesai dikodekan di `m3-prestige`, belum dicoba di Studio dan belum di-push.** Encore Hall di tengah peta, tombol Teleport, studio lebih luas, pengali Cash per alat, 50 alat Cash dengan Instrument Hall, plat manfaat, dan ikon baru. Untuk mencoba kotak tanpa Robux: sebagai admin, Teleport ke **Encore cases**, lalu tekan E di podium.
 6. Gabungkan `m2-alpha` ke `main` setelah playtest dan persetujuan pemilik.
 
 **Sesi desain ART2D** (di akun lama) mengerjakan cabang `art-2d-concepts`. Gambar drum kit dan bass menunggu persetujuan pemilik; keyboard, mixer 8ch, power strip 6, dan ruangan Band Room belum digambar. Perintahnya: `HANDOFF_ART2D_M2.md`. Alat gelombang C dan D belum punya perintah desain.
@@ -56,7 +57,8 @@ Di Git Bash, jalankan dulu `export PATH="$HOME/.rokit/bin:$PATH"`.
 | Format dan lint | `stylua src tests tools` dan `selene src tests tools` |
 | Cek build | `rojo build -o /tmp/x.rbxl` |
 | Gambar tanpa Studio | peta: `lune run tools/look town.json` lalu Blender dengan `tools/look.py`; layar: `lune run tools/screen <folder>`; ikon: `lune run tools/icons icons.html` |
-| Model kotak Encore | ubah skrip di `art/blender/encore`, lalu Blender 4.2 dengan `to_parts.py` (perintahnya di awal berkas); gambar: `lune run tools/cases <folder>` |
+| Model kotak Encore, alat Cash, dan stiker ikon | ubah skrip di `art/blender/encore`, `instruments`, atau `icons`, lalu Blender 4.2 dengan `to_parts.py` di folder itu (perintahnya di awal berkas); gambar: `lune run tools/cases <folder>` dan `lune run tools/instruments <folder> guitar` |
+| Simbol satu warna | ubah `art/blender/icons/glyphs.json`, lalu `python art/blender/icons/glyphs_to_luau.py src/shared/ui/IconGlyphs.luau` |
 | Hasil playtest | `lune run tools/report`, atau `lune run tools/report 3` untuk 3 hari terakhir |
 | Simulator ekonomi | `lune run tools/pace 90 staff podcast/electronic/rock` (penjelasan di awal berkasnya); beberapa kota: `lune run tools/pace 400 staff cities` |
 
@@ -78,12 +80,14 @@ Sebelum commit: tes lulus, `stylua --check`, `selene`, dan `rojo build` bersih, 
 | `src/shared/city/` | Kota, syarat pindah, Brand Equity, dan bonus (`City`); kalimatnya (`CityText`); angkanya di `config/cities` |
 | `src/shared/robux/` | Pass, produk, dan booster (`Robux`), dan pembayaran struk tepat satu kali (`Receipts`); daftarnya di `config/robux`, layanannya `PassService` dan `PurchaseService` |
 | `src/shared/cases/` | Kotak Encore: peluang, kepemilikan, dan panggung (`Cases`), model dari Part (`Art`, `art/`); daftarnya di `config/cases`, layanannya `CaseService`, panggungnya `server/lib/EncoreStage`, auranya `client/world/CaseAura` |
-| `src/shared/save/Schema.luau` | Simpanan versi 7 dan pemindahan dari versi lama |
+| `src/shared/config/instruments.luau` | 50 alat Cash (D57). `config/devices`, `shop`, `deviceVisuals`, dan `store` mengambil bagiannya dari sini; modelnya `ui/Instruments`, pengali bayarannya `clients/Rent` |
+| `src/shared/ui/` | Ikon (`IconArt`, `IconGlyphs`, `Stickers`), model kecil dari Part (`StoreProps`, `Instruments`) |
+| `src/shared/save/Schema.luau` | Simpanan versi 8 dan pemindahan dari versi lama |
 | `src/server/services/` | Remote dan keadaan server; setiap remote divalidasi dengan `Guard` dan `RateLimit` |
 | `src/server/lib/` | Pembangun plot (`PlotBuilder`: `Yard`, `Shells`, `Gear`, `Sockets`) dan toko, NPC (`ClientFigures`, `ClientGroup`, `FanCrowd`), model (`AssetLibrary`) |
 | `src/client/controllers/`, `ui/`, `world/` | Tampilan saja; server yang memutuskan |
 
-Modul di `src/shared` adalah logika murni tanpa Instance, kecuali `ui/StoreProps`.
+Modul di `src/shared` adalah logika murni tanpa Instance, kecuali `ui/StoreProps`, `ui/Instruments`, `ui/Stickers`, dan `cases/Art`.
 
 ## 7. Menguji di Studio
 - Place: **Rent The Studio** (di cloud, belum dipublikasikan). Folder `Assets` ada di place, bukan di git.

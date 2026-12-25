@@ -2,6 +2,7 @@
 --
 --   lune run tools/look town.json            the town, the store, and one plot with every room open
 --   lune run tools/look rooms.json rooms     only that plot, with the roofs and the fronts taken away
+--   lune run tools/look rooms.json rooms arena     the same with better instruments, of this level
 --
 -- A picture of it (Blender 3.6 or later):
 --   blender -b -P tools/look.py -- town.json picture.png  x y z  x y z     (camera, then what it looks at)
@@ -35,6 +36,22 @@ for index = if onlyRooms then 1 else 0, if onlyRooms then 1 else 5 do
 		Admin.openRooms(data, ctx, true)
 		Admin.furnish(data, ctx)
 		Admin.collectAll(data, 100)
+		local level = process.args[3]
+		if level then
+			local instruments = env.require("shared/config/instruments")
+			for _, item in data.inventory.items do
+				for _, better in instruments.list do
+					local kind = instruments.kindOf[better.kind]
+					if
+						better.level == level
+						and (kind.base == item.defId or better.kind == "mic" and item.defId == "mic_dynamic")
+					then
+						item.defId = better.id
+						break
+					end
+				end
+			end
+		end
 		data.cases = {
 			owned = { forgefire = true, stormsplit = true, goldenhour = true },
 			stage = { left = "forgefire", middle = "stormsplit", right = "goldenhour" },

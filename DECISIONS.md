@@ -1141,3 +1141,25 @@ Permintaan pemilik: kotak gacha berbentuk kotak alat musik, hanya dengan Robux, 
 8. **Nama** alat (Forgefire, Stormsplit, dan lainnya) adalah nama kerja dari sesi desain dan **belum diperiksa di internet**. Periksa sebelum rilis.
 9. **Pohon jalan** di depan plot digeser dari 50 dan 100 ke 92 dan 108 stud dari tengah plot, supaya tidak menutupi panggung.
 10. **Belum diuji:** semuanya di Studio dan di HP. Paling perlu dilihat: animasi membuka kotak, kelancaran dengan tiga aura sekaligus, dan apakah bulu serta kelopak menyala (bola lonjong memakai `SpecialMesh`, dan tampilannya dengan bahan Neon tidak bisa dipastikan tanpa Studio).
+
+## 2026-12-25 — D57. Revisi 4: Encore Hall, teleport, 50 alat, pengali Cash, dan ikon baru
+
+Daftar permintaan pemilik ada di `REVISI_4.md`. Rincian diputuskan sesi utama; pemilik boleh membatalkan. Atas permintaan pemilik, **tidak ada yang dicoba di Studio**.
+
+1. **Uang:** singkatan sampai `Vg` (10^63), lalu "Endless". Simpanan dan alat admin memakai batas yang sama (`Money.MOST`).
+2. **Font:** Permanent Marker dibuang. Papan di dunia memakai Montserrat Bold, layar memakai Titillium Web.
+3. **Klik kanan** melepas kabel yang dipegang, juga saat sedang diseret. Menyeret dengan klik kanan tetap memutar pandangan.
+4. **Ukuran studio:** 36 × 32, 44 × 36, 52 × 40, 60 × 48, dan 72 × 52 stud; tinggi ruang 15, 16, 18, 20, 22. Plot 400 × 176. **Simpanan versi 8** menggeser alat lama: jaraknya dari tengah ruangan tetap, yang menempel di dinding kanan atau belakang tetap menempel.
+5. **Bulevar:** jarak antara dua deret plot menjadi 68 stud, dengan dua lajur dan taman di tengah (`config/plot.street`). Pemotret band berdiri mulai dari trotoar, tidak di lajur.
+6. **Encore Hall** ada di titik 0, 0 peta (`server/lib/EncoreHall`). Case yang berputar digambar setiap layar sendiri (`client/world/CaseHall`). Aturan item acak berbayar dari D56 tidak berubah: peluang tetap tertulis sebelum membeli, dan jendela pembelian tetap dibuka server. Tanpa id produk, tombolnya bertulisan "Soon".
+7. **Teleport:** server hanya mengenal "home", "cases", "store", dan studio milik pemain sendiri. Yang lain ditolak.
+8. **Pengali Cash per alat** (`rent` di `config/devices`, dihitung di `clients/Rent`): bayaran × (1 + jumlah `rent` alat yang dimainkan dan terdengar). Alat yang hanya berdiri di ruangan tidak dihitung. Alat lama 2–5%. Klien memilih studio, daftar klien, dan resepsionis ikut menghitungnya.
+9. **50 alat Cash** (`config/instruments`, satu-satunya tempat datanya): Club +5%, Stage +10%, Hall +20%, Arena +35%, Headliner +50%, dengan harga dari Figma. Alat yang lebih baik memenuhi semua kebutuhan klien yang dipenuhi alat pertamanya, dengan colokan yang sama dan suara yang lebih baik. Syarat reputasi 40, 150, 400, 700, 1.000 dipilih sesi utama.
+   - Nama yang dipakai adalah yang ada di Figma, bukan yang ada di perintah desainnya.
+   - Skrip Blender dari sesi desain sudah tidak ada, jadi ke-50 model dibuat ulang dari gambarnya di `art/blender/instruments`: 25–198 Part per alat.
+   - **Klien baru:** String Duo (biola dan gitar akustik, reputasi 90) dan Sax Trio (piano, saksofon, bas, reputasi 300). Tanpa mereka, sepuluh alat tidak pernah dimainkan. Sosoknya meminjam model klien lain sampai ada yang sendiri.
+10. **Instrument Hall:** gedung 56 × 66 stud di belakang Music Store. Podium dan papannya dari server; alatnya dibangun setiap layar sendiri, hanya dalam jarak 62 stud (`client/world/StoreHall`). Bagian "Drums & Keys" pindah ke sana dan dipecah menjadi Drums & Beats, Keys & Synths, dan Sax & Violin.
+11. **Manfaat** tampil di plat besar (`client/ui/Gain`). Aturan: tidak ada teks lain di kartu itu yang lebih besar; dijaga `tests/Client`.
+12. **Ikon:** stiker dibuat dari Part dan tampil di `ViewportFrame`, karena mengunggah gambar berarti menerbitkannya di akun pemilik. Di bawah 25 piksel dipakai gambar datarnya. Sumbernya di `art/blender/icons`.
+13. **Anggaran Part peta** naik dari 10.500 menjadi 11.500, tanpa alat di Instrument Hall dan case di Encore Hall yang digambar layar masing-masing.
+14. **Belum diuji:** semuanya di Studio dan di HP. Paling perlu dilihat: tepi putih stiker (bahan Neon di `ViewportFrame` tidak bisa dipastikan tanpa Studio), kelancaran di Instrument Hall dan HUD pada HP, naik kereta ke ketiga tempat, dan jarak berjalan di plot yang lebih besar.

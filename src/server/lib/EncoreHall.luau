@@ -136,7 +136,7 @@ function EncoreHall.build(parent: Instance)
 			60
 		)
 		local light = Instance.new("SpotLight")
-		light.Face = Enum.NormalId.Left -- a drum lies on its side, so this looks up
+		light.Face = Enum.NormalId.Right -- a drum lies on its side, so this looks up
 		light.Range = 12
 		light.Brightness = 1.6
 		light.Color = BULB

@@ -6,7 +6,7 @@ Aturan sama dengan `REVISI_1.md`: **tanpa uji coba di Studio**, tes otomatis dan
 - [x] 2. Klien dengan grade lebih tinggi otomatis mendapat studio yang lebih baik.
 - [x] 3. Notifikasi bayaran pindah ke atas NPC; pesan lain yang tidak perlu dibuang.
 - [x] 4. Band besar memberi reputasi sedikit lebih banyak.
-- [ ] 5. **Menunggu:** lebih banyak pilihan upgrade alat musik. Pemilik meminta sesi lain membuat desainnya dulu. Jangan dikerjakan sebelum desainnya ada.
+- [x] 5. Lebih banyak pilihan upgrade alat musik. Desainnya dari sesi lain; dipasang di Revisi 4 (`REVISI_4.md`, D57).
 - [x] 6. Toko Robux menampilkan harga dan gambar.
 - [x] 7. Kotak gacha untuk Robux dengan alat Legend dan Mythic, dan panggung berisi patung pemainnya. Desain: Figma, halaman "Gacha Box (Robux)".
 - [x] 8. D55 dan D56 di `DECISIONS.md`, HANDOFF, MAP, `PANDUAN_ROBUX.md`.

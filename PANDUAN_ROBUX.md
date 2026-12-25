@@ -36,7 +36,7 @@ Pass dan produk hanya bisa dibuat untuk game yang sudah diterbitkan. Game baru h
 | `boost` | Hit song | Clients pay 50% more for 30 minutes of play. | 59 |
 | `rush` | Rush hour | Clients come twice as fast for 15 minutes of play. | 29 |
 
-**Enam kotak Encore** (D56) juga produk, dengan cara yang sama:
+**Enam kotak Encore** (D56) juga produk, dengan cara yang sama. Di game mereka tidak ada di toko, tetapi di Encore Hall di tengah peta (D57):
 
 | Kunci di config | Nama | Deskripsi | Saran harga |
 |---|---|---|---|
