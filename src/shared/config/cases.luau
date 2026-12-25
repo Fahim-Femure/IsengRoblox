@@ -8,12 +8,14 @@
 --   - nobody gets something twice, and the chances shown are the ones left for this player (cases/Cases.odds);
 --   - players for whom PolicyService says ArePaidRandomItemsRestricted cannot buy one (CaseService);
 --   - what comes out cannot be traded.
--- What is in a case is only for show. It brings no Cash, no reputation, no Brand Equity and no bands (D13, D51), and
--- there is no other way to get it.
+-- Every instrument out of a case raises the reputation its owner earns, by its rating (D59, wished by the owner of the
+-- game; before that they were only for show, D56). It brings no Cash, no Brand Equity and no bands (D13, D51), and there
+-- is no other way to get it.
 export type Rating = {
 	id: string,
 	name: string,
 	chance: number, -- percent; together 100
+	reputation: number, -- share that every good session brings on top, for each instrument of this rating
 	color: string,
 	ink: string,
 }
@@ -37,8 +39,8 @@ export type Case = {
 }
 
 local ratings: { Rating } = {
-	{ id = "legend", name = "Legend", chance = 80, color = "#E07A1F", ink = "#2B2A2E" },
-	{ id = "mythic", name = "Mythic", chance = 20, color = "#A3195B", ink = "#FAF6EF" },
+	{ id = "legend", name = "Legend", chance = 80, reputation = 0.05, color = "#E07A1F", ink = "#2B2A2E" },
+	{ id = "mythic", name = "Mythic", chance = 20, reputation = 0.15, color = "#A3195B", ink = "#FAF6EF" },
 }
 
 local items: { Item } = {

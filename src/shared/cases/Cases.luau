@@ -129,6 +129,23 @@ function Cases.show(state: State, itemId: string, on: boolean): boolean
 	return true
 end
 
+-- What an instrument is good for, in a few words.
+function Cases.gain(itemId: string): string
+	return string.format("+%d%% Reputation", math.round(ratings[items[itemId].rating].reputation * 100))
+end
+
+-- The share of reputation that everything they own brings on top, on the stage or not.
+function Cases.reputation(owned: { [string]: boolean }): number
+	local sum = 0
+	for itemId, has in owned do
+		local item = items[itemId]
+		if has and item then
+			sum += ratings[item.rating].reputation
+		end
+	end
+	return sum
+end
+
 function Cases.hasAny(state: State): boolean
 	return next(state.owned) ~= nil
 end

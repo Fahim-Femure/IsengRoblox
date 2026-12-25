@@ -637,6 +637,8 @@ return function(T)
 				T.contains(words, if first then "100%" else "20%", case.id)
 				T.contains(words, "Legend")
 				T.contains(words, "Mythic")
+				T.contains(words, "+5% Reputation")
+				T.contains(words, "+15% Reputation")
 			end
 			-- For sale for real, but not to this player.
 			product.id = 5

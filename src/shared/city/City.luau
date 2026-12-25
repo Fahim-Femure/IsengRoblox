@@ -92,9 +92,10 @@ function City.payBonus(state: State): number
 end
 
 -- Reputation on top of `usual` for the session that is just over. Whole numbers: the share is spread over the
--- sessions in this city, so three sessions with 0.33 each give one more in one of them.
-function City.moreReputation(state: State, usual: number): number
-	local each = usual * City.payBonus(state)
+-- sessions in this city, so three sessions with 0.33 each give one more in one of them. `also`: a share from somewhere
+-- else (cases/Cases.reputation).
+function City.moreReputation(state: State, usual: number, also: number?): number
+	local each = usual * (City.payBonus(state) + (also or 0))
 	return math.floor(each * (state.sessions + 1) + 1e-9) - math.floor(each * state.sessions + 1e-9)
 end
 

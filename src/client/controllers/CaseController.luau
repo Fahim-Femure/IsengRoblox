@@ -22,11 +22,11 @@ local ShopView = require(client:WaitForChild("ui"):WaitForChild("ShopView") :: M
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
 
 local ODDS_NOTE =
-	"One instrument in every case, for show on your Encore Stage. You never get the same one twice."
+	"One instrument in every case. Each one you own raises the reputation you earn. You never get the same one twice."
 local NOT_FOR_YOU = "Roblox does not allow random items where you live, so these are not for sale to you."
 local ASKING = "Asking Roblox whether these may be sold to you. Look again in a moment."
 local STAGE_NOTE =
-	"Three stand on the stage in front of your plot: a mythic one in the middle, a legendary one on each side."
+	"Yours bring +%d%% reputation together, on the stage or not. A mythic one stands in the middle, a legendary one on each side."
 local ERRORS = {
 	CASE_BLOCKED = NOT_FOR_YOU,
 	CASE_LATER = "Roblox has not answered yet. Try again in a moment.",
@@ -104,7 +104,7 @@ function CaseController.casesPage(
 	if real and mine().allowed ~= "yes" then
 		note = if mine().allowed == "no" then NOT_FOR_YOU else ASKING
 	end
-	return { cards = cards, columns = 3, cardH = 262, note = note, draw = CaseView.case }
+	return { cards = cards, columns = 3, cardH = 304, note = note, draw = CaseView.case }
 end
 
 -- Both instruments of a case, large.
@@ -137,7 +137,7 @@ function CaseController.lookPage(
 	return {
 		cards = cards,
 		columns = 2,
-		cardH = 270,
+		cardH = 304,
 		note = "Everything that can be in the " .. case.name .. ", and how likely it is for you.",
 		draw = CaseView.item,
 	}
@@ -158,7 +158,8 @@ function CaseController.stagePage(): Page
 			end,
 		})
 	end
-	return { cards = cards, columns = 6, cardH = 178, note = STAGE_NOTE, draw = CaseView.icon }
+	local note = string.format(STAGE_NOTE, math.round(Cases.reputation(state.owned) * 100))
+	return { cards = cards, columns = 6, cardH = 204, note = note, draw = CaseView.icon }
 end
 
 local render: () -> ()

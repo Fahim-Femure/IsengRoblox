@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Art = require(Shared:WaitForChild("cases"):WaitForChild("Art") :: ModuleScript) :: any
 local Cases = require(Shared:WaitForChild("cases"):WaitForChild("Cases") :: ModuleScript) :: any
 
+local Gain = require(script.Parent:WaitForChild("Gain") :: ModuleScript) :: any
 local Icons = require(script.Parent:WaitForChild("Icons") :: ModuleScript) :: any
 local ModelThumb = require(script.Parent:WaitForChild("ModelThumb") :: ModuleScript) :: any
 local ShopView = require(script.Parent:WaitForChild("ShopView") :: ModuleScript) :: any
@@ -70,7 +71,7 @@ end
 
 -- The card of a case: a tap on the picture looks inside.
 function CaseView.case(frame: Frame, card: CaseCard, w: number, h: number)
-	local high = h - 154
+	local high = h - 196
 	local plate = litPlate(frame, w, high, hex(card.case.face), 12)
 	picture(plate, "case_" .. card.case.art, "closed", false)
 	local look = Instance.new("TextButton")
@@ -88,13 +89,13 @@ function CaseView.case(frame: Frame, card: CaseCard, w: number, h: number)
 		w - 20
 	)
 
-	-- Everything that can come out, with its chance for this player.
+	-- Everything that can come out, with its chance for this player, and what it is good for.
 	local chances: { [string]: number } = {}
 	for _, odd in Cases.odds(card.owned, card.case) do
 		chances[odd.item.id] = odd.percent
 	end
 	for i, itemId in { card.case.legend, card.case.mythic } do
-		local item, y = Cases.item(itemId), high + 32 + (i - 1) * 26
+		local item, y = Cases.item(itemId), high + 32 + (i - 1) * 48
 		local x = ratingPill(frame, item.rating, 10, y + 2) + 7
 		local percent = chances[itemId]
 		local right = if percent then CaseView.percent(percent) else "Yours"
@@ -116,6 +117,7 @@ function CaseView.case(frame: Frame, card: CaseCard, w: number, h: number)
 			23
 		)
 		label.TextXAlignment = Enum.TextXAlignment.Right
+		Gain.plate(frame, Cases.gain(itemId), 10, y + 23, "small", w - 20)
 	end
 	ShopView.priceKey(frame, card.price, 8, h - ShopView.KEY_H - 8, w - 16)
 end
@@ -123,7 +125,7 @@ end
 -- One of the instruments in a case, large, with whoever plays it.
 function CaseView.item(frame: Frame, card: ItemCard, w: number, h: number)
 	local item = card.item
-	local high = h - 124
+	local high = h - 158
 	local plate = litPlate(frame, w, high, hex(item.color):Lerp(DARK, 0.72), 12)
 	picture(plate, item.id, "player", true)
 	local small = Theme.box(frame, "Tool", 10, 10, 74, 74, DARK, 10)
@@ -140,13 +142,14 @@ function CaseView.item(frame: Frame, card: ItemCard, w: number, h: number)
 		"number",
 		w - x - 10
 	)
+	Gain.plate(frame, Cases.gain(item.id), 12, high + 34, "normal", w - 24)
 	ShopView.paragraph(
 		frame,
 		played(item) .. ". " .. item.about,
 		"small",
 		color.textMuted,
 		12,
-		high + 32,
+		high + 66,
 		w - 24,
 		34
 	)
@@ -156,7 +159,7 @@ end
 -- An instrument in the collection. As in the design: a square frame for a legendary one, a round one for a mythic one.
 function CaseView.icon(frame: Frame, card: StageCard, w: number, h: number)
 	local item, rating = card.item, Cases.rating(card.item.rating)
-	local size = math.min(w - 24, h - 74)
+	local size = math.min(w - 24, h - 100)
 	local round = item.rating == "mythic"
 	local rim = Theme.box(
 		frame,
@@ -197,7 +200,12 @@ function CaseView.icon(frame: Frame, card: StageCard, w: number, h: number)
 	Theme.fit(name, "body", w - 10)
 	if not card.owned then
 		local x = (w - widthOf(rating.name, "small") - 16) / 2
-		ratingPill(frame, item.rating, x, size + 36)
+		ratingPill(frame, item.rating, x, size + 34)
+	end
+	local gainW = math.min(w - 8, Gain.width(Cases.gain(item.id), "small"))
+	local gainY = if card.owned then size + 35 else size + 58
+	Gain.plate(frame, Cases.gain(item.id), (w - gainW) / 2, gainY, "small", w - 8)
+	if not card.owned then
 		return
 	end
 	local b, face = Theme.key(
@@ -343,7 +351,7 @@ function CaseView.open(gui: ScreenGui, opening: Opening, wait: (seconds: number)
 		:Play()
 	title:Destroy()
 	-- The words stand on something dark, not on the light.
-	local foot = Theme.box(cover, "Foot", 0, screen.Y - 140, screen.X, 140, DARK)
+	local foot = Theme.box(cover, "Foot", 0, screen.Y - 176, screen.X, 176, DARK)
 	local fade = Instance.new("UIGradient")
 	fade.Rotation = 90
 	fade.Transparency = NumberSequence.new({
@@ -355,11 +363,14 @@ function CaseView.open(gui: ScreenGui, opening: Opening, wait: (seconds: number)
 	local nameW = widthOf(item.name, "big")
 	local pillW = widthOf(rating.name, "small") + 16
 	local x = (screen.X - nameW - pillW - 10) / 2
-	ratingPill(cover, item.rating, x, screen.Y - 124)
-	Theme.textAt(cover, item.name, "big", color.text, x + pillW + 10, screen.Y - 132, nameW + 10, 36)
+	ratingPill(cover, item.rating, x, screen.Y - 160)
+	Theme.textAt(cover, item.name, "big", color.text, x + pillW + 10, screen.Y - 168, nameW + 10, 36)
 	local words = played(item)
-	local line = Theme.textAt(cover, words, "body", color.textMuted, 0, screen.Y - 98, screen.X, 20)
+	local line = Theme.textAt(cover, words, "body", color.textMuted, 0, screen.Y - 134, screen.X, 20)
 	line.TextXAlignment = Enum.TextXAlignment.Center
+	local gain = Cases.gain(item.id)
+	local gainW = Gain.width(gain, "normal")
+	Gain.plate(cover, gain, (screen.X - gainW) / 2, screen.Y - 109, "normal", screen.X)
 	local b, face = Theme.key(cover, "Great", color.accent, color.accentShade, 10)
 	b.AnchorPoint = Vector2.new(0.5, 0)
 	b.Position = UDim2.new(0.5, 0, 0, px(screen.Y - 68))

@@ -102,7 +102,47 @@ return function(T)
 			end
 		)
 
-		T.it("is only for show: no Cash, no reputation, no Brand Equity, nothing about the bands", function()
+		T.it(
+			"what is in one raises the reputation of a good session by its rating, and nothing else",
+			function()
+				local archetypes = require("../src/shared/config/archetypes")
+				local ctx = Actions.context()
+				-- Reputation of a hundred great sessions, and the Cash of them.
+				local function play(owned)
+					local data = Schema.template()
+					for _, itemId in owned do
+						data.cases.owned[itemId] = true
+					end
+					local evaluation = { items = {}, signalScore = 100 }
+					for _ = 1, 100 do
+						local r = Actions.settle(data, ctx, archetypes[1], evaluation, 100, {})
+						T.truthy(r.reputationDelta >= 0)
+					end
+					return data.reputation, data.cash, data.city.revenue
+				end
+				local plain, cash, revenue = play({})
+				T.truthy(plain > 0)
+				for _, case in
+					{
+						{ { "forgefire" }, 0.05 },
+						{ { "stormsplit" }, 0.15 },
+						{ { "forgefire", "stormsplit" }, 0.2 },
+					}
+				do
+					local more, sameCash, sameRevenue = play(case[1])
+					T.near(more, plain * (1 + case[2]), 1.01)
+					T.eq(sameCash, cash)
+					T.eq(sameRevenue, revenue, "nothing towards Brand Equity")
+				end
+				T.near(Cases.reputation({ forgefire = true, stormsplit = true, nonsense = true }), 0.2, 1e-9)
+				T.eq(Cases.gain("forgefire"), "+5% Reputation")
+				T.eq(Cases.gain("stormsplit"), "+15% Reputation")
+				-- The rarer one is worth more.
+				T.truthy(config.ratings[2].reputation > config.ratings[1].reputation)
+			end
+		)
+
+		T.it("a case brings no Cash and no Brand Equity, and changes nothing about the bands", function()
 			local data = Schema.template()
 			data.cash, data.reputation = 500, 20
 			local bands, city = data.bands.waited, data.city.equity

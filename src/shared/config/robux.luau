@@ -7,7 +7,7 @@
 -- PANDUAN_ROBUX.md says how to get them. The ids are public, they are no secret.
 --
 -- Rules (D13, D51): nothing here may change which special bands come or how often, sell their gear, or bring
--- reputation or Brand Equity. The Encore cases (D56) hold instruments of their own that are only for show.
+-- Brand Equity. Only the instruments in the Encore cases (D56) bring reputation (D59, config/cases).
 export type Pass = {
 	key: string,
 	id: number,
@@ -153,7 +153,7 @@ local products: { Product } = {
 		price = 199,
 		art = "cases",
 		face = "#5A3A26",
-		about = "One legendary or mythic instrument, with whoever plays it.",
+		about = "One legendary or mythic instrument. Each one raises the reputation you earn.",
 		case = "guitar",
 	},
 	{
@@ -163,7 +163,7 @@ local products: { Product } = {
 		price = 199,
 		art = "cases",
 		face = "#1F5A56",
-		about = "One legendary or mythic instrument, with whoever plays it.",
+		about = "One legendary or mythic instrument. Each one raises the reputation you earn.",
 		case = "keyboard",
 	},
 	{
@@ -173,7 +173,7 @@ local products: { Product } = {
 		price = 199,
 		art = "cases",
 		face = "#6E2A22",
-		about = "One legendary or mythic instrument, with whoever plays it.",
+		about = "One legendary or mythic instrument. Each one raises the reputation you earn.",
 		case = "drums",
 	},
 	{
@@ -183,7 +183,7 @@ local products: { Product } = {
 		price = 199,
 		art = "cases",
 		face = "#6B4E17",
-		about = "One legendary or mythic instrument, with whoever plays it.",
+		about = "One legendary or mythic instrument. Each one raises the reputation you earn.",
 		case = "sax",
 	},
 	{
@@ -193,7 +193,7 @@ local products: { Product } = {
 		price = 199,
 		art = "cases",
 		face = "#57262A",
-		about = "One legendary or mythic instrument, with whoever plays it.",
+		about = "One legendary or mythic instrument. Each one raises the reputation you earn.",
 		case = "violin",
 	},
 	{
@@ -203,7 +203,7 @@ local products: { Product } = {
 		price = 199,
 		art = "cases",
 		face = "#3A3A44",
-		about = "One legendary or mythic instrument, with whoever plays it.",
+		about = "One legendary or mythic instrument. Each one raises the reputation you earn.",
 		case = "mic",
 	},
 }

@@ -906,7 +906,7 @@ export type Settlement = {
 -- Pays a finished session (GDD 4.2, 7.2): satisfaction from the studio's evaluation for this
 -- archetype (as clients/Style gives it) and the studio's comfort, then Cash, reputation (never below 0)
 -- and stats. `perks`: the passes the player has now (robux/Robux). They and boosts bring Cash, but neither
--- reputation nor anything towards Brand Equity.
+-- reputation nor anything towards Brand Equity. The instruments out of Encore cases bring reputation, and only that.
 function Actions.settle(
 	data: any,
 	ctx: Context,
@@ -928,7 +928,7 @@ function Actions.settle(
 	data.cash += pay
 	local change = Fame.of(archetype, r.tier, ctx.economy)
 	if change > 0 then
-		change += City.moreReputation(data.city, change)
+		change += City.moreReputation(data.city, change, Cases.reputation(data.cases.owned))
 	end
 	data.reputation = math.max(0, before + change)
 	data.stats.sessions += 1
