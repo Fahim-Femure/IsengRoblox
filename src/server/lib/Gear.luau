@@ -4,63 +4,21 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local config = Shared:WaitForChild("config")
-local portStyles = require(config:WaitForChild("portStyles") :: ModuleScript) :: any
 local visuals = require(config:WaitForChild("deviceVisuals") :: ModuleScript) :: any
 local Layout = require(Shared:WaitForChild("studio"):WaitForChild("Layout") :: ModuleScript) :: any
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 
 local AssetLibrary = require(script.Parent:WaitForChild("AssetLibrary") :: ModuleScript) :: any
 local Blocks = require(script.Parent:WaitForChild("Blocks") :: ModuleScript) :: any
+local Sockets = require(script.Parent:WaitForChild("Sockets") :: ModuleScript) :: any
 
 local boxIn, hide, hideIf, label, rgb = Blocks.boxIn, Blocks.hide, Blocks.hideIf, Blocks.label, Blocks.rgb
 local FLOOR_TOP = Blocks.FLOOR_TOP
 local PORT_SIZE = Layout.PORT_SIZE
 local WALNUT = Color3.fromHex("#6F4429")
-local SOCKET_PLATE = Color3.fromHex("#8B868F") -- behind the sockets: neither the black nor the yellow ones vanish on it
+local SOCKET_PLATE = Color3.fromHex("#8B868F") -- behind the sockets: neither black nor bright ones vanish on it
 
 local Gear = {}
-
--- One port marker: colour + shape per connector (ART.md §4).
-local function makePort(port: any, cf: CFrame, parent: Instance): BasePart
-	local style = portStyles.styles[port.connector]
-	local color = if style then rgb(style.color) else Color3.new(1, 1, 1)
-	local shape = if style then style.shape else "block"
-	local p: BasePart
-	local size = Vector3.new(PORT_SIZE, PORT_SIZE, PORT_SIZE)
-	if shape == "wedge" then
-		local w = Instance.new("WedgePart")
-		w.Size = size
-		w.CFrame = cf * CFrame.Angles(0, math.rad(90), 0)
-		p = w
-	else
-		local b = Instance.new("Part")
-		b.Size = size
-		b.CFrame = cf
-		if shape == "ball" then
-			b.Shape = Enum.PartType.Ball
-		elseif shape == "cylinder" then
-			b.Shape = Enum.PartType.Cylinder
-			b.Size = Vector3.new(PORT_SIZE * 1.2, PORT_SIZE * 0.8, PORT_SIZE * 0.8)
-		elseif shape == "diamond" then
-			b.CFrame = cf * CFrame.Angles(0, 0, math.rad(45))
-		end
-		p = b
-	end
-	p.Name = "Port_" .. port.id
-	p.Anchored = true
-	p.CanCollide = false
-	p.Color = color
-	p.Material = Enum.Material.SmoothPlastic
-	local attachment = Instance.new("Attachment")
-	attachment.Name = "CableAttachment"
-	attachment.Parent = p
-	local styleLabel = if style then style.label else port.connector
-	local portLabel = label(p, port.label .. " (" .. styleLabel .. ")", 1.1, 0.7, 40)
-	portLabel.Name = "PortLabel"
-	portLabel.Enabled = false -- shown by the client only while highlighted
-	p.Parent = parent
-	return p
-end
 
 -- Where an item stands: its base centre, facing the way its ports do.
 local function itemFrame(sframe: CFrame, studio: any, spot: any, v: any): CFrame
@@ -77,6 +35,7 @@ local function build(sframe: CFrame, studio: any, placed: any, def: any, folder:
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model:SetAttribute("StudioId", studio.id)
 	model:SetAttribute("ItemId", placed.itemId)
+	model:SetAttribute("DefId", placed.defId)
 	model.Parent = folder
 	local sx, sy, sz = v.size[1], v.size[2], v.size[3]
 	local at = itemFrame(sframe, studio, placed.spot, v)
@@ -143,7 +102,7 @@ local function build(sframe: CFrame, studio: any, placed: any, def: any, folder:
 	for index, port in def.ports do
 		-- first port on the left as seen from the street (+X is right to left there)
 		local px = ((count + 1) / 2 - index) * spacing
-		local p = makePort(port, at * CFrame.new(px, barY, barZ), model)
+		local p = Sockets.build(port, at * CFrame.new(px, barY, barZ), model)
 		p:SetAttribute("StudioId", studio.id)
 		p:SetAttribute("DeviceId", placed.itemId)
 		p:SetAttribute("PortId", port.id)

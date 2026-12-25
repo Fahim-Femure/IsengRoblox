@@ -136,27 +136,22 @@ function Icons.fill(frame: GuiObject, name: string, main: Color3, pixels: number
 	paint(frame, IconArt[name], { main = main, ground = groundFor(main), edge = INK }, pixels, false)
 end
 
--- Connector marker, same colour and shape as the marker on the device (ART.md section 4).
+-- A socket seen from the front, with the ring in the colour of its connector (config/portStyles).
 function Icons.port(parent: Instance, style: any, x: number, y: number, size: number): Frame
 	local c = style.color
-	local color = Color3.fromRGB(c[1], c[2], c[3])
-	local f = Theme.box(parent, "Port_" .. style.label, x, y, size, size)
-	if style.shape == "wedge" then
-		local look = { main = color, ground = color, edge = Theme.color.text }
-		paint(f, IconArt.triangle, look, size * Theme.scale(), true)
-		return f
+	local f =
+		Theme.box(parent, "Port_" .. style.label, x, y, size, size, Color3.fromRGB(c[1], c[2], c[3]), size)
+	local function round(at: { number }, share: number, color: Color3)
+		local w = size * share
+		Theme.box(f, "Mark", size * (0.5 + at[1]) - w / 2, size * (0.5 + at[2]) - w / 2, w, w, color, size)
 	end
-	local inset = size * 0.14
-	local dot = Theme.box(f, "Dot", inset, inset, size - 2 * inset, size - 2 * inset, color)
-	if style.shape == "ball" or style.shape == "cylinder" then
-		Theme.corner(dot, size)
-	elseif style.shape == "diamond" then
-		dot.Rotation = 45
+	if style.double then
+		round({ 0, 0 }, 0.72, Theme.color.text)
 	end
-	local ring = Instance.new("UIStroke")
-	ring.Color = Theme.color.text
-	ring.Thickness = math.max(1, Theme.px(1.5))
-	ring.Parent = dot
+	round({ 0, 0 }, if style.double then 0.56 else 0.68, INK)
+	for _, mark in style.marks do
+		round(mark, if #style.marks > 1 then 0.17 else 0.26, Theme.color.text)
+	end
 	return f
 end
 

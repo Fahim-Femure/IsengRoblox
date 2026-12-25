@@ -440,6 +440,21 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 		}
 		HudView.goal(box(right / 2 - 150, 72), next_, 300, noop)
 	end)
+	screen("tip_" .. tag, 260, 92, 1, function(env)
+		local PortText = env.require("shared/signal/PortText")
+		local devices = env.require("shared/config/devices")
+		local text = PortText.of(devices[1], devices[1].ports[1])
+		env.require("client/world/SocketTip").show("pointer", roblox.Instance.new("Part"), {
+			title = text.title,
+			kind = text.kind,
+			about = text.about,
+			tint = roblox.Color3.fromHex("#FFC83D"),
+			note = if tag == "phone"
+				then "These plugs don't fit. Match the colours and shapes."
+				else "It fits. Let go to plug it in.",
+			good = tag ~= "phone",
+		})
+	end)
 	screen("prompt_" .. tag, 200, 54, 1, function(env, playerGui)
 		local Prompts = env.require("client/world/Prompts")
 		local kinds = roblox.Enum.ProximityPromptInputType

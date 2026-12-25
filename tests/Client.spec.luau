@@ -508,6 +508,64 @@ return function(T)
 		end)
 	end)
 
+	T.describe("Sockets and plugs", function()
+		T.it("every socket of every device can be tapped, and its plug goes in from the front", function()
+			local env = client()
+			local Sockets = env.require("server/lib/Sockets")
+			local CableMesh = env.require("client/world/CableMesh")
+			local PortText = env.require("shared/signal/PortText")
+			local at = roblox.CFrame.new(5, 3, -7) * roblox.CFrame.Angles(0, 1.1, 0)
+			local seen = {}
+			for _, def in env.require("shared/config/devices") do
+				for _, port in def.ports do
+					local folder = roblox.Instance.new("Folder")
+					local part = Sockets.build(port, at, folder)
+					T.eq(part.Name, "Port_" .. port.id)
+					T.eq(part.Transparency, 1)
+					local pieces = folder:GetChildren()
+					T.truthy(#pieces >= 4 and #pieces <= 9, port.connector .. ": " .. #pieces)
+					for _, piece in pieces do
+						T.truthy(piece == part or not piece.CanQuery, "a tap goes to the block")
+						local on = at:PointToObjectSpace(piece.CFrame.Position)
+						T.truthy(math.abs(on.X) < 0.5 and math.abs(on.Y) < 0.5, "within its own room")
+					end
+					local plug = CableMesh.plug(port.connector, port.direction, folder)
+					local cable = CableMesh.plugInto(plug, at.Position, at.LookVector)
+					T.truthy((cable - at.Position):Dot(at.LookVector) > 0.7, "the cable comes out in front")
+					local text = PortText.of(def, port)
+					T.truthy(#text.kind > 3 and #text.about > 10, def.id .. " " .. port.id)
+					T.falsy(string.find(text.about, "%%"), text.about)
+					seen[port.connector .. port.direction] = text.kind
+				end
+			end
+			T.truthy(seen.XLRin ~= seen.XLRout and seen.POWERin ~= seen.POWERout)
+		end)
+
+		T.it("the words float up over a socket, change, and go away", function()
+			local env, gui = client()
+			local SocketTip = env.require("client/world/SocketTip")
+			local part = roblox.Instance.new("Part")
+			part.Parent = gui
+			local tip = {
+				title = "Dynamic Mic: Out",
+				kind = "XLR plug, three pins",
+				about = "The sound of the Mic comes out here.",
+				tint = roblox.Color3.new(1, 0.8, 0.2),
+			}
+			SocketTip.show("pointer", part, tip)
+			local first = gui:FindFirstChild("SocketTip")
+			T.contains(texts(first), "Dynamic Mic: Out")
+			T.truthy(first.StudsOffsetWorldSpace.Y > 1)
+			SocketTip.show("pointer", part, tip)
+			T.eq(gui:FindFirstChild("SocketTip"), first, "the same words stay up")
+			tip.note, tip.good = "It fits. Let go to plug it in.", true
+			SocketTip.show("pointer", part, tip)
+			T.contains(texts(gui:FindFirstChild("SocketTip")), tip.note)
+			SocketTip.show("pointer", nil, nil)
+			T.eq(gui:FindFirstChild("SocketTip"), nil)
+		end)
+	end)
+
 	T.describe("Running", function()
 		-- create.roblox.com, Player.DevEnableMouseLock: "It can not be set client-side."
 		local function player()

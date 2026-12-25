@@ -133,6 +133,34 @@ for _, studio in if onlyRooms then world:GetChildren()[1]:FindFirstChild("Studio
 		end
 	end
 end
+-- A plug in every second socket, with a bit of cable.
+if onlyRooms then
+	local CableMesh = env.require("client/world/CableMesh")
+	local n = 0
+	for _, port in world:GetDescendants() do
+		local connector = nil
+		if port:IsA("BasePart") and port:GetAttribute("PortId") then
+			local def = ctx.catalog.devices[port.Parent.Parent and port.Parent:GetAttribute("DefId") or ""]
+			for _, p in if def then def.ports else {} do
+				connector = if p.id == port:GetAttribute("PortId") then p else connector
+			end
+		end
+		if connector then
+			n += 1
+			if n % 2 == 0 then
+				local out = port.CFrame.LookVector
+				local plug = CableMesh.plug(connector.connector, connector.direction, world)
+				local from = CableMesh.plugInto(plug, port.CFrame.Position, out)
+				local points = {}
+				for i = 0, 8 do
+					local p = from + out * (i * 0.3) - Vector3.new(0, 0.02 * i * i, 0)
+					table.insert(points, { x = p.X, y = math.max(0.75, p.Y), z = p.Z })
+				end
+				CableMesh.tube(world).draw(points, Color3.fromHex("#3A3632"), 0.085)
+			end
+		end
+	end
+end
 local parts = Offline.parts(world)
 for _, t in env.terrain do
 	if t.material ~= "Air" then

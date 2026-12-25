@@ -21,6 +21,7 @@ local Catalog = require(signal:WaitForChild("Catalog") :: ModuleScript) :: any
 local Graph = require(signal:WaitForChild("Graph") :: ModuleScript) :: any
 local Hints = require(signal:WaitForChild("Hints") :: ModuleScript) :: any
 local Style = require(Shared:WaitForChild("clients"):WaitForChild("Style") :: ModuleScript) :: any
+local PortText = require(signal:WaitForChild("PortText") :: ModuleScript) :: any
 local Rules = require(signal:WaitForChild("Rules") :: ModuleScript) :: any
 local Bands = require(Shared:WaitForChild("clients"):WaitForChild("Bands") :: ModuleScript) :: any
 local messages = require(config:WaitForChild("messages") :: ModuleScript) :: any
@@ -33,6 +34,7 @@ local CameraAim = require(world:WaitForChild("CameraAim") :: ModuleScript) :: an
 local Modes = require(world:WaitForChild("Modes") :: ModuleScript) :: any
 local Room = require(world:WaitForChild("Room") :: ModuleScript) :: any
 local Roofs = require(world:WaitForChild("Roofs") :: ModuleScript) :: any
+local SocketTip = require(world:WaitForChild("SocketTip") :: ModuleScript) :: any
 local WireCamera = require(world:WaitForChild("WireCamera") :: ModuleScript) :: any
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 local Layout = require(Shared:WaitForChild("studio"):WaitForChild("Layout") :: ModuleScript) :: any
@@ -59,7 +61,10 @@ local WHEEL_STEP = 1.18 -- closer per notch of the mouse wheel
 local REDRAW_SECONDS = 0.05 -- between redraws of the cables while an item is being moved
 
 local SELECTED = Color3.fromRGB(0xF2, 0xA3, 0x3A)
-local GLOW_SIZE = 1.45 -- of the light around a socket, next to the socket
+local GLOW_SIZE = 1.36 -- studs: the light around a socket
+local TIP_SECONDS = 0.07 -- how often it is looked up what the pointer is on
+local TIP_REACH = 40 -- studs from the camera, while walking
+local HINT_SECONDS = 5 -- the words over the two sockets of a hint
 local FITS = Color3.fromRGB(0x5C, 0xC0, 0x6A)
 local FITS_WARN = Color3.fromRGB(0xE8, 0xB0, 0x3A)
 
@@ -184,11 +189,8 @@ end
 
 -- Highlights ---------------------------------------------------------------------
 
+-- Light round a socket, behind its plate; nil takes it away.
 local function setBox(part: BasePart, color: Color3?)
-	local label = part:FindFirstChild("PortLabel")
-	if label and label:IsA("BillboardGui") then
-		label.Enabled = color ~= nil
-	end
 	local box = part:FindFirstChild("Candidate")
 	if color == nil then
 		if box then
@@ -197,20 +199,19 @@ local function setBox(part: BasePart, color: Color3?)
 		return
 	end
 	if not box then
-		-- Light in the shape of the socket itself: a bigger copy of it that nobody can touch.
-		local shell = part:Clone()
-		shell:ClearAllChildren()
-		for name in shell:GetAttributes() do
-			shell:SetAttribute(name, nil)
-		end
-		shell.Name = "Candidate"
-		shell.Size = part.Size * GLOW_SIZE
-		shell.Material = Enum.Material.Neon
-		shell.Transparency = 0.45
-		shell.CanQuery = false
-		shell.CastShadow = false
-		shell.Parent = part
-		box = shell
+		local halo = Instance.new("Part")
+		halo.Name = "Candidate"
+		halo.Shape = Enum.PartType.Cylinder
+		halo.Size = Vector3.new(0.05, GLOW_SIZE, GLOW_SIZE)
+		halo.CFrame = part.CFrame * CFrame.new(0, 0, 0.07) * CFrame.Angles(0, math.pi / 2, 0)
+		halo.Material = Enum.Material.Neon
+		halo.Anchored = true
+		halo.CanCollide = false
+		halo.CanQuery = false
+		halo.CanTouch = false
+		halo.CastShadow = false
+		halo.Parent = part
+		box = halo
 	end
 	(box :: BasePart).Color = color
 end
@@ -244,12 +245,14 @@ end
 local CABLE_RADIUS = { 0.085, 0.11 } -- by cable tier: premium cables are thicker
 local FLOOR_GAP = 0.03 -- the floor models stand out this much from the floor block
 
+local RUBBER = Color3.fromHex("#1B1A1D")
 local studioFloor: (studioId: string) -> BasePart?
 
+-- Black rubber with a touch of the colour of its plugs.
 local function jacketColor(connector: string?): Color3
 	local style = connector and portStyles.styles[connector]
 	local c = if style then style.color else { 60, 60, 60 }
-	return Color3.fromRGB(c[1], c[2], c[3]):Lerp(Color3.new(0, 0, 0), 0.12)
+	return Color3.fromRGB(c[1], c[2], c[3]):Lerp(RUBBER, 0.5)
 end
 
 local function connectorOf(studioId: string, ref: PortRef): string?
@@ -317,8 +320,8 @@ local function redrawCables()
 					folder.Name = "Cable"
 					d = {
 						folder = folder,
-						plugA = CableMesh.plug(connector, folder),
-						plugB = CableMesh.plug(connector, folder),
+						plugA = CableMesh.plug(connector, "out", folder),
+						plugB = CableMesh.plug(connector, "in", folder),
 						tube = CableMesh.tube(folder),
 					}
 					folder.Parent = cableFolder
@@ -490,6 +493,8 @@ local function hintText(studioId: string, hint: any): (string, PortRef?, PortRef
 	return "All set! The client can start playing.", nil, nil
 end
 
+local tipFor: (studioId: string, ref: PortRef, from: PortRef?) -> any?
+local hinted = 0
 local function onHint(studioId: any, hint: any)
 	if typeof(studioId) ~= "string" or typeof(hint) ~= "table" then
 		return
@@ -498,12 +503,21 @@ local function onHint(studioId: any, hint: any)
 	HudController.showMessage(text, if hint.kind == "DONE" then "success" else "info")
 	selected, selectedStudio = nil, nil
 	clearCandidates()
-	for _, ref in { from, to } do
-		local p = ref and portParts[key(studioId, ref)]
+	for slot, ref in { from = from, to = to } do
+		local p = portParts[key(studioId, ref)]
 		if p then
 			setBox(p, SELECTED)
+			SocketTip.show(slot, p, tipFor(studioId, ref, nil))
 		end
 	end
+	hinted += 1
+	local mine = hinted
+	task.delay(HINT_SECONDS, function()
+		if mine == hinted then
+			SocketTip.show("from", nil, nil)
+			SocketTip.show("to", nil, nil)
+		end
+	end)
 end
 
 -- Views -------------------------------------------------------------------------
@@ -821,6 +835,7 @@ type Press = {
 }
 
 local press: Press? = nil
+local onGui = false -- the mouse is over a key of the HUD
 local pointer: Vector2? = nil -- where the mouse or the dragging finger is
 
 local function rayAt(pos: Vector2): Ray?
@@ -868,7 +883,8 @@ local function onPressed(input: InputObject, processed: boolean)
 	press = new
 end
 
-local function onMoved(input: InputObject)
+local function onMoved(input: InputObject, processed: boolean)
+	onGui = processed and input.UserInputType == Enum.UserInputType.MouseMovement
 	if Modes.building then
 		return
 	end
@@ -967,7 +983,7 @@ end
 -- The cable in the player's hand: from the held port to the pointer, or into the port it would go in.
 local handFolder: Folder
 local handTube: any
-local handConnector: string? = nil
+local handConnector: string? = nil -- and which end is plugged in
 local handPlugs: { PVInstance } = {}
 
 local function dropHand()
@@ -991,10 +1007,16 @@ local function drawHand()
 		dropHand()
 		return
 	end
-	if connector ~= handConnector then
+	local held = connector .. key(studioId, from)
+	if held ~= handConnector then
 		dropHand()
-		handConnector = connector
-		handPlugs = { CableMesh.plug(connector, handFolder), CableMesh.plug(connector, handFolder) }
+		handConnector = held
+		local port = Graph.getPort(mirrorOf(studioId), from)
+		local side = if port then port.direction else "out"
+		handPlugs = {
+			CableMesh.plug(connector, side, handFolder),
+			CableMesh.plug(connector, if side == "out" then "in" else "out", handFolder),
+		}
 	end
 	local radius = CABLE_RADIUS[if premium then 2 else 1]
 	local snap = if press then press.snap else SNAP_MOUSE
@@ -1017,6 +1039,72 @@ local function drawHand()
 		points = CablePath.inHand(CableMesh.toPoint(start), CableMesh.toPoint(grip), y)
 	end
 	handTube.draw(points, jacketColor(connector), radius)
+end
+
+-- What a socket is, for the words over it. `from`: the held port, if there is one.
+function tipFor(studioId: string, ref: PortRef, from: PortRef?): any?
+	local mirror = mirrorOf(studioId)
+	local def, port = Graph.getDef(mirror, ref.deviceId), Graph.getPort(mirror, ref)
+	if not (def and port) then
+		return nil
+	end
+	local text = PortText.of(def, port)
+	local style = portStyles.styles[port.connector]
+	local c = style.color
+	local tint = Color3.fromRGB(c[1], c[2], c[3])
+	if port.connector == "POWER" or port.connector == "TRS_QUARTER" then
+		tint = tint:Lerp(Color3.new(1, 1, 1), 0.45) -- on the dark plate
+	end
+	local note, good = nil, nil
+	if from and not samePort(from, ref) then
+		local check, cableId = predict(studioId, from, ref)
+		if check and check.ok then
+			note, good = "It fits. Let go to plug it in.", true
+		else
+			local code = if cableId and check then check.errors[1] else "CONNECTOR_MISMATCH"
+			note = if code == "CONNECTOR_MISMATCH"
+				then "This plug does not fit here."
+				else messages.errors[code]
+			good = false
+		end
+	elseif not from then
+		local conn = Graph.connectionAt(mirror, ref)
+		if conn then
+			local other = if samePort(conn.from, ref) then conn.to else conn.from
+			note, good = "Plugged into " .. describe(studioId, other) .. ".", true
+		end
+	end
+	return { title = text.title, kind = text.kind, about = text.about, tint = tint, note = note, good = good }
+end
+
+-- The words over the socket the pointer is on.
+local lastTip = 0
+local function updateTip()
+	if os.clock() - lastTip < TIP_SECONDS then
+		return
+	end
+	lastTip = os.clock()
+	local at, camera = pointer, Workspace.CurrentCamera
+	if not (at and camera) or onGui or Modes.building or PlacementController.isPlacing() then
+		SocketTip.show("pointer", nil, nil)
+		return
+	end
+	local from, held = selected, selectedStudio
+	local studioId, ref = portAt(at, if press then press.snap else SNAP_MOUSE, held, from)
+	local part = if studioId and ref then portParts[key(studioId, ref)] else nil
+	if part and not from then
+		-- Only what can be seen from here, not what lies behind a wall.
+		local hit = hitAt(at)
+		local near = closeUp or (part.Position - camera.CFrame.Position).Magnitude < TIP_REACH
+		if not (hit and near) or (hit.Position - part.Position).Magnitude > 3 then
+			part = nil
+		end
+	end
+	if part and studioId and ref then
+		SocketTip.show("pointer", part, tipFor(studioId, ref, if studioId == held then from else nil))
+	else
+		SocketTip.show("pointer", nil, nil)
+	end
 end
 
 -- The HUD follows the studio the player walks into, and walking ends the close-up.
@@ -1291,6 +1379,7 @@ function WiringController.start()
 	RunService.RenderStepped:Connect(function(dt: number)
 		WireCamera.update(dt)
 		drawHand()
+		updateTip()
 	end)
 	while true do
 		task.wait(FOLLOW_SECONDS)
