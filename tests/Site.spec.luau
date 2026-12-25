@@ -85,33 +85,33 @@ return function(T)
 		end)
 
 		T.it("says why not", function()
-			local garage = Site.of("garage_booth", at(60, 60))
+			local garage = Site.of("garage_booth", at(60, 90)) -- 36 wide, 32 deep
 			T.eq(why("garage_booth", at(2, 60)), "OFF_PLOT")
 			T.eq(why("garage_booth", at(61, 60)), "OFF_PLOT", "not on the grid")
 			T.eq(why("garage_booth", at(60, 60, 45)), "OFF_PLOT", "not square")
 			T.eq(why("garage_booth", at(180, 30)), "KEEP_FREE", "the yard")
 			T.eq(why("garage_booth", at(200, 90)), "KEEP_FREE", "the Green Room")
-			T.eq(why("garage_booth", at(84, 60), { garage }), "TOO_CLOSE")
-			T.eq(why("garage_booth", at(86, 60), { garage }), nil)
-			T.eq(why("garage_booth", at(60, 34), { garage }), "DOOR_BLOCKED", "in front of its door")
-			T.eq(why("garage_booth", at(60, 30), { garage }), nil)
-			T.eq(why("garage_booth", at(14, 60, 270)), "DOOR_BLOCKED", "its own door over the edge")
+			T.eq(why("garage_booth", at(96, 90), { garage }), "TOO_CLOSE")
+			T.eq(why("garage_booth", at(98, 90), { garage }), nil)
+			T.eq(why("garage_booth", at(60, 56), { garage }), "DOOR_BLOCKED", "in front of its door")
+			T.eq(why("garage_booth", at(60, 52), { garage }), nil)
+			T.eq(why("garage_booth", at(20, 60, 270)), "DOOR_BLOCKED", "its own door over the edge")
 		end)
 
 		T.it("nobody can be walled in", function()
 			-- A courtyard: three studios around a door that looks at them.
 			local sites = {
-				Site.of("garage_booth", at(40, 100, 0)),
-				Site.of("garage_booth_2", at(14, 78, 180)),
-				Site.of("garage_booth_3", at(66, 78, 180)),
+				Site.of("garage_booth", at(60, 130, 0)),
+				Site.of("garage_booth_2", at(22, 100, 180)),
+				Site.of("garage_booth_3", at(98, 100, 180)),
 			}
 			for i, site in sites do
 				local others = table.clone(sites)
 				table.remove(others, i)
 				T.eq(why(site.id, site, others), nil, "before: " .. site.id)
 			end
-			T.eq(why("garage_booth_4", at(40, 62, 0), sites), "NO_WAY")
-			T.eq(why("garage_booth_4", at(42, 46, 0), sites), nil, "with a way out it may stand there")
+			T.eq(why("garage_booth_4", at(60, 84, 0), sites), "NO_WAY")
+			T.eq(why("garage_booth_4", at(62, 60, 0), sites), nil, "with a way out it may stand there")
 		end)
 
 		T.it("fits any wish onto the grid, and finds a free place near it", function()

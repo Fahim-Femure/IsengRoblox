@@ -71,7 +71,7 @@ local function sides(m: Make, outer: Color3, material: Enum.Material, lining: Co
 end
 
 -- The front on one side of the door, from x `a` to `b`, with a window in it and a low one near the ceiling. `win`:
--- sill and top of the glass, and how much wall stays beside it; `bars`: upright and level bars of the window.
+-- sill and top of the glass, and how much wall stays beside it; `bars`: upright (at least) and level bars of the window.
 local function frontSide(
 	m: Make,
 	a: number,
@@ -87,6 +87,7 @@ local function frontSide(
 	local middle, long = (a + b) / 2, b - a
 	local gx0, gx1 = a + beside, b - beside
 	local high0, high1 = T - 3.6, T - 1.3 -- the window near the ceiling
+	local upright = math.max(bars[1], math.floor((gx1 - gx0) / 4.2 + 0.5) - 1)
 	solid(k.box(middle, 0, 0.3, long, sill, 0.6, color, material))
 	k.box(middle, top, 0.3, long, high0 - top, 0.6, color, material)
 	k.box(middle, high1, 0.3, long, T - high1, 0.6, color, material)
@@ -104,8 +105,8 @@ local function frontSide(
 		end
 		k.box(middle, y0 - 0.15, 0.1, gx1 - gx0 + 0.6, 0.25, 0.7, frame)
 		k.box(middle, y1 - 0.05, 0.14, gx1 - gx0 + 0.3, 0.25, 0.35, frame)
-		for j = 0, bars[1] + 1 do
-			local x = gx0 + (gx1 - gx0) * j / (bars[1] + 1)
+		for j = 0, upright + 1 do
+			local x = gx0 + (gx1 - gx0) * j / (upright + 1)
 			k.box(x, y0, 0.18, 0.22, y1 - y0, 0.3, frame)
 		end
 	end
@@ -180,6 +181,22 @@ local function slats(m: Make, face: Face, u: number, y: number, long: number, hi
 	end
 end
 
+-- Pieces next to each other on a wall, from `a` to `b` along it, each about `each` wide. `draw` gets its number, its
+-- middle and its width.
+local function along(
+	a: number,
+	b: number,
+	each: number,
+	gap: number,
+	draw: (i: number, u: number, long: number) -> ()
+)
+	local n = math.max(1, math.floor((b - a + gap) / (each + gap) + 0.5))
+	local long = (b - a - (n - 1) * gap) / n
+	for i = 1, n do
+		draw(i, a + (i - 1) * (long + gap) + long / 2, long)
+	end
+end
+
 -- Bass traps: high up in the two corners at the back, clear of the gear.
 local function traps(m: Make, color: Color3)
 	local y = 4
@@ -236,16 +253,16 @@ function kinds.garage_booth(m: Make)
 	m.front.box(w / 2, DOOR_H - 1.5, 0.8, DOOR_W - 0.5, 0.35, 0.2, STEEL, M.Metal)
 	-- Gable roof, the ridge from front to back.
 	local k = m.roof
-	local rise, over = 6, 1.2
+	local rise, over = 8, 1.2
 	local half = w / 2 + over
 	local slope = math.deg(math.atan(rise / (w / 2)))
-	local long = math.sqrt((w / 2) ^ 2 + rise ^ 2) * (half / (w / 2))
+	local tilted = math.sqrt((w / 2) ^ 2 + rise ^ 2) * (half / (w / 2))
 	for _, side in { -1, 1 } do
 		local x = w / 2 + side * half / 2
 		local y = T + rise - rise * (half / 2) / (w / 2)
-		k.box(x, y + 0.1, d / 2, long, 0.5, d + 2 * over, SLATE, M.Slate, 0, 0, side * slope)
+		k.box(x, y + 0.1, d / 2, tilted, 0.5, d + 2 * over, SLATE, M.Slate, 0, 0, side * slope)
 		for _, z in { -over + 0.1, d + over - 0.1 } do
-			k.box(x, y - 0.25, z, long, 0.55, 0.25, trim, nil, 0, 0, side * slope)
+			k.box(x, y - 0.25, z, tilted, 0.55, 0.25, trim, nil, 0, 0, side * slope)
 		end
 		-- The brick triangle under it, front and back.
 		for _, z in { 0.3, d - 0.3 } do
@@ -275,23 +292,21 @@ function kinds.garage_booth(m: Make)
 	m.walls.box(-0.7, 2.4, d * 0.6, 1.4, 2.2, 2.8, hex("#D9D6CF"), M.Metal)
 	m.walls.disc(-0.7, 3.5, d * 0.6 - 1.45, 0.85, 0.1, SLATE)
 	-- Foam where the band looks, blankets at the sides.
-	foam(m, "back", 5.4, 4.2, 6, rail - 4.2, hex("#4C4A55"))
-	foam(m, "back", 12, 4.2, 6, rail - 4.2, hex("#8E3F33"))
-	foam(m, "back", 18.6, 4.2, 6, rail - 4.2, hex("#4C4A55"))
+	along(3.4, w - 3.4, 6.4, 0.7, function(i, u, long)
+		foam(m, "back", u, 4.2, long, rail - 4.2, if i % 2 == 0 then hex("#8E3F33") else hex("#4C4A55"))
+	end)
 	for _, face in { "left", "right" } do
-		panel(
-			m,
-			face :: Face,
-			8,
-			1.4,
-			7,
-			rail - 1.4,
-			if face == "left" then hex("#4E6A7A") else hex("#6C5A78")
-		)
-		foam(m, face :: Face, 17.4, 4.2, 5.6, rail - 5.6, hex("#4C4A55"))
+		local blanket = if face == "left" then hex("#4E6A7A") else hex("#6C5A78")
+		along(4, d - 4, 6.6, 1, function(i, u, long)
+			if i % 2 == 1 then
+				panel(m, face :: Face, u, 1.4, long, rail - 1.4, blanket)
+			else
+				foam(m, face :: Face, u, 4.2, long, rail - 5.6, hex("#4C4A55"))
+			end
+		end)
 	end
 	traps(m, hex("#3B3A42"))
-	ceiling(m, hex("#C9B79A"), hex("#4C4A55"), 1)
+	ceiling(m, hex("#C9B79A"), hex("#4C4A55"), 2)
 end
 
 -- A low block building at the side of a road, painted, with a tin canopy over its shop front.
@@ -341,18 +356,21 @@ function kinds.practice_room(m: Make)
 	k.disc(w / 2 - 7.4, T + 3.6, 0.88, 0.55, 0.3, GOLD)
 	m.walls.box(w + 0.3, 5, d * 0.35, 0.5, 2, 1.4, hex("#B9BCC2"), M.Metal)
 	-- Fabric panels, big and small, and slats in the middle.
-	slats(m, "back", w / 2, 2.6, 6.8, rail - 2.6, OAK)
-	for i, u in { 3.6, 7.6, w - 7.6, w - 3.6 } do
-		panel(m, "back", u, 2.6, 3.2, rail - 2.6, if i % 2 == 0 then CREAM else hex("#D8763F"))
+	slats(m, "back", w / 2, 2.6, 9, rail - 2.6, OAK)
+	for _, side in { -1, 1 } do
+		along(5.4, w / 2 - 3, 4, 0.7, function(i, u, long)
+			local color = if i % 2 == 0 then CREAM else hex("#D8763F")
+			panel(m, "back", w / 2 + side * u, 2.6, long, rail - 2.6, color)
+		end)
 	end
 	for _, face in { "left", "right" } do
-		for i = 1, 4 do
+		along(3, d - 3.4, 4, 0.9, function(i, u, long)
 			local color = if i % 2 == 0 then hex("#D8763F") else CREAM
-			panel(m, face :: Face, 2 + i * 4.4, 2.6 + (i % 2) * 0.9, 3.4, rail - 3.6, color)
-		end
+			panel(m, face :: Face, u, 2.6 + (i % 2) * 0.9, long, rail - 3.6, color)
+		end)
 	end
 	traps(m, hex("#3F5A57"))
-	ceiling(m, CREAM, hex("#3F5A57"), 2)
+	ceiling(m, CREAM, hex("#3F5A57"), 3)
 end
 
 -- A brick corner house with big shop windows and a neon sign down its edge; people live over it.
@@ -367,10 +385,9 @@ function kinds.band_room(m: Make)
 	local k = m.roof
 	-- Awnings over the two windows.
 	for _, x in { m.x0 / 2, (m.x1 + w) / 2 } do
-		for i = 0, 4 do
-			local at = x + (i - 2) * 2.1
-			k.box(at, DOOR_H - 0.1, -1.1, 2.1, 0.2, 2.9, if i % 2 == 0 then TOMATO else WHITE, M.Fabric, -26)
-		end
+		along(x - m.x0 / 2 + 0.6, x + m.x0 / 2 - 0.6, 2.9, 0, function(i, at, long)
+			k.box(at, DOOR_H - 0.1, -1.1, long, 0.2, 2.9, if i % 2 == 1 then TOMATO else WHITE, M.Fabric, -26)
+		end)
 	end
 	-- The floor above: brick, windows with stone over them, a cornice.
 	local up = 8.6
@@ -380,8 +397,9 @@ function kinds.band_room(m: Make)
 		k.box(x, T + 0.3, d / 2, 0.6, up, d - 1.2, brick, M.Brick)
 	end
 	k.box(w / 2, T + 0.1, -0.05, w + 0.4, 0.6, 0.4, STONE, M.Concrete)
-	for i = 1, 4 do
-		local x = w * (i - 0.5) / 4
+	local windows = math.floor(w / 9 + 0.5)
+	for i = 1, windows do
+		local x = w * (i - 0.5) / windows
 		k.box(
 			x,
 			T + 2.2,
@@ -424,22 +442,23 @@ function kinds.band_room(m: Make)
 	k.box(w / 2, T + 3, -1.4, 0.5, 4.4, 0.35, WALNUT, M.Wood)
 	k.box(w / 2, T + 7.4, -1.4, 0.9, 1.2, 0.35, INK)
 	-- Slats behind the drums, dark red fabric round the room.
-	slats(m, "back", w / 2, 1.6, 10, rail - 1.6, WALNUT)
-	for _, u in { 4, 8.6, w - 8.6, w - 4 } do
-		panel(m, "back", u, 2.4, 4, rail - 2.4, hex("#A83F3A"))
+	slats(m, "back", w / 2, 1.6, 14, rail - 1.6, WALNUT)
+	for _, side in { -1, 1 } do
+		along(7.6, w / 2 - 3, 4.8, 0.6, function(_, u, long)
+			panel(m, "back", w / 2 + side * u, 2.4, long, rail - 2.4, hex("#A83F3A"))
+		end)
 	end
 	for _, face in { "left", "right" } do
-		for i = 1, 5 do
-			local u = 0.8 + i * 4.6
+		along(3, d - 3.4, 5.2, 0.7, function(i, u, long)
 			if i % 2 == 1 then
-				panel(m, face :: Face, u, 2.4, 4, rail - 2.4, hex("#A83F3A"))
+				panel(m, face :: Face, u, 2.4, long, rail - 2.4, hex("#A83F3A"))
 			else
-				foam(m, face :: Face, u, 3.4, 4, rail - 4.8, hex("#3B3138"))
+				foam(m, face :: Face, u, 3.4, long, rail - 4.8, hex("#3B3138"))
 			end
-		end
+		end)
 	end
 	traps(m, hex("#2F2529"))
-	ceiling(m, hex("#3B3138"), hex("#A83F3A"), 2)
+	ceiling(m, hex("#3B3138"), hex("#A83F3A"), 3)
 end
 
 -- A white town house: steps, pillars, sash windows in rows, a slate roof with chimneys behind the cornice.
@@ -455,8 +474,8 @@ function kinds.recording_studio(m: Make)
 	for _, span in { { 0.4, m.x0 - 1.4 }, { m.x1 + 1.4, w - 0.4 } } do
 		m.front.box((span[1] + span[2]) / 2, 2.7, -1.5, span[2] - span[1], 0.18, 0.18, IRON, M.Metal)
 		m.front.box((span[1] + span[2]) / 2, 0.5, -1.5, span[2] - span[1], 0.18, 0.18, IRON, M.Metal)
-		for i = 0, 5 do
-			local x = span[1] + (span[2] - span[1]) * i / 5
+		for i = 0, 7 do
+			local x = span[1] + (span[2] - span[1]) * i / 7
 			m.front.box(x, 0, -1.5, 0.2, 3.1, 0.2, IRON, M.Metal)
 		end
 	end
@@ -478,10 +497,11 @@ function kinds.recording_studio(m: Make)
 		k.box(x, T + 0.3, d / 2, 0.6, up, d - 1.2, wall, M.Concrete)
 	end
 	k.box(w / 2, T, -0.02, w + 0.3, 0.6, 0.3, trim)
-	for i = 1, 5 do
-		local x = w * (i - 0.5) / 5
+	local windows = math.floor(w / 8.6 + 0.5)
+	for i = 1, windows do
+		local x = w * (i - 0.5) / windows
 		k.box(x, T + 2, -0.03, 3.4, 5.4, 0.14, WHITE)
-		local lit = i == 2 or i == 5
+		local lit = i % 3 == 2
 		k.box(
 			x,
 			T + 2.2,
@@ -526,20 +546,23 @@ function kinds.recording_studio(m: Make)
 		m.front.box(x, 7.9, -0.3, 0.9, 0.25, 0.8, IRON)
 	end
 	-- Slats all along the back, fabric between wood at the sides.
-	slats(m, "back", w / 2, 1.6, 15, rail - 1.6, OAK)
-	for _, u in { 4, 9, w - 9, w - 4 } do
-		panel(m, "back", u, 2, 4.2, rail - 2, hex("#7C8C6A"))
+	slats(m, "back", w / 2, 1.6, 20, rail - 1.6, OAK)
+	for _, side in { -1, 1 } do
+		along(10.8, w / 2 - 3, 5, 0.7, function(_, u, long)
+			panel(m, "back", w / 2 + side * u, 2, long, rail - 2, hex("#7C8C6A"))
+		end)
 	end
+	local control = 17
 	for _, face in { "left", "right" } do
-		slats(m, face :: Face, d - 5, 1.6, 5.6, rail - 1.6, OAK)
-		for i = 0, 2 do
-			panel(m, face :: Face, 15.4 + i * 3.7, 2, 3.2, rail - 2, if i == 1 then hex("#7C8C6A") else CREAM)
-		end
-		panel(m, face :: Face, 6, 2, 8, rail - 2, hex("#5B4A3C"))
+		slats(m, face :: Face, d - 7, 1.6, 8, rail - 1.6, OAK)
+		along(control + 2, d - 12, 4, 0.6, function(i, u, long)
+			panel(m, face :: Face, u, 2, long, rail - 2, if i % 2 == 0 then hex("#7C8C6A") else CREAM)
+		end)
+		panel(m, face :: Face, control / 2 + 0.6, 2, control - 5, rail - 2, hex("#5B4A3C"))
 	end
 	traps(m, hex("#54604A"))
-	recordingLight(m, 12.25, 12)
-	ceiling(m, hex("#E7DCC4"), hex("#7C8C6A"), 3)
+	recordingLight(m, 17.25, 16)
+	ceiling(m, hex("#E7DCC4"), hex("#7C8C6A"), 4)
 end
 
 -- Rooms under a round tower with a sunshade over every floor and a light on its mast.
@@ -552,9 +575,9 @@ function kinds.pro_studio(m: Make)
 	frontSide(m, m.x1, w, hex("#3A3540"), M.Slate, GOLD, { 1.2, 9.4, 1.4 }, { 4, 0 })
 	overDoor(m, hex("#3A3540"), M.Slate, GOLD)
 	-- Fins round the ground floor.
-	for i = 0, 5 do
+	for i = 0, 6 do
 		for _, side in { 0, 1 } do
-			m.walls.box(side * w - 0.3 + 0.6 * side, 0, 3 + i * (d - 6) / 5, 0.7, T, 0.5, wall, M.Concrete)
+			m.walls.box(side * w - 0.3 + 0.6 * side, 0, 3 + i * (d - 6) / 6, 0.7, T, 0.5, wall, M.Concrete)
 		end
 	end
 	local k = m.roof
@@ -562,7 +585,7 @@ function kinds.pro_studio(m: Make)
 	k.box(w / 2, T + 0.1, -2.45, w + 2.4, 0.25, 0.2, GOLD, M.Neon)
 	k.box(w / 2, T + 1.2, d / 2, w - 2, 0.3, d - 2, SLATE, M.Asphalt)
 	-- The tower.
-	local cx, cz, r = w / 2, d / 2 + 1, 13.5
+	local cx, cz, r = w / 2, d / 2 + 1, 19
 	k.drum(cx, T + 1.4, cz, r - 2.2, 2, trim)
 	local floors, each = 5, 4.4
 	for i = 0, floors - 1 do
@@ -572,8 +595,8 @@ function kinds.pro_studio(m: Make)
 		k.drum(cx, y + 0.8, cz, r - 0.8, 1, wall, M.Concrete)
 	end
 	local top = T + 3.2 + floors * each
-	for i = 0, 11 do -- fins from floor to floor
-		local a = i * math.pi / 6
+	for i = 0, 15 do -- fins from floor to floor
+		local a = i * math.pi / 8
 		k.box(
 			cx + (r - 0.6) * math.sin(a),
 			T + 3.2,
@@ -594,33 +617,27 @@ function kinds.pro_studio(m: Make)
 	k.bar({ cx, top + 14, cz }, { cx, top + 20, cz }, 0.45, STEEL, M.Metal)
 	k.ball(cx, top + 20.4, cz, 0.8, RED, M.Neon)
 	-- Slats with light behind them, dark panels with gold between.
-	slats(m, "back", w / 2, 1.4, 17, rail - 1.4, WALNUT)
+	slats(m, "back", w / 2, 1.4, 24, rail - 1.4, WALNUT)
 	for _, side in { -1, 1 } do
-		onWall(m, "back", w / 2 + side * 8.9, 1.4, 0.25, rail - 1.4, 0.12, LIT, M.Neon)
-		for i = 0, 2 do
-			panel(
-				m,
-				"back",
-				w / 2 + side * (11.6 + i * 4.4),
-				1.8,
-				4,
-				rail - 1.8,
-				if i == 1 then GOLD else hex("#57505F")
-			)
-		end
+		onWall(m, "back", w / 2 + side * 12.5, 1.4, 0.25, rail - 1.4, 0.12, LIT, M.Neon)
+		along(13.4, w / 2 - 3, 5, 0.7, function(i, u, long)
+			local color = if i % 2 == 0 then GOLD else hex("#57505F")
+			panel(m, "back", w / 2 + side * u, 1.8, long, rail - 1.8, color)
+		end)
 	end
+	local control = 18
 	for _, face in { "left", "right" } do
-		slats(m, face :: Face, d - 6, 1.4, 7, rail - 1.4, WALNUT)
-		onWall(m, face :: Face, d - 9.8, 1.4, 0.25, rail - 1.4, 0.12, LIT, M.Neon)
-		for i = 0, 2 do
-			local color = if i == 1 then GOLD else hex("#57505F")
-			panel(m, face :: Face, 15.8 + i * 4, 1.8, 3.6, rail - 1.8, color)
-		end
-		panel(m, face :: Face, 6.4, 1.8, 9, rail - 1.8, hex("#57505F"))
+		slats(m, face :: Face, d - 8, 1.4, 10, rail - 1.4, WALNUT)
+		onWall(m, face :: Face, d - 13.4, 1.4, 0.25, rail - 1.4, 0.12, LIT, M.Neon)
+		along(control + 2, d - 14.2, 4.4, 0.6, function(i, u, long)
+			local color = if i % 2 == 0 then GOLD else hex("#57505F")
+			panel(m, face :: Face, u, 1.8, long, rail - 1.8, color)
+		end)
+		panel(m, face :: Face, control / 2 + 0.6, 1.8, control - 5, rail - 1.8, hex("#57505F"))
 	end
 	traps(m, hex("#28242C"))
-	recordingLight(m, 13.25, 14)
-	ceiling(m, hex("#2F2B34"), hex("#6A6272"), 3)
+	recordingLight(m, 18.25, 18)
+	ceiling(m, hex("#2F2B34"), hex("#6A6272"), 4)
 end
 
 -- The partition of a control room (D44): low walls with glass over them, open in the middle. The camera

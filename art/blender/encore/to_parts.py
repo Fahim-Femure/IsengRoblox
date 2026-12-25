@@ -544,6 +544,28 @@ LETTERS = {
 }
 
 
+def sign():
+    """A plate like a pick, with neon letters."""
+    dark, gold = M("sg_ch", "#2B2A2E"), M("sg_br", "#E0A94A", m=1.)
+    bulb, neon = M("sg_bulb", "#FFE3B0", e=1.), M("sg_neon", "#FFB35C", e=1.)
+    plate = [(-4.7, 1.0), (-4.2, 1.85), (0, 2.15), (4.2, 1.85), (4.7, 1.0), (3.6, -.35), (0, -1.05), (-3.6, -.35)]
+    round_ = [(v.x, v.y) for v in lib.cr(plate, 3, True)]
+    lib.prism("rimmed", [(x * 1.04, .55 + (z - .55) * 1.08) for x, z in round_], .3, gold, (0, .06, 0))
+    lib.prism("plate", round_, .4, dark)
+    high = 1.15
+    wide, gap = high * .72, high * .34
+    x = -(6 * wide + 5 * gap) / 2
+    for letter in "ENCORE":
+        for stroke in LETTERS[letter]:
+            P = [(x + a * wide, -.3, .12 + b * high) for a, b in stroke]
+            lib.tube("neon", P, .075, neon, curve=False)
+        x += wide + gap
+    for i in range(0, len(round_), 2):
+        a, b = round_[i]
+        lib.ball("bulb", (a * .95, -.24, .55 + (b - .55) * .9), .1, bulb)
+    lib.star("star", (0, -.28, -.45), .34, M("sg_l2", "#FF4F93", e=1.), 5, .45, .1)
+
+
 def stage():
     dark, dark2 = M("sg_ch", "#2B2A2E"), M("sg_ch2", "#45434B")
     gold, alu = M("sg_br", "#E0A94A", m=1.), M("sg_al", "#B9BBC2", m=.9)
@@ -593,24 +615,8 @@ def stage():
     for i in range(16):
         a = -.3 if i % 2 else .3
         lib.link("brace", top(-1 + 2 * i / 16, a, -.3), top(-1 + 2 * (i + 1) / 16, -a, -.3), .05, alu)
-    # the sign: a plate like a pick, with neon letters
-    plate = [(-4.7, 1.0), (-4.2, 1.85), (0, 2.15), (4.2, 1.85), (4.7, 1.0), (3.6, -.35), (0, -1.05), (-3.6, -.35)]
-    round_ = [(v.x, v.y) for v in lib.cr(plate, 3, True)]
     with lib.under(lib.group("sign", (0, .72, 11.3))):
-        lib.prism("rimmed", [(x * 1.04, .55 + (z - .55) * 1.08) for x, z in round_], .3, gold, (0, .06, 0))
-        lib.prism("plate", round_, .4, dark)
-        high = 1.15
-        wide, gap = high * .72, high * .34
-        x = -(6 * wide + 5 * gap) / 2
-        for letter in "ENCORE":
-            for stroke in LETTERS[letter]:
-                P = [(x + a * wide, -.3, .12 + b * high) for a, b in stroke]
-                lib.tube("neon", P, .075, neon, curve=False)
-            x += wide + gap
-        for i in range(0, len(round_), 2):
-            a, b = round_[i]
-            lib.ball("bulb", (a * .95, -.24, .55 + (b - .55) * .9), .1, bulb)
-        lib.star("star", (0, -.28, -.45), .34, M("sg_l2", "#FF4F93", e=1.), 5, .45, .1)
+        sign()
     for x, tx in ((-7.4, -6.4), (0, 0), (7.4, 6.4)):  # the spotlights; lib/EncoreStage puts the light in
         t = x / 10
         p, q = Vector((x, .9, 9.75 + 1.5 * (1 - t * t))), Vector((tx, -.9, H + .1))
@@ -629,7 +635,7 @@ def spot():
 
 palette, fields = [], []
 TOL[0], SOFT[0] = .02, .42
-for name, make in (("still", stage), ("legend", lambda: figures.plinth("legend", "#00FF00", "#00FF00")),
+for name, make in (("still", stage), ("sign", sign), ("legend", lambda: figures.plinth("legend", "#00FF00", "#00FF00")),
                    ("mythic", lambda: figures.plinth("mythic", "#00FF00", "#00FF00")), ("empty", spot)):
     fresh()
     root = lib.group("SPIN")

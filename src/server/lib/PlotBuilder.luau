@@ -49,7 +49,7 @@ local boardText, boxIn, hideIf, label, part =
 	Blocks.boardText, Blocks.boxIn, Blocks.hideIf, Blocks.label, Blocks.part
 local plotBox, plotPoint = Blocks.plotBox, Blocks.plotPoint
 
-local STREET_HALF = 12 -- street is 24 wide, centred on world z = 0
+local STREET_HALF = plotConfig.street.half -- the boulevard is centred on world z = 0
 local GROUND, FLOOR_TOP = Blocks.GROUND, Blocks.FLOOR_TOP
 local PLOT_W = plotConfig.size[1]
 

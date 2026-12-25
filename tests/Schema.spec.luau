@@ -150,6 +150,51 @@ return function(T)
 			end
 		end)
 
+		T.it("v7: gear of the smaller studios keeps its place in the larger ones", function()
+			local raw = {
+				version = 7,
+				studios = {
+					garage_booth = { unlocked = true, x = 60, z = 100, r = 0 },
+					recording_studio = { unlocked = true, x = 300, z = 110, r = 0 },
+				},
+				inventory = {
+					items = {
+						i1 = {
+							defId = "mic_dynamic",
+							spot = { studio = "garage_booth", x = 12, z = 14, r = 0 },
+						},
+						i2 = {
+							defId = "poster_band",
+							spot = { studio = "garage_booth", x = 23.5, z = 9, r = 270 },
+						},
+						i3 = {
+							defId = "piano",
+							spot = { studio = "recording_studio", x = 20, z = 20, r = 0 },
+						},
+						i4 = {
+							defId = "mixer_16ch",
+							spot = { studio = "recording_studio", x = 12, z = 8, r = 0 },
+						},
+					},
+					nextId = 5,
+				},
+			}
+			local items = Schema.migrate(raw).inventory.items
+			local function at(id)
+				local spot = items[id].spot
+				return spot.x .. " " .. spot.z
+			end
+			T.eq(at("i1"), "18 14", "in the middle again")
+			T.eq(at("i3"), "30 25", "still behind the glass")
+			T.eq(at("i4"), "22 8", "still in the control room")
+			if Layout.isWallItem("poster_band") then
+				T.eq(at("i2"), "35.5 9", "on the same wall")
+			end
+			raw.version = 8
+			items = Schema.migrate(raw).inventory.items
+			T.eq(at("i1"), "12 14", "only once")
+		end)
+
 		T.it("v6: any number of studios keep their places; one on a place it may not have moves", function()
 			local raw = {
 				version = 6,
@@ -205,7 +250,7 @@ return function(T)
 				return m.inventory.items.i1.spot
 			end
 			local good = spotOf({ studio = "garage_booth", x = 6.5, z = 14, r = 45 })
-			T.eq(good.x, 6.5)
+			T.eq(good.x, 12.5, "moved with the wall it is near: the studio is 12 wider now")
 			T.eq(good.r, 45)
 			T.eq(spotOf({ studio = "nope", x = 6, z = 14, r = 0 }), nil)
 			T.eq(spotOf({ studio = "garage_booth", x = 0 / 0, z = 14, r = 0 }), nil)

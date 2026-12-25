@@ -1,5 +1,5 @@
 --!strict
--- Player save data, version 7 (GDD 12.3, D35, D36, D38, D47, D54, D56). `template()` is a fresh player; `migrate(raw)` turns
+-- Player save data, version 8 (GDD 12.3, D35, D36, D38, D47, D54, D56, D57). `template()` is a fresh player; `migrate(raw)` turns
 -- whatever the data store returned into valid current data, or refuses data from a newer version
 -- so an older server never overwrites it.
 local Cases = require("../cases/Cases")
@@ -56,7 +56,7 @@ export type Data = {
 	cases: Cases.State, -- what came out of the Encore cases, and what is on the stage (version 7)
 }
 
-local CURRENT_VERSION = 7
+local CURRENT_VERSION = 8
 local MAX_CASH = Money.MOST -- far above any legitimate balance; a guard against corrupted values
 
 local Schema = {}
@@ -145,8 +145,33 @@ local function readStudios(raw: any, version: number): { [string]: StudioSave }
 	return studios
 end
 
+-- The studios were smaller before version 8: x, z, and where the control room ended.
+local SMALLER: { [string]: { number } } = {
+	garage_booth = { 24, 24, 0 },
+	practice_room = { 28, 24, 0 },
+	band_room = { 32, 28, 0 },
+	recording_studio = { 40, 32, 12 },
+	pro_studio = { 48, 36, 13 },
+}
+
+-- Where something in a smaller studio stands in the larger one: as far from the middle as before, and what hung on a
+-- wall hangs on it again.
+local function moveOut(defId: string, x: number, z: number, studio: any): (number, number)
+	local old = SMALLER[studio.typeId]
+	local wide, deep = studio.size[1] - old[1], studio.size[2] - old[2]
+	if Layout.isWallItem(defId) then
+		return if x > old[1] / 2 then x + wide else x, if z > old[2] - 2 then z + deep else z
+	end
+	return x + wide / 2, if z > old[3] then z + (studio.control or old[3]) - old[3] else z
+end
+
 -- A saved position, or nil if it is not one inside a studio of this player.
-local function readSpot(raw: any, studios: { [string]: StudioSave }): Inventory.Spot?
+local function readSpot(
+	raw: any,
+	studios: { [string]: StudioSave },
+	defId: string,
+	version: number
+): Inventory.Spot?
 	local studio = isMap(raw)
 		and typeof(raw.studio) == "string"
 		and studios[raw.studio]
@@ -157,6 +182,9 @@ local function readSpot(raw: any, studios: { [string]: StudioSave }): Inventory.
 	local x, z = number(raw.x, -1, -1, 1e6), number(raw.z, -1, -1, 1e6)
 	if x < 0 or z < 0 or x > studio.size[1] or z > studio.size[2] then
 		return nil
+	end
+	if version < 8 then
+		x, z = moveOut(defId, x, z, studio)
 	end
 	return { studio = raw.studio, x = x, z = z, r = number(raw.r, 0, 0, 359) }
 end
@@ -232,7 +260,8 @@ function Schema.migrate(raw: any): (Data?, string?)
 		local items: { [string]: Inventory.Item } = {}
 		for id, item in inv.items do
 			if typeof(id) == "string" and isMap(item) and typeof(item.defId) == "string" then
-				items[id] = { defId = item.defId, spot = readSpot(item.spot, data.studios) }
+				items[id] =
+					{ defId = item.defId, spot = readSpot(item.spot, data.studios, item.defId, version) }
 			end
 		end
 		local loaded: Inventory.Inventory = {

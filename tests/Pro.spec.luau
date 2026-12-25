@@ -74,11 +74,11 @@ return function(T)
 		end)
 
 		T.it("nothing stands in it, except on the outer walls and on either side", function()
-			T.eq(select(2, Layout.check(recording, "mic_dynamic", { x = 6, z = 12.2, r = 0 }, {})), "IN_WALL")
-			T.eq(select(2, Layout.check(recording, "rug_round", { x = 6, z = 12, r = 0 }, {})), "IN_WALL")
-			T.truthy(Layout.check(recording, "mic_dynamic", { x = 20, z = 14, r = 0 }, {}), "in the opening")
-			T.truthy(Layout.check(recording, "mic_dynamic", { x = 6, z = 16, r = 0 }, {}))
-			local spot = Layout.nearest(recording, "amp_basic", { x = 6, z = 12.2, r = 0 }, {})
+			T.eq(select(2, Layout.check(recording, "mic_dynamic", { x = 6, z = 17.2, r = 0 }, {})), "IN_WALL")
+			T.eq(select(2, Layout.check(recording, "rug_round", { x = 6, z = 17, r = 0 }, {})), "IN_WALL")
+			T.truthy(Layout.check(recording, "mic_dynamic", { x = 30, z = 19, r = 0 }, {}), "in the opening")
+			T.truthy(Layout.check(recording, "mic_dynamic", { x = 6, z = 22, r = 0 }, {}))
+			local spot = Layout.nearest(recording, "amp_basic", { x = 6, z = 17.2, r = 0 }, {})
 			T.truthy(Layout.check(recording, "amp_basic", spot, {}))
 		end)
 
@@ -91,7 +91,7 @@ return function(T)
 
 		T.it("clients and cables go through the opening", function()
 			for _, studio in { recording, pro } do
-				local gear = { item("mic_dynamic", 6, 22), item("mixer_16ch", studio.size[1] - 11, 8) }
+				local gear = { item("mic_dynamic", 6, 28), item("mixer_16ch", studio.size[1] - 11, 8) }
 				local boxes = Layout.obstacles(gear, studio)
 				local spot = Stage.spots(studio, gear, { "mic_dynamic" })[1]
 				local way = Stage.way(studio, gear, spot)

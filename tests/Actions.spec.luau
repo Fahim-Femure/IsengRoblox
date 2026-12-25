@@ -91,7 +91,7 @@ return function(T)
 			local garage = data.studios.garage_booth
 			for problem, spot in
 				{
-					TOO_CLOSE = { x = garage.x + 4, z = garage.z, r = 0 },
+					TOO_CLOSE = { x = garage.x - 4, z = garage.z, r = 0 },
 					OFF_PLOT = { x = 0, z = 60, r = 0 },
 					KEEP_FREE = { x = 180, z = 24, r = 0 },
 				}
@@ -250,7 +250,7 @@ return function(T)
 			T.eq(err(r.itemId, "nope", 12, 14, 0), "STUDIO_LOCKED")
 			T.eq(err("i999", "garage_booth", 12, 14, 0), "NOT_OWNED")
 			T.eq(err(r.itemId, "garage_booth", 6, 14, 0), "OVERLAP", "the mic is there")
-			T.eq(err(r.itemId, "garage_booth", 12, 4, 0), "BLOCKS_DOOR")
+			T.eq(err(r.itemId, "garage_booth", 18, 4, 0), "BLOCKS_DOOR")
 			T.eq(data.inventory.items[r.itemId].spot, nil, "a refused item stays in the gear")
 		end)
 

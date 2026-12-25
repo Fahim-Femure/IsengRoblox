@@ -139,7 +139,7 @@ return function(T)
 
 		T.it("a full room says so", function()
 			local placed = {}
-			for _ = 1, 60 do
+			for _ = 1, 200 do
 				local s = Layout.nearest(booth, "amp_basic", spot(12, 12), placed)
 				if not s then
 					T.truthy(#placed > 8, "many amps fit first")

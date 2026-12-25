@@ -12,11 +12,11 @@ local economy = {
 
 	-- Where "Set up" puts that gear (x, z in the studio, see studio/Layout), or as near as there is room.
 	firstSpots = {
-		mic_dynamic = { 6, 14 },
-		guitar_acoustic = { 12, 14 },
-		mixer_2ch = { 8, 20 },
-		speaker_small = { 21, 20 },
-		power_strip_4 = { 13, 22 },
+		mic_dynamic = { 11, 19 },
+		guitar_acoustic = { 18, 19 },
+		mixer_2ch = { 13, 26 },
+		speaker_small = { 29, 25 },
+		power_strip_4 = { 21, 28 },
 	} :: { [string]: { number } },
 
 	-- How much larger amounts are with the player's largest studio of each stage (economy/Scale): what they earn

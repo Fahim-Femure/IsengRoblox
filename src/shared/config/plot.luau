@@ -2,11 +2,15 @@
 -- Plot layout (MAP.md §8, D54). Studs; x along the street (0 = left end as seen from the street), z from the
 -- street edge. The yard, the lobby and the Green Room lie in the middle at the front; everywhere else the owner
 -- puts their studios where they like (plot/Site). Model names refer to the Assets folder (D31).
-local WIDTH, DEPTH = 320, 140
+local WIDTH, DEPTH = 400, 176
 local MIDDLE = WIDTH / 2 -- the spawn point and the two paths lie around it
+local STREET = 34 -- from the middle of the boulevard to the plots on either side
 
 local plot = {
 	size = { WIDTH, DEPTH },
+	-- The boulevard between the two rows of plots (lib/Scenery): sidewalk, a lane, and a park in the middle with the
+	-- Encore Hall in the very centre of the town (lib/EncoreHall). Studs from its middle line.
+	street = { half = STREET, sidewalk = 5, park = 19, hall = 18 },
 	middle = MIDDLE,
 	-- Zones: position = x, z of the front-left corner; size = x, z.
 	zones = {
@@ -53,11 +57,11 @@ local plot = {
 	},
 	-- Where the studios of an older save stand, and where the first one is offered: its middle.
 	usual = {
-		garage_booth = { x = MIDDLE - 18, z = 56, r = 0 },
-		practice_room = { x = MIDDLE + 64, z = 56, r = 0 },
-		band_room = { x = MIDDLE - 50, z = 58, r = 0 },
-		recording_studio = { x = MIDDLE + 102, z = 60, r = 0 },
-		pro_studio = { x = MIDDLE - 96, z = 62, r = 0 },
+		garage_booth = { x = MIDDLE - 20, z = 60, r = 0 },
+		practice_room = { x = MIDDLE + 72, z = 62, r = 0 },
+		band_room = { x = MIDDLE - 66, z = 64, r = 0 },
+		recording_studio = { x = MIDDLE + 126, z = 68, r = 0 },
+		pro_studio = { x = MIDDLE - 130, z = 70, r = 0 },
 	},
 	-- How high the walls are, and the colours of the floor, the partition of a control room and the mat at the door;
 	-- the houses themselves are in lib/Shells.
@@ -70,28 +74,28 @@ local plot = {
 			material = "Concrete",
 		},
 		practice_room = {
-			height = 15,
+			height = 16,
 			wall = "#F3E7D1",
 			trim = "#2E8C86",
 			floor = "#B9844F",
 			material = "WoodPlanks",
 		},
 		band_room = {
-			height = 17,
+			height = 18,
 			wall = "#9A948C",
 			trim = "#45434A",
 			floor = "#A06F43",
 			material = "WoodPlanks",
 		},
 		recording_studio = {
-			height = 18,
+			height = 20,
 			wall = "#D8C09C",
 			trim = "#6F4429",
 			floor = "#C08D56",
 			material = "WoodPlanks",
 		},
 		pro_studio = {
-			height = 20,
+			height = 22,
 			wall = "#F3E7D1",
 			trim = "#2B2A2E",
 			floor = "#6F4429",
@@ -110,14 +114,17 @@ local plot = {
 		-- Plots 1 and 4 (index 0 and 3) have the Music Store where a station would be. Both use the one
 		-- behind it, on plot 4's side (D37).
 		besideStore = {
-			[0] = { side = 2, way = { { WIDTH + 15, -54 }, { WIDTH + 4, -54 }, { WIDTH + 4, -2.5 } } },
-			[3] = { side = 1, way = { { -15, 30 }, { -4, 30 }, { -4, -2.5 } } },
+			[0] = {
+				side = 2,
+				way = { { WIDTH + 15, -42 - STREET }, { WIDTH + 4, -42 - STREET }, { WIDTH + 4, -2.5 } },
+			},
+			[3] = { side = 1, way = { { -15, 42 - STREET }, { -4, 42 - STREET }, { -4, -2.5 } } },
 		},
 		sidewalk = -2.5, -- z they walk on beside the street
 		gates = { MIDDLE - 4, MIDDLE + 16 }, -- x of the two paths into the plot; clients take the one nearer to their goal
 		yard = 27, -- z where a path ends and the ways part; past the owner's spawn point on either side
 		file = 4, -- studs between two of them on the way
-		speed = 15, -- studs per second; players walk 16
+		speed = 18, -- studs per second; players walk 16
 	},
 	-- The Green Room, where clients wait (D53): a deck beside the lobby, open to the promenade, with seats along
 	-- its walls. Each place in the line is a sofa for two at x, z and a drum stool at either end of it for the

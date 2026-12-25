@@ -11,6 +11,7 @@ local Store = require(Shared:WaitForChild("store"):WaitForChild("Store") :: Modu
 local plotConfig = require(Shared:WaitForChild("config"):WaitForChild("plot") :: ModuleScript) :: any
 local storeConfig = require(Shared:WaitForChild("config"):WaitForChild("store") :: ModuleScript) :: any
 
+local EncoreHall = require(script.Parent:WaitForChild("EncoreHall") :: ModuleScript) :: any
 local Fence = require(script.Parent:WaitForChild("Fence") :: ModuleScript) :: any
 local Landmarks = require(script.Parent:WaitForChild("Landmarks") :: ModuleScript) :: any
 local Park = require(script.Parent:WaitForChild("Park") :: ModuleScript) :: any
@@ -25,12 +26,13 @@ local ASPHALT, TEAL = hex("#4A4850"), hex("#2E8C86")
 
 local W, DEPTH, GAP = plotConfig.size[1], plotConfig.size[2], plotConfig.plotGap
 local HALF_ROW = (3 * W + 2 * GAP) / 2 -- the plots reach from -HALF_ROW to HALF_ROW
-local STREET_HALF = 12
+local STREET_HALF, SIDEWALK = plotConfig.street.half, plotConfig.street.sidewalk
+local PARK = plotConfig.street.park -- half as wide as the park in the middle of the boulevard
+local CURB = STREET_HALF - SIDEWALK -- where the lanes end, seen from the middle
 -- The street runs from the Music Store's lot (D37) to the far end of the town.
 local STREET_START = Store.FRONT
 local END_LAND = 64 -- open ground past the last plots
 local STREET_END = HALF_ROW + END_LAND
-local SIDEWALK = 5
 local BACK = STREET_HALF + DEPTH -- where the plots end, away from the street
 local GROUND = PlotBuilder.GROUND
 local EDGE = BACK + 9 -- where the town ends, on both sides of the street
@@ -203,26 +205,125 @@ local function buildStreet()
 			Enum.Material.Concrete
 		)
 	end
-	for x = STREET_START + 8, STREET_END - 8, 20 do
-		deco("Lane", Vector3.new(7, 0.04, 0.5), CFrame.new(x, 0.22, 0), CHALK, flat)
-	end
-	-- A crossing at every gate.
-	for col = 0, 2 do
-		local x = PlotBuilder.plotFrame(col).Position.X + W / 2
-		for i = -3, 3 do
+	-- The park between the lanes: from the store's forecourt to the square before the tunnel.
+	local west, east = STREET_START + 30, STREET_END - 44
+	local long, centre = east - west, (east + west) / 2
+	part(
+		"Park",
+		Vector3.new(long, GROUND, PARK * 2),
+		CFrame.new(centre, GROUND / 2, 0),
+		LAWN,
+		Enum.Material.Grass
+	)
+	part(
+		"ParkWay",
+		Vector3.new(long, GROUND + 0.04, 9),
+		CFrame.new(centre, (GROUND + 0.04) / 2, 0),
+		STONE,
+		Enum.Material.Pavement
+	)
+	for _, side in { -1, 1 } do
+		part(
+			"Curb",
+			Vector3.new(long, GROUND + 0.06, 0.4),
+			CFrame.new(centre, (GROUND + 0.06) / 2, side * PARK),
+			CHALK,
+			Enum.Material.Concrete
+		)
+		for x = STREET_START + 8, STREET_END - 8, 26 do
 			deco(
-				"Crossing",
-				Vector3.new(1.1, 0.04, (STREET_HALF - SIDEWALK) * 2 - 1.2),
-				CFrame.new(x + i * 2.1, 0.22, 0),
+				"Lane",
+				Vector3.new(7, 0.04, 0.5),
+				CFrame.new(x, 0.22, side * (PARK + CURB) / 2),
 				CHALK,
 				flat
 			)
 		end
 	end
+	for _, x in { west, east } do
+		part(
+			"Curb",
+			Vector3.new(0.4, GROUND + 0.06, PARK * 2),
+			CFrame.new(x, (GROUND + 0.06) / 2, 0),
+			CHALK,
+			Enum.Material.Concrete
+		)
+	end
+	-- A crossing at every gate, over both lanes and through the park.
+	for col = 0, 2 do
+		local x = PlotBuilder.plotFrame(col).Position.X + W / 2
+		for _, side in { -1, 1 } do
+			for i = -3, 3 do
+				deco(
+					"Crossing",
+					Vector3.new(1.1, 0.04, CURB - PARK - 1.2),
+					CFrame.new(x + i * 2.1, 0.22, side * (PARK + CURB) / 2),
+					CHALK,
+					flat
+				)
+			end
+		end
+		if col ~= 1 then
+			part(
+				"ParkWay",
+				Vector3.new(16, GROUND + 0.05, PARK * 2 - 0.8),
+				CFrame.new(x, (GROUND + 0.05) / 2, 0),
+				STONE,
+				Enum.Material.Pavement
+			)
+		end
+	end
+end
+
+-- Trees, benches and lamps along the way through the park; the Encore Hall has the middle to itself.
+local function buildPark()
+	local west, east = STREET_START + 30, STREET_END - 44
+	local bench = plotConfig.street.hall + 12
+	local n = 0
+	for x = west + 14, east - 14, 38 do
+		n += 1
+		local clear = math.abs(x) > bench
+		for col = 0, 2 do -- the crossings
+			clear = clear and math.abs(x - PlotBuilder.plotFrame(col).Position.X - W / 2) > 14
+		end
+		if clear then
+			for _, side in { -1, 1 } do
+				anyTree(x + side * 5, GROUND, side * (PARK - 5), 0.95)
+				local at = CFrame.new(x, 0, side * 6)
+				deco(
+					"Bench",
+					Vector3.new(5, 0.35, 1.5),
+					at * CFrame.new(0, GROUND + 1.4, 0),
+					hex("#B9844F"),
+					Enum.Material.Wood
+				)
+				deco(
+					"Bench",
+					Vector3.new(5, 1.5, 0.3),
+					at * CFrame.new(0, GROUND + 2.3, side * 0.8),
+					hex("#B9844F"),
+					Enum.Material.Wood
+				)
+				for _, dx in { -1.9, 1.9 } do
+					deco(
+						"Bench",
+						Vector3.new(0.3, 1.3, 1.3),
+						at * CFrame.new(dx, GROUND + 0.65, 0),
+						CHARCOAL,
+						Enum.Material.Metal
+					)
+				end
+			end
+			if n % 2 == 0 then
+				bush(x + 15, GROUND, PARK - 3.5, 1.3)
+				bush(x - 15, GROUND, 3.5 - PARK, 1.3)
+			end
+		end
+	end
 end
 
 local function lamp(x: number, side: number)
-	local z = side * (STREET_HALF - SIDEWALK + 0.5)
+	local z = side * (CURB + 0.5)
 	deco(
 		"LampPost",
 		Vector3.new(0.35, 11, 0.35),
@@ -442,7 +543,7 @@ local function plant()
 			local middle = PlotBuilder.plotFrame(col).Position.X + W / 2
 			for _, way in { -1, 1 } do
 				for _, dx in STREET_TREES do
-					round(middle + way * dx, GROUND, side * (STREET_HALF - SIDEWALK + 0.6), 0.95)
+					round(middle + way * dx, GROUND, side * (CURB + 0.6), 0.95)
 				end
 				for _, dx in STREET_LAMPS do
 					lamp(middle + way * dx, side)
@@ -495,6 +596,8 @@ function Scenery.build(parent: Instance)
 	end
 	buildGround()
 	buildStreet()
+	buildPark()
+	EncoreHall.build(folder)
 	buildStations()
 	buildGardens()
 	Fence.build(WEST, STREET_END, EDGE, folder)

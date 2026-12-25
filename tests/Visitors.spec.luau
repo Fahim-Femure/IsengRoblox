@@ -152,9 +152,9 @@ return function(T)
 			local halfRow = (3 * w + 2 * plot.plotGap) / 2
 			local function world(index, p)
 				if index < 3 then
-					return -halfRow + (w - p.x), 12 + p.z
+					return -halfRow + (w - p.x), plot.street.half + p.z
 				end
-				return -halfRow + w - (w - p.x), -12 - p.z
+				return -halfRow + w - (w - p.x), -plot.street.half - p.z
 			end
 			local ax, az = world(0, Route.approach(0, 2)[1])
 			local bx, bz = world(3, Route.approach(3, 1)[1])

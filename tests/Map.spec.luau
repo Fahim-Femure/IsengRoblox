@@ -14,8 +14,8 @@ local Site = env.require("shared/plot/Site")
 local plot = env.require("shared/config/plot")
 local ctx = Actions.context()
 
-local PLOT_PARTS = 2450 -- a plot with all five kinds of studio full of gear, without imported models
-local SHELL_PARTS = 225 -- one studio, without gear
+local PLOT_PARTS = 2750 -- a plot with all five kinds of studio full of gear, without imported models
+local SHELL_PARTS = 300 -- one studio, without gear
 
 local function folder()
 	return roblox.Instance.new("Folder")
@@ -333,7 +333,7 @@ return function(T)
 
 		T.it("is not more than a phone can take", function()
 			T.truthy(#parts > 500)
-			T.truthy(#parts < 9000, #parts .. " parts")
+			T.truthy(#parts < 11000, #parts .. " parts")
 		end)
 
 		T.it("has a wall on every side that nobody jumps over, without a gap at the corners", function()

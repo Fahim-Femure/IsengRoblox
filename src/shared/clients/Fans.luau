@@ -17,6 +17,7 @@ local APART = 2.7 -- between two of them
 local ALONG, TRIES = 2.5, 15 -- how far along the way the next try is, and how many of them
 local KEEP_OFF = 1.3 -- from walls
 local FRONT = 1.3 -- the plot begins here; before it is the sidewalk
+local STREET = -5 -- and before that the street
 
 local function distance(p: Point, a: Point, b: Point): number
 	local dx, dz = b.x - a.x, b.z - a.z
@@ -89,7 +90,12 @@ function Fans.spots(way: { Point }, count: number, blocks: { Layout.Box }): { Sp
 		end
 		return true
 	end
-	local first = math.min(OUT_OF_STATION, total / 4)
+	-- Nobody stands on the boulevard: a way that comes over it is lined from the sidewalk on.
+	local arrives = 0
+	while arrives < total and at(arrives).z < STREET do
+		arrives += 2
+	end
+	local first = math.max(math.min(OUT_OF_STATION, total / 4), if arrives < total then arrives else 0)
 	for i = 1, count do
 		local s = first + (total - first) * (i - 0.5) / count
 		for try = 0, 8 * TRIES - 1 do
