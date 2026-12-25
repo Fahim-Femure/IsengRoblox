@@ -705,7 +705,9 @@ function Shells.build(sframe: CFrame, studio: any, folder: Instance)
 	floor.Material = Enum.Material[place.material]
 	floor:SetAttribute("StudioId", studio.id)
 	floor:SetAttribute("Ceiling", place.height) -- for client/world/Roofs
-	label(floor, studio.displayName, place.height + 5, 2, 150)
+	label(floor, studio.displayName, place.height + 7, 2.2, 190)
+	local income = label(floor, "", place.height + 4.4, 2.6, 190) -- what it earns (PlotBuilder)
+	income.Name = "Income"
 
 	local at = sframe * CFrame.new(w, GROUND, 0)
 	local function kit(name: string): any

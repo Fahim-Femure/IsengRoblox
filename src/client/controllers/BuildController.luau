@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local NextStudio = require(Shared:WaitForChild("studio"):WaitForChild("NextStudio") :: ModuleScript) :: any
 local Site = require(Shared:WaitForChild("plot"):WaitForChild("Site") :: ModuleScript) :: any
+local Money = require(Shared:WaitForChild("economy"):WaitForChild("Money") :: ModuleScript) :: any
 local Studios = require(Shared:WaitForChild("studio"):WaitForChild("Studios") :: ModuleScript) :: any
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 local plotConfig = require(Shared:WaitForChild("config"):WaitForChild("plot") :: ModuleScript) :: any
@@ -459,6 +460,7 @@ function BuildController.openList()
 		local at = state.sites[studioId]
 		table.insert(rows, {
 			text = "Your " .. Studios.def(studioId).displayName,
+			gain = if (at.income or 0) > 0 then "+" .. Money.rate(at.income) .. " Cash/s" else nil,
 			sub = "Everything in it moves along",
 			model = UiModels.studio(Studios.typeOf(studioId)),
 			button = "Move",

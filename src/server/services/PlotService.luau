@@ -233,6 +233,14 @@ function PlotService.init()
 	for index = 0, plotConfig.plotsPerServer - 1 do
 		vacant[index] = PlotBuilder.buildVacant(index, plotsFolder)
 	end
+	-- Reputation, passes and boosts change what a studio earns as well.
+	EconomyService.onPushed(function(player)
+		local data = SaveService.get(player)
+		if indexOf[player] ~= nil and data then
+			local ctx, perks = EconomyService.context(), PassService.perksOf(player)
+			PlotBuilder.refreshIncome(player, data, ctx, plotsFolder, perks)
+		end
+	end)
 	SaveService.onLoaded(onLoaded)
 	SaveService.onRemoving(onRemoving)
 	Players.PlayerRemoving:Connect(onRemoving) -- also frees a plot if the save never loaded

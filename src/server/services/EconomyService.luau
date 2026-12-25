@@ -10,6 +10,7 @@ local Actions = require(Shared:WaitForChild("game"):WaitForChild("Actions") :: M
 local City = require(Shared:WaitForChild("city"):WaitForChild("City") :: ModuleScript) :: any
 local Collection =
 	require(Shared:WaitForChild("collection"):WaitForChild("Collection") :: ModuleScript) :: any
+local Income = require(Shared:WaitForChild("clients"):WaitForChild("Income") :: ModuleScript) :: any
 local Quests = require(Shared:WaitForChild("quests"):WaitForChild("Quests") :: ModuleScript) :: any
 local Scale = require(Shared:WaitForChild("economy"):WaitForChild("Scale") :: ModuleScript) :: any
 local Studios = require(Shared:WaitForChild("studio"):WaitForChild("Studios") :: ModuleScript) :: any
@@ -72,8 +73,13 @@ local function snapshot(data: any, perks: { [string]: boolean }): any
 	for _, studio in Studios.owned(data.studios) do
 		local saved = data.studios[studio.id]
 		table.insert(studios, studio.id)
-		sites[studio.id] =
-			{ x = saved.x, z = saved.z, r = saved.r, value = Actions.sellValue(data, studio.id) }
+		sites[studio.id] = {
+			x = saved.x,
+			z = saved.z,
+			r = saved.r,
+			value = Actions.sellValue(data, studio.id),
+			income = Income.of(data, ctx, studio.id, perks), -- Cash per second
+		}
 		if stylesOpen then
 			styles[studio.id] = {
 				style = Actions.styleOf(data, studio.id),
@@ -123,7 +129,7 @@ local function snapshot(data: any, perks: { [string]: boolean }): any
 		items = items,
 		cables = cables,
 		studios = studios, -- ids, small rooms first
-		sites = sites, -- by studio: where it stands, and what selling it brings
+		sites = sites, -- by studio: where it stands, what selling it brings and what it earns
 		kinds = kinds, -- what the next studio of each kind costs
 		stage = Actions.stageOf(data, ctx),
 		styles = styles, -- by studio; empty before they open

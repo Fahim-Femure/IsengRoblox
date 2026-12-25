@@ -28,8 +28,10 @@ local Cases = require(Shared:WaitForChild("cases"):WaitForChild("Cases") :: Modu
 local City = require(Shared:WaitForChild("city"):WaitForChild("City") :: ModuleScript) :: any
 local Collection =
 	require(Shared:WaitForChild("collection"):WaitForChild("Collection") :: ModuleScript) :: any
+local Income = require(Shared:WaitForChild("clients"):WaitForChild("Income") :: ModuleScript) :: any
 local Inventory = require(studioFolder:WaitForChild("Inventory") :: ModuleScript) :: any
 local Layout = require(studioFolder:WaitForChild("Layout") :: ModuleScript) :: any
+local Money = require(Shared:WaitForChild("economy"):WaitForChild("Money") :: ModuleScript) :: any
 local Robux = require(Shared:WaitForChild("robux"):WaitForChild("Robux") :: ModuleScript) :: any
 local Site = require(Shared:WaitForChild("plot"):WaitForChild("Site") :: ModuleScript) :: any
 local Studios = require(studioFolder:WaitForChild("Studios") :: ModuleScript) :: any
@@ -475,7 +477,40 @@ local function buildStyleSign(
 	boardText(board, if style then string.upper(style.displayName) else "PICK A STYLE")
 end
 
-local function buildStudios(making: Making, data: any, ctx: any, sites: { any })
+-- What a studio earns with what stands in it, over its roof.
+local EARNS, IDLE = hex("#FFD27A"), hex("#C4BEB6")
+local function writeIncome(studio: Instance, data: any, ctx: any, perks: { [string]: boolean })
+	local floor = studio:FindFirstChild("StudioFloor")
+	local gui = floor and floor:FindFirstChild("Income")
+	local words = gui and gui:FindFirstChildOfClass("TextLabel")
+	if words then
+		local rate = Income.of(data, ctx, studio.Name, perks)
+		local text = if rate > 0 then "+" .. Money.rate(rate) .. " Cash/s" else "No income yet"
+		if words.Text ~= text then
+			words.Text = text
+			words.TextColor3 = if rate > 0 then EARNS else IDLE
+		end
+	end
+end
+
+-- The same for all studios of a player, when something else than the plot has changed (PlotService).
+function PlotBuilder.refreshIncome(
+	owner: Player,
+	data: any,
+	ctx: any,
+	parent: Instance,
+	perks: { [string]: boolean }
+)
+	local plot = parent:FindFirstChild(tostring(owner.UserId))
+	local studios = plot and plot:FindFirstChild("Studios")
+	for _, studio in if studios then studios:GetChildren() else {} do
+		if data.studios[studio.Name] then
+			writeIncome(studio, data, ctx, perks)
+		end
+	end
+end
+
+local function buildStudios(making: Making, data: any, ctx: any, sites: { any }, perks: { [string]: boolean })
 	local studios = holder(making.folder, "Studios")
 	local names: { [string]: boolean } = {}
 	for _, site in sites do
@@ -494,6 +529,7 @@ local function buildStudios(making: Making, data: any, ctx: any, sites: { any })
 			end
 		)
 		buildStyleSign(making, sframe, studio, data, ctx, folder)
+		writeIncome(folder, data, ctx, perks)
 		local placed = Inventory.placedIn(data.inventory, site.id)
 		local isNew = folder:FindFirstChild("Items") == nil -- then the gear comes with the room
 		Gear.update(sframe, studio, placed, ctx.catalog.devices, holder(folder, "Items"), function(model)
@@ -545,7 +581,7 @@ function PlotBuilder.build(
 	}
 	buildYard(making, owner, data, perks)
 	buildLawn(making, sites, City.get(data.city.id).accent)
-	buildStudios(making, data, ctx, sites)
+	buildStudios(making, data, ctx, sites, perks)
 	buildDisplays(frame, data, plot :: Instance, parent, making.quiet)
 	making.folder.Parent = parent
 

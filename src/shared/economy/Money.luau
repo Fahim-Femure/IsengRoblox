@@ -76,6 +76,14 @@ function Money.short(n: number): string
 	return text .. SUFFIXES[step]
 end
 
+-- Cash per second, with a digit behind the point while it is small: 1.9, 45, 1.25K.
+function Money.rate(n: number): string
+	if n >= 100 or n ~= n or n <= 0 then
+		return Money.short(math.max(0, n))
+	end
+	return (string.gsub(string.format("%.1f", math.max(0.1, n)), "%.0$", ""))
+end
+
 -- A price as it can be written in full: three digits and zeros. Then what stands on a price tag is what it costs.
 function Money.round(n: number): number
 	local whole = math.floor(n + 0.5)

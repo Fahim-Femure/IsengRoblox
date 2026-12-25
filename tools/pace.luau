@@ -29,6 +29,7 @@ local AutoPatch = require("../src/shared/signal/AutoPatch")
 local Bands = require("../src/shared/clients/Bands")
 local City = require("../src/shared/city/City")
 local Encore = require("../src/shared/clients/Encore")
+local Income = require("../src/shared/clients/Income")
 local Queue = require("../src/shared/clients/Queue")
 local Quests = require("../src/shared/quests/Quests")
 local Robux = require("../src/shared/robux/Robux")
@@ -777,6 +778,22 @@ for _, run in runs do
 	declined += run.declined
 end
 print(string.format("  last %d minutes: %s Cash per minute", window, Money.short(last / SEEDS / window)))
+do -- what the boards over the studios promise at the end (clients/Income)
+	local promised = 0
+	for _, run in runs do
+		for _, studio in Studios.owned(run.data.studios) do
+			promised += Income.of(run.data, ctx, studio.id, words.robux) * 60
+		end
+	end
+	local share = promised / math.max(1, last / window)
+	print(
+		string.format(
+			"  the boards say %s Cash per minute, %.2f times that",
+			Money.short(promised / SEEDS),
+			share
+		)
+	)
+end
 print(
 	string.format(
 		"  %.0f sessions, %.0f sent away, %s Cash earned, reputation %d in the first run",

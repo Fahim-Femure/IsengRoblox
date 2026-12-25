@@ -46,6 +46,10 @@ local economy = {
 		patienceSeconds = 120, -- an untaken client leaves after this
 	},
 
+	-- Seconds between two clients in the same studio in which nobody plays: one walks out, the next one in, cables
+	-- (clients/Income). Measured with tools/pace, with staff.
+	changeSeconds = 14,
+
 	-- What the room does for the signal (studio/Acoustics): the most that treatment (config/decor) can add,
 	-- and a control room that all mixers and speakers of the studio stand in.
 	acoustics = { maxTreatment = 0.15, controlRoom = 0.05 },
