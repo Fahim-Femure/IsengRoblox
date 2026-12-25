@@ -145,8 +145,7 @@ end
 
 -- What is good about an item, in a few words: the largest thing on its card after the name.
 function Store.gain(item: Item): string?
-	local rent = Rent.of(item.ref or "")
-	return if rent > 0 then string.format("+%d%% Cash", math.round(rent * 100)) else item.gain
+	return Rent.text(item.ref or "") or item.gain
 end
 
 -- The small line on a card.

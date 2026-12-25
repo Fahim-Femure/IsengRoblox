@@ -17,6 +17,7 @@ export type Pass = {
 	art: string, -- its picture (shared/ui/IconArt) ...
 	face: string, -- ... and the colour behind it
 	badge: string?, -- a few letters on the picture
+	gain: string?, -- what it brings, large on its card; packs say how much Cash is in them
 	share: number?, -- clients pay this much more, as a share
 	places: number?, -- more places in the waiting line
 }
@@ -29,6 +30,7 @@ export type Product = {
 	art: string, -- its picture (shared/ui/IconArt) ...
 	face: string, -- ... and the colour behind it
 	badge: string?, -- a few letters on the picture
+	gain: string?, -- what it brings, large on its card; packs say how much Cash is in them
 	cash: number?, -- a pack of Cash, for a new player; it grows with what they earn (Actions.packCash)
 	minutes: number?, -- a boost, for this long; only while the player plays
 	share: number?, -- as for a pass
@@ -40,6 +42,7 @@ export type Product = {
 local passes: { Pass } = {
 	{
 		key = "cash2x",
+		gain = "x2 Cash",
 		id = 0,
 		name = "2x Cash",
 		price = 249,
@@ -51,6 +54,7 @@ local passes: { Pass } = {
 	},
 	{
 		key = "autopatch",
+		gain = "Cables plug themselves",
 		id = 0,
 		name = "Auto-Patch",
 		price = 149,
@@ -61,6 +65,7 @@ local passes: { Pass } = {
 	},
 	{
 		key = "slot",
+		gain = "+1 waiting client",
 		id = 0,
 		name = "Extra Client Spot",
 		price = 79,
@@ -72,6 +77,7 @@ local passes: { Pass } = {
 	},
 	{
 		key = "vip",
+		gain = "Gold trim and a sign",
 		id = 0,
 		name = "VIP Studio",
 		price = 99,
@@ -116,6 +122,7 @@ local products: { Product } = {
 	},
 	{
 		key = "boost",
+		gain = "+50% Cash",
 		id = 0,
 		name = "Hit song",
 		price = 59,
@@ -128,6 +135,7 @@ local products: { Product } = {
 	},
 	{
 		key = "rush",
+		gain = "Clients 2x as fast",
 		id = 0,
 		name = "Rush hour",
 		price = 29,

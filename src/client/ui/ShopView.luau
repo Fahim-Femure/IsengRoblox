@@ -9,6 +9,7 @@ local Store = require(
 	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("store"):WaitForChild("Store") :: ModuleScript
 ) :: any
 
+local Gain = require(script.Parent:WaitForChild("Gain") :: ModuleScript) :: any
 local Icons = require(script.Parent:WaitForChild("Icons") :: ModuleScript) :: any
 local Theme = require(script.Parent:WaitForChild("Theme") :: ModuleScript) :: any
 
@@ -35,6 +36,7 @@ export type Card = {
 	art: string?, -- an icon (shared/ui/IconArt), or ...
 	picture: ((frame: Frame) -> ())?, -- ... whatever draws itself there
 	badge: string?,
+	gain: string?, -- what it brings, in large letters (ui/Gain)
 	news: string?, -- instead of `about`, in the accent colour
 	price: Price,
 }
@@ -48,7 +50,7 @@ export type Shop = {
 	note: string?, -- a line over the cards
 	cards: { Card },
 	columns: number?, -- 4
-	cardH: number?, -- 214
+	cardH: number?, -- 240
 	page: string?, -- a page within the tab; then the tab can be tapped to go back
 	-- Draws a card of its own kind instead of the usual one; the frame has its size already.
 	draw: ((frame: Frame, card: any, w: number, h: number) -> ())?,
@@ -148,7 +150,8 @@ function ShopView.badge(parent: Instance, value: string, right: number, y: numbe
 end
 
 local function usual(frame: Frame, card: Card, w: number, h: number)
-	local high = h - 122 -- the text and the key need the rest
+	local gainH = if card.gain then Gain.height("normal") + 5 else 0
+	local high = h - 122 - gainH -- the text and the key need the rest
 	local size = math.min(high - 26, 124)
 	local plate = Theme.box(frame, "Picture", 0, 0, w, high, card.face, 12)
 	local shade = Instance.new("UIGradient")
@@ -176,9 +179,21 @@ local function usual(frame: Frame, card: Card, w: number, h: number)
 		ShopView.badge(frame, card.badge, w - 8, 8, color.face, color.ink)
 	end
 	Theme.fit(Theme.textAt(frame, card.name, "item", color.text, 10, high + 6, w - 20, 22), "item", w - 20)
+	if card.gain then
+		Gain.plate(frame, card.gain, 8, high + 30, "normal", w - 16)
+	end
 	local about = if card.news then card.news else card.about
 	local tint = if card.news then color.accent else color.textMuted
-	ShopView.paragraph(frame, about, "small", tint, 10, high + 27, w - 20, h - high - 27 - KEY_H - 10)
+	ShopView.paragraph(
+		frame,
+		about,
+		"small",
+		tint,
+		10,
+		high + gainH + 27,
+		w - 20,
+		h - high - gainH - 27 - KEY_H - 10
+	)
 	ShopView.priceKey(frame, card.price, 8, h - KEY_H - 8, w - 16)
 end
 
@@ -292,7 +307,7 @@ function ShopView.open(gui: ScreenGui, shop: Shop): Frame
 	local columns = shop.columns or 4
 	local cardW = (w - 24 - 8 - (columns - 1) * GAP) / columns
 	local rows = math.ceil(#shop.cards / columns)
-	local cardH = shop.cardH or 214
+	local cardH = shop.cardH or 240
 	if rows == 1 then -- a single row uses the room there is
 		cardH = math.clamp(h - top - 16, cardH, 1.4 * cardH)
 	end

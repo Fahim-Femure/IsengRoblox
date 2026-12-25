@@ -360,7 +360,7 @@ return function(T)
 				end
 			end
 			T.truthy(string.find(seen.boost.news, "1:00"), seen.boost.news)
-			T.eq(seen.cash_small.badge, "175K", "as much as it is for this player")
+			T.eq(seen.cash_small.gain, "+175K Cash", "as much as it is for this player")
 			T.eq(#sent, 0)
 			seen.cash_small.price.onClick()
 			T.eq(#sent, 1)
@@ -457,6 +457,39 @@ return function(T)
 			T.eq(TravelView.find(panels, "store"), nil)
 			T.eq(went, nil)
 			T.falsy(closed)
+		end)
+
+		T.it("a row says what it brings in letters larger than all others", function()
+			local fakes = {}
+			local env, gui = client(fakes)
+			local fake, panels = hud(gui)
+			fakes.HudController = fake
+			fakes.ModelThumb = { new = function() end }
+			local Panel = env.require("client/controllers/Panel")
+			for _, gain in { "+20% Cash", "4 cables per second", "Clients pay x10K", "+3 Reputation" } do
+				Panel.open("Upgrades", {
+					{
+						text = "Train Omar",
+						gain = gain,
+						sub = "Now slower.",
+						model = "x",
+						button = "Train",
+						cost = 5e6,
+						enabled = true,
+					},
+				})
+				local plate = panels:FindFirstChild("Gain", true)
+				T.truthy(plate, gain)
+				T.contains(texts(plate), gain)
+				local size = plate:FindFirstChildWhichIsA("TextLabel").TextSize
+				for _, label in plate.Parent:GetDescendants() do
+					if label:IsA("TextLabel") and label.Text ~= gain then
+						local limit = label:FindFirstChildOfClass("UITextSizeConstraint")
+						T.truthy((if limit then limit.MaxTextSize else label.TextSize) < size, label.Text)
+					end
+				end
+			end
+			Panel.close()
 		end)
 
 		T.it(

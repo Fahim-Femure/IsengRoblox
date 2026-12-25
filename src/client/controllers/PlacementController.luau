@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catalog = require(Shared:WaitForChild("signal"):WaitForChild("Catalog") :: ModuleScript) :: any
+local Rent = require(Shared:WaitForChild("clients"):WaitForChild("Rent") :: ModuleScript) :: any
 local Layout = require(Shared:WaitForChild("studio"):WaitForChild("Layout") :: ModuleScript) :: any
 local Studios = require(Shared:WaitForChild("studio"):WaitForChild("Studios") :: ModuleScript) :: any
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
@@ -419,6 +420,7 @@ function PlacementController.openList(closeUpBefore: boolean?)
 	for _, defId in order do
 		table.insert(rows, {
 			text = nameOf(defId) .. (if count[defId] > 1 then " ×" .. count[defId] else ""),
+			gain = Rent.text(defId),
 			sub = "Not placed yet",
 			model = UiModels.device(defId),
 			button = "Place",
@@ -444,6 +446,7 @@ function PlacementController.openList(closeUpBefore: boolean?)
 	for _, item in placed do
 		table.insert(rows, {
 			text = nameOf(item.defId),
+			gain = Rent.text(item.defId),
 			sub = "In the " .. Studios.def(here).displayName,
 			model = UiModels.device(item.defId),
 			button = "Move",

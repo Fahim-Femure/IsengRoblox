@@ -14,6 +14,12 @@ function Rent.of(defId: string): number
 	return if def then def.rent or 0 else 0
 end
 
+-- "+20% Cash", nil for everything that is not an instrument.
+function Rent.text(defId: string): string?
+	local rent = Rent.of(defId)
+	return if rent > 0 then string.format("+%d%% Cash", math.round(rent * 100)) else nil
+end
+
 -- After a session: of everything the client played and that could be heard.
 function Rent.played(evaluation: Types.Evaluation): number
 	local sum = 0

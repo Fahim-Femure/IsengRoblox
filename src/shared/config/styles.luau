@@ -12,7 +12,7 @@ local list: { Types.StyleDef } = {
 		icon = "guitar",
 		likes = { "garage_duo", "punk_trio", "cover_band", "metal_four" },
 		pay = 1.3,
-		text = { "+30% Cash from garage, punk, cover and metal.", "Their signal goal is 8 lower." },
+		text = { "From garage, punk, cover and metal.", "Their signal goal is 8 lower." },
 		targetSignal = -8,
 	},
 	{
@@ -22,7 +22,7 @@ local list: { Types.StyleDef } = {
 		icon = "lamp",
 		likes = { "solo_acoustic", "string_duo", "sax_trio", "jazz_quartet" },
 		pay = 1.4,
-		text = { "+40% Cash from solo, strings, sax and jazz.", "They need 2 comfort less." },
+		text = { "From solo, strings, sax and jazz.", "They need 2 comfort less." },
 		environmentTarget = -2,
 	},
 	{
@@ -32,7 +32,7 @@ local list: { Types.StyleDef } = {
 		icon = "mixer",
 		likes = { "synth_duo", "pop_group" },
 		pay = 1.4,
-		text = { "+40% Cash from synth duos and pop.", "+2% more for each point above their goal." },
+		text = { "From synth duos and pop.", "+2% more for each point above their goal." },
 		overshoot = { perPoint = 0.02, max = 0.2 },
 	},
 	{
@@ -42,7 +42,7 @@ local list: { Types.StyleDef } = {
 		icon = "mic",
 		likes = { "podcast_duo" },
 		pay = 1.5,
-		text = { "+50% Cash from podcasts.", "Their sessions are 30% shorter." },
+		text = { "From podcasts.", "Their sessions are 30% shorter." },
 		sessionSeconds = 0.7,
 	},
 }

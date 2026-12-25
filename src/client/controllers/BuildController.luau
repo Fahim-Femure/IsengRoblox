@@ -442,11 +442,9 @@ function BuildController.openList()
 		local missing = kind.price - state.cash
 		table.insert(rows, {
 			text = def.displayName,
-			sub = perStuds(def) .. (if def.pay and def.pay > 1
-				then string.format(", clients pay %s times as much", HudView.short(def.pay))
-				else "") .. (if missing > 0
-				then "\nYou need " .. HudView.short(missing) .. " more Cash."
-				else ""),
+			gain = "Clients pay x" .. HudView.short(def.pay or 1),
+			sub = perStuds(def)
+				.. (if missing > 0 then "\nYou need " .. HudView.short(missing) .. " more Cash." else ""),
 			model = UiModels.studio(kind.id),
 			button = if free then "Build free" else "Build",
 			cost = if free then nil else kind.price,

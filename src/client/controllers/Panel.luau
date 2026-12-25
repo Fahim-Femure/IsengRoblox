@@ -9,6 +9,7 @@ local Money = require(
 	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("economy"):WaitForChild("Money") :: ModuleScript
 ) :: any
 local ui = script.Parent.Parent:WaitForChild("ui")
+local Gain = require(ui:WaitForChild("Gain") :: ModuleScript) :: any
 local Icons = require(ui:WaitForChild("Icons") :: ModuleScript) :: any
 local ModelThumb = require(ui:WaitForChild("ModelThumb") :: ModuleScript) :: any
 local Theme = require(ui:WaitForChild("Theme") :: ModuleScript) :: any
@@ -25,6 +26,7 @@ export type Row = {
 	tag: { text: string, color: Color3, ink: Color3 }?, -- a pill before the text
 	cash: number?, -- what it brings in, in gold
 	reputation: number?,
+	gain: string?, -- what it brings, on a bright plate in large letters (ui/Gain)
 	aside: string?, -- a few words behind that
 	hurry: boolean?, -- in red
 	progress: number?, -- 0..1, a bar along the bottom
@@ -152,8 +154,9 @@ local function rowKey(
 	return b
 end
 
-local function addRow(list: ScrollingFrame, index: number, row: Row)
-	local pills = row.cash ~= nil or row.reputation ~= nil
+-- `wide`: of the panel, in design pixels.
+local function addRow(list: ScrollingFrame, index: number, row: Row, wide: number)
+	local pills = row.cash ~= nil or row.reputation ~= nil or row.gain ~= nil
 	local h = if pills then PILL_ROW_H else ROW_H
 	local r = Theme.box(list, "Row" .. index, 0, 0, 0, h, color.raised, 10)
 	r.LayoutOrder = index
@@ -184,6 +187,11 @@ local function addRow(list: ScrollingFrame, index: number, row: Row)
 	fitted(r, row.text, "item", color.text, at, 7, right, 21)
 	if pills then
 		local x = left
+		if row.gain then
+			local room = math.max(120, wide - left - right - 30)
+			local _, w = Gain.plate(r, row.gain, x, 31, "normal", room)
+			x += w + 8
+		end
 		if row.cash then
 			x = pill(r, "cash", Money.short(row.cash), x, 30, GOLD_FACE, color.accent, GOLD_TEXT)
 		end
@@ -291,8 +299,9 @@ function Panel.open(title: string, rows: { Row }, onClosed: (() -> ())?)
 	if #rows == 0 then
 		fitted(list, "Nothing here yet.", "item", color.textMuted, 4, 0, 10, 40)
 	end
+	local wide = math.clamp(0.62 * HudController.gui().AbsoluteSize.X / Theme.scale(), MIN_W, MAX_W)
 	for index, row in rows do
-		addRow(list, index, row)
+		addRow(list, index, row, wide)
 	end
 
 	for _, name in { "Offer", "Shop" } do -- the card of BandGearController, and ui/ShopView

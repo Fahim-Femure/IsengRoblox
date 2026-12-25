@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local config = Shared:WaitForChild("config")
 local visuals = require(config:WaitForChild("deviceVisuals") :: ModuleScript) :: any
+local Rent = require(Shared:WaitForChild("clients"):WaitForChild("Rent") :: ModuleScript) :: any
 local Layout = require(Shared:WaitForChild("studio"):WaitForChild("Layout") :: ModuleScript) :: any
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 
@@ -16,6 +17,7 @@ local boxIn, hide, hideIf, label, rgb = Blocks.boxIn, Blocks.hide, Blocks.hideIf
 local FLOOR_TOP = Blocks.FLOOR_TOP
 local PORT_SIZE = Layout.PORT_SIZE
 local WALNUT = Color3.fromHex("#6F4429")
+local GOLD = Color3.fromHex("#FFD27A") -- what an instrument brings
 local SOCKET_PLATE = Color3.fromHex("#8B868F") -- behind the sockets: neither black nor bright ones vanish on it
 
 local Gear = {}
@@ -62,7 +64,16 @@ local function build(sframe: CFrame, studio: any, placed: any, def: any, folder:
 	body:SetAttribute("ItemId", placed.itemId)
 	model.PrimaryPart = body
 	if def then -- decor needs no name tag
-		label(body, def.displayName, sy / 2 + 1.2, 1, 60)
+		local gain = Rent.text(placed.defId)
+		label(body, def.displayName, sy / 2 + (if gain then 2 else 1.2), 1, 60)
+		if gain then
+			local plate = label(body, gain, sy / 2 + 1.1, 0.85, 45)
+			plate.Name = "Gain"
+			local words = plate:FindFirstChildOfClass("TextLabel")
+			if words then
+				words.TextColor3 = GOLD
+			end
+		end
 	end
 	if v.asset then
 		local lift = if v.stand then v.standHeight * v.scale else 0

@@ -68,6 +68,7 @@ local function render()
 					then " " .. known.level
 					else ""),
 				model = UiModels.staff(person.id),
+				gain = person.says[known.level],
 				enabled = true,
 			}
 			if known.hired then
@@ -92,9 +93,9 @@ local function render()
 				local short = known.nextPrice - state.cash
 				table.insert(rows, {
 					text = string.format("Train %s to level %d", person.npc.name, known.level + 1),
+					gain = person.says[known.level + 1],
 					sub = string.format(
-						"%s, now %s.%s",
-						person.says[known.level + 1],
+						"Now %s.%s",
 						person.says[known.level],
 						if not bigEnough
 							then "\nOpens with the " .. studioName(known.nextStage) .. "."

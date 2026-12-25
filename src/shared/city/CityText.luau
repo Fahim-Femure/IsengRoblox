@@ -34,6 +34,21 @@ local function crewText(state: any): string
 	return table.concat(names, " and ") .. (if #names == 1 then " works" else " work") .. " from the start"
 end
 
+-- The same in a few words, for the plate on its row.
+function CityText.gain(bonusId: string, level: number, moves: number?): string
+	local state: any = { bonuses = { [bonusId] = level }, moves = moves or 0 }
+	if bonusId == "pay" then
+		return "+" .. percent(City.payBonus(state)) .. " Cash"
+	elseif bonusId == "start" then
+		return "Start with +" .. Money.short(City.startCash(state)) .. " Cash"
+	elseif bonusId == "crew" then
+		return "Staff for free"
+	elseif bonusId == "prices" then
+		return percent(City.priceCut(state)) .. " cheaper gear"
+	end
+	return "Clients " .. percent(1 - City.gapMult(state)) .. " sooner"
+end
+
 -- What a bonus does at this level, for somebody who has moved this often.
 function CityText.effect(bonusId: string, level: number, moves: number?): string
 	local state: any = { bonuses = { [bonusId] = level }, moves = moves or 0 }

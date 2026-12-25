@@ -56,6 +56,7 @@ local function render(studioId: string)
 		local affordable = state.cash >= now.cost
 		table.insert(rows, {
 			text = style.displayName,
+			gain = string.format("+%d%% Cash", math.round((style.pay - 1) * 100)),
 			sub = table.concat(style.text, "\n"),
 			model = faceOf(style),
 			button = if current

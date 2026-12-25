@@ -137,7 +137,10 @@ local function cardOf(entry: any, state: any): any?
 			else nil,
 		face = Color3.fromHex(entry.face),
 		art = entry.art,
-		badge = if entry.cash then HudView.short(entry.cash * state.moneyScale) else entry.badge,
+		badge = entry.badge,
+		gain = if entry.cash
+			then "+" .. HudView.short(entry.cash * state.moneyScale) .. " Cash"
+			else entry.gain,
 		price = RobuxController.priceOf(entry, isPass(entry) and state.perks[entry.key] == true),
 	}
 end

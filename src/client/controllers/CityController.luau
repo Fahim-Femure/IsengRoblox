@@ -222,6 +222,7 @@ local function bonusRow(state: any, bonus: any): any
 	end
 	return {
 		text = string.format("%s %d/%d", bonus.name, level, City.MAX_LEVEL),
+		gain = CityText.gain(bonus.id, math.min(level + 1, City.MAX_LEVEL), mine.moves),
 		sub = table.concat(lines, "\n"),
 		button = if cost then cost .. " Equity" else nil,
 		enabled = cost ~= nil and mine.equity >= cost,

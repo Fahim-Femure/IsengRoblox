@@ -375,6 +375,45 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 			},
 		})
 	end)
+	screen("upgrades_" .. tag, w, h, scale, function(env)
+		local Panel = env.require("client/controllers/Panel")
+		local CityText = env.require("shared/city/CityText")
+		local function row(text, gain, sub, button, cost)
+			return {
+				text = text,
+				gain = gain,
+				sub = sub,
+				model = "x",
+				button = button,
+				cost = cost,
+				enabled = true,
+				onClick = function() end,
+			}
+		end
+		Panel.open("Upgrades", {
+			row(
+				"Train Omar to level 2",
+				"4 cables per second",
+				"Now 2 cables per second.\nYou need 120K more Cash.",
+				"Train",
+				300000
+			),
+			row(
+				"Rock",
+				"+30% Cash",
+				"From garage, punk, cover and metal.\nTheir signal goal is 8 lower.",
+				"Choose"
+			),
+			row(
+				"Better pay 1/5",
+				CityText.gain("pay", 2, 1),
+				"Now: " .. CityText.effect("pay", 1, 1),
+				"3 Equity"
+			),
+			row("Head start 0/5", CityText.gain("start", 1, 1), CityText.effect("start", 1, 1), "2 Equity"),
+			row("Nightliner", "+20% Cash", "Not placed yet", "Place"),
+		})
+	end)
 	screen("build_" .. tag, w, h, scale, function(env)
 		local Panel = env.require("client/controllers/Panel")
 		local Studios = env.require("shared/studio/Studios")
@@ -383,7 +422,8 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 			local price = Studios.price(kind.id, if i < 3 then 1 else 0)
 			table.insert(list, {
 				text = kind.displayName,
-				sub = kind.size[1] .. " x " .. kind.size[2] .. " studs, clients pay 1.2 times as much",
+				gain = "Clients pay x" .. env.require("shared/economy/Money").short(kind.pay or 1),
+				sub = kind.size[1] .. " x " .. kind.size[2] .. " studs",
 				model = "x",
 				button = "Build",
 				cost = price,
@@ -492,7 +532,8 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 					about = entry.about,
 					face = roblox.Color3.fromHex(entry.face),
 					art = entry.art,
-					badge = if entry.cash then "1.2M" else entry.badge,
+					badge = entry.badge,
+					gain = if entry.cash then "+1.2M Cash" else entry.gain,
 					price = {
 						robux = if entry.key == "vip" then nil else entry.price,
 						text = "Yours",
