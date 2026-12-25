@@ -42,8 +42,9 @@ Semua alat dan ruangan sejak Band Room masih berbentuk balok (`src/shared/ui/Sto
    - **Revisi 1 (D53, `REVISI_1.md`) selesai dikodekan di `m3-prestige`, belum dicoba di Studio.** Untuk revisi, pemilik meminta tanpa uji coba di Studio. Berikutnya: pemilik mencoba dengan menu admin (tombol mahkota), lalu memperbaiki yang ditemukan.
    - **Revisi 2 (D54, `REVISI_2.md`) selesai dikodekan dan sudah di-push di `m3-prestige`.** Plot bebas, studio meniru yang nyata, uang sampai triliunan, colokan realistis, aura, dan pemotret band. Ekonominya berubah total, jadi angka di `PLAYTEST_M2.md` tidak berlaku untuk cabang ini.
    - **Revisi 3 (D55, D56, `REVISI_3.md`) selesai dikodekan dan sudah di-push di `m3-prestige`.** Plafon tinggi, klien terbaik ke studio terbaik, bayaran di atas NPC, toko Robux bergambar, dan kotak Encore dengan panggungnya. 
-   - **Revisi 4 (D57, `REVISI_4.md`) selesai dikodekan di `m3-prestige`, belum dicoba di Studio dan belum di-push.** Encore Hall di tengah peta, tombol Teleport, studio lebih luas, pengali Cash per alat, 50 alat Cash dengan Instrument Hall, plat manfaat, dan ikon baru. Untuk mencoba kotak tanpa Robux: sebagai admin, Teleport ke **Encore cases**, lalu tekan E di podium.
-   - **Gaya peta (D58) selesai dikodekan di `m3-prestige`, belum dicoba di Studio dan belum di-push.** Sumbernya halaman "Gaya Peta" di Figma. Angkanya ada di `MAP.md` §9.
+   - **Revisi 4 (D57, `REVISI_4.md`) selesai dikodekan dan sudah di-push di `m3-prestige`.** Encore Hall di tengah peta, tombol Teleport, studio lebih luas, pengali Cash per alat, 50 alat Cash dengan Instrument Hall, plat manfaat, dan ikon baru. Untuk mencoba kotak tanpa Robux: sebagai admin, Teleport ke **Encore cases**, lalu tekan E di podium.
+   - **Gaya peta (D58) selesai dikodekan dan sudah di-push di `m3-prestige`.** Sumbernya halaman "Gaya Peta" di Figma. Angkanya ada di `MAP.md` §9.
+   - **Revisi 5 (D59, `REVISI_5.md`) selesai dikodekan di `m3-prestige`, belum dicoba di Studio dan belum di-push.** Kartu klien hilang dari HUD, kolom tombol kiri, kasir, cahaya studio, bonus reputasi dari case, dan pendapatan per detik di tiap studio.
 6. Gabungkan `m2-alpha` ke `main` setelah playtest dan persetujuan pemilik.
 
 **Sesi desain ART2D** (di akun lama) mengerjakan cabang `art-2d-concepts`. Gambar drum kit dan bass menunggu persetujuan pemilik; keyboard, mixer 8ch, power strip 6, dan ruangan Band Room belum digambar. Perintahnya: `HANDOFF_ART2D_M2.md`. Alat gelombang C dan D belum punya perintah desain.
@@ -71,7 +72,7 @@ Sebelum commit: tes lulus, `stylua --check`, `selene`, dan `rojo build` bersih, 
 |---|---|
 | `src/shared/config/` | Semua angka dan daftar: alat, klien, harga, studio, gaya, staf, quest, tata letak plot dan toko |
 | `src/shared/signal/` | Aturan kabel, skor, petunjuk (`Hints`), penyambung otomatis (`AutoPatch`) |
-| `src/shared/clients/` | Antrean, sesi, tempat berdiri, pilihan studio (`Assign`), kecocokan alat (`Fit`), gaya (`Style`), band istimewa (`Bands`) dan jadwalnya (`Encore`) |
+| `src/shared/clients/` | Antrean, sesi, tempat berdiri, pilihan studio (`Assign`), kecocokan alat (`Fit`), pendapatan per detik (`Income`), gaya (`Style`), band istimewa (`Bands`) dan jadwalnya (`Encore`) |
 | `src/shared/studio/` | Jenis dan id studio (`Studios`), penempatan alat (`Layout`), jalan di lantai (`FloorRoute`), akustik |
 | `src/shared/plot/` | Tempat studio di plot (`Site`), dan urutan perakitan bangunan baru (`Assembly`) |
 | `src/shared/economy/` | Penulisan uang (`Money`), harga dan bayaran (`Economy`), pertumbuhannya (`Scale`) |

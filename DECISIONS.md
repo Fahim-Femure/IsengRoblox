@@ -1180,3 +1180,22 @@ Sumber: halaman "Gaya Peta" di Figma, dibuat pemilik. Desain itu digambar di ata
 10. **Jumlah Part peta** naik dari 11.226 menjadi 16.053. Yang membayang turun dari 6.753 menjadi 6.623, dan yang bertekstur dari 6.918 menjadi 976. Batas di `tests/Map` menjadi 16.500 Part dan 6.800 bayangan. Kalau berat di HP, kurangi dulu sambungan trotoar dan ubin khusus (`seam` dan `tile` di `config/town`), seperti saran desainnya.
 11. **Belum dibuat:** tuts yang berbunyi saat diinjak. Desain menyebutnya ide lanjutan.
 12. **Belum diuji:** semuanya di Studio dan di HP. Paling perlu dilihat: kelancaran, warna rumput di keempat kota, dan kedipan di tepi jalur dari jauh.
+
+## 2026-12-25 — D59. Revisi 5: HUD, kasir, cahaya, bonus reputasi case, dan pendapatan per detik
+
+Daftar permintaan pemilik ada di `REVISI_5.md`. Rincian diputuskan sesi utama; pemilik boleh membatalkan. **Tidak ada yang dicoba di Studio.**
+
+1. **HUD:** kartu klien dan jarum sinyal dihapus (`ui/SignalMeter` dibuang). Angka sinyal dan sasarannya pindah ke banner klien, karena pemain masih perlu tahu apakah lagu boleh dimulai.
+2. **Kolom kiri** (`HudView.leftKeys`) memakai tombol yang sama dengan kolom kanan. Di HP tombolnya memendek supaya jempol kiri tetap punya tempat.
+3. **Kasir** (`config/store.cashier`): meja kasir lama di samping pintu. Prompt-nya membuka panel toko dengan tab "Everything". Gambar barang hanya dibuat untuk yang terlihat di layar, karena daftarnya panjang. Server tetap memeriksa bahwa pembeli ada di toko.
+4. **Cahaya studio:** lampu di kedua sisi plafon, jangkauan 42–60 stud, dan warna bayangan yang lebih terang di tiga kota. `tests/Map` menghitung cahaya di seluruh lantai dan menolak sudut yang gelap.
+5. **Isi case menambah reputasi. Ini mengubah D13, D51, dan D56 poin 5** atas permintaan pemilik.
+   - Legend +5%, Mythic +15% per item. Semua dua belas item: +120%. Angkanya di `config/cases` (`reputation`).
+   - Dihitung selama item dimiliki, tidak harus di panggung, dan hanya untuk sesi yang menambah reputasi.
+   - Yang tetap: tidak ada Cash, Brand Equity, atau pengaruh ke jadwal band istimewa. Peluang tetap tertulis sebelum membeli.
+   - Akibatnya, pemain yang membayar lebih cepat membuka klien, alat, dan pindah kota yang bersyarat reputasi. Kalau terasa tidak adil saat playtest, turunkan angkanya.
+6. **Nama alat** (`Gear`): tidak lagi tembus dinding, terbaca sampai 26 stud. Tampilan Wire membacanya dari jauh (`client/world/GearTags`).
+7. **Pendapatan per detik** (`clients/Income`): rata-rata bayaran semua klien yang bisa main dengan alat di studio itu, dibagi waktu dari satu klien ke klien berikutnya. Yang dihitung: alat, level studio, gaya, kota, pass, boost, dan jumlah studio yang berbagi klien.
+   - Dipilih rata-rata, bukan klien termahal: di `tools/pace` dengan staf, papan rata-rata menunjukkan 0,7–1 kali pendapatan sebenarnya, sedangkan dengan klien termahal sampai 2,8 kali.
+   - Angka ini berlaku kalau studionya terus terisi. Tanpa staf, pendapatan sebenarnya lebih rendah.
+8. **Belum diuji:** semuanya di Studio dan di HP. Paling perlu dilihat: terang di dalam kelima studio, letak kolom kiri di HP, dan kelancaran tab "Everything".

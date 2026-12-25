@@ -40,7 +40,7 @@ Pass dan produk hanya bisa dibuat untuk game yang sudah diterbitkan. Game baru h
 
 | Kunci di config | Nama | Deskripsi | Saran harga |
 |---|---|---|---|
-| `case_guitar` | Guitar Case | One of two instruments for your Encore Stage. Chances are shown in the game. | 199 |
+| `case_guitar` | Guitar Case | One of two instruments. Each one raises the reputation you earn. Chances are shown in the game. | 199 |
 | `case_keyboard` | Keyboard Case | sama | 199 |
 | `case_drums` | Covered Drums | sama | 199 |
 | `case_sax` | Sax Case | sama | 199 |

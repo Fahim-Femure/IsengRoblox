@@ -174,3 +174,5 @@ Sumber: halaman "Gaya Peta" di Figma. Warna dan jaraknya ada di `config/town`, b
 | Pagar fader | satu tiang tiap 6 stud, di sepanjang plot kosong |
 | Taman piringan hitam | garis tengah 40 stud di plot kosong, 32 di plot pemain |
 | Bukit | lima tingkat, garis tengah 74–163 stud |
+
+**Kasir Music Store (D59):** meja di x 20, z 23,5 pada lahan toko, di samping pintu; jangkauan prompt 11 stud.
