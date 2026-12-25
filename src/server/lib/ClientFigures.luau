@@ -12,6 +12,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local clients = Shared:WaitForChild("clients")
 local Layout = require(Shared:WaitForChild("studio"):WaitForChild("Layout") :: ModuleScript) :: any
 local Route = require(clients:WaitForChild("Route") :: ModuleScript) :: any
+local Site = require(Shared:WaitForChild("plot"):WaitForChild("Site") :: ModuleScript) :: any
 local Stage = require(clients:WaitForChild("Stage") :: ModuleScript) :: any
 local Walk = require(clients:WaitForChild("Walk") :: ModuleScript) :: any
 local plotConfig = require(Shared:WaitForChild("config"):WaitForChild("plot") :: ModuleScript) :: any
@@ -30,8 +31,7 @@ export type Figure = {
 	way: any, -- Route.Way from its station
 	walk: any, -- Walk, in plot coordinates (y = height)
 	startedAt: number, -- server time
-	studioId: string?, -- the studio it is in or going to
-	width: number, -- of that studio
+	site: any, -- of the studio it is in or going to (plot/Site), nil without
 	look: { x: number, z: number }, -- the way it looks when it has arrived
 	sits: boolean, -- and whether it sits down there
 	pathId: number,
@@ -205,18 +205,12 @@ local function withHeight(p: any, inside: boolean): any
 	return { x = p.x, y = if inside then PlotBuilder.FLOOR_TOP else PlotBuilder.GROUND, z = p.z }
 end
 
--- Whether a point of the plot lies in this studio.
-local function isIn(studioId: string, width: number, p: any): boolean
-	local corner = plotConfig.studios[studioId].position
-	return p.z > corner[2] and p.x > corner[1] and p.x < corner[1] + width
-end
-
 -- `delay`: seconds until it sets off, so a band walks in single file.
 local function go(f: Figure, way: { any }, look: any, delay: number?, sits: boolean?)
 	local from = here(f)
 	local points = { { x = from.x, y = from.y, z = from.z } }
 	for _, p in way do
-		table.insert(points, withHeight(p, f.studioId ~= nil and isIn(f.studioId, f.width, p)))
+		table.insert(points, withHeight(p, f.site ~= nil and Site.contains(f.site, p)))
 	end
 	f.walk = Walk.new(points)
 	f.startedAt = now() + (delay or 0)
@@ -266,8 +260,7 @@ function ClientFigures.new(
 		way = way,
 		walk = Walk.new({ start }),
 		startedAt = now(),
-		studioId = nil,
-		width = 0,
+		site = nil,
 		sits = false,
 		look = { x = 0, z = -1 },
 		pathId = 0,
@@ -286,8 +279,7 @@ function ClientFigures.stand(plotIndex: number, npc: any, at: any, look: any): F
 		way = {},
 		walk = Walk.new({ { x = at.x, y = PlotBuilder.LOBBY_TOP, z = at.z } }),
 		startedAt = now(),
-		studioId = nil,
-		width = 0,
+		site = nil,
 		sits = false,
 		look = look,
 		pathId = 0,
@@ -306,37 +298,50 @@ function ClientFigures.remove(f: Figure)
 	end
 end
 
+-- Whether it has been told to go somewhere and is not there yet.
+function ClientFigures.isWalking(f: Figure): boolean
+	return now() < ClientFigures.arrivesAt(f) - 0.05
+end
+
 -- Server time at which the figure reaches the end of its way.
 function ClientFigures.arrivesAt(f: Figure): number
 	return f.startedAt + f.walk.length / SPEED
 end
 
-function ClientFigures.toQueue(f: Figure, index: number, member: number?, delay: number?)
+-- `blocks`: what stands on the plot (Site.blocks).
+function ClientFigures.toQueue(f: Figure, index: number, blocks: { any }, member: number?, delay: number?)
 	local _, look = Route.queue(index, member)
-	go(f, Route.toQueue(here(f), index, f.way, member), look, delay, true)
+	go(f, Route.toQueue(here(f), index, f.way, blocks, member), look, delay, true)
 end
 
--- To its place in a studio, `spot` (clients/Stage). `items`: the gear there (Layout.Placed). Called again
--- when the gear moved.
-function ClientFigures.toStudio(f: Figure, studio: any, items: { any }, spot: any, delay: number?)
+-- To its place in a studio that stands at `site`, on `spot` (clients/Stage). `items`: the gear there
+-- (Layout.Placed). Called again when the gear moved.
+function ClientFigures.toStudio(
+	f: Figure,
+	studio: any,
+	site: any,
+	blocks: { any },
+	items: { any },
+	spot: any,
+	delay: number?
+)
 	local from = here(f)
-	local corner = plotConfig.studios[studio.id].position
-	local inside = f.studioId == studio.id and isIn(studio.id, studio.size[1], from)
-	local start = if inside then { x = from.x - corner[1], z = from.z - corner[2] } else nil
+	local inside = f.site ~= nil and f.site.id == site.id and Site.contains(site, from)
+	local start = if inside then Site.toStudio(site, from) else nil
 	local way = {}
 	for _, p in Stage.way(studio, items, spot, start) do
-		table.insert(way, Route.inStudio(studio.id, p))
+		table.insert(way, Site.toPlot(site, p))
 	end
 	local finish = way[#way]
-	f.studioId, f.width = studio.id, studio.size[1]
+	f.site = site
 	local last = f.walk.points[#f.walk.points]
 	if inside and math.abs(last.x - finish.x) + math.abs(last.z - finish.z) < 0.1 then
 		return -- still the right place
 	end
 	go(
 		f,
-		if inside then way else Route.toStudio(from, studio.id, studio.size[1], way, f.way),
-		Layout.facing(spot.r),
+		if inside then way else Route.toStudio(from, site, way, f.way, blocks),
+		Layout.facing(spot.r + site.r),
 		if inside then nil else delay
 	)
 end
@@ -349,27 +354,23 @@ function ClientFigures.setPlaying(f: Figure, playing: boolean)
 end
 
 -- Walks home and is gone. `studio` and `items`: where it is now, if in a studio.
-function ClientFigures.leave(f: Figure, studio: any?, items: { any }?, delay: number?)
+function ClientFigures.leave(f: Figure, blocks: { any }, studio: any?, items: { any }?, delay: number?)
 	if f.gone then
 		return
 	end
 	f.gone = true
 	ClientFigures.setPlaying(f, false)
-	local from = here(f)
+	local from, site = here(f), f.site
 	local inStudio = nil
-	if studio and items and f.studioId == studio.id then
-		local corner = plotConfig.studios[studio.id].position
-		if isIn(studio.id, studio.size[1], from) then
-			local door = { x = studio.size[1] / 2, z = Layout.WALL + 0.8 }
-			local at = { x = from.x - corner[1], z = from.z - corner[2] }
-			local way = {}
-			for _, p in Stage.way(studio, items, door, at) do
-				table.insert(way, Route.inStudio(studio.id, p))
-			end
-			inStudio = { studioId = studio.id, width = studio.size[1], way = way }
+	if studio and items and site and site.id == studio.id and Site.contains(site, from) then
+		local door = { x = studio.size[1] / 2, z = Layout.WALL + 0.8 }
+		local way = {}
+		for _, p in Stage.way(studio, items, door, Site.toStudio(site, from)) do
+			table.insert(way, Site.toPlot(site, p))
 		end
+		inStudio = { site = site, way = way }
 	end
-	go(f, Route.home(from, f.way, inStudio), { x = 0, z = 1 }, delay)
+	go(f, Route.home(from, f.way, blocks, inStudio), { x = 0, z = 1 }, delay)
 	if f.model then
 		Debris:AddItem(f.model, f.walk.length / SPEED + (delay or 0) + 0.5)
 	end

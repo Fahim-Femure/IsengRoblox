@@ -67,16 +67,89 @@ return function(T)
 			T.eq(data.cash, 1000 - 80)
 		end)
 
-		T.it("studio unlocks once, with reputation", function()
+		T.it("any studio, any number of them, in any order: Cash and room decide (D54)", function()
 			local data = fresh()
-			data.cash = 9000
-			T.truthy(Actions.buy(data, ctx, "unlock_practice_room"))
-			T.truthy(data.studios.practice_room.unlocked)
-			T.eq(data.cash, 9000 - ctx.studios.practice_room.price)
-			T.eq(select(2, Actions.buy(data, ctx, "unlock_practice_room")), "ALREADY_OWNED")
-			T.eq(select(2, Actions.buy(data, ctx, "unlock_band_room")), "LOCKED")
-			data.reputation = ctx.studios.band_room.minReputation
-			T.truthy(Actions.buy(data, ctx, "unlock_band_room"))
+			local pro = ctx.studios.pro_studio
+			data.cash, data.reputation, data.city.sessions = pro.price + pro.again, 0, 1
+			local built = Starter.build(data, ctx, "pro_studio")
+			T.eq(built.cost, pro.price)
+			T.eq(built.studioId, "pro_studio")
+			T.eq(Actions.studioPrice(data, "pro_studio"), pro.again, "another one costs more")
+			T.eq(Starter.build(data, ctx, "pro_studio").studioId, "pro_studio_2")
+			T.eq(data.cash, 0)
+			T.eq(select(2, Starter.build(data, ctx, "practice_room")), "NOT_ENOUGH_CASH")
+			T.eq(select(2, Actions.build(data, ctx, "castle", { x = 60, z = 60, r = 0 })), "UNKNOWN_ITEM")
+			T.eq(Actions.studioCount(data, ctx), 3)
+			T.eq(ctx.studios.pro_studio_2.displayName, "Pro Studio 2")
+			T.eq(ctx.studios.pro_studio_2.size, pro.size)
+		end)
+
+		T.it("a studio never stands where it may not", function()
+			local data = fresh()
+			data.cash = 1e9
+			local before = data.cash
+			local garage = data.studios.garage_booth
+			for problem, spot in
+				{
+					TOO_CLOSE = { x = garage.x + 4, z = garage.z, r = 0 },
+					OFF_PLOT = { x = 0, z = 60, r = 0 },
+					KEEP_FREE = { x = 180, z = 24, r = 0 },
+				}
+			do
+				T.eq(select(2, Actions.build(data, ctx, "garage_booth", spot)), problem)
+			end
+			T.eq(data.cash, before)
+			T.eq(Actions.studioCount(data, ctx), 1)
+		end)
+
+		T.it("the first studio is free, and does not eat the Cash for the first gear", function()
+			local data = Schema.template()
+			Actions.claim(data, ctx, 0)
+			T.eq(select(2, Starter.build(data, ctx, "practice_room")), "SAVE_FOR_FIRST_CLIENT")
+			T.eq(Starter.build(data, ctx, "garage_booth").cost, 0)
+			T.eq(data.cash, ctx.economy.startingCash)
+			T.eq(select(2, Starter.build(data, ctx, "garage_booth")), "SAVE_FOR_FIRST_CLIENT")
+		end)
+
+		T.it("moves with everything in it, but not while a client is there", function()
+			local data = fresh()
+			local gear = #Inventory.placedIn(data.inventory, "garage_booth")
+			local spot = { x = 60, z = 100, r = 90 }
+			T.eq(select(2, Actions.relocate(data, "garage_booth", spot, true)), "BUSY")
+			T.truthy(Actions.relocate(data, "garage_booth", spot, false))
+			local s = data.studios.garage_booth
+			T.eq(s.x, 60)
+			T.eq(s.z, 100)
+			T.eq(s.r, 90)
+			T.eq(#Inventory.placedIn(data.inventory, "garage_booth"), gear)
+			T.truthy(
+				Actions.relocate(data, "garage_booth", { x = 62, z = 100, r = 90 }, false),
+				"over itself"
+			)
+			T.eq(select(2, Actions.relocate(data, "band_room", spot, false)), "STUDIO_LOCKED")
+		end)
+
+		T.it("sells for half, gives the gear back, and never the last one", function()
+			local data = fresh()
+			data.cash = 1e6
+			T.eq(select(2, Actions.sell(data, "garage_booth", false)), "LAST_STUDIO")
+			local cost = Starter.build(data, ctx, "garage_booth").cost
+			local before = data.cash
+			T.eq(select(2, Actions.sell(data, "garage_booth", true)), "BUSY")
+			T.eq(Actions.sell(data, "garage_booth", false), math.floor(cost / 2))
+			T.eq(data.cash, before + math.floor(cost / 2))
+			T.eq(data.studios.garage_booth, nil)
+			T.truthy(data.studios.garage_booth_2, "the other one keeps its name")
+			for _, item in data.inventory.items do
+				T.eq(item.spot, nil)
+			end
+			-- Buying and selling over and over never makes Cash.
+			for _ = 1, 5 do
+				local start = data.cash
+				local built = assert(Starter.build(data, ctx, "garage_booth"))
+				assert(Actions.sell(data, built.studioId, false))
+				T.truthy(data.cash < start)
+			end
 		end)
 	end)
 
@@ -212,7 +285,7 @@ return function(T)
 
 		T.it("moving an item to another studio unplugs it", function()
 			local data = fresh()
-			data.studios.practice_room = { unlocked = true, connections = {} }
+			Starter.open(data, "practice_room")
 			Actions.connect(
 				data,
 				ctx,
@@ -424,7 +497,7 @@ return function(T)
 		local function twoStudios()
 			local data = fresh()
 			data.cash, data.reputation = 1e5, 100
-			T.truthy(Actions.buy(data, ctx, "unlock_practice_room"))
+			T.truthy(Starter.build(data, ctx, "practice_room"))
 			local guitar = Actions.buy(data, ctx, "buy_guitar_acoustic")
 			T.truthy(Actions.place(data, ctx, guitar.itemId, "garage_booth", 12, 14, 0))
 			local gear =

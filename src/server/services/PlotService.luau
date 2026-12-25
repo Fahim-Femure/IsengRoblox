@@ -14,6 +14,10 @@ local Actions = require(
 	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("game"):WaitForChild("Actions") :: ModuleScript
 ) :: any
 
+local Site = require(
+	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("plot"):WaitForChild("Site") :: ModuleScript
+) :: any
+
 local lib = script.Parent.Parent:WaitForChild("lib")
 local Guard = require(lib:WaitForChild("Guard") :: ModuleScript) :: any
 local Net = require(lib:WaitForChild("Net") :: ModuleScript) :: any
@@ -55,12 +59,29 @@ end
 -- Inside the door of one of the player's studios, or nil if it is not theirs.
 function PlotService.doorOf(player: Player, studioId: string): CFrame?
 	local index, data = indexOf[player], SaveService.get(player)
-	local studio = EconomyService.context().studios[studioId]
-	local saved = data and data.studios[studioId]
-	if index == nil or not (studio and saved and saved.unlocked) then
+	local site = if data then Site.find(Site.list(data.studios), studioId) else nil
+	if index == nil or not site then
 		return nil
 	end
-	return PlotBuilder.doorway(index, studio)
+	return PlotBuilder.doorway(index, site)
+end
+
+-- Whoever stands where this studio has just been put steps out of its door.
+function PlotService.makeRoom(player: Player, studioId: string)
+	local index, data = indexOf[player], SaveService.get(player)
+	local site = if data then Site.find(Site.list(data.studios), studioId) else nil
+	if index == nil or not site then
+		return
+	end
+	for _, other in Players:GetPlayers() do
+		local root = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			local at = PlotBuilder.plotFrame(index):PointToObjectSpace(root.Position)
+			if Site.contains(site, { x = plotConfig.size[1] - at.X, z = at.Z }) then
+				other.Character:PivotTo(PlotBuilder.doorstep(index, site))
+			end
+		end
+	end
 end
 
 -- Called once per visit, when the player has their plot.

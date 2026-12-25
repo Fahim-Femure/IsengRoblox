@@ -5,8 +5,8 @@ Dikerjakan saat pemilik tidak di laptop. Aturan sama dengan `REVISI_1.md`: **tan
 Tandai `[x]` begitu poinnya di-commit. Kalau pekerjaan terputus, lanjutkan dari poin pertama yang belum bertanda.
 
 - [ ] 1. Uang tampil sebagai K, M, B, T, dan seterusnya, dan angkanya memang tumbuh sampai ke sana.
-- [ ] 2. Plot lebih luas; pemain menempatkan dan memindahkan studionya sendiri.
-- [ ] 3. Jumlah dan jenis studio tidak dibatasi; batasnya hanya luas plot.
+- [x] 2. Plot lebih luas; pemain menempatkan dan memindahkan studionya sendiri.
+- [x] 3. Jumlah dan jenis studio tidak dibatasi; batasnya hanya luas plot.
 - [ ] 4. Studio meniru studio rekaman nyata: bentuk luar, atap, peredam di dinding dalam.
 - [ ] 5. Upgrade tidak lagi muncul tiba-tiba: ada proses pembangunan, tanpa kedip.
 - [ ] 6. Colokan dan kabel realistis, dengan teks melayang saat kursor diarahkan.

@@ -86,7 +86,7 @@ return function(T)
 			T.eq(studiosById.garage_booth.stage, 1)
 		end)
 
-		T.it("shop: unique ids, real refs, prices match studios, no growth on unlocks", function()
+		T.it("shop: unique ids, real refs, no growth on unlocks", function()
 			assertUniqueIds(T, shop, "shop")
 			for _, item in shop do
 				T.truthy(item.baseCost >= 0 and item.growth >= 1, item.id .. " price/growth")
@@ -97,11 +97,6 @@ return function(T)
 					T.eq(item.growth, 1, item.id .. " cables unlock once (D27 K1)")
 				elseif item.kind == "decor" then
 					T.truthy(decorById[item.refId], item.id .. " unknown decor")
-				elseif item.kind == "studio" then
-					local s = studiosById[item.refId]
-					T.truthy(s, item.id .. " unknown studio")
-					T.eq(item.baseCost, s.price, item.id .. " price must match studios.luau")
-					T.eq(item.growth, 1)
 				else
 					T.truthy(false, item.id .. " unknown kind " .. tostring(item.kind))
 				end
@@ -192,35 +187,13 @@ return function(T)
 			end
 		end)
 
-		T.it("plot: parcels cover the land each stage owns, without overlap (D25)", function()
-			local covered = 0
-			for index, stage in plot.stages do
-				local parcel = plot.parcels[index]
-				covered += parcel.width
-				T.truthy(parcel.x >= stage.xMin and parcel.x + parcel.width <= stage.xMax, "parcel " .. index)
-				T.eq(covered, stage.xMax - stage.xMin, "land up to stage " .. index)
-			end
+		T.it("studios: another one costs more than the one before, and fits the 2-stud grid", function()
 			for _, s in studios do
-				T.eq(s.size[1] % 4, 0, s.id .. " width fits the 4-stud wall modules")
-				T.eq(s.size[2] % 4, 0, s.id .. " depth fits the 4-stud wall modules")
-			end
-		end)
-
-		T.it("plot: every studio sits inside the land of its stage (D24-D25)", function()
-			for _, s in studios do
-				local place = plot.studios[s.id]
-				T.truthy(place, "plot position for " .. s.id)
-				local land = plot.stages[s.stage]
-				local x0, z0 = place.position[1], place.position[2]
-				T.truthy(x0 >= land.xMin and x0 + s.size[1] <= land.xMax, s.id .. " outside stage land (x)")
-				T.truthy(z0 >= 0 and z0 + s.size[2] <= plot.size[2], s.id .. " outside plot (z)")
-			end
-			for index = 2, #plot.stages do
-				local prev, cur = plot.stages[index - 1], plot.stages[index]
-				T.truthy(
-					cur.xMin <= prev.xMin and cur.xMax >= prev.xMax,
-					"stage " .. index .. " must include the previous land"
-				)
+				T.truthy(s.again > s.price and s.growth > 1, s.id .. " price")
+				T.eq(s.size[1] % 4, 0, s.id .. " width")
+				T.eq(s.size[2] % 4, 0, s.id .. " depth")
+				T.truthy(plot.studios[s.id], "colours of " .. s.id)
+				T.truthy(plot.usual[s.id], "a usual place for " .. s.id)
 			end
 		end)
 	end)

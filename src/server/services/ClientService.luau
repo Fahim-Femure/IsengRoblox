@@ -21,13 +21,14 @@ local Encore = require(Shared:WaitForChild("clients"):WaitForChild("Encore") :: 
 local Fit = require(Shared:WaitForChild("clients"):WaitForChild("Fit") :: ModuleScript) :: any
 local Robux = require(Shared:WaitForChild("robux"):WaitForChild("Robux") :: ModuleScript) :: any
 local Session = require(Shared:WaitForChild("clients"):WaitForChild("Session") :: ModuleScript) :: any
+local Site = require(Shared:WaitForChild("plot"):WaitForChild("Site") :: ModuleScript) :: any
+local Studios = require(Shared:WaitForChild("studio"):WaitForChild("Studios") :: ModuleScript) :: any
 local Style = require(Shared:WaitForChild("clients"):WaitForChild("Style") :: ModuleScript) :: any
 local Sessions = require(Shared:WaitForChild("clients"):WaitForChild("Sessions") :: ModuleScript) :: any
 local archetypeList = require(config:WaitForChild("archetypes") :: ModuleScript) :: any
 local bandConfig = require(config:WaitForChild("bands") :: ModuleScript) :: any
 local economy = require(config:WaitForChild("economy") :: ModuleScript) :: any
 local npcList = require(config:WaitForChild("npcs") :: ModuleScript) :: any
-local studioList = require(config:WaitForChild("studios") :: ModuleScript) :: any
 local styleConfig = require(config:WaitForChild("styles") :: ModuleScript) :: any
 
 local lib = script.Parent.Parent:WaitForChild("lib")
@@ -129,6 +130,15 @@ local function comingIn(group: any): number
 	return math.max(0, ClientGroup.arrivesAt(group) - Workspace:GetServerTimeNow())
 end
 
+-- The studios with a client in them, small rooms first.
+local function occupied(st: PlayerClients): { string }
+	local ids = {}
+	for studioId in st.active do
+		table.insert(ids, studioId)
+	end
+	return Studios.sorted(ids)
+end
+
 local function push(player: Player)
 	local st = states[player]
 	if not st then
@@ -151,18 +161,16 @@ local function push(player: Player)
 		})
 	end
 	local active = {}
-	for _, studio in studioList do
-		local a = st.active[studio.id]
-		if a then
-			table.insert(active, {
-				id = a.session.clientId,
-				name = a.npc.name,
-				archetypeId = a.archetype.id,
-				studioId = studio.id,
-				state = a.session.state, -- "waiting" = walking in
-				remaining = Session.remaining(a.session, now),
-			})
-		end
+	for _, studioId in occupied(st) do
+		local a = st.active[studioId]
+		table.insert(active, {
+			id = a.session.clientId,
+			name = a.npc.name,
+			archetypeId = a.archetype.id,
+			studioId = studioId,
+			state = a.session.state, -- "waiting" = walking in
+			remaining = Session.remaining(a.session, now),
+		})
 	end
 	Net.remote("ClientState"):FireClient(player, { waiting = waiting, active = active })
 end
@@ -212,6 +220,11 @@ local function gearIn(data: any, studioId: string): { any }
 	return Inventory.placedIn(data.inventory, studioId)
 end
 
+-- What the clients of this player walk round (plot/Site).
+local function blocksOf(data: any): { any }
+	return Site.blocks(if data then Site.list(data.studios) else {})
+end
+
 -- The first free place in the Green Room. Nobody changes places while they wait.
 local function freePlace(st: PlayerClients): number
 	local taken: { [number]: boolean } = {}
@@ -226,11 +239,11 @@ local function freePlace(st: PlayerClients): number
 end
 
 -- A client who does not get a studio goes home.
-local function sendAway(st: PlayerClients, id: number)
+local function sendAway(player: Player, st: PlayerClients, id: number)
 	local guest = st.guests[id]
 	st.guests[id] = nil
 	if guest then
-		ClientGroup.leave(guest.group)
+		ClientGroup.leave(guest.group, blocksOf(SaveService.get(player)))
 	end
 end
 
@@ -240,10 +253,12 @@ local function walkIn(player: Player, st: PlayerClients, active: Active)
 	local data = SaveService.get(player)
 	local studioId = active.session.studioId
 	local studio = EconomyService.context().studios[studioId]
-	if not (data and studio) then
+	local sites = if data then Site.list(data.studios) else {}
+	local site = Site.find(sites, studioId)
+	if not (data and studio and site) then
 		return
 	end
-	ClientGroup.toStudio(active.group, studio, gearIn(data, studioId))
+	ClientGroup.toStudio(active.group, studio, site, Site.blocks(sites), gearIn(data, studioId))
 	if active.session.state == "waiting" then
 		task.delay(comingIn(active.group), function()
 			if states[player] == st and st.active[studioId] == active and comingIn(active.group) < 0.05 then
@@ -264,7 +279,7 @@ local function clearActive(player: Player, studioId: string)
 	end
 	local data = SaveService.get(player)
 	local studio = EconomyService.context().studios[studioId]
-	ClientGroup.leave(active.group, studio, if data then gearIn(data, studioId) else nil)
+	ClientGroup.leave(active.group, blocksOf(data), studio, if data then gearIn(data, studioId) else nil)
 end
 
 -- How well a client's studio is wired right now.
@@ -354,9 +369,9 @@ end
 -- a time: the first with a client who does not play yet.
 local function technician(player: Player, st: PlayerClients, data: any, speed: number)
 	local ctx = EconomyService.context()
-	for _, studio in studioList do
-		local active = st.active[studio.id]
-		if active and active.session.state ~= "playing" and not (active.patch and #active.patch == 0) then
+	for _, studioId in occupied(st) do
+		local active = st.active[studioId]
+		if active.session.state ~= "playing" and not (active.patch and #active.patch == 0) then
 			local patch = active.patch
 			if not patch then
 				local cables = {}
@@ -365,7 +380,7 @@ local function technician(player: Player, st: PlayerClients, data: any, speed: n
 						table.insert(cables, cableId)
 					end
 				end
-				local graph = Actions.buildGraph(data, ctx, studio.id)
+				local graph = Actions.buildGraph(data, ctx, studioId)
 				patch = AutoPatch.plan(graph, requirementOf(active.archetype), cables)
 				active.patch = patch
 			end
@@ -373,9 +388,9 @@ local function technician(player: Player, st: PlayerClients, data: any, speed: n
 				local step = table.remove(patch, 1)
 				local done
 				if step.kind == "unplug" then
-					done = Actions.disconnect(data, studio.id, step.at)
+					done = Actions.disconnect(data, studioId, step.at)
 				else
-					local result = Actions.connect(data, ctx, studio.id, step.from, step.to, step.cableId)
+					local result = Actions.connect(data, ctx, studioId, step.from, step.to, step.cableId)
 					done = result ~= nil and result.ok
 				end
 				if not done then
@@ -385,7 +400,7 @@ local function technician(player: Player, st: PlayerClients, data: any, speed: n
 					break
 				end
 			end
-			StudioService.push(player, studio.id, nil)
+			StudioService.push(player, studioId, nil)
 			return
 		end
 	end
@@ -404,8 +419,7 @@ local function receptionist(
 		return false
 	end
 	local rooms = {}
-	for _, studio in studioList do
-		local saved = data.studios[studio.id]
+	for _, studio in Studios.owned(data.studios) do
 		local active = st.active[studio.id]
 		if active and active.session.state == "seated" then
 			local evaluation = evaluateActive(data, active)
@@ -420,14 +434,12 @@ local function receptionist(
 				return true
 			end
 		end
-		if saved and saved.unlocked then
-			table.insert(rooms, {
-				id = studio.id,
-				defIds = Actions.placedDefs(data, studio.id),
-				busy = active ~= nil,
-				style = Actions.styleOf(data, studio.id),
-			})
-		end
+		table.insert(rooms, {
+			id = studio.id,
+			defIds = Actions.placedDefs(data, studio.id),
+			busy = active ~= nil,
+			style = Actions.styleOf(data, studio.id),
+		})
 	end
 	local line = {}
 	for _, w in st.queue.waiting do
@@ -445,14 +457,6 @@ local function receptionist(
 	return false
 end
 
-local function studiosOf(data: any): number
-	local n = 0
-	for _, studio in data.studios do
-		n += if studio.unlocked then 1 else 0
-	end
-	return n
-end
-
 -- The people of a new client come out of the station and walk to the line.
 local function welcome(player: Player, st: PlayerClients, w: any, plotIndex: number, now: number)
 	local people = peopleOf(st, w.archetypeId, w.id)
@@ -460,7 +464,7 @@ local function welcome(player: Player, st: PlayerClients, w: any, plotIndex: num
 	local show = if grade then { grade = grade, name = archetypes[w.archetypeId].displayName } else nil
 	local group = ClientGroup.new(plotIndex, people, w.id % 2 + 1, show)
 	local place = freePlace(st)
-	ClientGroup.toQueue(group, place)
+	ClientGroup.toQueue(group, place, blocksOf(SaveService.get(player)))
 	st.guests[w.id] = { npc = people[1].npc, group = group, place = place }
 	w.arrivedAt = now + comingIn(group) -- patience starts once they sit
 	TelemetryService.note(player, "came", w.archetypeId)
@@ -518,9 +522,9 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 	local changed = false
 	local r = Queue.tick(st.queue, now, data.reputation, archetypeList, {
 		force = force,
-		gap = Queue.gap(economy.queue, studiosOf(data)) * City.gapMult(data.city) * Robux.gapMult(
-			data.boosts
-		),
+		gap = Queue.gap(economy.queue, Actions.studioCount(data, EconomyService.context())) * City.gapMult(
+			data.city
+		) * Robux.gapMult(data.boosts),
 		extra = Robux.places(perks),
 		servable = servable,
 		playing = Sessions.kinds(st.active),
@@ -545,7 +549,7 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 		end
 	end
 	for _, w in r.left do
-		sendAway(st, w.id)
+		sendAway(player, st, w.id)
 		TelemetryService.note(player, "lost", w.archetypeId)
 		tellBand(player, "left", w.archetypeId)
 		changed = true
@@ -610,7 +614,7 @@ local function onDecline(player: Player, clientId: unknown)
 	if Queue.decline(st.queue, id) then
 		TelemetryService.note(player, "declined", kind)
 		tellBand(player, "left", kind :: any)
-		sendAway(st, id)
+		sendAway(player, st, id)
 		push(player)
 	end
 end
@@ -720,15 +724,13 @@ function ClientService.sendAllHome(player: Player)
 	if not st then
 		return
 	end
-	for _, studio in studioList do
-		local active = st.active[studio.id]
-		if active then
-			clearActive(player, studio.id)
-			tellBand(player, "left", active.archetype.id)
-		end
+	for _, studioId in occupied(st) do
+		local archetypeId = st.active[studioId].archetype.id
+		clearActive(player, studioId)
+		tellBand(player, "left", archetypeId)
 	end
 	for _, w in st.queue.waiting do
-		sendAway(st, w.id)
+		sendAway(player, st, w.id)
 		tellBand(player, "left", w.archetypeId)
 	end
 	st.queue = Queue.new(economy.queue, os.clock(), player.UserId + math.floor(os.clock()))
@@ -758,19 +760,23 @@ function ClientService.init()
 	end)
 	SaveService.onRemoving(function(player)
 		local st = states[player]
-		for _, studio in studioList do
-			clearActive(player, studio.id)
+		for _, studioId in if st then occupied(st) else {} do
+			clearActive(player, studioId)
 		end
 		states[player] = nil
 		if st then
 			for id in st.guests do
-				sendAway(st, id)
+				sendAway(player, st, id)
 			end
 		end
 	end)
-	-- Gear that moved may stand where a client was.
+	-- Gear that moved may stand where a client was, and a studio on somebody's way.
 	PlotService.onRebuilt(function(player)
 		local st = states[player]
+		local blocks = blocksOf(SaveService.get(player))
+		for _, guest in if st then st.guests else {} do
+			ClientGroup.toQueue(guest.group, guest.place, blocks, true)
+		end
 		for _, active in if st then st.active else {} do
 			active.patch = nil -- and may need other cables
 			walkIn(player, st, active)

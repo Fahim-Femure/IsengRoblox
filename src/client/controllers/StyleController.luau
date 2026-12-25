@@ -5,9 +5,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local config = Shared:WaitForChild("config")
+local Studios = require(Shared:WaitForChild("studio"):WaitForChild("Studios") :: ModuleScript) :: any
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 local archetypes = require(config:WaitForChild("archetypes") :: ModuleScript) :: any
-local studios = require(config:WaitForChild("studios") :: ModuleScript) :: any
 local styles = require(config:WaitForChild("styles") :: ModuleScript) :: any
 
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
@@ -30,12 +30,8 @@ local shown: string? = nil -- the studio the open list is about
 local wereOpen: boolean? = nil
 
 local function titleOf(studioId: string): string
-	for _, studio in studios do
-		if studio.id == studioId then
-			return "Style: " .. studio.displayName
-		end
-	end
-	return "Style"
+	local def = Studios.def(studioId)
+	return if def then "Style: " .. def.displayName else "Style"
 end
 
 -- A picture for a style: whoever speaks for the best paying client who likes it.

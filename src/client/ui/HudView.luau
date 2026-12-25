@@ -38,12 +38,11 @@ local TILE_MIN_H = 60
 
 -- The studios of the player as a row of keys above the client card (M2 K2).
 HudView.STUDIOS_H = 48
-local STUDIO_MIN_W, STUDIO_GAP = 46, 3 -- a key keeps its 44 px at the smallest phone scale
--- The row is as wide as the card, or wider for five studios.
+local STUDIO_W, STUDIO_GAP = 67, 3
+local STUDIOS_MAX_W = 243 -- then the row can be pushed to the side; half a key shows that there is more
 function HudView.studiosWidth(count: number): number
-	return math.max(CARD_W, count * STUDIO_MIN_W + (count - 1) * STUDIO_GAP)
+	return math.clamp(count * (STUDIO_W + STUDIO_GAP) - STUDIO_GAP, CARD_W, STUDIOS_MAX_W)
 end
-local NARROW = 60 -- narrower keys carry the number of the studio and a shorter text
 
 export type ItemStatus = "live" | "plug" | "power" | "output" | "place" | "missing"
 -- One line per kind of device. `live` of its `outputs` arrive: a drum kit has three, two mics have two.
@@ -71,7 +70,6 @@ export type StudioStatus = "free" | "walking" | "setup" | "ready" | "playing"
 export type StudioKey = {
 	id: string,
 	name: string,
-	stage: number,
 	status: StudioStatus,
 	progress: number?, -- 0..1 while playing
 	timeLeft: string?,
@@ -297,6 +295,23 @@ function HudView.questKey(parent: Instance, press: () -> ()): (TextButton, (numb
 		mark.Visible = n > 0
 		count.Text = tostring(n)
 	end
+end
+
+-- The key to build studios, beside the column.
+HudView.BUILD_W, HudView.BUILD_H = 64, 62
+function HudView.buildKey(parent: Instance, press: () -> ()): TextButton
+	local w, h = HudView.BUILD_W, HudView.BUILD_H
+	local b, face = Theme.key(parent, "Studios", color.panel, color.well, 14)
+	b.Size = UDim2.fromOffset(px(w), px(h))
+	Theme.stroke(b, color.line)
+	Icons.draw(face, "build", (w - 32) / 2, 5, 32)
+	local label = Theme.textAt(face, "Build", "item", color.text, 0, 37, w, 20)
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	b.Activated:Connect(function()
+		Theme.pop(b)
+		press()
+	end)
+	return b
 end
 
 -- The key of the shop for Robux, a square below the quests.
@@ -641,11 +656,11 @@ end
 
 HudView.BANNER_H = 62
 
-local STUDIO_TEXT: { [string]: { wide: string, narrow: string } } = {
-	free = { wide = "Free", narrow = "Free" },
-	walking = { wide = "Coming in", narrow = "..." },
-	setup = { wide = "Low signal", narrow = "Low" },
-	ready = { wide = "Ready", narrow = "Ready" },
+local STUDIO_TEXT: { [string]: string } = {
+	free = "Free",
+	walking = "Coming in",
+	setup = "Low signal",
+	ready = "Ready",
 }
 local STUDIO_COLOR: { [string]: Color3 } = {
 	free = color.textMuted,
@@ -670,15 +685,34 @@ function HudView.studios(
 	current: string?,
 	pick: (studioId: string) -> ()
 ): (list: { StudioKey }) -> ()
-	local gap = STUDIO_GAP
-	local w = (HudView.studiosWidth(#list) - (#list - 1) * gap) / #list
-	local h = HudView.STUDIOS_H
-	local narrow = w < NARROW
+	local gap, h = STUDIO_GAP, HudView.STUDIOS_H
+	local room = HudView.studiosWidth(#list)
+	local w = math.max(STUDIO_W, (room - (#list - 1) * gap) / #list)
+	local whole = #list * (w + gap) - gap
+	local holder: Instance = parent
+	if whole > room + 1 then
+		local row = Instance.new("ScrollingFrame")
+		row.Name = "Row"
+		row.Size = UDim2.fromOffset(px(room), px(h))
+		row.BackgroundTransparency = 1
+		row.BorderSizePixel = 0
+		row.ScrollBarThickness = 0
+		row.ScrollingDirection = Enum.ScrollingDirection.X
+		row.CanvasSize = UDim2.fromOffset(px(whole), 0)
+		for i, studio in list do
+			if studio.id == current then -- the one on screen in the middle
+				local middle = (i - 0.5) * (w + gap) - room / 2
+				row.CanvasPosition = Vector2.new(px(math.clamp(middle, 0, whole - room)), 0)
+			end
+		end
+		row.Parent = parent
+		holder = row
+	end
 	local rows: { { status: TextLabel, bar: Frame } } = {}
 	for i, studio in list do
 		local on = studio.id == current
 		local b, face = Theme.key(
-			parent,
+			holder,
 			studio.id,
 			if on then color.face else color.panel,
 			if on then color.faceLine else color.well,
@@ -688,8 +722,8 @@ function HudView.studios(
 		b.Size = UDim2.fromOffset(px(w), px(h))
 		face.ClipsDescendants = true
 		Theme.stroke(b, color.line)
-		local title = if narrow then tostring(studio.stage) else studio.name
-		local name = Theme.textAt(face, title, "name", if on then color.ink else color.text, 0, 4, w, 18)
+		local name =
+			Theme.textAt(face, studio.name, "name", if on then color.ink else color.text, 0, 4, w, 18)
 		name.TextXAlignment = Enum.TextXAlignment.Center
 		Theme.fit(name, "name", w - 8)
 		local status = Theme.textAt(face, "", "small", color.textMuted, 0, 22, w, 16)
@@ -704,8 +738,7 @@ function HudView.studios(
 	local function set(now: { StudioKey })
 		for i, row in rows do
 			local studio = now[i]
-			local text = STUDIO_TEXT[studio.status]
-			row.status.Text = studio.timeLeft or (if narrow then text.narrow else text.wide)
+			row.status.Text = studio.timeLeft or STUDIO_TEXT[studio.status]
 			row.status.TextColor3 = (if studio.id == current then STUDIO_INK else STUDIO_COLOR)[studio.status]
 			row.bar.Visible = studio.progress ~= nil
 			row.bar.Size = UDim2.new(math.clamp(studio.progress or 0, 0, 1), 0, 0, px(3))
@@ -820,8 +853,6 @@ export type Goal = {
 	name: string,
 	price: number,
 	cash: number,
-	minReputation: number,
-	reputation: number,
 	ready: boolean,
 }
 
@@ -831,32 +862,15 @@ function HudView.goal(parent: Instance, goal: Goal, w: number, build: () -> ()):
 	Theme.stroke(frame, if goal.ready then color.accent else color.line)
 	Theme.textAt(frame, "Next: " .. goal.name, "item", color.text, 14, 7, w - 28, 20)
 	local y = if goal.ready then 34 else 29
-	local x = 14
-	local function part(icon: string, have: number, need: number)
-		local met = have >= need
-		if met then
-			Icons.draw(frame, "check", x, y + 1, 13, color.good)
-		else
-			Icons.draw(frame, icon, x - 1, y - 1, 16)
-		end
-		local value = if met then HudView.short(need) else HudView.short(have) .. " / " .. HudView.short(need)
-		local textW = widthOf(value, "small")
-		Theme.textAt(
-			frame,
-			value,
-			"small",
-			if met then color.good else color.textMuted,
-			x + 18,
-			y - 2,
-			textW,
-			18
-		)
-		x += textW + 34
+	if goal.ready then
+		Icons.draw(frame, "check", 14, y + 1, 13, color.good)
+	else
+		Icons.draw(frame, "cash", 13, y - 1, 16)
 	end
-	part("cash", goal.cash, goal.price)
-	if goal.minReputation > 0 then
-		part("reputation", goal.reputation, goal.minReputation)
-	end
+	local price = if goal.price > 0 then HudView.short(goal.price) else "Free"
+	local value = if goal.ready then price else HudView.short(goal.cash) .. " / " .. price
+	local tint = if goal.ready then color.good else color.textMuted
+	Theme.textAt(frame, value, "small", tint, 32, y - 2, widthOf(value, "small"), 18)
 	if goal.ready then
 		local b, face = Theme.key(frame, "Upgrade", color.accent, color.accentShade, 10)
 		b.Position = UDim2.fromOffset(px(w - 119), px(7))

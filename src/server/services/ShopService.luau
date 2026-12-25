@@ -35,9 +35,7 @@ local function onBuy(player: Player, shopItem: unknown)
 		return
 	end
 	local ctx = EconomyService.context()
-	local wanted = ctx.shop[id]
-	-- Rooms are bought on their own lot, everything else over the counter.
-	if wanted and wanted.kind ~= "studio" and not StoreService.isInside(player) then
+	if ctx.shop[id] and not StoreService.isInside(player) then
 		reply(player, "buy", false, "NOT_IN_STORE")
 		return
 	end
@@ -46,14 +44,9 @@ local function onBuy(player: Player, shopItem: unknown)
 		reply(player, "buy", false, err)
 		return
 	end
-	local item = ctx.shop[id]
 	EconomyService.logCash(player, true, result.cost, data.cash, "Shop", id)
-	if item.kind == "studio" then
-		TelemetryService.note(player, "built", item.refId)
-		PlotService.rebuild(player) -- new land and room
-	end
 	EconomyService.push(player)
-	reply(player, if item.kind == "studio" then "build" else "buy", true, nil)
+	reply(player, "buy", true, nil)
 end
 
 local function onPlace(player: Player, item: unknown, studio: unknown, x: unknown, z: unknown, turn: unknown)

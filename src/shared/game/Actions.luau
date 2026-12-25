@@ -16,21 +16,21 @@ local Quests = require("../quests/Quests")
 local Robux = require("../robux/Robux")
 local Satisfaction = require("../clients/Satisfaction")
 local Score = require("../signal/Score")
+local Site = require("../plot/Site")
+local Studios = require("../studio/Studios")
 local Style = require("../clients/Style")
 local Types = require("../types")
 local Wiring = require("../signal/Wiring")
 local decorList = require("../config/decor")
 local economyConfig = require("../config/economy")
-local plotConfig = require("../config/plot")
 local shopList = require("../config/shop")
 local staffList = require("../config/staff")
-local studioList = require("../config/studios")
 local stylesConfig = require("../config/styles")
 
 export type Context = {
 	catalog: Types.Catalog,
 	shop: { [string]: Types.ShopItem },
-	studios: { [string]: Types.StudioDef },
+	studios: { [string]: Types.StudioDef }, -- the kinds, and any single studio by its id (studio/Studios)
 	decor: { [string]: Types.DecorDef },
 	staff: { [string]: Types.StaffDef },
 	economy: any,
@@ -44,7 +44,8 @@ export type ActionError =
 	| "ALREADY_OWNED"
 	| "NOT_ENOUGH_CASH"
 	| "SAVE_FOR_FIRST_CLIENT"
-	| "NEEDS_PREVIOUS_STUDIO"
+	| "LAST_STUDIO"
+	| "FULL"
 	| "STUDIO_LOCKED"
 	| "NOT_OWNED"
 	| "NOT_A_DEVICE"
@@ -60,6 +61,7 @@ export type ActionError =
 	| "NOT_READY_TO_MOVE"
 	| Collection.ShowError
 	| Layout.LayoutError
+	| Site.SiteError
 
 local Actions = {}
 
@@ -71,11 +73,23 @@ local function byId<T>(list: { T }): { [string]: T }
 	return map
 end
 
+local function studioDefs(): { [string]: Types.StudioDef }
+	local kinds = {}
+	for _, kind in Studios.types do
+		kinds[kind.id] = Studios.def(kind.id)
+	end
+	return setmetatable(kinds, {
+		__index = function(_, id: any)
+			return if typeof(id) == "string" then Studios.def(id) else nil
+		end,
+	}) :: any
+end
+
 function Actions.context(): Context
 	return {
 		catalog = Catalog.default(),
 		shop = byId(shopList),
-		studios = byId(studioList),
+		studios = studioDefs(),
 		decor = byId(decorList),
 		staff = byId(staffList),
 		economy = economyConfig,
@@ -87,15 +101,14 @@ local function studioUnlocked(data: any, studioId: string): boolean
 	return s ~= nil and s.unlocked == true
 end
 
--- The highest stage of the player's studios.
-function Actions.stageOf(data: any, ctx: Context): number
-	local stage = 0
-	for _, studio in ctx.studios do
-		if studioUnlocked(data, studio.id) then
-			stage = math.max(stage, studio.stage)
-		end
-	end
-	return stage
+-- How far the player is: the stage of their largest studio, and at least 2 with two of them.
+function Actions.stageOf(data: any, _ctx: Context): number
+	return Studios.stage(data.studios)
+end
+
+-- The lobby, where people work, comes with the second studio.
+function Actions.hasLobby(data: any): boolean
+	return Studios.stage(data.studios) >= 2
 end
 
 -- Price of the next purchase of this shop item, or nil with the reason it can't be bought.
@@ -112,21 +125,6 @@ function Actions.price(data: any, ctx: Context, shopItemId: string): (number?, A
 			return nil, "ALREADY_OWNED"
 		end
 		return Economy.itemCost(item.baseCost, 1, 0, City.priceCut(data.city)), nil
-	elseif item.kind == "studio" then
-		if studioUnlocked(data, item.refId) then
-			return nil, "ALREADY_OWNED"
-		end
-		local studio = ctx.studios[item.refId]
-		if not studio then
-			return nil, "UNKNOWN_ITEM"
-		end
-		-- Studios open in stage order (D24): every earlier stage must be owned.
-		for _, other in ctx.studios do
-			if other.stage < studio.stage and not studioUnlocked(data, other.id) then
-				return nil, "NEEDS_PREVIOUS_STUDIO"
-			end
-		end
-		return studio.price, nil
 	end
 	local owned = Inventory.count(data.inventory, item.refId)
 	return Economy.itemCost(item.baseCost, item.growth, owned, City.priceCut(data.city)), nil
@@ -195,12 +193,91 @@ function Actions.buy(data: any, ctx: Context, shopItemId: string): (BuyResult?, 
 	if item.kind == "cable" then
 		data.cables[item.refId] = true
 		return { cost = cost, itemId = nil }, nil
-	elseif item.kind == "studio" then
-		data.studios[item.refId] = { unlocked = true, connections = {} }
-		return { cost = cost, itemId = nil }, nil
 	end
 	return { cost = cost, itemId = Inventory.add(data.inventory, item.refId) }, nil
 end
+
+-- Studios (D54) --------------------------------------------------------------------
+
+-- What the player pays for the next studio of a kind.
+function Actions.studioPrice(data: any, typeId: string): number
+	return Studios.price(typeId, Studios.count(data.studios, typeId))
+end
+
+export type Built = { cost: number, studioId: string }
+
+-- Buys a studio and puts it on the plot: any kind, any number, wherever there is room (plot/Site).
+function Actions.build(data: any, ctx: Context, typeId: string, spot: Site.Spot): (Built?, ActionError?)
+	if not Studios.type(typeId) then
+		return nil, "UNKNOWN_ITEM"
+	end
+	local cost = Actions.studioPrice(data, typeId)
+	local studioId = Studios.nextId(data.studios, typeId)
+	if not Studios.def(studioId) then
+		return nil, "FULL"
+	elseif not Economy.canAfford(data.cash, cost) then
+		return nil, "NOT_ENOUGH_CASH"
+	elseif breaksFirstGear(data, ctx, "", cost) then
+		return nil, "SAVE_FOR_FIRST_CLIENT"
+	end
+	local ok, problem = Site.check(studioId, spot, Site.list(data.studios))
+	if not ok then
+		return nil, problem
+	end
+	data.cash -= cost
+	data.stats.purchases += 1
+	data.studios[studioId] = { unlocked = true, connections = {}, x = spot.x, z = spot.z, r = spot.r }
+	return { cost = cost, studioId = studioId }, nil
+end
+
+-- Moves a studio with everything in it. `busy`: a client is in it, or on the way.
+function Actions.relocate(
+	data: any,
+	studioId: string,
+	spot: Site.Spot,
+	busy: boolean
+): (boolean, ActionError?)
+	if not studioUnlocked(data, studioId) then
+		return false, "STUDIO_LOCKED"
+	elseif busy then
+		return false, "BUSY"
+	end
+	local ok, problem = Site.check(studioId, spot, Site.list(data.studios, studioId))
+	if not ok then
+		return false, problem
+	end
+	local studio = data.studios[studioId]
+	studio.x, studio.z, studio.r = spot.x, spot.z, spot.r
+	return true, nil
+end
+
+-- What the player gets back for a studio: half of what the last one of its kind cost.
+function Actions.sellValue(data: any, studioId: string): number
+	local typeId = Studios.typeOf(studioId)
+	return math.floor(Studios.price(typeId, Studios.count(data.studios, typeId) - 1) / 2)
+end
+
+-- Sells a studio. The gear in it goes back to the player. Returns the Cash for it.
+function Actions.sell(data: any, studioId: string, busy: boolean): (number?, ActionError?)
+	if not studioUnlocked(data, studioId) then
+		return nil, "STUDIO_LOCKED"
+	elseif #Studios.owned(data.studios) < 2 then
+		return nil, "LAST_STUDIO"
+	elseif busy then
+		return nil, "BUSY"
+	end
+	local value = Actions.sellValue(data, studioId)
+	for _, item in data.inventory.items do
+		if item.spot and item.spot.studio == studioId then
+			item.spot = nil
+		end
+	end
+	data.studios[studioId] = nil
+	data.cash += value
+	return value, nil
+end
+
+-- Staff ----------------------------------------------------------------------------
 
 -- Hires somebody for the lobby, for good. Returns the price, or nil with the reason.
 function Actions.hire(data: any, ctx: Context, staffId: string): (number?, ActionError?)
@@ -210,7 +287,7 @@ function Actions.hire(data: any, ctx: Context, staffId: string): (number?, Actio
 	elseif data.staff[staffId] then
 		return nil, "ALREADY_OWNED"
 	end
-	if Actions.stageOf(data, ctx) < plotConfig.lobbyStage then
+	if not Actions.hasLobby(data) then
 		return nil, "NEEDS_LOBBY"
 	elseif not Economy.canAfford(data.cash, person.price) then
 		return nil, "NOT_ENOUGH_CASH"
@@ -343,12 +420,8 @@ function Actions.wiringSpeed(data: any, ctx: Context, perks: Robux.Perks): numbe
 	return if Actions.onDuty(data, "technician") then Actions.workOf(data, ctx, "technician") else nil
 end
 
-function Actions.studioCount(data: any, ctx: Context): number
-	local n = 0
-	for studioId in ctx.studios do
-		n += if studioUnlocked(data, studioId) then 1 else 0
-	end
-	return n
+function Actions.studioCount(data: any, _ctx: Context): number
+	return #Studios.owned(data.studios)
 end
 
 function Actions.canMove(data: any, ctx: Context): boolean
@@ -379,7 +452,7 @@ function Actions.move(data: any, ctx: Context, cityId: string): (number?, Action
 	data.city.id = cityId
 	data.city.moves += 1
 	data.city.sessions, data.city.revenue = 0, 0
-	data.studios = { garage_booth = { unlocked = true, connections = {} } }
+	data.studios = {} -- the first Garage Booth costs nothing (config/studios)
 	data.inventory = Inventory.new()
 	data.cables = {}
 	for _, cableId in ctx.economy.starterCables do
@@ -564,10 +637,10 @@ end
 -- Places the first gear that the player owns and has not placed, for whoever would rather get on with
 -- the first client. Only before the first session in a city. Returns how many items were placed.
 function Actions.setUp(data: any, ctx: Context): (number?, ActionError?)
-	local layout = ctx.economy.firstLayout
-	local studio = ctx.studios[layout.studio]
+	local spots = ctx.economy.firstSpots
+	local studio = Studios.owned(data.studios)[1]
 	local count = 0
-	for _, defId in if data.city.sessions == 0 then ctx.economy.firstGear else {} do
+	for _, defId in if studio and data.city.sessions == 0 then ctx.economy.firstGear else {} do
 		local loose: string? = nil
 		local standing = false
 		for itemId, item in data.inventory.items do
@@ -580,7 +653,7 @@ function Actions.setUp(data: any, ctx: Context): (number?, ActionError?)
 			end
 		end
 		if loose and not standing then
-			local at = layout.spots[defId]
+			local at = spots[defId]
 			local wish = { x = at[1], z = at[2], r = 0 }
 			local spot = Layout.nearest(studio, defId, wish, gearIn(data, studio.id, nil))
 			if spot and Actions.place(data, ctx, loose, studio.id, spot.x, spot.z, spot.r) then
@@ -768,6 +841,7 @@ end
 -- Whether Actions.setUp has something to do: before the first session in a city.
 function Actions.canSetUp(data: any, ctx: Context): boolean
 	return data.city.sessions == 0
+		and next(data.studios) ~= nil
 		and next(Actions.neededGear(data, ctx)) == nil
 		and not Actions.firstGearPlaced(data, ctx)
 end

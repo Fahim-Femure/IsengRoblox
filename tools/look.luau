@@ -20,6 +20,7 @@ env.require("server/lib/StoreBuilder").build(world)
 local Actions = env.require("shared/game/Actions")
 local Admin = env.require("shared/admin/Admin")
 local Schema = env.require("shared/save/Schema")
+local Site = env.require("shared/plot/Site")
 local PlotBuilder = env.require("server/lib/PlotBuilder")
 local ctx = Actions.context()
 for index = 0, 5 do
@@ -31,7 +32,28 @@ for index = 0, 5 do
 		Admin.furnish(data, ctx)
 		Admin.collectAll(data, 100)
 	elseif index == 4 then
-		Admin.openRooms(data, ctx, false)
+		data.cash = 1e12
+		for i, typeId in
+			{
+				"garage_booth",
+				"garage_booth",
+				"practice_room",
+				"garage_booth",
+				"band_room",
+				"garage_booth",
+				"recording_studio",
+				"practice_room",
+				"garage_booth",
+				"pro_studio",
+				"band_room",
+			}
+		do
+			local wish = { x = 40 + (i * 97) % 250, z = 40 + (i * 61) % 80, r = (i % 4) * 90 }
+			local spot = Site.nearest(typeId, wish, Site.list(data.studios))
+			if spot then
+				Actions.build(data, ctx, typeId, spot)
+			end
+		end
 		Admin.furnish(data, ctx)
 		perks = { vip = true, slot = true }
 	end

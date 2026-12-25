@@ -352,6 +352,31 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 			},
 		})
 	end)
+	screen("build_" .. tag, w, h, scale, function(env)
+		local Panel = env.require("client/controllers/Panel")
+		local Studios = env.require("shared/studio/Studios")
+		local list = {}
+		for i, kind in Studios.types do
+			local price = Studios.price(kind.id, if i < 3 then 1 else 0)
+			table.insert(list, {
+				text = kind.displayName,
+				sub = kind.size[1] .. " x " .. kind.size[2] .. " studs, clients pay 1.2 times as much",
+				model = "x",
+				button = "Build",
+				cost = price,
+				enabled = i < 4,
+			})
+		end
+		table.insert(list, 1, {
+			text = "Your Garage Booth 2",
+			sub = "Everything in it moves along",
+			model = "x",
+			button = "Move",
+			enabled = true,
+			secondButton = "Sell",
+		})
+		Panel.open("Build a studio", list)
+	end)
 	screen("hud_" .. tag, w, h, scale, function(env, playerGui)
 		local HudView = env.require("client/ui/HudView")
 		local gui = roblox.Instance.new("ScreenGui")
@@ -382,16 +407,28 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 			hot = false,
 		}, h / scale - 170, noop)
 		at(keys, (right - 94) * scale, 62 * scale)
-		at(HudView.questKey(gui, noop), (right - 152) * scale, 62 * scale)
-		at(HudView.shopKey(gui, noop), (right - 152) * scale, 118 * scale)
-		at(HudView.adminKey(gui, noop), (right - 152) * scale, 174 * scale)
+		at(HudView.buildKey(gui, noop), (right - 168) * scale, 62 * scale)
+		at(HudView.questKey(gui, noop), (right - 152) * scale, 132 * scale)
+		at(HudView.shopKey(gui, noop), (right - 152) * scale, 188 * scale)
+		at(HudView.adminKey(gui, noop), (right - 152) * scale, 244 * scale)
+		local studios = {}
+		for i, name in { "Garage", "Garage 2", "Practice", "Band", "Band 2", "Pro" } do
+			table.insert(studios, {
+				id = name,
+				name = name,
+				status = ({ "playing", "free", "setup", "ready", "walking", "free" })[i],
+				timeLeft = if i == 1 then "0:14" else nil,
+				progress = if i == 1 then 0.6 else nil,
+			})
+		end
+		local row = box(12, 66)
+		row.Size = roblox.UDim2.fromOffset(HudView.studiosWidth(#studios) * scale, 48 * scale)
+		HudView.studios(row, studios, "Garage 2", noop)
 		at(HudView.wiringBar(gui, false, noop, noop), w / 2 - 178 * scale, h - 70 * scale)
 		local goal = {
 			name = "Practice Room",
 			cash = 260,
 			price = 400,
-			reputation = 3,
-			minReputation = 0,
 			ready = false,
 		}
 		HudView.goal(box(right / 2 - 150, 8), goal, 300, noop)
@@ -399,9 +436,7 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 			name = "Band Room",
 			cash = 6200,
 			price = 6000,
-			reputation = 90,
-			minReputation = 150,
-			ready = false,
+			ready = true,
 		}
 		HudView.goal(box(right / 2 - 150, 72), next_, 300, noop)
 	end)

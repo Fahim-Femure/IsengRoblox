@@ -30,10 +30,8 @@ local function ready()
 	data.city.revenue = 200000
 	data.stats.sessions, data.stats.revenue = 900, 200000
 	data.cash = 54321
-	for _, studio in ctx.studios do
-		if studio.stage <= config.needs.studios then
-			data.studios[studio.id] = data.studios[studio.id] or { unlocked = true, connections = {} }
-		end
+	for _, studioId in { "practice_room", "band_room", "recording_studio" } do
+		Starter.open(data, studioId)
 	end
 	data.studios.band_room.style = "rock"
 	data.staff.technician = { on = true, level = 3 }
@@ -151,9 +149,9 @@ return function(T)
 			T.eq(data.city.revenue, 0)
 			T.eq(data.cash, economy.startingCash)
 			T.eq(data.reputation, 0)
-			T.eq(Actions.stageOf(data, ctx), 1)
-			T.eq(count(data.studios), 1)
-			T.eq(#data.studios.garage_booth.connections, 0)
+			T.eq(Actions.stageOf(data, ctx), 0)
+			T.eq(count(data.studios), 0, "new land, with nothing on it")
+			T.eq(Actions.studioPrice(data, "garage_booth"), 0, "and the first studio is free again")
 			T.eq(count(data.inventory.items), 0)
 			T.eq(count(data.staff), 0)
 			T.falsy(data.cables.xlr_premium)
@@ -188,6 +186,7 @@ return function(T)
 				data.city.bonuses = bonuses
 				Actions.move(data, ctx, "jazz")
 				local first = data.cash
+				assert(Starter.build(data, ctx, "garage_booth"), "the first studio is free")
 				-- Tries to waste the Cash on everything else first.
 				for _ = 1, 40 do
 					for id in ctx.shop do
@@ -225,6 +224,8 @@ return function(T)
 			local function open()
 				return Actions.isOpen(data, ctx, Actions.servable(data, archetypes, {}))
 			end
+			T.falsy(open(), "no studio")
+			assert(Starter.build(data, ctx, "garage_booth"))
 			T.falsy(open(), "an empty studio")
 			data.cash = 1e6
 			for id in Actions.neededGear(data, ctx) do
@@ -345,11 +346,6 @@ return function(T)
 					T.eq(Store.price(item, player), cut, item.id .. " on its tag")
 				end
 			end
-			T.eq(
-				Actions.price(known, ctx, "unlock_pro_studio"),
-				Actions.price(plain, ctx, "unlock_pro_studio"),
-				"rooms cost the same"
-			)
 		end)
 
 		T.it("start: Cash at once, and in every city after", function()

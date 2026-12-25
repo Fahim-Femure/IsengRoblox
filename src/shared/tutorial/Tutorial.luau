@@ -5,6 +5,7 @@ local Types = require("../types")
 
 export type Progress = {
 	claimed: boolean, -- the player has a plot in this server
+	built: boolean, -- and a studio on it
 	owned: { [string]: number }, -- defId -> copies owned
 	placed: { [string]: number }, -- defId -> copies placed in a studio
 	accepted: number, -- clients accepted, ever
@@ -36,6 +37,8 @@ function Tutorial.isMet(step: Types.TutorialStep, p: Progress): boolean
 	local min = c.min or 1
 	if c.kind == "claimed" then
 		return p.claimed
+	elseif c.kind == "built" then
+		return p.built
 	elseif c.kind == "ownsAll" or c.kind == "placedAll" then
 		local done, total = Tutorial.count(step, p)
 		return done ~= nil and done == total

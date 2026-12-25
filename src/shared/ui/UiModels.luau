@@ -75,6 +75,11 @@ function UiModels.desks(width: number): { number }
 	return list
 end
 
+-- Model name of a kind of studio (config/studios), as it stands on the plot.
+function UiModels.studio(typeId: string): string
+	return "ST_" .. typeId
+end
+
 -- Model name of a client NPC by the name the server sends.
 function UiModels.npc(name: string, archetypeId: string): string?
 	for _, npc in npcs do

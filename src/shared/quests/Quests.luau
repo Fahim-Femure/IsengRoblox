@@ -3,9 +3,9 @@
 -- the same player gets the same quests on every server. Days change at 00:00 UTC, weeks on Monday.
 -- Nothing is lost by staying away: what was finished and not claimed is paid when new quests come.
 local Money = require("../economy/Money")
+local Studios = require("../studio/Studios")
 local archetypes = require("../config/archetypes")
 local config = require("../config/quests")
-local studios = require("../config/studios")
 
 export type Quest = {
 	id: string, -- config/quests template
@@ -56,17 +56,6 @@ function Quests.endsIn(unix: number, span: Span): number
 		return (Quests.dayOf(unix) + 1) * DAY - unix
 	end
 	return ((Quests.weekOf(unix) + 1) * 7 - 3) * DAY - unix
-end
-
-local function stageOf(data: any): number
-	local stage = 0
-	for _, studio in studios do
-		local s = data.studios[studio.id]
-		if s and s.unlocked then
-			stage = math.max(stage, studio.stage)
-		end
-	end
-	return stage
 end
 
 local function make(t: config.Template, scale: number, archetypeId: string?): Quest
@@ -140,7 +129,7 @@ function Quests.refresh(
 	seed: number,
 	servable: { [string]: boolean }
 ): (boolean, number)
-	local stage = stageOf(data)
+	local stage = Studios.stage(data.studios)
 	if stage < config.unlockStage then
 		return false, 0
 	end

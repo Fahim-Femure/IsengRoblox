@@ -9,9 +9,12 @@ local Fit = require("../clients/Fit")
 local Inventory = require("../studio/Inventory")
 local Layout = require("../studio/Layout")
 local Quests = require("../quests/Quests")
+local Site = require("../plot/Site")
+local Studios = require("../studio/Studios")
 local archetypeList = require("../config/archetypes")
 local cities = require("../config/cities")
 local config = require("../config/admin")
+local plot = require("../config/plot")
 
 export type Place = { creatorId: number, creatorIsUser: boolean, studio: boolean }
 
@@ -49,25 +52,17 @@ end
 
 -- Rooms and gear -------------------------------------------------------------------
 
-local function byStage(ctx: any): { any }
-	local list = {}
-	for _, studio in ctx.studios do
-		table.insert(list, studio)
-	end
-	table.sort(list, function(a, b)
-		return a.stage < b.stage
-	end)
-	return list
-end
-
--- Opens the next room, or all of them. Returns how many opened.
-function Admin.openRooms(data: any, ctx: any, all: boolean): number
+-- Builds the next kind of studio the player has none of, or one of each, where there is room. Returns how many.
+function Admin.openRooms(data: any, _ctx: any, all: boolean): number
 	local opened = 0
-	for _, studio in byStage(ctx) do
-		local saved = data.studios[studio.id]
-		if not (saved and saved.unlocked) and (all or opened == 0) then
-			data.studios[studio.id] = { unlocked = true, connections = {} }
-			opened += 1
+	for _, kind in Studios.types do
+		if not data.studios[kind.id] and (all or opened == 0) then
+			local spot = Site.nearest(kind.id, (plot.usual :: any)[kind.id], Site.list(data.studios))
+			if spot then
+				data.studios[kind.id] =
+					{ unlocked = true, connections = {}, x = spot.x, z = spot.z, r = spot.r }
+				opened += 1
+			end
 		end
 	end
 	return opened
@@ -186,11 +181,7 @@ local SPOTS: { [string]: { { number } } } = {
 -- there already stays and counts. Returns the rooms that are fit for that client now.
 function Admin.furnish(data: any, ctx: any): number
 	local ready = 0
-	for _, studio in byStage(ctx) do
-		local saved = data.studios[studio.id]
-		if not (saved and saved.unlocked) then
-			continue
-		end
+	for _, studio in Studios.owned(data.studios) do
 		local archetype: any = nil
 		for _, a in archetypeList do
 			archetype = if a.id == studio.guide then a else archetype
@@ -237,8 +228,11 @@ end
 
 -- Progress -------------------------------------------------------------------------
 
--- The first gear is bought and stands, and the first session counts as played.
+-- The first studio and gear stand, and the first session counts as played.
 function Admin.skipTutorial(data: any, ctx: any)
+	if next(data.studios) == nil then
+		Admin.openRooms(data, ctx, false)
+	end
 	for _, defId in ctx.economy.firstGear do
 		if Inventory.count(data.inventory, defId) == 0 then
 			Inventory.add(data.inventory, defId)

@@ -6,7 +6,9 @@ local Inventory = require("../src/shared/studio/Inventory")
 local Layout = require("../src/shared/studio/Layout")
 local Schema = require("../src/shared/save/Schema")
 local Session = require("../src/shared/clients/Session")
+local Site = require("../src/shared/plot/Site")
 local Starter = require("./lib/Starter")
+local Studios = require("../src/shared/studio/Studios")
 local TokenBucket = require("../src/server/lib/TokenBucket")
 local archetypes = require("../src/shared/config/archetypes")
 
@@ -162,8 +164,22 @@ return function(T)
 			for i = 1, 20 do
 				table.insert(itemIds, "i" .. i)
 			end
-			local actions = { "buy", "place", "unplace", "connect", "disconnect", "settle" }
-			local studioIds = { "garage_booth", "practice_room", "nope" }
+			local actions = {
+				"buy",
+				"build",
+				"relocate",
+				"sell",
+				"place",
+				"place",
+				"unplace",
+				"connect",
+				"connect",
+				"disconnect",
+				"settle",
+			}
+			local studioIds =
+				{ "garage_booth", "practice_room", "garage_booth_2", "garage_booth_999999", "nope" }
+			local land = { -1e9, -3, 0, 24, 40, 61.7, 96, 130, 200, 262, 300, 1e9, 0 / 0, math.huge }
 			local places = { -1e9, -3, 0, 2, 5.5, 9, 12.05, 15, 18, 21, 24, 1e9 }
 			local turns = { 0, 45, 90, 172, 270, 360 }
 			local portIds = { "out", "in", "in1", "in2", "main_out", "power", "s1", "s2", "nope" }
@@ -174,7 +190,7 @@ return function(T)
 				{ "i2", "main_out", "i3", "in", "trs_basic" },
 				{ "i4", "s1", "i2", "power", "power_cord" },
 			}
-			local hits = { buy = 0, place = 0, connect = 0 }
+			local hits = { buy = 0, place = 0, connect = 0, build = 0, relocate = 0, sell = 0 }
 
 			for seed = 1, 20 do
 				local state = seed
@@ -183,7 +199,7 @@ return function(T)
 					return list[state % #list + 1]
 				end
 				local data = Starter.furnished(ctx)
-				data.cash, data.reputation = 3000, 20
+				data.cash, data.reputation = 9000, 20
 				local start, spent, bought = data.cash, 0, 0
 				for _ = 1, 400 do
 					local action = pick(actions)
@@ -198,6 +214,22 @@ return function(T)
 						else
 							T.eq(data.cash, before, "a refused purchase is free")
 						end
+					elseif action == "build" or action == "relocate" or action == "sell" then
+						local studioId = pick(studioIds)
+						local spot = { x = pick(land), z = pick(land), r = pick(turns) }
+						local cash = data.cash
+						if action == "build" then
+							local r = Actions.build(data, ctx, studioId, spot)
+							spent += if r then r.cost else 0
+							hits.build += if r then 1 else 0
+						elseif action == "relocate" then
+							hits.relocate += if Actions.relocate(data, studioId, spot, false) then 1 else 0
+						else
+							local value = Actions.sell(data, studioId, false)
+							spent -= value or 0
+							hits.sell += if value then 1 else 0
+						end
+						T.truthy(data.cash <= cash or action == "sell", "only selling brings Cash")
 					elseif action == "place" then
 						if
 							Actions.place(
@@ -243,7 +275,14 @@ return function(T)
 					count += 1
 				end
 				T.eq(count, Starter.ITEMS + bought, "first gear + purchases, nothing duplicated or lost")
-				for _, studio in ctx.studios do
+				local sites = Site.list(data.studios)
+				T.truthy(#sites >= 1, "never without a studio")
+				for index, site in sites do
+					local others = table.clone(sites)
+					table.remove(others, index)
+					T.truthy(Site.check(site.id, site, others), site.id .. " stands where it may")
+				end
+				for _, studio in Studios.owned(data.studios) do
 					local placed = Inventory.placedIn(data.inventory, studio.id)
 					for index, item in placed do
 						local others = table.clone(placed)
@@ -259,6 +298,7 @@ return function(T)
 			-- The spam must also get through sometimes, or the checks above prove nothing.
 			T.truthy(hits.buy > 0 and hits.place > 0, "some actions succeed")
 			T.truthy(hits.connect > 0, "some cables connect")
+			T.truthy(hits.build > 0 and hits.relocate > 0 and hits.sell > 0, "some studios are built")
 		end)
 	end)
 end

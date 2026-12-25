@@ -227,8 +227,8 @@ return function(T)
 			local data = Starter.furnished(ctx)
 			T.eq(Actions.guideFor(data, ctx, "garage_booth", archetypes).id, "solo_acoustic")
 			data.cash, data.reputation, data.city.sessions = 1e6, 150, 1
-			assert(Actions.buy(data, ctx, "unlock_practice_room"), "practice")
-			assert(Actions.buy(data, ctx, "unlock_band_room"), "band")
+			assert(Starter.build(data, ctx, "practice_room"), "practice")
+			assert(Starter.build(data, ctx, "band_room"), "band")
 			T.eq(Actions.guideFor(data, ctx, "practice_room", archetypes).id, "garage_duo")
 			T.eq(Actions.guideFor(data, ctx, "band_room", archetypes).id, "punk_trio")
 			for _, item in placed(gear(HEART, EVERYTHING)) do

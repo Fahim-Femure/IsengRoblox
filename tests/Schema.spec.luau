@@ -5,17 +5,19 @@ local Starter = require("./lib/Starter")
 local economy = require("../src/shared/config/economy")
 local Layout = require("../src/shared/studio/Layout")
 local legacySlots = require("../src/shared/save/legacySlots")
+local Site = require("../src/shared/plot/Site")
+local plot = require("../src/shared/config/plot")
 local studios = require("../src/shared/config/studios")
 
 return function(T)
 	T.describe("Schema.template", function()
-		T.it("fresh player: no plot, no Cash, an empty booth, starter cables", function()
+		T.it("fresh player: no plot, no Cash, no studio, starter cables", function()
 			local d = Schema.template()
 			T.eq(d.version, Schema.CURRENT_VERSION)
 			T.eq(d.plot, nil)
 			T.eq(d.cash, 0, "the starting Cash comes with the plot")
 			T.eq(d.funded, false)
-			T.truthy(d.studios.garage_booth.unlocked)
+			T.eq(next(d.studios), nil, "they choose where the first one goes")
 			T.eq(next(d.inventory.items), nil)
 			for _, id in economy.starterCables do
 				T.truthy(d.cables[id], id)
@@ -126,9 +128,63 @@ return function(T)
 			T.eq((m :: any).hacked, nil)
 		end)
 
-		T.it("Garage Booth is always unlocked", function()
+		T.it("before version 6 everybody had a Garage Booth", function()
 			local m = Schema.migrate({ version = 2, studios = { garage_booth = { unlocked = false } } })
 			T.truthy(m.studios.garage_booth.unlocked)
+			T.eq(next(Schema.migrate({ version = 6, cash = 5 }).studios), nil, "now they may have none yet")
+		end)
+
+		T.it("v5: studios stand where they always stood, with what is in them", function()
+			local raw = { version = 5, studios = {}, inventory = { items = {}, nextId = 9 } }
+			for i, kind in studios do
+				raw.studios[kind.id] = { unlocked = true, connections = {}, style = "rock" }
+				raw.inventory.items["i" .. i] =
+					{ defId = "mic_dynamic", spot = { studio = kind.id, x = 9, z = 15, r = 0 } }
+			end
+			local m = Schema.migrate(raw)
+			for i, kind in studios do
+				local s, usual = m.studios[kind.id], plot.usual[kind.id]
+				T.eq(s.x .. " " .. s.z .. " " .. s.r, usual.x .. " " .. usual.z .. " " .. usual.r, kind.id)
+				T.eq(s.style, "rock")
+				T.eq(m.inventory.items["i" .. i].spot.studio, kind.id)
+			end
+		end)
+
+		T.it("v6: any number of studios keep their places; one on a place it may not have moves", function()
+			local raw = {
+				version = 6,
+				studios = {
+					garage_booth = { unlocked = true, x = 60, z = 100, r = 90 },
+					garage_booth_2 = { unlocked = true, x = 62, z = 100, r = 90 }, -- in the first one
+					pro_studio_3 = { unlocked = true, x = 0 / 0, z = 5, r = 0 },
+					garage_booth_99999 = { unlocked = true, x = 200, z = 110, r = 0 },
+					castle = { unlocked = true, x = 200, z = 110, r = 0 },
+					band_room = { unlocked = false },
+				},
+				inventory = {
+					items = {
+						i1 = { defId = "mic_dynamic", spot = { studio = "band_room", x = 9, z = 15, r = 0 } },
+					},
+					nextId = 2,
+				},
+			}
+			local m = Schema.migrate(raw)
+			T.eq(m.studios.garage_booth.x, 60)
+			T.eq(m.studios.garage_booth.r, 90)
+			T.truthy(m.studios.garage_booth_2 and m.studios.pro_studio_3)
+			T.eq(m.studios.garage_booth_99999, nil)
+			T.eq(m.studios.castle, nil)
+			T.eq(m.studios.band_room, nil)
+			T.eq(m.inventory.items.i1.spot, nil, "gear of a studio that is not there comes back")
+			local sites = Site.list(m.studios)
+			T.eq(#sites, 3)
+			for i, site in sites do
+				local others = table.clone(sites)
+				table.remove(others, i)
+				T.truthy(Site.check(site.id, site, others), site.id)
+			end
+			local again = Schema.migrate(m)
+			T.eq(again.studios.pro_studio_3.x, m.studios.pro_studio_3.x, "and stay there")
 		end)
 
 		T.it("inventory: nextId moves above existing ids; broken entries are dropped", function()

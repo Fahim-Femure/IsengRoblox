@@ -14,8 +14,9 @@ export type Facts = {
 	closeUp: boolean, -- the wiring view is open
 	holding: Port?, -- one end of a cable is in this port, the other in the player's hand
 	placing: boolean, -- a piece of gear is in the player's hand
+	building: boolean, -- a studio is
 	canBuild: boolean, -- the plot in front of the player is free
-	panel: "none" | "gear" | "clients" | "other", -- the list on screen
+	panel: "none" | "gear" | "clients" | "build" | "other", -- the list on screen
 	section: string?, -- the section of the store that is open
 	covered: boolean, -- it lies over the keys (on a phone)
 	card: string?, -- the store item whose card is open
@@ -70,6 +71,20 @@ function steps.claim_plot(f: Facts): Guide
 		"Welcome! First you need a place for your studio. Pick a plot you like and tap Build here.",
 		"Build"
 	)
+end
+
+function steps.build_studio(f: Facts): Guide
+	if f.inStore then
+		return ui("First you need a studio. Tap Back to studio.", "Travel")
+	elseif f.building then
+		return ui(
+			"Put your first studio anywhere on your plot. Turn it if you like, then tap Place.",
+			"Place"
+		)
+	elseif f.panel == "build" then
+		return ui("Your first Garage Booth is free. Tap Build.", "PanelBuild")
+	end
+	return ui("This land is yours, so build on it! Tap Build.", "Studios")
 end
 
 -- The first of the needed items that `fits`.
@@ -174,7 +189,7 @@ function steps.first_session(f: Facts): Guide
 end
 
 -- The list a step needs open; any other one is in the way.
-local WANTS: { [string]: string } = { place_gear = "gear", accept_client = "clients" }
+local WANTS: { [string]: string } = { build_studio = "build", place_gear = "gear", accept_client = "clients" }
 
 function Guide.next(step: Step, f: Facts): Guide
 	local tell = steps[step.id]

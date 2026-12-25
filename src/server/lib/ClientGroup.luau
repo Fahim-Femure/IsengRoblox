@@ -29,16 +29,22 @@ function ClientGroup.new(plotIndex: number, people: { Person }, side: number, sh
 	return group
 end
 
-function ClientGroup.toQueue(group: Group, place: number)
+-- `blocks`: what stands on the plot (plot/Site.blocks). Called again when that changed on their way.
+function ClientGroup.toQueue(group: Group, place: number, blocks: { any }, again: boolean?)
 	for i, figure in group.figures do
-		ClientFigures.toQueue(figure, place, i, (i - 1) * BEHIND)
+		if not again then
+			ClientFigures.toQueue(figure, place, blocks, i, (i - 1) * BEHIND)
+		elseif ClientFigures.isWalking(figure) then
+			ClientFigures.toQueue(figure, place, blocks, i)
+		end
 	end
 end
 
--- Each to their instrument. `items`: the gear in the studio. Called again when the gear moved.
-function ClientGroup.toStudio(group: Group, studio: any, items: { any })
+-- Each to their instrument, in the studio that stands at `site`. `items`: the gear in it. Called again when
+-- the gear moved.
+function ClientGroup.toStudio(group: Group, studio: any, site: any, blocks: { any }, items: { any })
 	for i, spot in Stage.spots(studio, items, group.plays) do
-		ClientFigures.toStudio(group.figures[i], studio, items, spot, (i - 1) * BEHIND)
+		ClientFigures.toStudio(group.figures[i], studio, site, blocks, items, spot, (i - 1) * BEHIND)
 	end
 end
 
@@ -48,9 +54,9 @@ function ClientGroup.setPlaying(group: Group, playing: boolean)
 	end
 end
 
-function ClientGroup.leave(group: Group, studio: any?, items: { any }?)
+function ClientGroup.leave(group: Group, blocks: { any }, studio: any?, items: { any }?)
 	for i, figure in group.figures do
-		ClientFigures.leave(figure, studio, items, (i - 1) * BEHIND)
+		ClientFigures.leave(figure, blocks, studio, items, (i - 1) * BEHIND)
 	end
 end
 

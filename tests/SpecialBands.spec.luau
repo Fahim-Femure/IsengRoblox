@@ -275,7 +275,7 @@ return function(T)
 			local old = Schema.template()
 			old.version, old.cash, old.bands = 4, 777, nil
 			local m = Schema.migrate(old)
-			T.eq(m.version, 5)
+			T.eq(m.version, Schema.CURRENT_VERSION)
 			T.eq(m.cash, 777)
 			T.eq(m.bands.clock, 0)
 			m.bands.met.tin_basilisk = 1

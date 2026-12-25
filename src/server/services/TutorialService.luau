@@ -31,6 +31,7 @@ local function progressOf(player: Player, data: any): any
 	end
 	return {
 		claimed = PlotService.hasPlot(player),
+		built = next(data.studios) ~= nil,
 		owned = owned,
 		placed = placed,
 		-- The client itself is not saved: after leaving mid-visit the player accepts a new one.

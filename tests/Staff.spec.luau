@@ -10,9 +10,9 @@ local Score = require("../src/shared/signal/Score")
 local Wiring = require("../src/shared/signal/Wiring")
 local archetypes = require("../src/shared/config/archetypes")
 local npcs = require("../src/shared/config/npcs")
+local Starter = require("./lib/Starter")
 local plot = require("../src/shared/config/plot")
 local staff = require("../src/shared/config/staff")
-local studios = require("../src/shared/config/studios")
 
 local BASIC = { "xlr_basic", "ts_basic", "trs_basic", "power_cord" }
 local ALL = { "xlr_basic", "ts_basic", "trs_basic", "power_cord", "xlr_premium", "ts_premium" }
@@ -260,7 +260,8 @@ return function(T)
 		local function owner(cash)
 			local data = Schema.template()
 			data.cash = cash
-			data.studios.practice_room = { unlocked = true, connections = {} }
+			Starter.open(data, "garage_booth")
+			Starter.open(data, "practice_room")
 			return data
 		end
 
@@ -340,14 +341,6 @@ return function(T)
 					T.truthy(npc.id ~= person.npc.id, npc.name .. " is a client too")
 				end
 			end
-		end)
-
-		T.it("the lobby comes with a studio that exists", function()
-			local found = false
-			for _, studio in studios do
-				found = found or studio.stage == plot.lobbyStage
-			end
-			T.truthy(found)
 		end)
 	end)
 end

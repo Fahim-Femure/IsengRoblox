@@ -4,7 +4,9 @@
 --   RequestConnect(studioId, aDevice, aPort, bDevice, bPort, cableId)
 --   RequestDisconnect(studioId, device, port)
 --   RequestHint(studioId)
---   RequestBuy(shopItemId)            in the Music Store, except rooms
+--   RequestBuy(shopItemId)            in the Music Store
+--   RequestBuild(typeId, x, z, turn)  buys a studio and puts it on the plot (plot/Site)
+--   RequestRelocate(studioId, x, z, turn), RequestSell(studioId)
 --   RequestTravel(where)              "store", "home" or the id of an own studio
 --   RequestPlace(itemId, studioId, x, z, turn)   also moves an item that is placed already
 --   RequestUnplace(itemId)
@@ -23,9 +25,9 @@
 -- Server -> client:
 --   SignalState(studioId, snapshot)   wiring + signal score of one studio
 --   HintResult(studioId, hint)
---   PlayerState(state)                cash, reputation, inventory, cables, studios and their styles, shop
+--   PlayerState(state)                cash, reputation, inventory, cables, studios with their places and styles, shop
 --                                     prices, staff, quests, city and bonuses, passes and boosts
---   ActionResult(action, ok, errorCode?, defId?)   a bought room answers "build", other purchases "buy";
+--   ActionResult(action, ok, errorCode?, detail?)   detail: of "build" the new studio, of "sell" the Cash;
 --                                     "bandGear" sends the key of the piece as the last one, "move"
 --                                     the Brand Equity earned; "robux" and "boostOver" the key of a pass
 --                                     or product (config/robux); "admin" the command that was done
@@ -68,6 +70,9 @@ export type RemoteName =
 	| "RequestMove"
 	| "RequestBonus"
 	| "RequestAdmin"
+	| "RequestBuild"
+	| "RequestRelocate"
+	| "RequestSell"
 
 local NAMES: { RemoteName } = {
 	"RequestConnect",
@@ -102,6 +107,9 @@ local NAMES: { RemoteName } = {
 	"RequestMove",
 	"RequestBonus",
 	"RequestAdmin",
+	"RequestBuild",
+	"RequestRelocate",
+	"RequestSell",
 }
 
 return NAMES

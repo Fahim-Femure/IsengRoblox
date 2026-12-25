@@ -1,5 +1,5 @@
 --!strict
--- Player save data, version 5 (GDD 12.3, D35, D36, D38, D47). `template()` is a fresh player; `migrate(raw)` turns
+-- Player save data, version 6 (GDD 12.3, D35, D36, D38, D47, D54). `template()` is a fresh player; `migrate(raw)` turns
 -- whatever the data store returned into valid current data, or refuses data from a newer version
 -- so an older server never overwrites it.
 local City = require("../city/City")
@@ -10,19 +10,28 @@ local Layout = require("../studio/Layout")
 local Quests = require("../quests/Quests")
 local Receipts = require("../robux/Receipts")
 local Robux = require("../robux/Robux")
+local Site = require("../plot/Site")
+local Studios = require("../studio/Studios")
 local Style = require("../clients/Style")
 local economy = require("../config/economy")
 local legacySlots = require("./legacySlots")
+local plot = require("../config/plot")
 local staffList = require("../config/staff")
-local studioList = require("../config/studios")
 
-export type StudioSave = { unlocked: boolean, connections: { any }, style: string? } -- style: version 4
+export type StudioSave = {
+	unlocked: boolean,
+	connections: { any },
+	style: string?, -- (version 4)
+	x: number, -- where it stands on the plot (plot/Site; version 6)
+	z: number,
+	r: number,
+}
 
 export type Data = {
 	version: number,
 	cash: number,
 	reputation: number,
-	studios: { [string]: StudioSave },
+	studios: { [string]: StudioSave }, -- by id (studio/Studios); empty until the first one is built
 	inventory: Inventory.Inventory,
 	cables: { [string]: boolean },
 	tutorial: { done: boolean },
@@ -44,15 +53,13 @@ export type Data = {
 	receipts: { string }, -- purchases paid out already, the newest last (version 5)
 }
 
-local CURRENT_VERSION = 5
+local CURRENT_VERSION = 6
 local MAX_CASH = 1e12 -- far above any legitimate balance; a guard against corrupted values
 
 local Schema = {}
 Schema.CURRENT_VERSION = CURRENT_VERSION
 
 function Schema.template(): Data
-	-- The Garage Booth comes with the plot; the gear in it is the player's first purchase.
-	local studios: { [string]: StudioSave } = { garage_booth = { unlocked = true, connections = {} } }
 	local cables: { [string]: boolean } = {}
 	for _, cableId in economy.starterCables do
 		cables[cableId] = true
@@ -61,7 +68,7 @@ function Schema.template(): Data
 		version = CURRENT_VERSION,
 		cash = 0,
 		reputation = 0,
-		studios = studios,
+		studios = {},
 		inventory = Inventory.new(),
 		cables = cables,
 		tutorial = { done = false },
@@ -101,14 +108,45 @@ local function playedInV1(raw: any): boolean
 	return tutorialDone or (isMap(raw.stats) and number(raw.stats.sessions, 0, 0, 1e12) > 0)
 end
 
-local studioById: { [string]: any } = {}
-for _, studio in studioList do
-	studioById[studio.id] = studio
+-- The studios of a save, each on its spot. Before version 6 there was one of each kind at most, on a place of
+-- its own, and the Garage Booth came with the plot. A spot that is not allowed (any more) becomes the nearest
+-- free one.
+local function readStudios(raw: any, version: number): { [string]: StudioSave }
+	local found: { [string]: any } = {}
+	local ids = {}
+	for id, s in if isMap(raw) then raw else {} do
+		if typeof(id) == "string" and isMap(s) and s.unlocked == true and Studios.def(id) then
+			found[id] = s
+			table.insert(ids, id)
+		end
+	end
+	if version < 6 and not found.garage_booth then
+		found.garage_booth = {}
+		table.insert(ids, "garage_booth")
+	end
+	local studios: { [string]: StudioSave } = {}
+	for _, id in Studios.sorted(ids) do
+		local s = found[id]
+		local wish = Site.read(id, s) or (plot.usual :: any)[Studios.typeOf(id)]
+		local spot = Site.nearest(id, wish, Site.list(studios)) or wish
+		studios[id] = {
+			unlocked = true,
+			connections = if isMap(s.connections) then s.connections else {},
+			style = if typeof(s.style) == "string" and Style.get(s.style) then s.style else nil,
+			x = spot.x,
+			z = spot.z,
+			r = spot.r,
+		}
+	end
+	return studios
 end
 
--- A saved position, or nil if it is not one inside a studio of this game.
-local function readSpot(raw: any): Inventory.Spot?
-	local studio = isMap(raw) and studioById[raw.studio]
+-- A saved position, or nil if it is not one inside a studio of this player.
+local function readSpot(raw: any, studios: { [string]: StudioSave }): Inventory.Spot?
+	local studio = isMap(raw)
+		and typeof(raw.studio) == "string"
+		and studios[raw.studio]
+		and Studios.def(raw.studio)
 	if not studio then
 		return nil
 	end
@@ -132,7 +170,7 @@ local function placeFromSlots(inv: Inventory.Inventory, rawItems: any, slots: an
 		local key = rawItems[id].slot
 		local at = if typeof(key) == "string" and slots[key] == id then legacySlots[key] else nil
 		local studioId = if at then string.match(key, "^(.-)/") else nil
-		local studio = studioId and studioById[studioId]
+		local studio = studioId and Studios.def(studioId)
 		if at and studioId and studio then
 			local others = {}
 			for _, placed in Inventory.placedIn(inv, studioId) do
@@ -168,7 +206,7 @@ function Schema.migrate(raw: any): (Data?, string?)
 		version = CURRENT_VERSION,
 		cash = math.floor(number(raw.cash, fresh.cash, 0, MAX_CASH)),
 		reputation = math.floor(number(raw.reputation, 0, 0, MAX_CASH)),
-		studios = fresh.studios,
+		studios = readStudios(raw.studios, version),
 		inventory = fresh.inventory,
 		cables = fresh.cables,
 		tutorial = fresh.tutorial,
@@ -184,28 +222,12 @@ function Schema.migrate(raw: any): (Data?, string?)
 		receipts = Robux.restoreReceipts(raw.receipts, Receipts.KEEP),
 	}
 
-	if isMap(raw.studios) then
-		local studios: { [string]: StudioSave } = {}
-		for id, s in raw.studios do
-			if typeof(id) == "string" and isMap(s) then
-				studios[id] = {
-					unlocked = s.unlocked == true,
-					connections = if isMap(s.connections) then s.connections else {},
-					style = if typeof(s.style) == "string" and Style.get(s.style) then s.style else nil,
-				}
-			end
-		end
-		studios.garage_booth = studios.garage_booth or { unlocked = true, connections = {} }
-		studios.garage_booth.unlocked = true
-		data.studios = studios
-	end
-
 	local inv = raw.inventory
 	if isMap(inv) and isMap(inv.items) then
 		local items: { [string]: Inventory.Item } = {}
 		for id, item in inv.items do
 			if typeof(id) == "string" and isMap(item) and typeof(item.defId) == "string" then
-				items[id] = { defId = item.defId, spot = readSpot(item.spot) }
+				items[id] = { defId = item.defId, spot = readSpot(item.spot, data.studios) }
 			end
 		end
 		local loaded: Inventory.Inventory = {
@@ -259,9 +281,9 @@ function Schema.migrate(raw: any): (Data?, string?)
 		end
 	end
 
-	local plot = number(raw.plot, -1, -1, 1000)
-	if plot >= 0 then
-		data.plot = math.floor(plot)
+	local chosen = number(raw.plot, -1, -1, 1000)
+	if chosen >= 0 then
+		data.plot = math.floor(chosen)
 	end
 
 	return data, nil

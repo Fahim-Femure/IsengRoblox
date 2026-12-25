@@ -167,9 +167,11 @@ export type StudioDef = {
 	id: string,
 	displayName: string,
 	short: string, -- on the studio keys of the HUD
-	stage: number, -- plot stage that builds this studio (D24)
-	price: number,
-	minReputation: number,
+	stage: number, -- how big a kind it is, 1 = the smallest
+	price: number, -- of the first one of its kind
+	again: number, -- of the second
+	growth: number, -- each more costs this many times as much as the one before
+	typeId: string?, -- of one of the player's studios: its kind (studio/Studios)
 	size: { number }, -- x, z
 	guide: string, -- archetype whose needs it shows until it can serve somebody
 	-- A control room (D44): the floor up to this z, behind a partition of `walls` (x0, z0, x1, z1).
@@ -210,19 +212,19 @@ export type StaffDef = {
 -- `signal`: what it adds to the sound of the room, as a share (acoustic treatment).
 export type DecorDef = { id: string, displayName: string, comfort: number, signal: number? }
 
-export type ShopKind = "device" | "cable" | "decor" | "studio"
+export type ShopKind = "device" | "cable" | "decor"
 
 export type ShopItem = {
 	id: string, -- shop entry id
 	kind: ShopKind,
-	refId: string, -- device / cable / decor / studio id
+	refId: string, -- device / cable / decor id
 	baseCost: number,
-	growth: number, -- devices and decor: price grows per owned copy (GDD 7.2); cables and studios: 1
+	growth: number, -- devices and decor: price grows per owned copy (GDD 7.2); cables: 1
 	minReputation: number,
 }
 
 export type TutorialCondition = {
-	kind: "claimed" | "ownsAll" | "placedAll" | "accepted" | "ready" | "sessions",
+	kind: "claimed" | "built" | "ownsAll" | "placedAll" | "accepted" | "ready" | "sessions",
 	defIds: { string }?, -- ownsAll, placedAll
 	min: number?,
 }

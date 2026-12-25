@@ -1,9 +1,12 @@
 --!strict
 -- The way of a client on a plot (D36): out of a station beside the plot, along the sidewalk, through the
 -- gate to a seat in the Green Room (D53), into a studio, and back. Plot coordinates (config/plot): x from the left as
--- seen from the street, z away from the street; the street itself has z below 0.
+-- seen from the street, z away from the street; the street itself has z below 0. Studios stand wherever their
+-- owner put them (plot/Site), so on the plot the way leads round them.
 --
 -- A way only depends on where the client is now, so it can change its mind anywhere.
+local Layout = require("../studio/Layout")
+local Site = require("../plot/Site")
 local plot = require("../config/plot")
 
 export type Point = { x: number, z: number }
@@ -13,14 +16,12 @@ local lounge = plot.lounge
 
 local Route = {}
 
-local INSIDE = 1 -- studs past the front of a studio
-local OUTSIDE = 3 -- studs in front of its door
-
 local function point(x: number, z: number): Point
 	return { x = x, z = z }
 end
 
 export type Way = { Point }
+export type Blocks = { Layout.Box } -- Site.blocks of the plot
 
 -- The way from a station to the sidewalk, for a plot (0-based) and a side: 1 = left, 2 = right. Its
 -- first point is out of sight.
@@ -90,17 +91,13 @@ local function outOfLounge(here: Point): { Point }
 	return list
 end
 
--- From studio coordinates (studio/Layout) to plot coordinates.
-function Route.inStudio(studioId: string, p: Point): Point
-	local corner = (plot.studios :: any)[studioId].position
-	return point(corner[1] + p.x, corner[2] + p.z)
-end
-
--- The two sides of a studio's door.
-local function door(studioId: string, width: number): (Point, Point)
-	local corner = (plot.studios :: any)[studioId].position
-	local x = corner[1] + width / 2
-	return point(x, corner[2] - OUTSIDE), point(x, corner[2] + INSIDE)
+-- On over the plot to `goal`, round everything that stands there. `here`: where the way begins if `list` is
+-- still empty.
+local function walkTo(list: { Point }, here: Point, goal: Point, blocks: Blocks)
+	local from = list[#list] or here
+	for _, p in Site.way(from, goal, blocks) do
+		table.insert(list, p)
+	end
 end
 
 type Zone = "sidewalk" | "gate" | "yard"
@@ -148,28 +145,31 @@ local function inwards(here: Point, goal: Point, way: Way): { Point }
 end
 
 -- To a place in the waiting line.
-function Route.toQueue(here: Point, index: number, way: Way, member: number?): { Point }
+function Route.toQueue(here: Point, index: number, way: Way, blocks: Blocks, member: number?): { Point }
 	local goal = Route.queue(index, member)
 	if math.abs(goal.x - here.x) + math.abs(goal.z - here.z) < 0.1 then
 		return { goal }
 	end
-	local list = inwards(here, point(lounge.aisle, lounge.front), way)
+	local front = point(lounge.aisle, lounge.front)
+	local list = inwards(here, front, way)
 	local inside = intoLounge(goal)
 	-- Coming from another seat, the way out ends where the way in begins.
-	for i = if inLounge(here) then 2 else 1, #inside do
+	if not inLounge(here) then
+		walkTo(list, here, front, blocks)
+	end
+	for i = 2, #inside do
 		table.insert(list, inside[i])
 	end
 	table.insert(list, goal)
 	return list
 end
 
--- Into a studio of this width. `rest` leads from the door to where the client will stand, in plot
--- coordinates.
-function Route.toStudio(here: Point, studioId: string, width: number, rest: { Point }, way: Way): { Point }
-	local outside, inside = door(studioId, width)
+-- Into a studio. `rest` leads from the door to where the client will stand, in plot coordinates.
+function Route.toStudio(here: Point, site: Site.Site, rest: { Point }, way: Way, blocks: Blocks): { Point }
+	local outside = Site.outside(site)
 	local list = inwards(here, outside, way)
-	table.insert(list, outside)
-	table.insert(list, inside)
+	walkTo(list, here, outside, blocks)
+	table.insert(list, Site.inside(site))
 	for _, p in rest do
 		table.insert(list, p)
 	end
@@ -181,7 +181,8 @@ end
 function Route.home(
 	here: Point,
 	way: Way,
-	inStudio: { studioId: string, width: number, way: { Point } }?
+	blocks: Blocks,
+	inStudio: { site: Site.Site, way: { Point } }?
 ): { Point }
 	local list = {}
 	local at = if inStudio then nil else nextOn(way, here)
@@ -193,20 +194,19 @@ function Route.home(
 	end
 	local zone = zoneOf(here)
 	local gate = gateNear(here.x)
-	if not inStudio then
-		list = outOfLounge(here)
-	end
 	if inStudio then
 		for _, p in inStudio.way do
 			table.insert(list, p)
 		end
-		local outside, inside = door(inStudio.studioId, inStudio.width)
-		table.insert(list, inside)
+		local outside = Site.outside(inStudio.site)
+		table.insert(list, Site.inside(inStudio.site))
 		table.insert(list, outside)
 		zone, gate = "yard", gateNear(outside.x)
+	else
+		list = outOfLounge(here)
 	end
 	if zone == "yard" then
-		table.insert(list, point(gate, v.yard))
+		walkTo(list, here, point(gate, v.yard), blocks)
 	end
 	if zone == "yard" or zone == "gate" then
 		table.insert(list, point(gate, v.sidewalk))

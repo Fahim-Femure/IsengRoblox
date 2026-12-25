@@ -10,6 +10,7 @@ local Admin = env.require("shared/admin/Admin")
 local PlotBuilder = env.require("server/lib/PlotBuilder")
 local Route = env.require("shared/clients/Route")
 local Schema = env.require("shared/save/Schema")
+local Site = env.require("shared/plot/Site")
 local plot = env.require("shared/config/plot")
 local ctx = Actions.context()
 
@@ -22,14 +23,14 @@ end
 local function plotWith(rooms, perks, index)
 	local data = Schema.template()
 	Actions.claim(data, ctx, index or 1)
-	for _ = 2, rooms do
+	for _ = 1, rooms do
 		Admin.openRooms(data, ctx, false)
 	end
 	Admin.furnish(data, ctx)
 	local world = folder()
 	local owner = { Name = "Owner", DisplayName = "Owner", UserId = 1 }
 	PlotBuilder.build(owner, index or 1, data, ctx, world, perks or {})
-	return Offline.parts(world), world
+	return Offline.parts(world), world, data, owner
 end
 
 -- World position of a plot point.
@@ -41,7 +42,7 @@ end
 return function(T)
 	T.describe("Building a plot", function()
 		T.it("works at every stage, with passes and without, within its parts", function()
-			for rooms = 1, 5 do
+			for rooms = 0, 5 do
 				for _, perks in { {}, { vip = true, slot = true } } do
 					local parts = plotWith(rooms, perks)
 					T.truthy(#parts > 100)
@@ -70,11 +71,11 @@ return function(T)
 		end)
 
 		T.it("nothing solid stands where clients walk to their seats", function()
-			local parts = plotWith(2, { slot = true })
+			local parts, _, data = plotWith(2, { slot = true })
 			local way = Route.approach(1, 1)
 			for place = 1, #plot.lounge.places do
 				local before = nil
-				local list = Route.toQueue(way[1], place, way)
+				local list = Route.toQueue(way[1], place, way, Site.blocks(Site.list(data.studios)))
 				for i = 1, #list - 1 do
 					local p = list[i]
 					for t = 0, if before then 1 else -1, 0.1 do
@@ -95,6 +96,82 @@ return function(T)
 					before = p
 				end
 			end
+		end)
+
+		T.it("studios stand where plot/Site says, doors and all", function()
+			for index = 0, 5, 5 do
+				local frame = PlotBuilder.plotFrame(index)
+				for r = 0, 270, 90 do
+					local site = Site.of("band_room", { x = 80, z = 100, r = r })
+					local sframe = PlotBuilder.studioFrame(frame, site)
+					for _, p in { { x = 0, z = 0 }, { x = 30, z = 4 } } do
+						local on = Site.toPlot(site, p)
+						local x, z = worldOf(index, on)
+						local at = sframe * roblox.Vector3.new(site.w - p.x, 0, p.z)
+						T.near(at.X, x, 1e-3)
+						T.near(at.Z, z, 1e-3)
+					end
+					local out = Site.outside(site)
+					local x, z = worldOf(index, out)
+					local step = PlotBuilder.doorstep(index, site)
+					T.near(step.X, x, 1e-3)
+					T.near(step.Z, z, 1e-3)
+				end
+			end
+		end)
+
+		T.it("only builds again what has changed, and says what is new", function()
+			local _, world, data, owner = plotWith(2)
+			local plotFolder = world:FindFirstChild("1")
+			local studios = plotFolder:FindFirstChild("Studios")
+			local function mark()
+				for _, inst in plotFolder:GetDescendants() do
+					inst:SetAttribute("Seen", true)
+				end
+			end
+			-- Every new instance, by the first folder of it that is new.
+			local function new()
+				local list = {}
+				for _, inst in plotFolder:GetDescendants() do
+					if not inst:GetAttribute("Seen") and inst.Parent:GetAttribute("Seen") then
+						table.insert(list, inst.Name)
+						T.truthy(inst:GetAttribute("Born"), inst.Name .. " is announced")
+					end
+				end
+				table.sort(list)
+				return table.concat(list, " ")
+			end
+			local function build()
+				PlotBuilder.build(owner, 1, data, ctx, world, {})
+			end
+			mark()
+			build()
+			T.eq(new(), "", "nothing changed")
+			data.cash = 1e9
+			local built = Actions.build(data, ctx, "garage_booth", { x = 60, z = 110, r = 90 })
+			build()
+			T.contains(string.split(new(), " "), built.studioId)
+			T.falsy(string.find(new(), "GreenRoom") or string.find(new(), "Ground"), new())
+			mark()
+			-- A piece of gear that moves is still the same piece.
+			local itemId, item = next(data.inventory.items)
+			local model =
+				studios:FindFirstChild(item.spot.studio):FindFirstChild("Items"):FindFirstChild(itemId)
+			local body = model:FindFirstChild("Body")
+			local before = body.CFrame.Position
+			item.spot.x += 1
+			build()
+			T.eq(new(), "")
+			T.near((body.CFrame.Position - before).Magnitude, 1, 1e-3)
+			-- A studio that moves is put up again where it stands now; the others are left alone.
+			T.truthy(Actions.relocate(data, built.studioId, { x = 100, z = 110, r = 0 }, false))
+			build()
+			T.contains(string.split(new(), " "), built.studioId)
+			T.falsy(string.find(new(), "practice_room") == 1, new())
+			Actions.sell(data, built.studioId, false)
+			build()
+			T.eq(studios:FindFirstChild(built.studioId), nil)
+			T.eq(plotFolder:FindFirstChild("Lawn"):FindFirstChild("Path_" .. built.studioId), nil)
 		end)
 
 		T.it("a free plot has its sign", function()
@@ -152,7 +229,7 @@ return function(T)
 
 		T.it("is not more than a phone can take", function()
 			T.truthy(#parts > 500)
-			T.truthy(#parts < 7000, #parts .. " parts")
+			T.truthy(#parts < 9000, #parts .. " parts")
 		end)
 
 		T.it("has a wall on every side that nobody jumps over, without a gap at the corners", function()

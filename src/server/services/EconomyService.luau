@@ -11,6 +11,7 @@ local City = require(Shared:WaitForChild("city"):WaitForChild("City") :: ModuleS
 local Collection =
 	require(Shared:WaitForChild("collection"):WaitForChild("Collection") :: ModuleScript) :: any
 local Quests = require(Shared:WaitForChild("quests"):WaitForChild("Quests") :: ModuleScript) :: any
+local Studios = require(Shared:WaitForChild("studio"):WaitForChild("Studios") :: ModuleScript) :: any
 
 local lib = script.Parent.Parent:WaitForChild("lib")
 local Net = require(lib:WaitForChild("Net") :: ModuleScript) :: any
@@ -65,20 +66,23 @@ local function snapshot(data: any, perks: { [string]: boolean }): any
 		end
 	end
 	table.sort(cables)
-	local studios, styles = {}, {}
+	local studios, sites, styles, kinds = {}, {}, {}, {}
 	local stylesOpen = Actions.stylesOpen(data, ctx)
-	for studioId, s in data.studios do
-		if s.unlocked then
-			table.insert(studios, studioId)
-			if stylesOpen and ctx.studios[studioId] then
-				styles[studioId] = {
-					style = Actions.styleOf(data, studioId),
-					cost = Actions.styleCost(data, ctx, studioId),
-				}
-			end
+	for _, studio in Studios.owned(data.studios) do
+		local saved = data.studios[studio.id]
+		table.insert(studios, studio.id)
+		sites[studio.id] =
+			{ x = saved.x, z = saved.z, r = saved.r, value = Actions.sellValue(data, studio.id) }
+		if stylesOpen then
+			styles[studio.id] = {
+				style = Actions.styleOf(data, studio.id),
+				cost = Actions.styleCost(data, ctx, studio.id),
+			}
 		end
 	end
-	table.sort(studios)
+	for _, kind in Studios.types do
+		table.insert(kinds, { id = kind.id, price = Actions.studioPrice(data, kind.id) })
+	end
 	local shop = {}
 	local needed = Actions.neededGear(data, ctx)
 	for shopId, item in ctx.shop do
@@ -117,7 +121,9 @@ local function snapshot(data: any, perks: { [string]: boolean }): any
 		reputation = data.reputation,
 		items = items,
 		cables = cables,
-		studios = studios,
+		studios = studios, -- ids, small rooms first
+		sites = sites, -- by studio: where it stands, and what selling it brings
+		kinds = kinds, -- what the next studio of each kind costs
 		stage = Actions.stageOf(data, ctx),
 		styles = styles, -- by studio; empty before they open
 		shop = shop,

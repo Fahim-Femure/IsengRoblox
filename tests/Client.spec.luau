@@ -12,6 +12,17 @@ local STATE = {
 	items = {},
 	cables = {},
 	studios = { "garage_booth", "practice_room" },
+	sites = {
+		garage_booth = { x = 142, z = 56, r = 0, value = 0 },
+		practice_room = { x = 224, z = 56, r = 0, value = 200 },
+	},
+	kinds = {
+		{ id = "garage_booth", price = 250 },
+		{ id = "practice_room", price = 900 },
+		{ id = "band_room", price = 6000 },
+		{ id = "recording_studio", price = 25000 },
+		{ id = "pro_studio", price = 90000 },
+	},
 	styles = {},
 	stage = 2,
 	shop = {},
@@ -74,6 +85,7 @@ local function client(fakes)
 			InputBegan = { Connect = function() end },
 			InputEnded = { Connect = function() end },
 			InputChanged = { Connect = function() end },
+			TouchPinch = { Connect = function() end },
 		},
 		TextService = {
 			GetTextSize = function(_, text, size)
@@ -210,15 +222,35 @@ return function(T)
 					T.falsy(shown("Admin"), "nobody else sees it")
 					Hud.setAdmin(true)
 					T.truthy(shown("Admin"))
-					-- The three square keys stand under each other, clear of the edge and of each other.
+					-- The keys beside the column stand under each other, clear of the edge and of each other.
 					local last = -1
-					for _, name in { "Quests", "Shop", "Admin" } do
+					for _, name in { "Studios", "Quests", "Shop", "Admin" } do
 						local x, y, w, h = Offline.place(root:FindFirstChild(name))
 						T.truthy(y > last, name .. " is below the one before")
 						T.truthy(w >= 44 and h >= 44, name .. " is large enough for a thumb")
 						T.truthy(x > 0 and x + w <= size[1] and y + h <= size[2], name .. " is on the screen")
 						last = y + h
 					end
+					local row = {}
+					for i = 1, 9 do
+						row[i] = { id = "garage_booth_" .. i, name = "Garage " .. i, status = "free" }
+					end
+					Hud.setCard({
+						studioId = "garage_booth_7",
+						lines = {},
+						score = 0,
+						goal = 50,
+						archetypeId = "solo_acoustic",
+						archetypeName = "Solo",
+						room = 1,
+					})
+					Hud.setStudios(row)
+					local scroll = root:FindFirstChild("StudioKeys"):FindFirstChild("Row")
+					T.truthy(scroll, "nine studios can be pushed to the side")
+					T.eq(#scroll:GetChildren(), 9)
+					T.truthy(scroll.CanvasPosition.X > 0, "to the one on screen")
+					Hud.setStudios({ row[1], row[2] })
+					T.falsy(root:FindFirstChild("StudioKeys"):FindFirstChild("Row"))
 					Hud.setPlacing({ label = "Mic", ok = true })
 					T.falsy(shown("Admin"), "not in the way while placing")
 					Hud.setPlacing(nil)
@@ -312,6 +344,167 @@ return function(T)
 			end
 			T.truthy(pages >= 6, pages .. " pages")
 			T.eq(#sent, 0, "looking changes nothing")
+		end)
+	end)
+
+	T.describe("Building", function()
+		-- BuildController on a real plot; what it asks the server for ends up in `sent`.
+		local function builder(state)
+			local fakes = {}
+			local env, gui, sent = client(fakes)
+			local fake, panels = hud(gui)
+			local placers, changed, watched = {}, {}, {}
+			fakes.HudController = fake
+			fake.setPlacing = function(value)
+				fake.placing = value
+			end
+			fake.setGoal = function(value)
+				fake.goal = value
+			end
+			fake.onPlacer = function(callback)
+				table.insert(placers, callback)
+			end
+			fakes.ModelThumb = { new = function() end }
+			fakes.PlacementController = { cancel = function() end }
+			fakes.WiringController = { leaveCloseUp = function() end }
+			fakes.Prompts = { new = function() end }
+			fakes.CameraAim = { behind = function() end }
+			fakes.StudioGhost = {
+				new = function()
+					return { setSpot = function() end, update = function() end, remove = function() end }
+				end,
+			}
+			fakes.WireCamera = { open = function() end, close = function() end }
+			fakes.StateController = {
+				get = function()
+					return state
+				end,
+				onChanged = function(callback)
+					table.insert(changed, callback)
+				end,
+			}
+			fakes.OwnPlot = {
+				watch = function(name, callback)
+					watched[name] = callback
+				end,
+			}
+			env.task.delay = function(_, run)
+				run()
+			end
+			local PlotBuilder = env.require("server/lib/PlotBuilder")
+			local ground = roblox.Instance.new("Folder")
+			env.require("server/lib/Yard").ground(PlotBuilder.plotFrame(4), ground)
+			local Build = env.require("client/controllers/BuildController")
+			Build.start()
+			watched.Lawn(ground:FindFirstChild("Lawn"))
+			for _, callback in changed do
+				callback(state)
+			end
+			return Build,
+				{
+					hud = fake,
+					panels = panels,
+					sent = sent,
+					press = function(action)
+						for _, callback in placers do
+							callback(action)
+						end
+					end,
+				}
+		end
+		local function stateWith(changes)
+			local state = table.clone(STATE)
+			for key, value in changes do
+				state[key] = value
+			end
+			return state
+		end
+
+		T.it("the list has every kind with its price, and what stands already", function()
+			local Build, on = builder(stateWith({ cash = 7000 }))
+			Build.openList()
+			T.truthy(Build.isListOpen())
+			local said = texts(on.panels)
+			for _, text in
+				{ "Pro Studio", "Garage Booth", "Your Practice Room", "Move", "Sell", "Build", "90K" }
+			do
+				T.contains(said, text)
+			end
+			T.eq(#on.sent, 0)
+		end)
+
+		T.it("a new studio is put down where it was offered, turned, or put back", function()
+			local Build, on = builder(stateWith({ cash = 7000 }))
+			Build.begin("garage_booth")
+			T.truthy(Build.isBuilding())
+			T.eq(on.hud.placing.ok, true)
+			T.eq(on.hud.placing.label, "Garage Booth 2")
+			on.press("Cancel")
+			T.falsy(Build.isBuilding())
+			T.eq(rawget(on.hud, "placing"), nil)
+			T.eq(#on.sent, 0)
+			Build.begin("garage_booth")
+			-- Not every side is free there: turned until it fits, and nothing is asked before.
+			local turns = 0
+			repeat
+				on.press("TurnStart")
+				turns += 1
+				if not on.hud.placing.ok then
+					on.press("Place")
+					T.eq(#on.sent, 0, "a spot that is not allowed is not asked for")
+				end
+			until on.hud.placing.ok
+			on.press("Place")
+			T.eq(#on.sent, 1)
+			local asked = on.sent[1]
+			T.eq(asked[1], "RequestBuild")
+			T.eq(asked[2], "garage_booth")
+			T.eq(asked[5], turns * 90 % 360, "turned a quarter each time")
+			on.press("Place")
+			T.eq(#on.sent, 1, "not asked twice")
+		end)
+
+		T.it("the studio in the hand stands where it would be built", function()
+			local env = client()
+			local world = roblox.Instance.new("Folder")
+			env.services.Workspace = world
+			local PlotBuilder = env.require("server/lib/PlotBuilder")
+			local Site = env.require("shared/plot/Site")
+			local ground = roblox.Instance.new("Folder")
+			local frame = PlotBuilder.plotFrame(4)
+			env.require("server/lib/Yard").ground(frame, ground)
+			local lawn = ground:FindFirstChild("Lawn")
+			local Ghost = env.require("client/world/StudioGhost")
+			for r = 0, 270, 90 do
+				local spot = { x = 60, z = 100, r = r }
+				local site = Site.of("band_room", spot)
+				local shown = Ghost.frame(lawn, spot)
+				local built = PlotBuilder.studioFrame(frame, site)
+					* roblox.CFrame.new(site.w / 2, 0, site.d / 2)
+				T.near((shown.Position - built.Position).Magnitude, PlotBuilder.GROUND, 1e-3, "on the lawn")
+				T.truthy(shown.LookVector:Dot(built.LookVector) > 0.999, "turned the same way")
+			end
+			local ghost = Ghost.new(lawn, "band_room_2", { x = 60, z = 100, r = 90 })
+			ghost.setSpot({ x = 80, z = 100, r = 0 }, false)
+			ghost.update(0.1)
+			T.eq(#world:GetChildren(), 1)
+			for _, part in world:GetDescendants() do
+				T.falsy(part:IsA("BasePart") and (part.CanCollide or part.CanQuery), "nobody bumps into it")
+			end
+			ghost.remove()
+			T.eq(#world:GetChildren(), 0)
+		end)
+
+		T.it("a new player finds the first studio in their hand; somebody else does not", function()
+			local fresh = stateWith({ studios = {}, sites = {}, tutorialDone = false, cash = 400 })
+			local Build, on = builder(fresh)
+			T.truthy(Build.isBuilding())
+			T.eq(on.hud.placing.label, "Garage Booth")
+			T.eq(on.hud.goal.price, 0)
+			Build = builder(stateWith({ studios = {}, sites = {} }))
+			T.falsy(Build.isBuilding(), "after moving to another city they press the key")
+			Build = builder(STATE)
+			T.falsy(Build.isBuilding())
 		end)
 	end)
 

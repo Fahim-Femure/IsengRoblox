@@ -1,6 +1,7 @@
 -- Daily and weekly quests (M2 K9): when they change, what counts, and that a reward is paid once.
 local Quests = require("../src/shared/quests/Quests")
 local Schema = require("../src/shared/save/Schema")
+local Starter = require("./lib/Starter")
 local archetypes = require("../src/shared/config/archetypes")
 local config = require("../src/shared/config/quests")
 
@@ -10,7 +11,7 @@ local CLIENTS = { solo_acoustic = true, garage_duo = true }
 
 local function owner()
 	local data = Schema.template()
-	data.studios.practice_room = { unlocked = true, connections = {} }
+	Starter.open(data, "practice_room")
 	return data
 end
 

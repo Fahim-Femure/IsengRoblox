@@ -10,6 +10,10 @@ local steps: { Types.TutorialStep } = {
 		condition = { kind = "claimed" },
 	},
 	{
+		id = "build_studio",
+		condition = { kind = "built" },
+	},
+	{
 		id = "buy_gear",
 		condition = { kind = "ownsAll", defIds = economy.firstGear },
 	},

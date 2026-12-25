@@ -217,6 +217,10 @@ function Offline.new(fakes, services, remote)
 					return function(_, name)
 						return workspaceFolder:FindFirstChild(name)
 					end
+				elseif key == "GetServerTimeNow" then
+					return function()
+						return 1000
+					end
 				end
 				return nil
 			end,

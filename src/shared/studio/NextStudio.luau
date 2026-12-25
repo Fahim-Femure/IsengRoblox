@@ -1,58 +1,47 @@
 --!strict
--- The next room a player can build and how far they are (D36). Display only: Actions.buy decides.
+-- The next kind of studio a player does not have yet and how far they are (D36). Display only: Actions.build
+-- decides.
 local Money = require("../economy/Money")
-local Store = require("../store/Store")
-local studios = require("../config/studios")
+local Studios = require("./Studios")
 
 export type Goal = {
-	studioId: string,
+	typeId: string,
 	name: string,
 	price: number,
 	cash: number,
-	minReputation: number,
-	reputation: number,
 	ready: boolean,
 	pay: number, -- clients pay this many times as much there
 }
 
 local NextStudio = {}
 
--- From the player's state (EconomyService snapshot); nil when every room is built.
-function NextStudio.goal(state: { cash: number, reputation: number, studios: { string } }): Goal?
-	local best = nil
-	for _, studio in studios do
-		if not table.find(state.studios, studio.id) and (best == nil or studio.stage < best.stage) then
-			best = studio
+-- From the player's state (EconomyService snapshot); nil once they have one of every kind.
+function NextStudio.goal(state: { cash: number, studios: { string } }): Goal?
+	local have: { [string]: boolean } = {}
+	for _, studioId in state.studios do
+		have[Studios.typeOf(studioId)] = true
+	end
+	for _, kind in Studios.types do -- small ones first
+		if not have[kind.id] then
+			return {
+				typeId = kind.id,
+				name = kind.displayName,
+				price = kind.price,
+				cash = state.cash,
+				pay = kind.pay or 1,
+				ready = state.cash >= kind.price,
+			}
 		end
 	end
-	if not best then
-		return nil
-	end
-	return {
-		studioId = best.id,
-		name = best.displayName,
-		price = best.price,
-		cash = state.cash,
-		minReputation = best.minReputation,
-		reputation = state.reputation,
-		pay = best.pay or 1,
-		ready = state.cash >= best.price and state.reputation >= best.minReputation,
-	}
+	return nil
 end
 
 -- What is still missing, as a sentence.
 function NextStudio.missing(goal: Goal): string
-	local parts = {}
-	if goal.cash < goal.price then
-		table.insert(parts, Money.short(goal.price - goal.cash) .. " more Cash")
-	end
-	if goal.reputation < goal.minReputation then
-		table.insert(parts, Store.withCommas(goal.minReputation - goal.reputation) .. " more reputation")
-	end
-	if #parts == 0 then
+	if goal.ready then
 		return "You can build the " .. goal.name .. " now."
 	end
-	return "The " .. goal.name .. " needs " .. table.concat(parts, " and ") .. "."
+	return "The " .. goal.name .. " needs " .. Money.short(goal.price - goal.cash) .. " more Cash."
 end
 
 return NextStudio

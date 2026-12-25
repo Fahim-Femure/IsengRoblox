@@ -85,6 +85,8 @@ local rebuildQueued = false
 local countToken = 0
 local messageToken = 0
 
+local placers: { (action: string) -> () } = {} -- whoever has something in the player's hand
+
 local function press(name: string, value: any)
 	local callback = callbacks[name]
 	if callback then
@@ -161,12 +163,13 @@ local function renderStudios()
 	end
 end
 
--- The two square keys. Not in the close-up, where the space is needed for the ports.
+-- The keys beside the column. Not in the close-up, where the space is needed for the ports.
 local function renderQuests()
 	if not parts then
 		return
 	end
 	local free = not (hud.rack or hud.inStore or hud.picker or hud.placing)
+	parts.buildKey.Visible = free
 	parts.questKey.Visible = hud.quests ~= nil and free
 	parts.shopKey.Visible = hud.shop and free
 	parts.adminKey.Visible = hud.admin and not (hud.rack or hud.placing or hud.storePanel)
@@ -281,11 +284,17 @@ local function build()
 	)
 	keys.AnchorPoint = Vector2.new(1, 0)
 	keys.Position = UDim2.new(1, -margin, 0, keysY)
+	local beside = -margin - px(HudView.TILE_W) - gap
+	p.buildKey = HudView.buildKey(root, function()
+		press("BuildStudio", nil)
+	end)
+	p.buildKey.AnchorPoint = Vector2.new(1, 0)
+	p.buildKey.Position = UDim2.new(1, beside, 0, keysY)
 	p.questKey, p.setQuests = HudView.questKey(root, function()
 		press("Quests", nil)
 	end)
 	p.questKey.AnchorPoint = Vector2.new(1, 0)
-	p.questKey.Position = UDim2.new(1, -margin - px(HudView.TILE_W) - gap, 0, keysY)
+	p.questKey.Position = UDim2.new(1, beside, 0, keysY + px(HudView.BUILD_H) + gap)
 	p.shopKey = HudView.shopKey(root, function()
 		press("Shop", nil)
 	end)
@@ -299,7 +308,7 @@ local function build()
 
 	local cardY = topbar + gap
 	local studiosW = HudView.studiosWidth(#hud.studios)
-	p.studioHolder = Theme.box(root, "Studios", 0, 0, studiosW, HudView.STUDIOS_H)
+	p.studioHolder = Theme.box(root, "StudioKeys", 0, 0, studiosW, HudView.STUDIOS_H)
 	p.studiosW = studiosW
 	p.studioHolder.Position = UDim2.fromOffset(margin, cardY)
 	p.hasStudios = #hud.studios > 1
@@ -352,7 +361,9 @@ local function build()
 	elseif hud.placing then
 		local bar: Frame
 		bar, p.setPlacing = HudView.placerBar(root, function(action: string)
-			press("Placer", action)
+			for _, callback in placers do
+				callback(action)
+			end
 		end)
 		bar.AnchorPoint = Vector2.new(0.5, 1)
 		bar.Position = UDim2.new(0, barX, 1, -margin)
@@ -493,9 +504,14 @@ function HudController.onGear(callback: () -> ())
 	callbacks.Gear = callback
 end
 
--- Buttons while placing an item: see HudView.placerBar.
+-- Buttons while placing an item or a studio: see HudView.placerBar.
 function HudController.onPlacer(callback: (action: string) -> ())
-	callbacks.Placer = callback
+	table.insert(placers, callback)
+end
+
+-- The key that opens the list of studios to build.
+function HudController.onBuild(callback: () -> ())
+	callbacks.BuildStudio = callback
 end
 
 function HudController.onStartSession(callback: () -> ())
@@ -664,6 +680,7 @@ end
 local WHERE: { [string]: { string } } = {
 	Build = { "PlotPicker", "Build" },
 	Next = { "PlotPicker", "Next" },
+	Studios = { "Studios" }, -- the key to build one
 	Clients = { "Keys", "Clients" },
 	Travel = { "Keys", "Travel" },
 	Gear = { "Keys", "Gear" },

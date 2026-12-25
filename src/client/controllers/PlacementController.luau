@@ -13,9 +13,9 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catalog = require(Shared:WaitForChild("signal"):WaitForChild("Catalog") :: ModuleScript) :: any
 local Layout = require(Shared:WaitForChild("studio"):WaitForChild("Layout") :: ModuleScript) :: any
+local Studios = require(Shared:WaitForChild("studio"):WaitForChild("Studios") :: ModuleScript) :: any
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 local decorList = require(Shared:WaitForChild("config"):WaitForChild("decor") :: ModuleScript) :: any
-local studioList = require(Shared:WaitForChild("config"):WaitForChild("studios") :: ModuleScript) :: any
 
 local world = script.Parent.Parent:WaitForChild("world")
 local GearPreview = require(world:WaitForChild("GearPreview") :: ModuleScript) :: any
@@ -30,14 +30,20 @@ local MESSAGES: { [string]: string } = {
 	PLOT_TAKEN = "Someone just took that plot. Pick another one.",
 	LOCKED = "You need more reputation for that.",
 	ALREADY_OWNED = "You already own that.",
-	NEEDS_PREVIOUS_STUDIO = "Open the previous studio first.",
+	LAST_STUDIO = "You need at least one studio.",
+	FULL = "You have as many of those as there can be.",
+	OFF_PLOT = "That is not your land.",
+	KEEP_FREE = "The yard, the lobby and the Green Room stay free.",
+	TOO_CLOSE = "Leave a little room between two studios.",
+	DOOR_BLOCKED = "Leave some room in front of every door.",
+	NO_WAY = "Your clients could not reach every door any more.",
 	STUDIO_LOCKED = "That studio isn't yours yet.",
 	OUT_OF_ROOM = "That is outside the room.",
 	BLOCKS_DOOR = "Keep the doorway free.",
 	OVERLAP = "Something else stands there.",
 	IN_WALL = "The control room wall is in the way.",
 	TOP_LEVEL = "Nobody is better at it already.",
-	NEEDS_BIGGER_STUDIO = "Open the next studio first.",
+	NEEDS_BIGGER_STUDIO = "Build a bigger studio first.",
 	NOT_PLACED = "That item isn't placed.",
 	CABLE_LOCKED = "Buy that cable in the Music Store first.",
 	NOT_IN_STORE = "Go to the Music Store to buy that.",
@@ -46,7 +52,7 @@ local MESSAGES: { [string]: string } = {
 	NO_INPUT = "No free input here takes the %s. Try another mixer.",
 	NO_SPEAKER = "This studio needs a speaker for its mixer.",
 	NO_SOCKET = "No free power socket for the %s. Add a power strip.",
-	NEEDS_LOBBY = "Build the Practice Room first. The lobby comes with it.",
+	NEEDS_LOBBY = "Build a second studio first. The lobby comes with it.",
 	NOT_DONE = "That quest is not finished yet.",
 	NEEDS_BAND_ROOM = "Build the Band Room first. Studio styles come with it.",
 	SAME_STYLE = "That is this studio's style already.",
@@ -66,6 +72,8 @@ local MESSAGES: { [string]: string } = {
 -- The same code can mean something else for another action.
 local OTHER: { [string]: string } = {
 	bandGear_GONE = "That offer is over.",
+	relocate_BUSY = "Wait until the client in it has left.",
+	sell_BUSY = "Wait until the client in it has left.",
 	bonus_TOP_LEVEL = "You have all of that bonus.",
 	move_UNKNOWN_ITEM = "You can't move there now.",
 	admin_NO_PLOT = "Choose a plot first.",
@@ -127,7 +135,6 @@ local PlacementController = {}
 local player = Players.LocalPlayer
 local catalog: any
 local decor: { [string]: any } = {}
-local studios: { [string]: any } = {}
 local host: Host
 local placing: Placing? = nil
 local setUp: (() -> ())? = nil -- places the first gear for the player, while that is on offer
@@ -234,7 +241,7 @@ local function begin(itemId: string, fromList: boolean, closeUpBefore: boolean?)
 		return
 	end
 	local studioId = if item.spot then item.spot.studio else host.studio()
-	local floor, studio = host.floor(studioId), studios[studioId]
+	local floor, studio = host.floor(studioId), Studios.def(studioId)
 	if not (floor and studio) then
 		HudController.showMessage("Go to your studio first.", "info")
 		return
@@ -438,7 +445,7 @@ function PlacementController.openList(closeUpBefore: boolean?)
 	for _, item in placed do
 		table.insert(rows, {
 			text = nameOf(item.defId),
-			sub = "In the " .. studios[here].displayName,
+			sub = "In the " .. Studios.def(here).displayName,
 			model = UiModels.device(item.defId),
 			button = "Move",
 			enabled = true,
@@ -502,9 +509,6 @@ function PlacementController.init()
 	for _, d in decorList do
 		decor[d.id] = d
 	end
-	for _, s in studioList do
-		studios[s.id] = s
-	end
 end
 
 function PlacementController.start()
@@ -514,7 +518,9 @@ function PlacementController.start()
 		end
 	end)
 	HudController.onPlacer(function(action: string)
-		if action == "Place" then
+		if not placing then
+			return
+		elseif action == "Place" then
 			PlacementController.confirm()
 		elseif action == "Cancel" then
 			PlacementController.cancel()
@@ -559,7 +565,9 @@ function PlacementController.start()
 			return
 		elseif ok then
 			local done = {
-				build = "Your new room is ready! Walk in and place your gear.",
+				build = "Your new studio is going up! Walk in and place your gear.",
+				relocate = "Moved, with everything in it.",
+				sell = "Sold! Its gear is back in your Gear.",
 				hire = "Welcome to the team!",
 				train = "Your staff got faster!",
 				duty = "Got it.",

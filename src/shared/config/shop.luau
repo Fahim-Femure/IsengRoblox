@@ -242,39 +242,6 @@ local shop: { Types.ShopItem } = {
 		growth = 1.15,
 		minReputation = 700,
 	},
-	-- Studios (price from studios.luau is the source of truth; checked by the config test)
-	{
-		id = "unlock_practice_room",
-		kind = "studio",
-		refId = "practice_room",
-		baseCost = 400,
-		growth = 1,
-		minReputation = 0,
-	},
-	{
-		id = "unlock_band_room",
-		kind = "studio",
-		refId = "band_room",
-		baseCost = 6000,
-		growth = 1,
-		minReputation = 150,
-	},
-	{
-		id = "unlock_recording_studio",
-		kind = "studio",
-		refId = "recording_studio",
-		baseCost = 25000,
-		growth = 1,
-		minReputation = 700,
-	},
-	{
-		id = "unlock_pro_studio",
-		kind = "studio",
-		refId = "pro_studio",
-		baseCost = 90000,
-		growth = 1,
-		minReputation = 1500,
-	},
 }
 
 return shop

@@ -205,6 +205,20 @@ local art: { [string]: Art } = {
 			circle(33.4, 36.6, 1.1, GOLD_LIGHT),
 		},
 	},
+	build = { -- the blueprint of a studio, and the pencil
+		outline = 2.4,
+		shapes = {
+			rect(4, 7, 36, 33, 3, "#2F6FA8"),
+			rect(4, 7, 5, 33, 2.5, "#24557F"),
+			line({ 13, 21.5, 24, 12.5, 35, 21.5 }, 2.4, CREAM),
+			line({ 15.5, 21, 15.5, 34, 32.5, 34, 32.5, 21 }, 2.4, CREAM),
+			circle(24, 27.5, 4.2, CREAM),
+			circle(24, 27.5, 1.8, "#2F6FA8"),
+			bar(37, 33, 7, 20, 1.5, GOLD, -38),
+			bar(43.2, 25, 7, 4, 1.5, TOMATO, -38),
+			blob({ 27.6, 40.2, 33, 44.5, 25.8, 46.6 }, "#F3D9A8"),
+		},
+	},
 	quest = { -- a set list, taped to the wall
 		outline = 2.4,
 		shapes = {

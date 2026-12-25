@@ -47,8 +47,8 @@ end
 local function owner()
 	local data = Starter.furnished(ctx)
 	data.cash, data.reputation, data.city.sessions = 1e6, 1000, 1
-	assert(Actions.buy(data, ctx, "unlock_practice_room"), "practice")
-	assert(Actions.buy(data, ctx, "unlock_band_room"), "band")
+	assert(Starter.build(data, ctx, "practice_room"), "practice")
+	assert(Starter.build(data, ctx, "band_room"), "band")
 	return data
 end
 
@@ -136,9 +136,9 @@ return function(T)
 			end
 			T.eq(set("garage_booth", "acoustic"), "NEEDS_BAND_ROOM")
 			T.eq(set("band_room", "rock"), "STUDIO_LOCKED")
-			assert(Actions.buy(data, ctx, "unlock_practice_room"), "practice")
+			assert(Starter.build(data, ctx, "practice_room"), "practice")
 			T.eq(set("garage_booth", "acoustic"), "NEEDS_BAND_ROOM")
-			assert(Actions.buy(data, ctx, "unlock_band_room"), "band")
+			assert(Starter.build(data, ctx, "band_room"), "band")
 			T.eq(set("garage_booth", "acoustic"), 0)
 			T.eq(set("garage_booth", "acoustic"), "SAME_STYLE")
 			T.eq(set("garage_booth", "podcast"), 500, "the least a change costs")

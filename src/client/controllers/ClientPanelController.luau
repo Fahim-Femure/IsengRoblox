@@ -15,7 +15,7 @@ local Style = require(Shared:WaitForChild("clients"):WaitForChild("Style") :: Mo
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 local bandConfig = require(Shared:WaitForChild("config"):WaitForChild("bands") :: ModuleScript) :: any
 local economy = require(Shared:WaitForChild("config"):WaitForChild("economy") :: ModuleScript) :: any
-local studioList = require(Shared:WaitForChild("config"):WaitForChild("studios") :: ModuleScript) :: any
+local Studios = require(Shared:WaitForChild("studio"):WaitForChild("Studios") :: ModuleScript) :: any
 
 local BandGearController = require(script.Parent:WaitForChild("BandGearController") :: ModuleScript) :: any
 local HudView =
@@ -76,14 +76,12 @@ local function clientIn(studioId: string?): any?
 	return nil
 end
 
--- The player's studios in the order of the plot (config/studios entries).
+-- The player's studios, small ones first.
 local function ownStudios(): { any }
 	local state = StateController.get()
 	local list = {}
-	for _, studio in studioList do
-		if state and table.find(state.studios, studio.id) then
-			table.insert(list, studio)
-		end
+	for _, studioId in if state then state.studios else {} do
+		table.insert(list, Studios.def(studioId))
 	end
 	return list
 end
@@ -130,12 +128,8 @@ local function studioFor(archetype: any): (string?, string, string)
 end
 
 local function shortName(studioId: string): string
-	for _, studio in studioList do
-		if studio.id == studioId then
-			return studio.short
-		end
-	end
-	return studioId
+	local def = Studios.def(studioId)
+	return if def then def.short else studioId
 end
 
 local function clock(seconds: number): string
@@ -325,7 +319,7 @@ end
 local function updateStudios()
 	local list = {}
 	for _, studio in ownStudios() do
-		local key: any = { id = studio.id, name = studio.short, stage = studio.stage, status = "free" }
+		local key: any = { id = studio.id, name = studio.short, status = "free" }
 		local a = clientIn(studio.id)
 		local left, progress = nil, 0
 		if a then

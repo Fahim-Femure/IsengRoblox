@@ -5,6 +5,7 @@ local steps = require("../src/shared/config/tutorial")
 local function progress()
 	return {
 		claimed = false,
+		built = false,
 		owned = {},
 		placed = {},
 		accepted = 0,
@@ -24,6 +25,8 @@ return function(T)
 			local p = progress()
 			T.eq(currentId(p), "claim_plot")
 			p.claimed = true
+			T.eq(currentId(p), "build_studio")
+			p.built = true
 			T.eq(currentId(p), "buy_gear")
 			for _, defId in economy.firstGear do
 				T.eq(currentId(p), "buy_gear", "still missing " .. defId)
@@ -44,7 +47,7 @@ return function(T)
 
 		T.it("steps about a list count how far the player is", function()
 			local p = progress()
-			p.claimed = true
+			p.claimed, p.built = true, true
 			local step = Tutorial.current(steps, p)
 			local done, of = Tutorial.count(step, p)
 			T.eq(done, 0)
@@ -63,7 +66,7 @@ return function(T)
 
 		T.it("a returning player skips what they already did", function()
 			local p = progress()
-			p.claimed = true
+			p.claimed, p.built = true, true
 			for _, defId in economy.firstGear do
 				p.owned[defId], p.placed[defId] = 1, 1
 			end
@@ -74,7 +77,7 @@ return function(T)
 
 		T.it("an earlier unmet step comes first even if later ones are met", function()
 			local p = progress()
-			p.claimed = true
+			p.claimed, p.built = true, true
 			p.accepted = 1
 			T.eq(currentId(p), "buy_gear")
 		end)

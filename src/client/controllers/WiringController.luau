@@ -25,15 +25,16 @@ local Rules = require(signal:WaitForChild("Rules") :: ModuleScript) :: any
 local Bands = require(Shared:WaitForChild("clients"):WaitForChild("Bands") :: ModuleScript) :: any
 local messages = require(config:WaitForChild("messages") :: ModuleScript) :: any
 local portStyles = require(config:WaitForChild("portStyles") :: ModuleScript) :: any
-local studioList = require(config:WaitForChild("studios") :: ModuleScript) :: any
 
 local world = script.Parent.Parent:WaitForChild("world")
 local CableMesh = require(world:WaitForChild("CableMesh") :: ModuleScript) :: any
 local CameraAim = require(world:WaitForChild("CameraAim") :: ModuleScript) :: any
+local Modes = require(world:WaitForChild("Modes") :: ModuleScript) :: any
 local Room = require(world:WaitForChild("Room") :: ModuleScript) :: any
 local WireCamera = require(world:WaitForChild("WireCamera") :: ModuleScript) :: any
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 local Layout = require(Shared:WaitForChild("studio"):WaitForChild("Layout") :: ModuleScript) :: any
+local Studios = require(Shared:WaitForChild("studio"):WaitForChild("Studios") :: ModuleScript) :: any
 local PlacementController = require(script.Parent:WaitForChild("PlacementController") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
 
@@ -45,7 +46,6 @@ local SNAP_TOUCH = 40
 local SNAP_ON_DEVICE = 7
 local SNAP_ON_PORTS = 24
 local MAX_REACH = 150 -- studs from the camera
-local ARRIVE_DISTANCE = 60 -- studs from the first studio: the character is on its plot
 local ARRIVE_TRIES = 200 -- times 0.1 s; loading a save can take a while
 local ARRIVE_SECONDS = 0.4 -- for the server's move to reach this client
 local VISIT_SECONDS = 3 -- how long a trip to another studio may take
@@ -75,7 +75,7 @@ local premium = false
 
 local mirrors: { [string]: any } = {} -- studioId -> mirror graph
 local snaps: { [string]: any } = {} -- studioId -> last snapshot
-local activeStudio = "garage_booth"
+local activeStudio = "" -- none before the first one is built
 local selected: PortRef? = nil
 local selectedStudio: string? = nil
 
@@ -121,15 +121,6 @@ local function indexPlot(folder: Folder)
 			portParts[k] = nil
 		end
 	end)
-end
-
-local function studioDef(studioId: string): any
-	for _, studio in studioList do
-		if studio.id == studioId then
-			return studio
-		end
-	end
-	return nil
 end
 
 local function mirrorOf(studioId: string): any
@@ -308,7 +299,7 @@ local function redrawCables()
 	local wanted: { [string]: boolean } = {}
 	for studioId, mirror in mirrors do
 		local floor = studioFloor(studioId)
-		local boxes = Layout.obstacles(PlacementController.gearIn(studioId), studioDef(studioId))
+		local boxes = Layout.obstacles(PlacementController.gearIn(studioId), Studios.def(studioId))
 		for index, conn in mirror.connections do
 			local from, to = key(studioId, conn.from), key(studioId, conn.to)
 			local a, b = portParts[from], portParts[to]
@@ -388,6 +379,9 @@ local function showHud(studioId: string)
 	local snap = snaps[studioId]
 	local archetype = guestOf(studioId)
 	if not archetype then
+		if studioId == "" then
+			HudController.setCard(nil)
+		end
 		return
 	end
 	local known = StateController.styleOf(studioId)
@@ -595,6 +589,9 @@ local function framePoints(): { Vector3 }
 end
 
 local function applyView()
+	if Modes.building then
+		return -- the camera is over the plot
+	end
 	local floor = studioFloor(activeStudio)
 	local on = closeUp and floor ~= nil
 	if on then
@@ -609,6 +606,17 @@ local function applyView()
 	HudController.setView(if closeUp then "Walk" else "Wire") -- the button says what it does
 end
 
+-- The land of the player's plot.
+local function isOnPlot(root: BasePart): boolean
+	local ground = plotFolder and plotFolder:FindFirstChild("Ground")
+	local lawn = ground and ground:FindFirstChild("Lawn")
+	if not (lawn and lawn:IsA("BasePart")) then
+		return false
+	end
+	local at = lawn.CFrame:PointToObjectSpace(root.Position)
+	return math.abs(at.X) < lawn.Size.X / 2 and math.abs(at.Z) < lawn.Size.Z / 2
+end
+
 -- The server moves a new character to the plot and turns it to the first studio; the camera would
 -- keep looking the way it did at Roblox's own spawn point. Put it behind the character once.
 local function lookFromBehind(character: Model)
@@ -618,10 +626,9 @@ local function lookFromBehind(character: Model)
 	end
 	for _ = 1, ARRIVE_TRIES do
 		task.wait(0.1)
-		local floor = studioFloor("garage_booth")
-		if floor and (root.Position - floor.Position).Magnitude < ARRIVE_DISTANCE then
+		if isOnPlot(root) then
 			task.wait(ARRIVE_SECONDS)
-			if not closeUp then
+			if not closeUp and not Modes.building then
 				CameraAim.behind(root, 4)
 			end
 			return
@@ -855,7 +862,12 @@ local function onPressed(input: InputObject, processed: boolean)
 	local t = input.UserInputType
 	local isTouch = t == Enum.UserInputType.Touch
 	local turnsView = t == Enum.UserInputType.MouseButton2 and WireCamera.isOpen()
-	if processed or press or not (isTouch or turnsView or t == Enum.UserInputType.MouseButton1) then
+	if
+		Modes.building
+		or processed
+		or press
+		or not (isTouch or turnsView or t == Enum.UserInputType.MouseButton1)
+	then
 		return
 	end
 	local pos = Vector2.new(input.Position.X, input.Position.Y)
@@ -881,6 +893,9 @@ local function onPressed(input: InputObject, processed: boolean)
 end
 
 local function onMoved(input: InputObject)
+	if Modes.building then
+		return
+	end
 	local current = press
 	if input.UserInputType == Enum.UserInputType.MouseWheel then
 		zoomAt(WHEEL_STEP ^ input.Position.Z, Vector2.new(input.Position.X, input.Position.Y))
@@ -958,7 +973,7 @@ end
 -- Two fingers: closer or further away. Whatever the first finger was doing stops.
 local pinch = 1
 local function onPinch(positions: { Vector2 }, scale: number, _speed: number, state: Enum.UserInputState)
-	if not WireCamera.isOpen() or #positions < 2 then
+	if Modes.building or not WireCamera.isOpen() or #positions < 2 then
 		return
 	end
 	if state == Enum.UserInputState.Begin then
@@ -1011,7 +1026,7 @@ local function drawHand()
 	local targetPart = if target and not samePort(from, target) then portParts[key(studioId, target)] else nil
 	local points: { any }
 	if targetPart then
-		local boxes = Layout.obstacles(PlacementController.gearIn(studioId), studioDef(studioId))
+		local boxes = Layout.obstacles(PlacementController.gearIn(studioId), Studios.def(studioId))
 		points = plugIn(floor, boxes, radius, 0, part, handPlugs[1], targetPart, handPlugs[2])
 	else
 		local start = CableMesh.plugInto(handPlugs[1], part.Position, portOut(part))
@@ -1031,12 +1046,13 @@ end
 -- The HUD follows the studio the player walks into, and walking ends the close-up.
 -- The player's studio at this place.
 local function studioAt(position: Vector3): string?
-	for _, studio in studioList do
-		local floor = studioFloor(studio.id)
+	local state = StateController.get()
+	for _, studioId in if state then state.studios else {} do
+		local floor = studioFloor(studioId)
 		if floor then
 			local p = floor.CFrame:PointToObjectSpace(position)
 			if math.abs(p.X) <= floor.Size.X / 2 and math.abs(p.Z) <= floor.Size.Z / 2 then
-				return studio.id
+				return studioId
 			end
 		end
 	end
@@ -1047,7 +1063,7 @@ local function followPlayer()
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not (humanoid and root and root:IsA("BasePart")) then
+	if Modes.building or not (humanoid and root and root:IsA("BasePart")) then
 		return
 	end
 	if closeUp then
@@ -1164,7 +1180,9 @@ function WiringController.isHolding(): boolean
 end
 
 function WiringController.leaveCloseUp()
-	setCloseUp(false)
+	if closeUp then
+		setCloseUp(false)
+	end
 end
 
 function WiringController.init()
@@ -1184,12 +1202,12 @@ function WiringController.start()
 	-- Buying gear or cables changes what the card and the wiring bar say.
 	StateController.onChanged(function(state)
 		for studioId in snaps do
-			if not table.find(state.studios, studioId) then -- the player moved to another city
+			if not table.find(state.studios, studioId) then -- sold, or the player moved to another city
 				snaps[studioId], mirrors[studioId] = nil, nil
-				if studioId == activeStudio then
-					setActive(state.studios[1])
-				end
 			end
+		end
+		if not table.find(state.studios, activeStudio) then
+			setActive(state.studios[1] or "")
 		end
 		HudController.setPremiumOwned(ownsPremium())
 		showHud(activeStudio)
@@ -1212,6 +1230,9 @@ function WiringController.start()
 		end
 	end)
 	HudController.onViewToggle(function()
+		if Modes.building then
+			return
+		end
 		PlacementController.cancel()
 		setCloseUp(not closeUp)
 	end)

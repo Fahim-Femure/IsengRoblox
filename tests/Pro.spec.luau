@@ -55,7 +55,7 @@ local function owner()
 	local data = Starter.furnished(ctx)
 	data.cash, data.reputation, data.city.sessions = 1e7, 1e5, 1
 	for _, id in { "practice_room", "band_room", "recording_studio", "pro_studio" } do
-		assert(Actions.buy(data, ctx, "unlock_" .. id), id)
+		assert(Starter.build(data, ctx, id), id)
 	end
 	return data
 end
@@ -291,16 +291,16 @@ return function(T)
 			end
 			T.eq(select(2, Actions.train(data, ctx, "drummer")), "UNKNOWN_ITEM")
 			T.eq(train(), "NOT_OWNED")
-			assert(Actions.buy(data, ctx, "unlock_practice_room"), "practice")
+			assert(Starter.build(data, ctx, "practice_room"), "practice")
 			assert(Actions.hire(data, ctx, "technician"), "hire")
 			T.eq(Actions.workOf(data, ctx, "technician"), 2)
 			T.eq(train(), "NEEDS_BIGGER_STUDIO")
-			assert(Actions.buy(data, ctx, "unlock_band_room"), "band")
-			assert(Actions.buy(data, ctx, "unlock_recording_studio"), "recording")
+			assert(Starter.build(data, ctx, "band_room"), "band")
+			assert(Starter.build(data, ctx, "recording_studio"), "recording")
 			T.eq(train(), 8000)
 			T.eq(Actions.workOf(data, ctx, "technician"), 4)
 			T.eq(train(), "NEEDS_BIGGER_STUDIO")
-			assert(Actions.buy(data, ctx, "unlock_pro_studio"), "pro")
+			assert(Starter.build(data, ctx, "pro_studio"), "pro")
 			data.cash = 29999
 			T.eq(train(), "NOT_ENOUGH_CASH")
 			data.cash = 30000

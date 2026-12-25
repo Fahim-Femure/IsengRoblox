@@ -11,6 +11,7 @@ local Guide = require(Shared:WaitForChild("tutorial"):WaitForChild("Guide") :: M
 
 local ui = script.Parent.Parent:WaitForChild("ui")
 local world = script.Parent.Parent:WaitForChild("world")
+local BuildController = require(script.Parent:WaitForChild("BuildController") :: ModuleScript) :: any
 local ClientPanelController =
 	require(script.Parent:WaitForChild("ClientPanelController") :: ModuleScript) :: any
 local GuideView = require(ui:WaitForChild("GuideView") :: ModuleScript) :: any
@@ -37,6 +38,9 @@ local PLACES: { [string]: (of: string?) -> GuiObject? } = {
 	end,
 	SectionClose = function()
 		return StoreController.find("SectionClose", nil)
+	end,
+	PanelBuild = function()
+		return Panel.find("PanelBuild")
 	end,
 	PanelSetUp = function()
 		return Panel.find("PanelSetUp")
@@ -102,10 +106,12 @@ local function factsNow(): any
 		closeUp = WiringController.isCloseUp(),
 		holding = WiringController.held(),
 		placing = PlacementController.isPlacing(),
+		building = BuildController.isBuilding(),
 		canBuild = build ~= nil and build.Visible,
 		panel = if gear
 			then "gear"
 			elseif clients then "clients"
+			elseif BuildController.isListOpen() then "build"
 			elseif Panel.isOpen() then "other"
 			else "none",
 		section = open.section,

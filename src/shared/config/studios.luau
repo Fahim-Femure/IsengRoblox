@@ -1,6 +1,7 @@
 --!strict
--- Studios (GDD 5.2, D25 sizes). Gear stands anywhere inside (D36, studio/Layout). Starting values:
--- tune in the greybox.
+-- The kinds of studio (GDD 5.2, D25 sizes, D54). A player builds as many of each as fit on their plot, in any order.
+-- `price` is for the first one of a kind; the next cost `again`, and `growth` times more each. Gear stands
+-- anywhere inside (D36, studio/Layout).
 local Types = require("../types")
 
 local studios: { Types.StudioDef } = {
@@ -10,7 +11,8 @@ local studios: { Types.StudioDef } = {
 		short = "Garage",
 		stage = 1,
 		price = 0,
-		minReputation = 0,
+		again = 250,
+		growth = 1.6,
 		size = { 24, 24 },
 		guide = "solo_acoustic",
 	},
@@ -20,7 +22,8 @@ local studios: { Types.StudioDef } = {
 		short = "Practice",
 		stage = 2,
 		price = 400,
-		minReputation = 0,
+		again = 900,
+		growth = 1.6,
 		size = { 28, 24 },
 		guide = "garage_duo",
 	},
@@ -30,7 +33,8 @@ local studios: { Types.StudioDef } = {
 		short = "Band",
 		stage = 3,
 		price = 6000,
-		minReputation = 150,
+		again = 9000,
+		growth = 1.6,
 		size = { 32, 28 },
 		guide = "punk_trio",
 	},
@@ -40,7 +44,8 @@ local studios: { Types.StudioDef } = {
 		short = "Record",
 		stage = 4,
 		price = 25000,
-		minReputation = 700,
+		again = 40000,
+		growth = 1.6,
 		size = { 40, 32 },
 		guide = "pop_group",
 		control = 12,
@@ -53,7 +58,8 @@ local studios: { Types.StudioDef } = {
 		short = "Pro",
 		stage = 5,
 		price = 90000,
-		minReputation = 1500,
+		again = 140000,
+		growth = 1.6,
 		size = { 48, 36 },
 		guide = "pop_group",
 		control = 13,

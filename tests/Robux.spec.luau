@@ -343,8 +343,8 @@ return function(T)
 			Actions.grantProduct(data, "boost")
 			table.insert(data.receipts, "G-1")
 			data.reputation, data.city.sessions, data.city.revenue = 9999, 9999, 1e6
-			for _, studio in ctx.studios do
-				data.studios[studio.id] = data.studios[studio.id] or { unlocked = true, connections = {} }
+			for _, studioId in { "practice_room", "band_room", "recording_studio", "pro_studio" } do
+				Starter.open(data, studioId)
 			end
 			assert(Actions.move(data, ctx, City.choices(data.city)[1]))
 			local back = Schema.migrate(data)

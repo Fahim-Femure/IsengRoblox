@@ -1,54 +1,62 @@
 --!strict
--- Plot layout (MAP.md §7, D24-D25). Studs; x along the street (0 = left end as seen from the
--- street, 260 = right end), z from the street edge (0..88). The full plot is reserved from the
--- start; stages own a range. Model names refer to the Assets folder (D31).
+-- Plot layout (MAP.md §8, D54). Studs; x along the street (0 = left end as seen from the street), z from the
+-- street edge. The yard, the lobby and the Green Room lie in the middle at the front; everywhere else the owner
+-- puts their studios where they like (plot/Site). Model names refer to the Assets folder (D31).
+local WIDTH, DEPTH = 320, 140
+local MIDDLE = WIDTH / 2 -- the spawn point and the two paths lie around it
+
 local plot = {
-	size = { 260, 88 },
-	-- Owned land per stage, as an x range (stage n includes everything owned before it).
-	stages = {
-		{ stage = 1, xMin = 96, xMax = 176 }, -- 80 wide: S1, spawn, room for lobby and shop
-		{ stage = 2, xMin = 96, xMax = 212 }, -- 116: + S2 on the right
-		{ stage = 3, xMin = 56, xMax = 212 }, -- 156: + S3 on the left
-		{ stage = 4, xMin = 56, xMax = 260 }, -- 204: + S4 on the right
-		{ stage = 5, xMin = 0, xMax = 260 }, -- 260: + S5 on the left
-	},
-	-- The lot each stage adds: x of its left edge, and width. Index = stage.
-	parcels = {
-		{ x = 96, width = 80 },
-		{ x = 176, width = 36 },
-		{ x = 56, width = 40 },
-		{ x = 212, width = 48 },
-		{ x = 0, width = 56 },
-	},
-	-- Zones (D25 table): position = x, z of the front-left corner; size = x, z.
+	size = { WIDTH, DEPTH },
+	middle = MIDDLE,
+	-- Zones: position = x, z of the front-left corner; size = x, z.
 	zones = {
-		frontYard = { position = { 0, 0 }, size = { 260, 20 } },
-		promenade = { position = { 0, 20 }, size = { 260, 24 } },
-		mythicSlot = { position = { 130, 4 }, size = { 12, 12 }, scale = 1.6 }, -- scale: of what stands in it
-		spawn = { position = { 128, 28 }, size = { 8, 8 } },
-		lobby = { position = { 132, 44 }, size = { 28, 20 } },
+		mythicSlot = { position = { MIDDLE, 4 }, size = { 12, 12 }, scale = 1.6 }, -- scale: of what stands in it
+		spawn = { position = { MIDDLE - 2, 28 }, size = { 8, 8 } },
+		lobby = { position = { MIDDLE + 2, 44 }, size = { 28, 20 } },
 	},
-	-- Front yard furniture (D25): paths = x range from street to promenade; pylons = x range.
-	paths = { { 122, 130 }, { 142, 150 } },
-	pylons = { { 118, 121 }, { 151, 154 } },
+	-- Front yard furniture: paths = x range from street to promenade; pylons = x range.
+	paths = { { MIDDLE - 8, MIDDLE }, { MIDDLE + 12, MIDDLE + 20 } },
+	pylons = { { MIDDLE - 12, MIDDLE - 9 }, { MIDDLE + 21, MIDDLE + 24 } },
 	pedestals = {
-		x = { 102, 109.2, 116.4, 155.6, 162.8, 170 },
+		x = { MIDDLE - 28, MIDDLE - 20.8, MIDDLE - 13.6, MIDDLE + 25.6, MIDDLE + 32.8, MIDDLE + 40 },
 		order = { 3, 4, 2, 5, 1, 6 }, -- which one a new piece goes on first: beside the gate it is seen most
 		z = 10,
 		asset = "SM_Display_Pedestal",
 		scale = 1.25,
 	},
-	planters = { x = { 98.6, 173.4 }, z = 17 }, -- a small tree at each end of the front yard
-	-- The lobby is built with this studio stage; until then its place is an empty lot (D35).
-	lobbyStage = 2,
+	planters = { x = { MIDDLE - 31.4, MIDDLE + 43.4 }, z = 17 }, -- a small tree at each end of the front yard
 	-- The board about the next city, facing the street: x and height from .. to, and z (M3 K6).
-	cityBoard = { x = { 133.4, 138.2 }, y = { 3.4, 7.6 }, z = 63.4 },
-	emptyLot = { position = { 132, 44 }, size = { 28, 20 } },
-	-- Where each studio sits on the plot (D25) and its materials (D10, D25). `panels` = acoustic
-	-- panels on the back wall.
+	cityBoard = { x = { MIDDLE + 3.4, MIDDLE + 8.2 }, y = { 3.4, 7.6 }, z = 63.4 },
+	-- The table with the blueprints, where studios are planned (BuildController): x, z.
+	buildTable = { MIDDLE - 30, 39 },
+	-- Where no studio may stand: x0, z0, x1, z1. The yard with its paths, then the lobby and the Green Room.
+	reserved = {
+		{ MIDDLE - 36, 0, MIDDLE + 48, 44 },
+		{ MIDDLE, 44, MIDDLE + 48, 82 },
+		{ 0, 0, WIDTH, 4 },
+	},
+	-- What people walk round besides the studios: the lobby, the Green Room, the pedestals on both sides, the
+	-- pool, the spawn point and the table.
+	walls = {
+		{ MIDDLE + 2, 44, MIDDLE + 30, 64 },
+		{ MIDDLE + 30.4, 45.2, MIDDLE + 46, 79.6 },
+		{ MIDDLE - 33, 7, MIDDLE - 9, 19 },
+		{ MIDDLE + 21, 7, MIDDLE + 45, 19 },
+		{ MIDDLE, 4, MIDDLE + 12, 16 },
+		{ MIDDLE - 2, 28, MIDDLE + 6, 36 },
+		{ MIDDLE - 33.4, 37.4, MIDDLE - 26.6, 41 },
+	},
+	-- Where the studios of an older save stand, and where the first one is offered: its middle.
+	usual = {
+		garage_booth = { x = MIDDLE - 18, z = 56, r = 0 },
+		practice_room = { x = MIDDLE + 64, z = 56, r = 0 },
+		band_room = { x = MIDDLE - 50, z = 58, r = 0 },
+		recording_studio = { x = MIDDLE + 102, z = 60, r = 0 },
+		pro_studio = { x = MIDDLE - 96, z = 62, r = 0 },
+	},
+	-- What the rooms are made of (D10, D25). `panels` = acoustic panels on the back wall.
 	studios = {
 		garage_booth = {
-			position = { 100, 44 },
 			wall = "#A55642",
 			trim = "#6E6A74",
 			floor = "#9A948C",
@@ -57,7 +65,6 @@ local plot = {
 			panels = 2,
 		},
 		practice_room = {
-			position = { 180, 44 },
 			wall = "#F3E7D1",
 			trim = "#2E8C86",
 			floor = "#B9844F",
@@ -66,7 +73,6 @@ local plot = {
 			panels = 3,
 		},
 		band_room = {
-			position = { 60, 44 },
 			wall = "#9A948C",
 			trim = "#45434A",
 			floor = "#B9844F",
@@ -76,7 +82,6 @@ local plot = {
 			panels = 5,
 		},
 		recording_studio = {
-			position = { 216, 44 },
 			wall = "#D8C09C",
 			trim = "#6F4429",
 			floor = "#B9844F",
@@ -86,7 +91,6 @@ local plot = {
 			panels = 6,
 		},
 		pro_studio = {
-			position = { 4, 44 },
 			wall = "#F3E7D1",
 			trim = "#2B2A2E",
 			floor = "#6F4429",
@@ -103,16 +107,16 @@ local plot = {
 		-- clients appear, to the sidewalk.
 		approaches = {
 			{ { -8, 13 }, { -8, -2.5 } },
-			{ { 268, 13 }, { 268, -2.5 } },
+			{ { WIDTH + 8, 13 }, { WIDTH + 8, -2.5 } },
 		},
 		-- Plots 1 and 4 (index 0 and 3) have the Music Store where a station would be. Both use the one
 		-- behind it, on plot 4's side (D37).
 		besideStore = {
-			[0] = { side = 2, way = { { 275, -54 }, { 264, -54 }, { 264, -2.5 } } },
+			[0] = { side = 2, way = { { WIDTH + 15, -54 }, { WIDTH + 4, -54 }, { WIDTH + 4, -2.5 } } },
 			[3] = { side = 1, way = { { -15, 30 }, { -4, 30 }, { -4, -2.5 } } },
 		},
 		sidewalk = -2.5, -- z they walk on beside the street
-		gates = { 126, 146 }, -- x of the two paths into the plot; clients take the one nearer to their goal
+		gates = { MIDDLE - 4, MIDDLE + 16 }, -- x of the two paths into the plot; clients take the one nearer to their goal
 		yard = 27, -- z where a path ends and the ways part; past the owner's spawn point on either side
 		file = 4, -- studs between two of them on the way
 		speed = 15, -- studs per second; players walk 16
@@ -122,22 +126,20 @@ local plot = {
 	-- rest of a band. `look`: the way they all look; x runs to the right as seen from the street. As many as
 	-- economy.queue.maxSize, one for a special band, and the extra one of config/robux, which only its owners see.
 	lounge = {
-		x = { 160.8, 175.6 },
+		x = { MIDDLE + 30.8, MIDDLE + 45.6 },
 		z = { 45.6, 79 },
-		aisle = 168, -- x of the way through the middle
+		aisle = MIDDLE + 38, -- x of the way through the middle
 		front = 41.5, -- z in front of it
 		cross = 72.6, -- z in front of the place at the back
 		places = {
-			{ x = 162.5, z = 53, look = { 1, 0 } },
-			{ x = 173.9, z = 53, look = { -1, 0 } },
-			{ x = 162.5, z = 66.4, look = { 1, 0 } },
-			{ x = 173.9, z = 66.4, look = { -1, 0 } },
-			{ x = 168.2, z = 77, look = { 0, -1 } },
+			{ x = MIDDLE + 32.5, z = 53, look = { 1, 0 } },
+			{ x = MIDDLE + 43.9, z = 53, look = { -1, 0 } },
+			{ x = MIDDLE + 32.5, z = 66.4, look = { 1, 0 } },
+			{ x = MIDDLE + 43.9, z = 66.4, look = { -1, 0 } },
+			{ x = MIDDLE + 38.2, z = 77, look = { 0, -1 } },
 		},
 		seat = 3.3, -- between two who sit side by side: their shoulders are 3 wide
 	},
-	-- Where the next room is bought (D36): in front of its lot, `front` studs before the room.
-	upgradePad = { front = 8, radius = 3.6 },
 	plotsPerServer = 6,
 	plotGap = 16,
 }

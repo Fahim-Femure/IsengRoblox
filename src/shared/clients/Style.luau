@@ -1,8 +1,8 @@
 --!strict
 -- What a studio and its style (config/studios `pay`, config/styles) do to a client. `apply` gives the client
 -- as they are in that studio, so everything after it (pay, goal, length) needs to know nothing about styles.
+local Studios = require("../studio/Studios")
 local Types = require("../types")
-local studios = require("../config/studios")
 local styles = require("../config/styles")
 
 local Style = {}
@@ -10,10 +10,6 @@ local Style = {}
 local byId: { [string]: Types.StyleDef } = {}
 for _, style in styles.list do
 	byId[style.id] = style
-end
-local payOf: { [string]: number } = {}
-for _, studio in studios do
-	payOf[studio.id] = studio.pay or 1
 end
 local known: { [Types.Archetype]: { [string]: Types.Archetype } } = {}
 
@@ -29,7 +25,8 @@ end
 -- `studioId`: where; without it only the style counts.
 function Style.apply(archetype: Types.Archetype, styleId: string?, studioId: string?): Types.Archetype
 	local style = if Style.isLiked(styleId, archetype.base or archetype.id) then Style.get(styleId) else nil
-	local pay = if studioId then payOf[studioId] or 1 else 1
+	local studio = if studioId then Studios.def(studioId) else nil
+	local pay = if studio then studio.pay or 1 else 1
 	if not style and pay == 1 then
 		return archetype
 	end

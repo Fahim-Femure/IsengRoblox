@@ -342,6 +342,17 @@ function Park.garden(at: CFrame, width: number, z0: number, z1: number, index: n
 		flowerCart(k, random, width - 3, corner)
 	end
 	local last = z1 - 9
+	-- Down to the statue, under trees.
+	for i = 0, math.floor((last - corner - 24) / 9) do
+		local z = corner + 14 + i * 9
+		local left = i % 2 == 0
+		tree(k, random, if left then 2.6 else width - 2.6, z, 0.8, folder)
+		bed(k, random, if left then width - 2.4 else 2.4, z, 3, 6)
+		if i % 2 == 1 then
+			lamp(k, 3.6, z + 5)
+			lamp(k, width - 3.6, z + 5)
+		end
+	end
 	k.drum(middle, 0, last, 7.4, 0.12, PAVING, M.Pavement)
 	STATUES[kind + 1](k, middle, last)
 	bulbs(k, 1, corner - 9, 1, corner + 9, 9)
@@ -629,40 +640,37 @@ end
 local THEMES: { Theme } = { openAirStage, market, courts, pondGarden, foodTrucks, playground }
 Park.THEMES = #THEMES
 
--- The park on free plot `index` (0-based). `at`: the plot's left front corner on the ground, as seen from the
--- street.
-function Park.free(at: CFrame, index: number, parent: Instance)
-	local folder = Instance.new("Folder")
-	folder.Name = "Park"
-	THEMES[index % #THEMES + 1](Kit.at(at, folder, "Park"), Random.new(80 + index), folder)
-	folder.Parent = parent
+-- Woods behind and beside a park, as far as the plot goes.
+local function woods(k: any, random: any, width: number, side: number, folder: Instance)
+	path(k, width / 2, 104, width - 2 * side, 4)
+	for x = 10, width - 10, 20 do
+		for _, z in { 96, 116, 131 } do
+			if random:NextNumber() < 0.5 then
+				local at = z + random:NextNumber(-3, 3)
+				tree(k, random, x + random:NextNumber(-6, 6), at, random:NextNumber(1.1, 1.7), folder)
+			end
+		end
+	end
+	for _, edge in { side / 2, width - side / 2 } do
+		for z = 18, 78, 30 do
+			tree(k, random, edge + random:NextNumber(-7, 7), z, random:NextNumber(1, 1.5), folder)
+		end
+	end
+	for x = side + 26, width - side - 26, 69 do
+		bench(k, x, 107.5, 0)
+		lamp(k, x + 8, 107)
+	end
 end
 
--- A lot that belongs to a plot but not yet to its owner: a meadow, no empty lawn.
-function Park.meadow(at: CFrame, x0: number, x1: number, seed: number, parent: Instance)
+-- The park on free plot `index` (0-based), `width` wide. `at`: the plot's left front corner on the
+-- ground, as seen from the street.
+function Park.free(at: CFrame, width: number, index: number, parent: Instance)
 	local folder = Instance.new("Folder")
-	folder.Name = "Meadow"
-	local k = Kit.at(at, folder, "Meadow")
-	local random = Random.new(seed)
-	local w = x1 - x0
-	path(k, x0 + w / 2, 30, 4, 34)
-	k.drum(x0 + w / 2, 0, 50, 6, 0.12, PAVING, M.Pavement)
-	if seed % 2 == 0 then
-		picnic(k, x0 + w / 2, 50)
-	else
-		chess(k, x0 + w / 2, 50)
-	end
-	bed(k, random, x0 + w * 0.22, 26, 4, 10)
-	bed(k, random, x0 + w * 0.78, 26, 4, 10)
-	bench(k, x0 + w * 0.2, 50, -90)
-	lamp(k, x0 + w * 0.8, 42)
-	for i = 1, 14 do
-		local x, z = x0 + 3 + random:NextNumber() * (w - 6), 62 + random:NextNumber() * 20
-		k.ball(x, 0.4, z, random:NextNumber(0.25, 0.42), BLOOMS[i % 5 + 1])
-	end
-	for _, p in { { 0.2, 72 }, { 0.55, 80 }, { 0.84, 70 } } do
-		tree(k, random, x0 + w * p[1], p[2], random:NextNumber(1, 1.4), folder)
-	end
+	folder.Name = "Park"
+	local random = Random.new(80 + index)
+	local side = (width - 260) / 2
+	THEMES[index % #THEMES + 1](Kit.at(at * CFrame.new(-side, 0, 0), folder, "Park"), random, folder)
+	woods(Kit.at(at, folder, "Park"), random, width, side, folder)
 	folder.Parent = parent
 end
 
