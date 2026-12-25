@@ -10,16 +10,17 @@ local Site = require(Shared:WaitForChild("plot"):WaitForChild("Site") :: ModuleS
 
 local Blocks = require(script.Parent:WaitForChild("Blocks") :: ModuleScript) :: any
 local Kit = require(script.Parent:WaitForChild("Kit") :: ModuleScript) :: any
+local Props = require(script.Parent:WaitForChild("Props") :: ModuleScript) :: any
 local Trees = require(script.Parent:WaitForChild("Trees") :: ModuleScript) :: any
 local VipTag = require(script.Parent:WaitForChild("VipTag") :: ModuleScript) :: any
 
 local boardText, disc, label = Blocks.boardText, Blocks.disc, Blocks.label
 local plotBox, plotPoint = Blocks.plotBox, Blocks.plotPoint
 local hex = Color3.fromHex
-local M = Enum.Material
-local CHALK, CREAM_WALL, PAVING = hex("#FAF6EF"), hex("#F3E7D1"), hex("#CFC8BB")
-local LAWN, WALNUT, OAK, CHARCOAL = hex("#6F9A4F"), hex("#6F4429"), hex("#B9844F"), hex("#2B2A2E")
-local BLUEPRINT, STEEL, LIT = hex("#2F6FA8"), hex("#AEB4BE"), hex("#FFE3B0")
+local C = Props.colors
+local CHALK, CREAM_WALL, PAVING = C.chalk, C.cream, C.linen
+local WALNUT, OAK, CHARCOAL = C.walnut, hex("#B9844F"), C.charcoal
+local BLUEPRINT, STEEL = hex("#2F6FA8"), hex("#AEB4BE")
 local GROUND = Blocks.GROUND
 local W, D = plotConfig.size[1], plotConfig.size[2]
 local YARD = plotConfig.reserved[1] -- x0, z0, x1, z1 of the paved front yard
@@ -30,12 +31,18 @@ local Yard = {}
 
 function Yard.ground(frame: CFrame, folder: Folder)
 	local m = plotConfig.middle
-	plotBox(frame, "Lawn", 0, 0, 0, W, GROUND, D, LAWN, folder).Material = M.Grass
+	-- The grass lies under all plots, taken or not (lib/Scenery). This part only says where the plot is, to the screens
+	-- of its owner (client/world/OwnPlot).
+	local lawn = plotBox(frame, "Lawn", 0, 0, 0, W, GROUND, D, C.sage, folder)
+	lawn.Transparency = 1
+	lawn.CanCollide = false
+	lawn.CanQuery = false
+	lawn.CanTouch = false
+	lawn.CastShadow = false
 	-- The yard, and the strip behind the lobby up to the Green Room.
-	local yard = plotBox(frame, "Yard", YARD[1], GROUND, 20, YARD[3], GROUND + 0.06, YARD[4], PAVING, folder)
-	yard.Material = M.Pavement
+	plotBox(frame, "Yard", YARD[1], GROUND, 20, YARD[3], GROUND + 0.06, YARD[4], PAVING, folder)
 	for _, x in { YARD[1], YARD[3] - 0.6 } do
-		plotBox(frame, "YardEdge", x, GROUND, 20, x + 0.6, GROUND + 0.16, YARD[4], CHALK, folder)
+		plotBox(frame, "YardEdge", x, GROUND, 20, x + 0.6, GROUND + 0.16, YARD[4], CREAM_WALL, folder)
 	end
 	for _, span in { { YARD[1], m }, { m + 48, m + 48 } } do
 		if span[2] > span[1] then
@@ -48,20 +55,24 @@ function Yard.ground(frame: CFrame, folder: Folder)
 				span[2],
 				GROUND + 0.16,
 				YARD[4],
-				CHALK,
+				CREAM_WALL,
 				folder
 			)
 		end
 	end
 	local k = Kit.at(plotPoint(frame, 0, GROUND, 0), folder, "Lamp")
 	for _, at in { { YARD[1] + 2, 22 }, { YARD[1] + 2, 42 }, { YARD[3] - 2, 22 }, { YARD[3] - 2, 42 } } do
-		k.box(at[1], 0, at[2], 0.4, 9, 0.4, CHARCOAL, M.Metal)
-		k.box(at[1], 9, at[2], 1.5, 0.3, 1.5, CHARCOAL, M.Metal)
-		k.ball(at[1], 9.9, at[2], 0.75, LIT, M.Neon)
+		Props.stand(k, at[1], at[2])
 	end
 end
 
--- Trees on the lawn, until something is built there. Each has a number; `Yard.trees` says which ones stand.
+-- Grass mown like a record, until something is built there.
+local gardens: { { x: number, z: number } } =
+	{ { x = 68, z = 42 }, { x = W - 62, z = 42 }, { x = W / 2, z = 130 } }
+local GARDEN = 16 -- from the middle of one to its edge
+Yard.GARDENS = #gardens
+
+-- Trees on the lawn, until something is built there. Each has a number; `Yard.hasRoom` says which ones stand.
 local spots: { { x: number, z: number, scale: number } } = {}
 do
 	local random = Random.new(11)
@@ -69,6 +80,9 @@ do
 		local free = x > 4 and x < W - 4 and z > 8 and z < D - 3
 		for _, r in plotConfig.reserved do
 			free = free and not (x > r[1] - 4 and x < r[3] + 4 and z > r[2] - 4 and z < r[4] + 4)
+		end
+		for _, g in gardens do
+			free = free and (x - g.x) ^ 2 + (z - g.z) ^ 2 > (GARDEN + 4) ^ 2
 		end
 		if free then
 			table.insert(spots, { x = x, z = z, scale = scale })
@@ -96,10 +110,9 @@ local function distance(p: any, a: any, b: any): number
 	return math.sqrt((a.x + dx * t - p.x) ^ 2 + (a.z + dz * t - p.z) ^ 2)
 end
 
--- Whether tree `i` has room between these studios and the paths to them.
-function Yard.hasRoom(i: number, sites: { any }, ways: { [string]: { any } }): boolean
-	local s = spots[i]
-	local body = { x = s.x, z = s.z, r = 0, half = 2.5, front = 2.5, back = 2.5 }
+-- Whether something `r` studs wide around `s` has room between these studios and the paths to them.
+local function isFree(s: any, r: number, sites: { any }, ways: { [string]: { any } }): boolean
+	local body = { x = s.x, z = s.z, r = 0, half = r, front = r, back = r }
 	for _, site in sites do
 		if Layout.overlaps(body, Site.box(site, 1)) then
 			return false
@@ -107,12 +120,25 @@ function Yard.hasRoom(i: number, sites: { any }, ways: { [string]: { any } }): b
 	end
 	for _, way in ways do
 		for j = 2, #way do
-			if distance(s, way[j - 1], way[j]) < 4 then
+			if distance(s, way[j - 1], way[j]) < r + 1.5 then
 				return false
 			end
 		end
 	end
 	return true
+end
+
+function Yard.hasRoom(i: number, sites: { any }, ways: { [string]: { any } }): boolean
+	return isFree(spots[i], 2.5, sites, ways)
+end
+
+function Yard.gardenHasRoom(i: number, sites: { any }, ways: { [string]: { any } }): boolean
+	return isFree(gardens[i], GARDEN + 1, sites, ways)
+end
+
+function Yard.garden(frame: CFrame, i: number, accent: Color3, folder: Folder)
+	local k = Kit.at(plotPoint(frame, gardens[i].x, GROUND, gardens[i].z), folder, "RecordGarden")
+	Props.record(k, 0, 0, GARDEN, accent)
 end
 
 function Yard.tree(frame: CFrame, i: number, folder: Folder)
@@ -146,7 +172,6 @@ function Yard.path(frame: CFrame, site: any, way: { any }, folder: Folder)
 				PAVING,
 				folder
 			)
-			slab.Material = M.Pavement
 			slab.CanCollide = false
 		end
 		local joint = Blocks.part(
@@ -157,30 +182,28 @@ function Yard.path(frame: CFrame, site: any, way: { any }, folder: Folder)
 			folder
 		)
 		joint.Shape = Enum.PartType.Cylinder
-		joint.Material = M.Pavement
 		joint.CanCollide = false
 	end
 	-- In front of the door.
 	local w = Layout.DOOR_WIDTH + 2
 	local at = Site.door(site, Site.DOORSTEP / 2)
-	local slab = Blocks.part(
+	Blocks.part(
 		"Doorstep",
 		Vector3.new(w, 0.12, Site.DOORSTEP),
 		plotPoint(frame, at.x, GROUND + 0.06, at.z) * CFrame.Angles(0, math.rad(site.r), 0),
 		PAVING,
 		folder
 	)
-	slab.Material = M.Pavement
 end
 
 -- The table where studios are planned: a blueprint under a lamp, rolls beside it.
 function Yard.buildTable(frame: CFrame, accent: Color3, folder: Folder)
 	local at = plotConfig.buildTable
 	local k = Kit.at(plotPoint(frame, at[1], GROUND + 0.06, at[2]), folder, "BuildTable")
-	Kit.solid(k.box(0, 2.6, 0, 6, 0.3, 3, OAK, M.Wood))
+	Kit.solid(k.box(0, 2.6, 0, 6, 0.3, 3, OAK))
 	for _, x in { -2.6, 2.6 } do
-		k.box(x, 0, -1, 0.35, 2.6, 0.35, WALNUT, M.Wood)
-		k.box(x, 0, 1, 0.35, 2.6, 0.35, WALNUT, M.Wood)
+		k.box(x, 0, -1, 0.35, 2.6, 0.35, WALNUT)
+		k.box(x, 0, 1, 0.35, 2.6, 0.35, WALNUT)
 	end
 	k.box(-0.4, 2.9, -0.1, 4.2, 0.05, 2.3, BLUEPRINT)
 	for _, line in
@@ -203,7 +226,7 @@ function Yard.buildTable(frame: CFrame, accent: Color3, folder: Folder)
 	end
 	-- A sign on two posts behind it.
 	for _, x in { -2.7, 2.7 } do
-		k.box(x, 0, 1.7, 0.3, 7, 0.3, STEEL, M.Metal)
+		k.box(x, 0, 1.7, 0.3, 7, 0.3, STEEL)
 	end
 	local board = plotBox(
 		frame,
@@ -308,43 +331,45 @@ end
 function Yard.front(frame: CFrame, ownerName: string, city: any, vip: boolean, folder: Folder)
 	local g = GROUND
 	for _, path in plotConfig.paths do
-		plotBox(frame, "Path", path[1], g, 0, path[2], g + 0.12, 20, CHALK, folder)
+		plotBox(frame, "Path", path[1], g, 0, path[2], g + 0.12, 20, PAVING, folder)
 	end
 	for _, pylon in plotConfig.pylons do
 		local a, b = pylon[1], pylon[2]
-		plotBox(frame, "GatePylon", a, g, 16, b, g + 12, 19, WALNUT, folder)
-		local sign = plotBox(frame, "GateSign", a - 1.5, g + 12, 15.6, b + 1.5, g + 16, 19.4, OAK, folder)
-		if vip then
-			sign.Color = VipTag.GOLD
-			plotBox(frame, "GateBase", a - 0.3, g, 15.7, b + 0.3, g + 1.2, 19.3, VipTag.GOLD, folder)
-			plotBox(
-				frame,
-				"GateBand",
-				a - 0.15,
-				g + 10.9,
-				15.85,
-				b + 0.15,
-				g + 11.5,
-				19.15,
-				VipTag.GOLD,
-				folder
-			)
+		-- A channel of a mixer standing up: dark, with a fader in the colour of the city.
+		local edge = if vip then VipTag.GOLD else C.cream
+		local function band(name: string, y0: number, y1: number, out: number, color: Color3)
+			plotBox(frame, name, a - out, g + y0, 16 - out, b + out, g + y1, 19 + out, color, folder)
 		end
+		band("GatePylon", 0, 12, 0, CHARCOAL)
+		band("GateBase", 0, 1.2, 0.3, edge)
+		band("GateBand", 2.9, 3.3, 0.12, edge)
+		band("GateFader", 5.2, 8.8, 0.2, hex(city.accent))
+		band("GateBand", 10.9, 11.4, 0.12, edge)
+		plotBox(
+			frame,
+			"GateSign",
+			a - 1.5,
+			g + 12,
+			15.6,
+			b + 1.5,
+			g + 16,
+			19.4,
+			if vip then VipTag.GOLD else CHARCOAL,
+			folder
+		)
 		local face =
-			plotBox(frame, "GateSignFace", a - 1, g + 12.5, 15.4, b + 1, g + 15.5, 15.6, CHALK, folder)
+			plotBox(frame, "GateSignFace", a - 1, g + 12.5, 15.4, b + 1, g + 15.5, 15.6, C.cream, folder)
 		boardText(face, ownerName .. "\n" .. string.upper(city.name))
 	end
-	local random = Random.new(7)
-	for _, x in plotConfig.planters.x do
-		local pz = plotConfig.planters.z
-		plotBox(frame, "Planter", x - 1.6, g, pz - 1.6, x + 1.6, g + 1.4, pz + 1.6, OAK, folder)
-		Trees.round(plotPoint(frame, x, g + 1.2, pz).Position, 0.72, random, folder)
+	local pots = Kit.at(plotPoint(frame, 0, g, 0), folder, "Pot")
+	for i, x in plotConfig.planters.x do
+		Props.pot(pots, x, 0, plotConfig.planters.z, 1.2, if i == 1 then C.tomato else C.teal)
 	end
 	local s = plotConfig.zones.spawn
 	local sx, sz = s.position[1] + s.size[1] / 2, s.position[2] + s.size[2] / 2
-	disc(frame, sx, g + 0.05, sz, 4, hex(city.accent), folder)
+	disc(frame, sx, g + 0.07, sz, 4, hex(city.accent), folder)
 	if vip then
-		disc(frame, sx, g + 0.02, sz, 4.5, VipTag.GOLD, folder)
+		disc(frame, sx, g + 0.04, sz, 4.5, VipTag.GOLD, folder)
 	end
 	disc(frame, sx, g + 0.1, sz, 3.4, CHALK, folder)
 end

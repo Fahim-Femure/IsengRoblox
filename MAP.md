@@ -158,3 +158,19 @@ Aturannya di `src/shared/plot/Site.luau`, dipakai server dan klien; angkanya di 
 | Encore Hall | di titik 0, 0; jari-jari 18; enam podium pada jarak 11,5; atap di ketinggian 14 |
 | Music Store | lahan 64 × 131; toko z 16–60, Instrument Hall z 60–126, pintunya di kanan belakang toko |
 | Instrument Hall | enam baris berjarak 10 stud; isi tiap baris ada di `config/store` (`hall.rows`) |
+
+## 9. Gaya peta (D58)
+
+Sumber: halaman "Gaya Peta" di Figma. Warna dan jaraknya ada di `config/town`, bendanya di `src/server/lib/Props.luau` dan `Trees.luau`.
+
+| Benda | Ukuran |
+|---|---|
+| Jalur rumput | 7 stud, 21 di luar pagar kota; mengikuti sumbu x dunia, jadi menyambung antar plot |
+| Tuts penyeberangan | 9 × 10 stud di tiap lajur, di depan setiap gerbang |
+| Tanda level | tiap 24 stud di kedua lajur, membesar ke arah jalan |
+| Sambungan trotoar | tiap 10 stud |
+| Ubin khusus | tiap 40 stud, bergeser satu pelat kalau ada lampu atau gerbang |
+| Tepi trotoar | 0,7 stud, krem dengan garis amber; amber penuh sepanjang 10 stud di penyeberangan |
+| Pagar fader | satu tiang tiap 6 stud, di sepanjang plot kosong |
+| Taman piringan hitam | garis tengah 40 stud di plot kosong, 32 di plot pemain |
+| Bukit | lima tingkat, garis tengah 74–163 stud |

@@ -1,7 +1,8 @@
 --!strict
--- The town around the plots (D36): grass and hills, trees, a street with sidewalks and lamps, landmarks in
--- the distance (Landmarks), and the stations clients come out of. Built once per server from plain parts and
--- terrain, so it needs no imported models. Only looks: nothing here is in anybody's way.
+-- The town around the plots (D36): lawns and hills, trees, a street with sidewalks and lamps, landmarks in the distance
+-- (Landmarks), and the stations clients come out of. Built once per server from plain parts, so it needs no imported
+-- models. Its style is that of the page "Gaya Peta" in Figma (D58): flat colours, no terrain, and a street made of studio
+-- gear (lib/Props, lib/Turf, lib/Trees). Only looks: nothing here is in anybody's way.
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -10,19 +11,23 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Store = require(Shared:WaitForChild("store"):WaitForChild("Store") :: ModuleScript) :: any
 local plotConfig = require(Shared:WaitForChild("config"):WaitForChild("plot") :: ModuleScript) :: any
 local storeConfig = require(Shared:WaitForChild("config"):WaitForChild("store") :: ModuleScript) :: any
+local town = require(Shared:WaitForChild("config"):WaitForChild("town") :: ModuleScript) :: any
 
 local EncoreHall = require(script.Parent:WaitForChild("EncoreHall") :: ModuleScript) :: any
 local Fence = require(script.Parent:WaitForChild("Fence") :: ModuleScript) :: any
+local Kit = require(script.Parent:WaitForChild("Kit") :: ModuleScript) :: any
 local Landmarks = require(script.Parent:WaitForChild("Landmarks") :: ModuleScript) :: any
 local Park = require(script.Parent:WaitForChild("Park") :: ModuleScript) :: any
 local PlotBuilder = require(script.Parent:WaitForChild("PlotBuilder") :: ModuleScript) :: any
+local Props = require(script.Parent:WaitForChild("Props") :: ModuleScript) :: any
 local Trees = require(script.Parent:WaitForChild("Trees") :: ModuleScript) :: any
+local Turf = require(script.Parent:WaitForChild("Turf") :: ModuleScript) :: any
 
 local hex = Color3.fromHex
 local ROOF, LIT = hex("#45434A"), hex("#FFE3B0")
-local CHARCOAL, CHALK, STONE = hex("#2B2A2E"), hex("#FAF6EF"), hex("#B9B3AA")
-local LAWN = hex("#6F9A4F")
-local ASPHALT, TEAL = hex("#4A4850"), hex("#2E8C86")
+local C = Props.colors
+local CHALK, TEAL = C.chalk, C.teal
+local FLAT = Enum.Material.SmoothPlastic
 
 local W, DEPTH, GAP = plotConfig.size[1], plotConfig.size[2], plotConfig.plotGap
 local HALF_ROW = (3 * W + 2 * GAP) / 2 -- the plots reach from -HALF_ROW to HALF_ROW
@@ -41,6 +46,19 @@ local WEST = Store.FRONT - storeConfig.size[2] - 18 -- behind the Music Store
 -- around 50 (config/plot).
 local STREET_TREES = { 92, 108 }
 local STREET_LAMPS = { 26, 75, 124 }
+local KERB = 0.7 -- how wide the kerb is
+local GATES: { number } = {} -- x of the middle of the plots, where the crossings are
+for col = 0, 2 do
+	table.insert(GATES, PlotBuilder.plotFrame(col).Position.X + W / 2)
+end
+
+local function toGate(x: number): number
+	local best = math.huge
+	for _, gate in GATES do
+		best = math.min(best, math.abs(x - gate))
+	end
+	return best
+end
 
 local Scenery = {}
 
@@ -77,8 +95,9 @@ local function kept(x: number, z: number): boolean
 	return x > KEEP.x0 and x < KEEP.x1 and z > KEEP.z0 and z < KEEP.z1
 end
 
-local function round(x: number, y: number, z: number, scale: number)
-	Trees.round(Vector3.new(x, y, z), scale, random, folder)
+-- Pieces of lib/Kit called `name`, standing at height `y` in the world. A kit's x runs against the world's.
+local function kitAt(name: string, y: number): any
+	return Kit.at(CFrame.new(0, y, 0), folder, name)
 end
 
 local function anyTree(x: number, y: number, z: number, scale: number)
@@ -88,264 +107,229 @@ local function anyTree(x: number, y: number, z: number, scale: number)
 	Trees.any(Vector3.new(x, y, z), scale, random, folder)
 end
 
-local function bush(x: number, y: number, z: number, scale: number)
-	Trees.bush(Vector3.new(x, y, z), scale, random, folder)
-end
-
 -- Ground ------------------------------------------------------------------------
 
 -- Hills around the town, higher further away. Returns the height at a point, for the trees on them.
-local hills: { { x: number, z: number, radius: number, top: number } } = {}
+local hills: { { x: number, z: number, r: number, top: number } } = {}
 
 local function heightAt(x: number, z: number): number
 	local best = 0
 	for _, h in hills do
-		local d2 = (x - h.x) ^ 2 + (z - h.z) ^ 2
-		if d2 < h.radius ^ 2 then
-			best = math.max(best, math.sqrt(h.radius ^ 2 - d2) - h.radius + h.top)
-		end
+		best = math.max(best, Props.hillHeight(math.sqrt((x - h.x) ^ 2 + (z - h.z) ^ 2), h.r, h.top))
 	end
 	return best
 end
 
 local function buildGround()
-	local terrain = Workspace.Terrain
-	local grass = Enum.Material.Grass
+	-- What lies outside the fence is few large pieces that everybody sees all the time: it does not stream.
+	local horizon = Instance.new("Model")
+	horizon.Name = "Horizon"
+	horizon.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	local wide, far = STREET_END + 220, BACK + 230
-	-- Everywhere but under the plots and the street, where blades of grass would stick through.
-	for _, side in { -1, 1 } do
-		terrain:FillBlock(
-			CFrame.new(0, -4, side * (BACK + far) / 2),
-			Vector3.new(wide * 2, 8, far - BACK),
-			grass
-		)
-		terrain:FillBlock(
-			CFrame.new(side * (STREET_END + wide) / 2, -4, 0),
-			Vector3.new(wide - STREET_END, 8, BACK * 2),
-			grass
-		)
-		for _, x in { -HALF_ROW - END_LAND / 2, HALF_ROW + END_LAND / 2 } do
-			terrain:FillBlock(
-				CFrame.new(x, -4, side * (STREET_HALF + BACK) / 2),
-				Vector3.new(END_LAND, 8, DEPTH),
-				grass
-			)
-		end
-	end
-	-- No grass on the store's lot, nor on the way to the station beside it.
 	local depth, half = storeConfig.size[2], storeConfig.size[1] / 2
-	terrain:FillBlock(
-		CFrame.new(Store.FRONT - depth / 2 + 4, 0, -8),
-		Vector3.new(depth + 8, 16, half * 2 + 24),
-		Enum.Material.Air
-	)
-	part(
-		"StoreSide",
-		Vector3.new(storeConfig.gap, GROUND, half * 2 + 24),
-		CFrame.new(Store.FRONT + storeConfig.gap / 2, GROUND / 2, -8),
-		STONE,
-		Enum.Material.Pavement
-	)
-	part(
-		"StoreSide",
-		Vector3.new(depth, GROUND, 20),
-		CFrame.new(Store.FRONT - depth / 2, GROUND / 2, -half - 10),
-		LAWN,
-		Enum.Material.Grass
-	)
-	part(
-		"StoreSide",
-		Vector3.new(depth, GROUND, 4),
-		CFrame.new(Store.FRONT - depth / 2, GROUND / 2, half + 2),
-		LAWN,
-		Enum.Material.Grass
-	)
-	local function hill(x: number, z: number, radius: number, top: number)
-		table.insert(hills, { x = x, z = z, radius = radius, top = top })
-		terrain:FillBall(Vector3.new(x, top - radius, z), radius, grass)
+	local behind, beside = Store.FRONT - depth, half + 4 -- the store's lot reaches this far
+	for _, side in { -1, 1 } do
+		-- From `a` to `b` studs off the middle of the street.
+		local function lay(x0: number, x1: number, a: number, b: number, top: number)
+			Turf.lay(folder, x0, x1, math.min(side * a, side * b), math.max(side * a, side * b), top)
+		end
+		local function layFar(x0: number, x1: number, a: number, b: number)
+			local z0, z1 = math.min(side * a, side * b), math.max(side * a, side * b)
+			Turf.lay(horizon, x0, x1, z0, z1, 0, town.farStripe)
+		end
+		lay(-HALF_ROW, HALF_ROW, STREET_HALF, BACK, GROUND) -- under the plots and the gaps between them
+		lay(HALF_ROW, STREET_END, STREET_HALF, BACK, 0)
+		lay(behind, -HALF_ROW, if side > 0 then beside else beside + 16, BACK, 0)
+		lay(WEST - 12, behind, 0, BACK, 0)
+		layFar(-wide, wide, BACK, far)
+		layFar(-wide, WEST - 12, 0, BACK)
+		layFar(STREET_END, wide, 0, BACK)
 	end
-	hill(STREET_END + 53, 0, 52, 30) -- the street goes into this one (Fence)
+	-- Beside the store: the way to the station behind it, and grass on either side.
+	part(
+		"StoreSide",
+		Vector3.new(storeConfig.gap, GROUND, 2 * beside + 16),
+		CFrame.new(Store.FRONT + storeConfig.gap / 2, GROUND / 2, -8),
+		C.linen,
+		FLAT
+	)
+	Turf.lay(folder, behind, Store.FRONT, -beside - 16, -half, GROUND)
+	Turf.lay(folder, behind, Store.FRONT, half, beside, GROUND)
+
+	local k = Kit.at(CFrame.new(), horizon, "Hill")
+	local function hill(x: number, z: number, r: number, top: number)
+		table.insert(hills, { x = x, z = z, r = r, top = top })
+		Props.hill(k, -x, z, r, top)
+	end
+	hill(STREET_END + 53, 0, 47, 30) -- the street goes into this one (Fence)
 	for _, side in { -1, 1 } do
 		for x = -wide + 60, wide - 60, 120 do
 			local top = random:NextNumber(16, 34)
-			hill(x + random:NextNumber(-20, 20), side * (BACK + random:NextNumber(150, 185)), top * 3.4, top)
+			hill(x + random:NextNumber(-20, 20), side * (BACK + random:NextNumber(150, 185)), top * 2.4, top)
 		end
 		for z = -110, 110, 110 do
 			local top = random:NextNumber(16, 30)
-			hill(side * (STREET_END + random:NextNumber(110, 140)), z, top * 3.2, top)
+			hill(side * (STREET_END + random:NextNumber(110, 140)), z, top * 2.3, top)
 		end
 	end
+	horizon.Parent = folder
+end
+
+-- A kerb along x that ends at `z`, with an amber line towards the lane that lies `lane` (1 or -1) of it. Where a crossing
+-- meets it, it is amber all over.
+local function kerb(z: number, lane: number, x0: number, x1: number)
+	local function piece(a: number, b: number, color: Color3)
+		part(
+			"Curb",
+			Vector3.new(b - a, GROUND + 0.06, KERB),
+			CFrame.new((a + b) / 2, (GROUND + 0.06) / 2, z - lane * KERB / 2),
+			color,
+			FLAT
+		).CastShadow =
+			false
+	end
+	local reach = town.crossing / 2 + 0.6
+	local from = x0
+	for _, gate in GATES do
+		piece(from, gate - reach, C.cream)
+		piece(gate - reach, gate + reach, C.amber)
+		from = gate + reach
+	end
+	piece(from, x1, C.cream)
+	deco(
+		"CurbLine",
+		Vector3.new(x1 - x0, 0.32, 0.16),
+		CFrame.new((x0 + x1) / 2, 0.16, z + lane * 0.08),
+		C.amber,
+		FLAT
+	).CastShadow =
+		false
 end
 
 local function buildStreet()
-	local length = STREET_END - STREET_START
-	local middle = (STREET_END + STREET_START) / 2
-	local flat = Enum.Material.SmoothPlastic
+	local start = -HALF_ROW -- before that lies the store's forecourt
+	local length, middle = STREET_END - start, (STREET_END + start) / 2
+	part("Street", Vector3.new(length, 0.2, CURB * 2), CFrame.new(middle, 0.1, 0), C.graphite, FLAT)
 	part(
-		"Street",
-		Vector3.new(length, 0.2, STREET_HALF * 2),
-		CFrame.new(middle, 0.1, 0),
-		ASPHALT,
-		Enum.Material.Asphalt
+		"Curb",
+		Vector3.new(KERB, GROUND + 0.06, CURB * 2),
+		CFrame.new(start, (GROUND + 0.06) / 2, 0),
+		C.cream,
+		FLAT
 	)
+	local lane = (PARK + CURB) / 2
+	local tiles = kitAt("Tile", GROUND)
 	for _, side in { -1, 1 } do
 		-- As high as the plots' own land, so nobody trips.
 		part(
 			"Sidewalk",
 			Vector3.new(length, GROUND, SIDEWALK),
 			CFrame.new(middle, GROUND / 2, side * (STREET_HALF - SIDEWALK / 2)),
-			STONE,
-			Enum.Material.Pavement
+			C.linen,
+			FLAT
 		)
-		part(
-			"Curb",
-			Vector3.new(length, GROUND + 0.04, 0.4),
-			CFrame.new(middle, (GROUND + 0.04) / 2, side * (STREET_HALF - SIDEWALK - 0.2)),
-			CHALK,
-			Enum.Material.Concrete
-		)
+		kerb(side * CURB, -side, start, STREET_END)
+		local wide = SIDEWALK - KERB
+		local walk = side * (STREET_HALF - wide / 2) -- the middle of what people walk on
+		for x = start + town.seam, STREET_END - 1, town.seam do
+			deco("Seam", Vector3.new(0.14, 0.03, wide), CFrame.new(x, GROUND + 0.015, walk), C.seam, FLAT).CastShadow =
+				false
+		end
+		-- One special tile in a while, in the middle of a slab and not under a lamp.
+		local function taken(x: number): boolean
+			for _, gate in GATES do
+				for _, dx in STREET_LAMPS do
+					if math.abs(math.abs(x - gate) - dx) < 3 then
+						return true
+					end
+				end
+			end
+			return toGate(x) < 8.5
+		end
+		local kind = if side > 0 then 1 else 2
+		for x = start + 2.5 * town.seam, STREET_END - town.seam, town.tile do
+			local at = x
+			while taken(at) do
+				at += town.seam
+			end
+			Props.tile(tiles, -at, walk, kind)
+			kind = kind % Props.TILES + 1
+		end
 	end
+
 	-- The park between the lanes: from the store's forecourt to the square before the tunnel.
 	local west, east = STREET_START + 30, STREET_END - 44
 	local long, centre = east - west, (east + west) / 2
-	part(
-		"Park",
-		Vector3.new(long, GROUND, PARK * 2),
-		CFrame.new(centre, GROUND / 2, 0),
-		LAWN,
-		Enum.Material.Grass
-	)
+	Turf.lay(folder, west, east, -PARK, PARK, GROUND)
 	part(
 		"ParkWay",
 		Vector3.new(long, GROUND + 0.04, 9),
 		CFrame.new(centre, (GROUND + 0.04) / 2, 0),
-		STONE,
-		Enum.Material.Pavement
+		C.linen,
+		FLAT
 	)
 	for _, side in { -1, 1 } do
-		part(
-			"Curb",
-			Vector3.new(long, GROUND + 0.06, 0.4),
-			CFrame.new(centre, (GROUND + 0.06) / 2, side * PARK),
-			CHALK,
-			Enum.Material.Concrete
-		)
-		for x = STREET_START + 8, STREET_END - 8, 26 do
-			deco(
-				"Lane",
-				Vector3.new(7, 0.04, 0.5),
-				CFrame.new(x, 0.22, side * (PARK + CURB) / 2),
-				CHALK,
-				flat
-			)
-		end
+		kerb(side * PARK, side, west, east)
 	end
 	for _, x in { west, east } do
 		part(
 			"Curb",
-			Vector3.new(0.4, GROUND + 0.06, PARK * 2),
+			Vector3.new(KERB, GROUND + 0.06, PARK * 2),
 			CFrame.new(x, (GROUND + 0.06) / 2, 0),
-			CHALK,
-			Enum.Material.Concrete
+			C.cream,
+			FLAT
 		)
 	end
-	-- A crossing at every gate, over both lanes and through the park.
-	for col = 0, 2 do
-		local x = PlotBuilder.plotFrame(col).Position.X + W / 2
-		for _, side in { -1, 1 } do
-			for i = -3, 3 do
-				deco(
-					"Crossing",
-					Vector3.new(1.1, 0.04, CURB - PARK - 1.2),
-					CFrame.new(x + i * 2.1, 0.22, side * (PARK + CURB) / 2),
-					CHALK,
-					flat
-				)
+
+	-- Level meters down both lanes, each the way its lane goes, and a crossing at every gate, over both lanes and
+	-- through the park. In the middle that is where the Encore Hall stands.
+	local marks, keys = kitAt("LevelMark", 0.2), kitAt("Crossing", 0.2)
+	for _, side in { -1, 1 } do
+		for x = start + town.mark / 2, STREET_END - 8, town.mark do
+			if toGate(x) > town.crossing / 2 + 4.5 then
+				Props.mark(marks, -x, side * lane, -side)
 			end
 		end
-		if col ~= 1 then
+		for _, gate in GATES do
+			Props.crossing(keys, -gate, side * lane, CURB - PARK - 0.36)
+		end
+	end
+	for col, gate in GATES do
+		if col ~= 2 then
 			part(
 				"ParkWay",
-				Vector3.new(16, GROUND + 0.05, PARK * 2 - 0.8),
-				CFrame.new(x, (GROUND + 0.05) / 2, 0),
-				STONE,
-				Enum.Material.Pavement
+				Vector3.new(town.crossing + 1.2, GROUND + 0.05, PARK * 2 - 2 * KERB),
+				CFrame.new(gate, (GROUND + 0.05) / 2, 0),
+				C.linen,
+				FLAT
 			)
 		end
 	end
 end
 
--- Trees, benches and lamps along the way through the park; the Encore Hall has the middle to itself.
+-- Trees, benches, hedges and pots along the way through the park; the Encore Hall has the middle to itself.
 local function buildPark()
 	local west, east = STREET_START + 30, STREET_END - 44
-	local bench = plotConfig.street.hall + 12
+	local clearOf = plotConfig.street.hall + 12
+	local benches, hedges, pots = kitAt("Bench", GROUND), kitAt("Hedge", GROUND), kitAt("Pot", GROUND)
 	local n = 0
 	for x = west + 14, east - 14, 38 do
 		n += 1
-		local clear = math.abs(x) > bench
-		for col = 0, 2 do -- the crossings
-			clear = clear and math.abs(x - PlotBuilder.plotFrame(col).Position.X - W / 2) > 14
-		end
-		if clear then
+		if math.abs(x) > clearOf and toGate(x) > 14 then
 			for _, side in { -1, 1 } do
 				anyTree(x + side * 5, GROUND, side * (PARK - 5), 0.95)
-				local at = CFrame.new(x, 0, side * 6)
-				deco(
-					"Bench",
-					Vector3.new(5, 0.35, 1.5),
-					at * CFrame.new(0, GROUND + 1.4, 0),
-					hex("#B9844F"),
-					Enum.Material.Wood
-				)
-				deco(
-					"Bench",
-					Vector3.new(5, 1.5, 0.3),
-					at * CFrame.new(0, GROUND + 2.3, side * 0.8),
-					hex("#B9844F"),
-					Enum.Material.Wood
-				)
-				for _, dx in { -1.9, 1.9 } do
-					deco(
-						"Bench",
-						Vector3.new(0.3, 1.3, 1.3),
-						at * CFrame.new(dx, GROUND + 0.65, 0),
-						CHARCOAL,
-						Enum.Material.Metal
-					)
-				end
+				Props.bench(benches, -x, side * 6.2, 0)
 			end
 			if n % 2 == 0 then
-				bush(x + 15, GROUND, PARK - 3.5, 1.3)
-				bush(x - 15, GROUND, 3.5 - PARK, 1.3)
+				Props.hedge(hedges, -x - 21, -x - 9, PARK - 3.5, 1.5, 0.62)
+				Props.pot(pots, -x + 15, 0, 3.5 - PARK, 1.2, if n % 4 == 0 then C.tomato else C.teal)
 			end
 		end
 	end
 end
 
 local function lamp(x: number, side: number)
-	local z = side * (CURB + 0.5)
-	deco(
-		"LampPost",
-		Vector3.new(0.35, 11, 0.35),
-		CFrame.new(x, GROUND + 5.5, z),
-		CHARCOAL,
-		Enum.Material.Metal
-	)
-	deco(
-		"LampArm",
-		Vector3.new(0.25, 0.25, 2.4),
-		CFrame.new(x, GROUND + 10.9, z - side * 1.1),
-		CHARCOAL,
-		Enum.Material.Metal
-	)
-	local head = deco(
-		"LampHead",
-		Vector3.new(0.9, 0.3, 1.3),
-		CFrame.new(x, GROUND + 10.7, z - side * 2),
-		LIT,
-		Enum.Material.Neon
-	)
-	head.CastShadow = false
+	Props.lamp(kitAt("Lamp", GROUND), -x, side * (CURB + 0.7), -side)
 end
 
 -- Stations ------------------------------------------------------------------------
@@ -372,7 +356,8 @@ local function station(at: CFrame)
 		return part(name, Vector3.new(w, h, d), at * CFrame.new(x, y, z), color, m)
 	end
 	local g = GROUND
-	box("StationFloor", width + 2, g, back + 1, 0, g / 2, (back + 1) / 2, STONE, Enum.Material.Pavement)
+	-- A little over the lawn it lies on.
+	box("StationFloor", width + 2, g + 0.04, back + 1, 0, (g + 0.04) / 2, (back + 1) / 2, C.linen, smooth)
 	box("StationBack", width, height, 0.6, 0, g + height / 2, back, wall, brick)
 	for _, s in { -1, 1 } do
 		box(
@@ -510,9 +495,7 @@ end
 local function plant()
 	for _, side in { -1, 1 } do
 		-- A hedge and two loose rows of trees behind the plots.
-		for x = -HALF_ROW - 40, HALF_ROW + 40, 11 do
-			bush(x + random:NextNumber(-1, 1), 0, side * (BACK + 5), 1.7)
-		end
+		Props.hedge(kitAt("Hedge", 0), -HALF_ROW - 40, HALF_ROW + 40, side * (BACK + 5), town.hedge, 1.3)
 		for x = -HALF_ROW - 45, HALF_ROW + 45, 26 do
 			anyTree(
 				x + random:NextNumber(-6, 6),
@@ -533,7 +516,7 @@ local function plant()
 		for _ = 1, 20 do
 			local x = random:NextNumber(-STREET_END - 120, STREET_END + 120)
 			local z = side * (BACK + random:NextNumber(100, 180))
-			anyTree(x, heightAt(x, z) - 0.6, z, random:NextNumber(1.6, 2.6))
+			anyTree(x, heightAt(x, z), z, random:NextNumber(1.6, 2.6))
 		end
 		-- Past the tunnel at the end of the street.
 		for z = 26, BACK, 17 do
@@ -543,7 +526,7 @@ local function plant()
 			local middle = PlotBuilder.plotFrame(col).Position.X + W / 2
 			for _, way in { -1, 1 } do
 				for _, dx in STREET_TREES do
-					round(middle + way * dx, GROUND, side * (CURB + 0.6), 0.95)
+					anyTree(middle + way * dx, GROUND, side * (CURB + 0.6), 0.95)
 				end
 				for _, dx in STREET_LAMPS do
 					lamp(middle + way * dx, side)
@@ -589,7 +572,7 @@ end
 function Scenery.build(parent: Instance)
 	folder = Instance.new("Folder")
 	folder.Name = "Town"
-	-- The place's plain baseplate makes room for the grass.
+	-- The place's plain baseplate makes room for the lawns.
 	local plate = Workspace:FindFirstChild("Baseplate")
 	if plate and plate:IsA("BasePart") then
 		plate.Transparency = 1

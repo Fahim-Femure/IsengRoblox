@@ -225,6 +225,7 @@ function Offline.new(fakes, services, remote)
 	workspaceFolder.Name = "Workspace"
 	-- Terrain is kept as the shapes it was filled with; what is taken out again is only noted.
 	env.terrain = {}
+	env.Random = Random
 	local terrain = yes("Terrain")
 	function terrain:FillBlock(cf, size, material)
 		table.insert(env.terrain, { shape = "Block", cf = cf, size = size, material = material.Name })

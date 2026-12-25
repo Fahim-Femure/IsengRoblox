@@ -1163,3 +1163,20 @@ Daftar permintaan pemilik ada di `REVISI_4.md`. Rincian diputuskan sesi utama; p
 12. **Ikon:** stiker dibuat dari Part dan tampil di `ViewportFrame`, karena mengunggah gambar berarti menerbitkannya di akun pemilik. Di bawah 25 piksel dipakai gambar datarnya. Sumbernya di `art/blender/icons`.
 13. **Anggaran Part peta** naik dari 10.500 menjadi 11.500, tanpa alat di Instrument Hall dan case di Encore Hall yang digambar layar masing-masing.
 14. **Belum diuji:** semuanya di Studio dan di HP. Paling perlu dilihat: tepi putih stiker (bahan Neon di `ViewportFrame` tidak bisa dipastikan tanpa Studio), kelancaran di Instrument Hall dan HUD pada HP, naik kereta ke ketiga tempat, dan jarak berjalan di plot yang lebih besar.
+
+## 2026-12-25 — D58. Gaya peta: kota dari alat studio
+
+Sumber: halaman "Gaya Peta" di Figma, dibuat pemilik. Desain itu digambar di atas jalan lama (satu jalan, 24 stud). Sejak D57 jalannya bulevar dengan taman di tengah, jadi kitnya dipasang ke tata letak yang sekarang. Letak plot, lebar jalan, jalur klien, dan letak pohon jalan tidak berubah. Rincian diputuskan sesi utama; pemilik boleh membatalkan. **Tidak ada yang dicoba di Studio.**
+
+1. **Warna polos.** Rumput, trotoar, aspal, pohon, taman, dan perabot memakai SmoothPlastic dari satu palet (`config/town`). Neon hanya untuk lampu dan tepi plot terpilih. Warna colokan tidak dipakai di jalan; dijaga `tests/Town`.
+2. **Tidak ada Terrain lagi.** Rumput adalah jalur dua warna selebar 7 stud yang bersebelahan, bukan bertumpuk, supaya tidak berkedip (`server/lib/Turf`). Rumput di bawah plot sekarang milik kota, jadi tidak dibangun ulang saat plot diambil. Bukit adalah lima silinder bertingkat. Tanah di luar pagar ada dalam satu model yang tidak ikut streaming, supaya cakrawala tidak berlubang.
+3. **Kit jalan** ada di `server/lib/Props`: tuts penyeberangan, tanda level, tiga ubin khusus, lampu tiang mic, bangku flight case, pot drum, pagar tanaman ekualiser, pagar fader, taman piringan hitam, papan plot, dan bukit. Tiga pohonnya ada di `server/lib/Trees`.
+4. **Penyesuaian ke bulevar:** satu oktaf di setiap lajur (10 stud, bukan 14), dan meter di tiap lajur membesar ke arah jalannya. Tepi taman tengah memakai tepi yang sama dengan trotoar.
+5. **Tepi plot terpilih** (`client/world/PlotEdge`): lima ruas krem, dua amber, satu tomat, berulang mengelilingi plot dan menyala bergiliran. Pemain yang mematikan animasi melihat semuanya menyala.
+6. **Taman tema di plot kosong (D53) tetap ada**, dengan warna baru. Taman piringan hitam ditaruh di kiri dan kanannya. Plot pemain mendapat tiga, berlabel warna kota, yang hilang kalau ada studio atau jalan di situ.
+7. **Tiang gerbang** plot mengikuti gambar desain: arang dan krem, dengan blok warna kota. VIP tetap emas.
+8. **Font papan plot tetap Montserrat**, bukan Permanent Marker seperti di gambar, karena pemilik meminta font tulisan tangan dibuang (D57).
+9. **Yang tetap**, sesuai desain: gedung latar, pagar paranada, terowongan, Green Room, lobi, dan bentuk studio. Encore Hall dan bangunan Music Store tidak ada di desain, jadi tidak diubah; halaman tokonya ikut warna trotoar.
+10. **Jumlah Part peta** naik dari 11.226 menjadi 16.053. Yang membayang turun dari 6.753 menjadi 6.623, dan yang bertekstur dari 6.918 menjadi 976. Batas di `tests/Map` menjadi 16.500 Part dan 6.800 bayangan. Kalau berat di HP, kurangi dulu sambungan trotoar dan ubin khusus (`seam` dan `tile` di `config/town`), seperti saran desainnya.
+11. **Belum dibuat:** tuts yang berbunyi saat diinjak. Desain menyebutnya ide lanjutan.
+12. **Belum diuji:** semuanya di Studio dan di HP. Paling perlu dilihat: kelancaran, warna rumput di keempat kota, dan kedipan di tepi jalur dari jauh.

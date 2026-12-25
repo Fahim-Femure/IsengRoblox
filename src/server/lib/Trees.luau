@@ -1,107 +1,90 @@
 --!strict
--- Trees and bushes out of a few plain parts (D36), in the low-poly look of the models. Decoration: no
--- collisions, no taps.
-local hex = Color3.fromHex
-local TRUNK = { hex("#6F4429"), hex("#7A5233"), hex("#5E3B25") }
-local LEAVES = { hex("#4E8B3A"), hex("#5F9E43"), hex("#417A35"), hex("#6FA84A"), hex("#7FB04E") }
-local PINE = { hex("#2F6B45"), hex("#377A4E"), hex("#2A5E40") }
-local LIGHT, DARK = hex("#FAF6EF"), hex("#2B2A2E")
+-- The trees of the town (D58): shakers, level meters and mixer knobs on a trunk, out of a few plain parts.
+-- Decoration: no collisions, no taps.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local town = require(Shared:WaitForChild("config"):WaitForChild("town") :: ModuleScript) :: any
+
+local Kit = require(script.Parent:WaitForChild("Kit") :: ModuleScript) :: any
+
+local C: { [string]: Color3 } = {}
+for name, value in town.colors do
+	C[name] = Color3.fromHex(value)
+end
+local LEVELS = { C.fern, C.fern, C.teal, C.mustard, C.tomato }
+local SHRUBS = { C.fern, C.moss, C.sage }
 
 local Trees = {}
 
-local function part(name: string, size: Vector3, cf: CFrame, color: Color3, parent: Instance): Part
-	local p = Instance.new("Part")
-	p.Name = name
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.Size = size
-	p.CFrame = cf
-	p.Color = color
-	p.Material = Enum.Material.LeafyGrass
-	p.Parent = parent
-	return p
+local function trunk(at: CFrame, height: number, scale: number, parent: Instance)
+	Kit.at(at, parent, "Trunk").drum(0, 0, 0, 0.46 * scale, height, C.walnut)
 end
 
-local function trunk(base: CFrame, height: number, scale: number, color: Color3, parent: Instance)
-	local p = part(
-		"Trunk",
-		Vector3.new(height, 0.9 * scale, 0.9 * scale),
-		base * CFrame.new(0, height / 2, 0) * CFrame.Angles(0, 0, math.pi / 2),
-		color,
-		parent
-	)
-	p.Shape = Enum.PartType.Cylinder
-	p.Material = Enum.Material.Wood
+local function turned(at: Vector3, random: Random): CFrame
+	return CFrame.new(at) * CFrame.Angles(0, random:NextNumber(0, math.pi * 2), 0)
 end
 
--- A round tree standing on `at`; about 10 studs high at scale 1.
-function Trees.round(at: Vector3, scale: number, random: Random, parent: Instance)
-	local height = random:NextNumber(5.5, 8) * scale
-	local color = LEAVES[random:NextInteger(1, #LEAVES)]
-	local base = CFrame.new(at) * CFrame.Angles(0, random:NextNumber(0, math.pi * 2), 0)
-	trunk(base, height, scale, TRUNK[random:NextInteger(1, #TRUNK)], parent)
-	local crown = {
-		{ 0, height + 1.2 * scale, 0, 6.2 },
-		{ 1.9 * scale, height, 0.7 * scale, 4.4 },
-		{ -1.7 * scale, height + 0.3 * scale, -1 * scale, 4.7 },
-		{ -0.2 * scale, height + 2.9 * scale, 0.6 * scale, 4 },
-	}
-	for i, b in crown do
-		local d = b[4] * scale * random:NextNumber(0.92, 1.08)
-		local leaves = part(
-			"Leaves",
-			Vector3.new(d, d, d),
-			base * CFrame.new(b[1], b[2], b[3]),
-			color:Lerp(if i % 2 == 0 then LIGHT else DARK, 0.07),
-			parent
-		)
-		leaves.Shape = Enum.PartType.Ball
-		leaves.CastShadow = i <= 2
+-- A ball with a band round it; about 11 studs high at scale 1, like the others.
+function Trees.shaker(at: Vector3, scale: number, random: Random, parent: Instance)
+	local base = turned(at, random)
+	local k = Kit.at(base, parent, "Leaves")
+	local height = random:NextNumber(3.7, 5) * scale
+	trunk(base, height, scale, parent)
+	k.drum(0, height - 0.1, 0, 0.82 * scale, 0.9 * scale, C.amber)
+	local r = 3.1 * scale
+	local middle = height + 0.6 * scale + r
+	k.ball(0, middle, 0, r, if random:NextNumber() < 0.6 then C.fern else C.teal)
+	local band = k.drum(0, middle - 0.4 * scale, 0, r * 1.02, 0.8 * scale, C.cream)
+	band.CastShadow = false
+end
+
+-- Five discs on a stick, from green to red like a level meter.
+function Trees.level(at: Vector3, scale: number, random: Random, parent: Instance)
+	local base = turned(at, random)
+	local k = Kit.at(base, parent, "Leaves")
+	local foot = random:NextNumber(1.1, 1.9)
+	trunk(base, (foot + 8.2) * scale, scale * 0.9, parent)
+	for i, color in LEVELS do
+		local r = 3.95 - i * 0.6
+		local disc = k.drum(0, (foot + (i - 1) * 1.85) * scale, 0, r * scale, 1.45 * scale, color)
+		disc.CastShadow = i < 4
 	end
 end
 
--- A pine out of stacked, turned blocks; about 11 studs high at scale 1.
-function Trees.pine(at: Vector3, scale: number, random: Random, parent: Instance)
-	local color = PINE[random:NextInteger(1, #PINE)]
-	local base = CFrame.new(at)
-	trunk(base, 3 * scale, scale, TRUNK[random:NextInteger(1, #TRUNK)], parent)
-	local turn = random:NextNumber(0, math.pi)
+-- The knob of a mixer, with the line that shows where it is set.
+function Trees.knob(at: Vector3, scale: number, random: Random, parent: Instance)
+	local base = turned(at, random)
+	local k = Kit.at(base, parent, "Leaves")
+	local height = random:NextNumber(4, 5.2) * scale
+	trunk(base, height + 0.3, scale, parent)
+	local color = ({ C.teal, C.fern, C.mustard })[random:NextInteger(1, 3)]
+	-- Five squares turned against each other have twenty ridges.
 	for i = 0, 4 do
-		local w = (6.4 - i * 1.25) * scale
-		local layer = part(
-			"Leaves",
-			Vector3.new(w, 1.9 * scale, w),
-			base * CFrame.new(0, (3.1 + i * 1.75) * scale, 0) * CFrame.Angles(0, turn + i * 0.55, 0),
-			color:Lerp(LIGHT, i * 0.03),
-			parent
-		)
-		layer.CastShadow = i < 3
+		local ridge = k.box(0, height, 0, 5.2 * scale, 3.4 * scale, 5.2 * scale, color, nil, 0, i * 18)
+		ridge.CastShadow = i < 2
 	end
+	k.drum(0, height + 3.4 * scale, 0, 2.5 * scale, 0.75 * scale, color)
+	k.box(0, height + 4.15 * scale, -1.3 * scale, 0.5 * scale, 0.1, 1.7 * scale, C.cream)
 end
 
 function Trees.any(at: Vector3, scale: number, random: Random, parent: Instance)
-	if random:NextNumber() < 0.35 then
-		Trees.pine(at, scale, random, parent)
+	local kind = random:NextInteger(1, 3)
+	if kind == 1 then
+		Trees.shaker(at, scale, random, parent)
+	elseif kind == 2 then
+		Trees.level(at, scale, random, parent)
 	else
-		Trees.round(at, scale, random, parent)
+		Trees.knob(at, scale, random, parent)
 	end
 end
 
 function Trees.bush(at: Vector3, scale: number, random: Random, parent: Instance)
-	local color = LEAVES[random:NextInteger(1, #LEAVES)]
+	local k = Kit.at(CFrame.new(at), parent, "Bush")
+	local color = SHRUBS[random:NextInteger(1, #SHRUBS)]
 	for i = 1, 2 do
-		local d = random:NextNumber(2.2, 3.2) * scale
-		local leaves = part(
-			"Bush",
-			Vector3.new(d, d, d),
-			CFrame.new(at + Vector3.new((i - 1.5) * 1.6 * scale, d * 0.2, random:NextNumber(-0.4, 0.4))),
-			color,
-			parent
-		)
-		leaves.Shape = Enum.PartType.Ball
-		leaves.CastShadow = false
+		local r = random:NextNumber(1.1, 1.6) * scale
+		k.ball((1.5 - i) * 1.6 * scale, r * 0.4, random:NextNumber(-0.4, 0.4), r, color).CastShadow = false
 	end
 end
 

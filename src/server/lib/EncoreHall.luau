@@ -81,7 +81,18 @@ function EncoreHall.build(parent: Instance)
 	k.drum(0, FLOOR, 0, 5.4, 0.05, GOLD, M.Metal)
 	k.drum(0, FLOOR + 0.01, 0, 5.1, 0.06, CHARCOAL, M.Slate)
 	for i = 0, 4 do
-		k.box(0, FLOOR + 0.05, 0, 0.7, 0.06, 8.6, if i % 2 == 0 then AMBER else PINK, M.Neon, 0, i * 36)
+		k.box(
+			0,
+			FLOOR + 0.05 + i * 0.015,
+			0,
+			0.7,
+			0.06,
+			8.6,
+			if i % 2 == 0 then AMBER else PINK,
+			M.Neon,
+			0,
+			i * 36
+		)
 	end
 	ring(28, R + 0.05, 0.14, 0.2, 0.12, function(i)
 		return if i <= 14 then AMBER else PINK, M.Neon

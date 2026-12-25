@@ -1,19 +1,21 @@
 --!strict
 -- Something to see on every piece of open ground (D53): the gardens behind the stations, a different park on each
 -- plot that nobody has, and the four corners of the town. All with lib/Kit: x to the right as seen from the
--- street, z away from it, y up from the ground.
+-- street, z away from it, y up from the ground. In the plain colours of the town (D58): no material but Neon, for lamps.
 local Kit = require(script.Parent:WaitForChild("Kit") :: ModuleScript) :: any
+local Props = require(script.Parent:WaitForChild("Props") :: ModuleScript) :: any
 local Trees = require(script.Parent:WaitForChild("Trees") :: ModuleScript) :: any
 
 local hex = Color3.fromHex
 local M = Enum.Material
 
-local STONE, PAVING, SAND = hex("#B9B3AA"), hex("#CFC8BB"), hex("#E2CFA4")
-local WALNUT, OAK, CHARCOAL = hex("#6F4429"), hex("#B9844F"), hex("#2B2A2E")
-local CREAM, WHITE, INK = hex("#F3E7D1"), hex("#FAF6EF"), hex("#1B1A1D")
-local STEEL, GOLD, LIT = hex("#AEB4BE"), hex("#D9A441"), hex("#FFE3B0")
-local TOMATO, AMBER, TEAL, PLUM = hex("#DE5A3E"), hex("#F2A33A"), hex("#2E8C86"), hex("#6B4A8A")
-local WATER, HEDGE, LAWN = hex("#4F9CC0"), hex("#4E8B3A"), hex("#6F9A4F")
+local C = Props.colors
+local STONE, PAVING, SAND = C.aluminium, C.linen, hex("#E2CFA4")
+local WALNUT, OAK, CHARCOAL = C.walnut, hex("#B9844F"), C.charcoal
+local CREAM, WHITE, INK = C.cream, C.chalk, hex("#1B1A1D")
+local STEEL, GOLD, LIT = hex("#AEB4BE"), hex("#D9A441"), C.lamp
+local TOMATO, AMBER, TEAL, PLUM = C.tomato, C.amber, C.teal, hex("#6B4A8A")
+local WATER, HEDGE = hex("#4F9CC0"), C.fern
 local BLOOMS = { TOMATO, AMBER, hex("#F3C6D3"), WHITE, hex("#9B7BC4") }
 
 local Park = {}
@@ -21,7 +23,7 @@ local Park = {}
 -- Small things -----------------------------------------------------------------------
 
 local function path(k: any, x: number, z: number, w: number, d: number)
-	k.box(x, 0, z, w, 0.1, d, PAVING, M.Pavement)
+	k.box(x, 0, z, w, 0.1, d, PAVING)
 end
 
 local function tree(k: any, random: any, x: number, z: number, scale: number, parent: Instance)
@@ -30,8 +32,8 @@ end
 
 -- A flower bed with a wooden edge.
 local function bed(k: any, random: any, x: number, z: number, w: number, d: number)
-	k.box(x, 0, z, w, 0.55, d, WALNUT, M.Wood)
-	k.box(x, 0.1, z, w - 0.4, 0.7, d - 0.4, HEDGE, M.LeafyGrass)
+	k.box(x, 0, z, w, 0.55, d, WALNUT)
+	k.box(x, 0.1, z, w - 0.4, 0.7, d - 0.4, HEDGE)
 	local n = math.clamp(math.floor(w * d / 4), 4, 9)
 	for i = 1, n do
 		local bx = x + (random:NextNumber() - 0.5) * (w - 1)
@@ -45,33 +47,25 @@ end
 
 -- `turn`: 0 looks at the street, 90 to the left as seen from there.
 local function bench(k: any, x: number, z: number, turn: number)
-	local a = math.rad(turn)
-	local bx, bz = math.sin(a) * 0.75, math.cos(a) * 0.75
-	Kit.solid(k.box(x, 1.25, z, 4.6, 0.3, 1.5, OAK, M.Wood, 0, turn))
-	k.box(x + bx, 1.7, z + bz, 4.6, 1.3, 0.25, OAK, M.Wood, 0, turn)
-	k.box(x, 0, z, 3.6, 1.25, 0.9, CHARCOAL, M.Metal, 0, turn)
+	Kit.solid(Props.bench(k, x, z, turn, true))
 end
 
-local function lamp(k: any, x: number, z: number)
-	k.box(x, 0, z, 0.4, 9, 0.4, CHARCOAL, M.Metal)
-	k.box(x, 9, z, 1.5, 0.3, 1.5, CHARCOAL, M.Metal)
-	k.ball(x, 9.9, z, 0.75, LIT, M.Neon)
-end
+local lamp = Props.stand
 
 local function picnic(k: any, x: number, z: number)
-	k.box(x, 2, z, 5, 0.25, 2.4, OAK, M.Wood)
+	k.box(x, 2, z, 5, 0.25, 2.4, OAK)
 	for _, side in { -1, 1 } do
-		k.box(x, 1.1, z + side * 2, 5, 0.25, 0.9, OAK, M.Wood)
-		k.box(x + side * 1.8, 0, z, 0.3, 2, 4.2, WALNUT, M.Wood)
+		k.box(x, 1.1, z + side * 2, 5, 0.25, 0.9, OAK)
+		k.box(x + side * 1.8, 0, z, 0.3, 2, 4.2, WALNUT)
 	end
 end
 
 local function parasol(k: any, x: number, z: number, color: Color3)
 	k.drum(x, 1.9, z, 1.6, 0.2, WHITE)
-	k.drum(x, 0, z, 0.16, 7, STEEL, M.Metal)
-	k.drum(x, 6.2, z, 3.2, 0.5, color, M.Fabric)
-	k.drum(x, 6.7, z, 1.9, 0.5, WHITE, M.Fabric)
-	k.drum(x, 7.2, z, 0.8, 0.5, color, M.Fabric)
+	k.drum(x, 0, z, 0.16, 7, STEEL)
+	k.drum(x, 6.2, z, 3.2, 0.5, color)
+	k.drum(x, 6.7, z, 1.9, 0.5, WHITE)
+	k.drum(x, 7.2, z, 0.8, 0.5, color)
 	for i = 0, 2 do
 		local a = i * 2.1 + x
 		k.drum(x + 2.6 * math.cos(a), 0, z + 2.6 * math.sin(a), 0.65, 1.2, color)
@@ -86,15 +80,15 @@ local function bulbs(k: any, x0: number, z0: number, x1: number, z1: number, h: 
 		k.ball(x0 + (x1 - x0) * s, y, z0 + (z1 - z0) * s, 0.24, LIT, M.Neon)
 	end
 	for _, p in { { x0, z0 }, { x1, z1 } } do
-		k.box(p[1], 0, p[2], 0.3, h + 0.3, 0.3, WALNUT, M.Wood)
+		k.box(p[1], 0, p[2], 0.3, h + 0.3, 0.3, WALNUT)
 	end
 end
 
 -- A stall under a striped roof; `front` = 1 opens away from the street, -1 towards it.
 local function stall(k: any, x: number, z: number, front: number, color: Color3, goods: number)
 	for _, sx in { -3.6, 3.6 } do
-		k.box(x + sx, 0, z + front * 1.8, 0.3, 6.4, 0.3, WALNUT, M.Wood)
-		k.box(x + sx, 0, z - front * 1.8, 0.3, 7.6, 0.3, WALNUT, M.Wood)
+		k.box(x + sx, 0, z + front * 1.8, 0.3, 6.4, 0.3, WALNUT)
+		k.box(x + sx, 0, z - front * 1.8, 0.3, 7.6, 0.3, WALNUT)
 	end
 	for i = 0, 4 do
 		k.box(
@@ -105,13 +99,13 @@ local function stall(k: any, x: number, z: number, front: number, color: Color3,
 			0.25,
 			5.2,
 			if i % 2 == 0 then color else WHITE,
-			M.Fabric,
+			nil,
 			front * 14
 		)
 	end
-	Kit.solid(k.box(x, 0, z + front * 1.2, 7.4, 2.4, 1.6, OAK, M.Wood))
+	Kit.solid(k.box(x, 0, z + front * 1.2, 7.4, 2.4, 1.6, OAK))
 	for i = -1, 1 do
-		k.box(x + i * 2.4, 2.4, z + front * 1.2, 1.9, 0.6, 1.3, WALNUT, M.Wood)
+		k.box(x + i * 2.4, 2.4, z + front * 1.2, 1.9, 0.6, 1.3, WALNUT)
 		if goods == 1 then -- records, standing in crates
 			for r = 0, 2 do
 				k.disc(
@@ -141,21 +135,11 @@ local function truck(k: any, x: number, z: number, color: Color3, treat: number)
 	Kit.solid(k.box(x, 1.2, z, 13, 7, 6.4, color))
 	k.box(x, 1.2, z, 13.2, 1.2, 6.6, WHITE)
 	k.box(x + 8, 1.2, z, 3.4, 4.6, 6, color)
-	k.box(x + 9.4, 3.4, z, 0.9, 2, 5.2, hex("#7FA7B5"), M.Glass)
+	k.box(x + 9.4, 3.4, z, 0.9, 2, 5.2, hex("#7FA7B5"))
 	k.box(x - 0.5, 3.6, z - 3.2, 7, 2.8, 0.3, LIT, M.Neon)
-	k.box(x - 0.5, 3.2, z - 3.9, 7.6, 0.25, 1.4, STEEL, M.Metal)
+	k.box(x - 0.5, 3.2, z - 3.9, 7.6, 0.25, 1.4, STEEL)
 	for i = 0, 5 do
-		k.box(
-			x - 4 + i * 1.4,
-			6.7,
-			z - 4.3,
-			1.4,
-			0.2,
-			2.6,
-			if i % 2 == 0 then TOMATO else WHITE,
-			M.Fabric,
-			-16
-		)
+		k.box(x - 4 + i * 1.4, 6.7, z - 4.3, 1.4, 0.2, 2.6, if i % 2 == 0 then TOMATO else WHITE, nil, -16)
 	end
 	for _, wx in { -4, 7 } do
 		for _, wz in { -3.4, 2.7 } do
@@ -184,36 +168,35 @@ end
 -- Statues for the ends of the gardens ------------------------------------------------
 
 local function plinth(k: any, x: number, z: number)
-	Kit.solid(k.box(x, 0, z, 6, 1, 6, STONE, M.Concrete))
-	k.box(x, 1, z, 4.4, 2.2, 4.4, WHITE, M.Marble)
-	k.box(x, 3.2, z, 5, 0.4, 5, STONE, M.Concrete)
+	Kit.solid(k.box(x, 0, z, 6, 1, 6, STONE))
+	k.box(x, 1, z, 4.4, 2.2, 4.4, WHITE)
+	k.box(x, 3.2, z, 5, 0.4, 5, STONE)
 end
 
 local function gramophone(k: any, x: number, z: number)
 	plinth(k, x, z)
-	k.box(x, 3.6, z, 3.4, 1.4, 3.4, WALNUT, M.Wood)
+	k.box(x, 3.6, z, 3.4, 1.4, 3.4, WALNUT)
 	k.drum(x, 5, z, 1.5, 0.2, INK)
 	k.drum(x, 5.2, z, 0.5, 0.1, TOMATO)
-	k.bar({ x + 1.2, 5, z + 1.2 }, { x + 1.4, 7.4, z + 1.4 }, 0.4, GOLD, M.Metal)
+	k.bar({ x + 1.2, 5, z + 1.2 }, { x + 1.4, 7.4, z + 1.4 }, 0.4, GOLD)
 	for i = 0, 5 do
 		local s = i / 5
 		k.bar(
 			{ x + 1.4 - 2.6 * s, 7.4 + 1.5 * s, z + 1.4 - 2.8 * s },
 			{ x + 1.4 - 2.6 * s - 0.5, 7.7 + 1.5 * s, z + 1.4 - 2.8 * s - 0.55 },
 			0.7 + 4 * s * s,
-			GOLD,
-			M.Metal
+			GOLD
 		)
 	end
 end
 
 local function recordFountain(k: any, x: number, z: number)
-	Kit.solid(k.drum(x, 0, z, 5.4, 1.2, STONE, M.Concrete))
-	k.drum(x, 1.05, z, 4.8, 0.25, WATER, M.Glass)
-	k.drum(x, 1.2, z, 0.6, 3.4, STONE, M.Concrete)
+	Kit.solid(k.drum(x, 0, z, 5.4, 1.2, STONE))
+	k.drum(x, 1.05, z, 4.8, 0.25, WATER)
+	k.drum(x, 1.2, z, 0.6, 3.4, STONE)
 	k.drum(x, 4.6, z, 2.8, 0.35, INK)
 	k.drum(x, 4.95, z, 1, 0.1, AMBER)
-	k.drum(x, 5, z, 0.35, 2, STONE, M.Concrete)
+	k.drum(x, 5, z, 0.35, 2, STONE)
 	k.drum(x, 7, z, 1.6, 0.3, INK)
 	k.drum(x, 7.3, z, 0.6, 0.1, TEAL)
 	for i = 0, 5 do
@@ -222,8 +205,7 @@ local function recordFountain(k: any, x: number, z: number)
 			{ x + 2.6 * math.cos(a), 4.7, z + 2.6 * math.sin(a) },
 			{ x + 3.5 * math.cos(a), 1.3, z + 3.5 * math.sin(a) },
 			0.25,
-			hex("#A9DCEB"),
-			M.Glass
+			hex("#A9DCEB")
 		)
 	end
 end
@@ -232,16 +214,10 @@ end
 local function goldenNotes(k: any, x: number, z: number)
 	plinth(k, x, z)
 	for _, side in { -1.4, 1.4 } do
-		k.ball(x + side - 0.6, 4.7 + side * 0.15, z, 1, GOLD, M.Metal)
-		k.bar(
-			{ x + side + 0.2, 4.8 + side * 0.15, z },
-			{ x + side + 0.2, 9.4 + side * 0.15, z },
-			0.4,
-			GOLD,
-			M.Metal
-		)
+		k.ball(x + side - 0.6, 4.7 + side * 0.15, z, 1, GOLD)
+		k.bar({ x + side + 0.2, 4.8 + side * 0.15, z }, { x + side + 0.2, 9.4 + side * 0.15, z }, 0.4, GOLD)
 	end
-	k.box(x + 0.2, 8.9, z, 3.4, 1, 0.5, GOLD, M.Metal, 0, 0, -6)
+	k.box(x + 0.2, 8.9, z, 3.4, 1, 0.5, GOLD, nil, 0, 0, -6)
 end
 
 local function guitarStatue(k: any, x: number, z: number)
@@ -249,8 +225,8 @@ local function guitarStatue(k: any, x: number, z: number)
 	k.disc(x, 5.6, z - 0.6, 2.1, 1.2, TOMATO)
 	k.disc(x, 7.9, z - 0.6, 1.6, 1.2, TOMATO)
 	k.disc(x, 6.8, z - 0.75, 0.6, 1.2, INK)
-	k.box(x, 8.6, z, 0.7, 6.4, 0.6, WALNUT, M.Wood)
-	k.box(x, 15, z, 1.2, 1.7, 0.6, OAK, M.Wood)
+	k.box(x, 8.6, z, 0.7, 6.4, 0.6, WALNUT)
+	k.box(x, 15, z, 1.2, 1.7, 0.6, OAK)
 end
 
 local STATUES = { gramophone, recordFountain, goldenNotes, guitarStatue }
@@ -258,15 +234,15 @@ local STATUES = { gramophone, recordFountain, goldenNotes, guitarStatue }
 -- Half-way down a garden --------------------------------------------------------------
 
 local function busker(k: any, x: number, z: number)
-	k.drum(x, 0, z, 3.4, 0.6, WALNUT, M.Wood)
+	k.drum(x, 0, z, 3.4, 0.6, WALNUT)
 	k.drum(x, 0.6, z - 1.4, 0.7, 0.12, CHARCOAL)
-	k.bar({ x, 0.7, z - 1.4 }, { x, 4.6, z - 1.4 }, 0.16, STEEL, M.Metal)
+	k.bar({ x, 0.7, z - 1.4 }, { x, 4.6, z - 1.4 }, 0.16, STEEL)
 	k.ball(x, 4.8, z - 1.4, 0.36, CHARCOAL)
 	k.box(x + 1.8, 0.6, z + 1, 1.6, 1.8, 1, CHARCOAL)
 	k.disc(x + 1.8, 1.5, z + 0.4, 0.6, 0.2, AMBER)
-	k.box(x - 1.9, 0.6, z + 0.6, 1.3, 0.3, 2.8, PLUM, M.Fabric) -- the open case, with coins
+	k.box(x - 1.9, 0.6, z + 0.6, 1.3, 0.3, 2.8, PLUM) -- the open case, with coins
 	for i = 0, 3 do
-		k.drum(x - 2.1 + (i % 2) * 0.5, 0.9, z + i * 0.45, 0.14, 0.08, GOLD, M.Metal)
+		k.drum(x - 2.1 + (i % 2) * 0.5, 0.9, z + i * 0.45, 0.14, 0.08, GOLD)
 	end
 end
 
@@ -275,27 +251,27 @@ local function kiosk(k: any, x: number, z: number)
 	k.box(x, 7, z, 5, 0.5, 6, CREAM)
 	k.box(x, 7.5, z, 3, 0.7, 3.6, TEAL)
 	k.box(x - 1.85, 3, z, 0.2, 2.6, 3.4, LIT, M.Neon)
-	k.box(x - 2.3, 2.6, z, 1, 0.2, 4, WALNUT, M.Wood)
+	k.box(x - 2.3, 2.6, z, 1, 0.2, 4, WALNUT)
 	for i = 0, 3 do
 		k.box(x - 2.4, 2.8, z - 1.5 + i, 0.6, 0.12, 0.8, BLOOMS[i + 1])
 	end
 end
 
 local function chess(k: any, x: number, z: number)
-	k.drum(x, 0, z, 0.4, 2, STONE, M.Concrete)
+	k.drum(x, 0, z, 0.4, 2, STONE)
 	k.box(x, 2, z, 2.6, 0.25, 2.6, WHITE)
 	for i = 0, 7 do
 		k.box(x - 0.98 + (i % 4) * 0.65, 2.02, z - 0.33 + (i // 4) * 0.65, 0.33, 0.26, 0.33, INK)
 	end
 	for _, side in { -2.2, 2.2 } do
-		k.drum(x, 0, z + side, 0.8, 1.2, STONE, M.Concrete)
+		k.drum(x, 0, z + side, 0.8, 1.2, STONE)
 	end
 end
 
 local function flowerCart(k: any, random: any, x: number, z: number)
-	k.box(x, 1.6, z, 2.4, 0.8, 4.4, hex("#4B78B8"), M.Wood)
+	k.box(x, 1.6, z, 2.4, 0.8, 4.4, hex("#4B78B8"))
 	for _, wz in { -1.4, 1.4 } do
-		k.bar({ x - 1.4, 1.1, z + wz }, { x + 1.4, 1.1, z + wz }, 2.2, WALNUT, M.Wood)
+		k.bar({ x - 1.4, 1.1, z + wz }, { x + 1.4, 1.1, z + wz }, 2.2, WALNUT)
 	end
 	for i = 0, 7 do
 		k.ball(
@@ -316,7 +292,6 @@ function Park.garden(at: CFrame, width: number, z0: number, z1: number, index: n
 	local k = Kit.at(at, folder, "Garden")
 	local random = Random.new(60 + index)
 	local middle = width / 2
-	Kit.solid(k.box(middle, -1, z1 / 2, width, 0.98, z1, LAWN, M.Grass)) -- also under the station
 	path(k, middle, (z0 + z1) / 2, 4.6, z1 - z0 - 2)
 	for i = 0, 3 do
 		local z = z0 + 5 + i * 9
@@ -330,7 +305,7 @@ function Park.garden(at: CFrame, width: number, z0: number, z1: number, index: n
 	end
 	local corner = z0 + 43
 	local kind = (index - 1) % 4
-	k.drum(middle, 0, corner, 7, 0.12, PAVING, M.Pavement)
+	k.drum(middle, 0, corner, 7, 0.12, PAVING)
 	if kind == 0 then
 		busker(k, middle + 3, corner)
 	elseif kind == 1 then
@@ -353,7 +328,7 @@ function Park.garden(at: CFrame, width: number, z0: number, z1: number, index: n
 			lamp(k, width - 3.6, z + 5)
 		end
 	end
-	k.drum(middle, 0, last, 7.4, 0.12, PAVING, M.Pavement)
+	k.drum(middle, 0, last, 7.4, 0.12, PAVING)
 	STATUES[kind + 1](k, middle, last)
 	bulbs(k, 1, corner - 9, 1, corner + 9, 9)
 	bulbs(k, width - 1, corner - 9, width - 1, corner + 9, 9)
@@ -371,8 +346,11 @@ type Theme = (k: any, random: any, folder: Instance) -> ()
 
 -- What every park has: the way in, one across, trees and beds around the edges.
 local function common(k: any, random: any, folder: Instance, cross: number)
-	path(k, 130, cross / 2 + 8, 8, cross - 16)
+	path(k, 130, cross / 2, 10, cross) -- from the crossing, under the sign
 	path(k, 130, cross, 236, 5)
+	-- Beside the way in, where the fence ends.
+	Props.pot(k, 112.5, 0, 5, 1.1, TOMATO)
+	Props.pot(k, 147.5, 0, 5, 1.1, TEAL)
 	for i = 0, 10 do
 		local x = 10 + i * 24
 		if math.abs(x - 130) > 30 then
@@ -397,9 +375,9 @@ end
 
 local function openAirStage(k: any, random: any, folder: Instance)
 	common(k, random, folder, 34)
-	Kit.solid(k.box(130, 0, 70, 44, 2.4, 20, WALNUT, M.WoodPlanks))
+	Kit.solid(k.box(130, 0, 70, 44, 2.4, 20, WALNUT))
 	k.box(130, 2.4, 60.3, 44, 0.2, 0.6, AMBER)
-	k.box(130, 2.4, 79, 40, 13, 0.6, PLUM, M.Fabric)
+	k.box(130, 2.4, 79, 40, 13, 0.6, PLUM)
 	k.disc(130, 9, 78, 3.4, 0.6, AMBER)
 	k.disc(130, 9, 77.8, 1.1, 0.6, PLUM)
 	for _, z in { 62, 72 } do
@@ -416,16 +394,16 @@ local function openAirStage(k: any, random: any, folder: Instance)
 	for _, x in { 104, 156 } do
 		for i = 0, 2 do
 			k.box(x, i * 4.4, 66, 5, 4.2, 5, CHARCOAL)
-			k.disc(x, 2.2 + i * 4.4, 63.2, 1.6, 0.4, STEEL, M.Metal)
+			k.disc(x, 2.2 + i * 4.4, 63.2, 1.6, 0.4, STEEL)
 			k.disc(x, 2.2 + i * 4.4, 63, 0.7, 0.4, AMBER)
 		end
 	end
-	k.bar({ 130, 2.6, 64 }, { 130, 7, 64 }, 0.2, STEEL, M.Metal)
+	k.bar({ 130, 2.6, 64 }, { 130, 7, 64 }, 0.2, STEEL)
 	k.ball(130, 7.2, 64, 0.45, CHARCOAL)
 	for row = 0, 2 do
 		for i = -2, 2 do
 			if i ~= 0 then
-				Kit.solid(k.box(130 + i * 10, 0, 41 + row * 6, 8, 1.3, 1.5, OAK, M.Wood))
+				Kit.solid(k.box(130 + i * 10, 0, 41 + row * 6, 8, 1.3, 1.5, OAK))
 			end
 		end
 	end
@@ -448,7 +426,7 @@ local function market(k: any, random: any, folder: Instance)
 		stall(k, x, 57, -1, colors[(i - 1) % 5 + 1], if i % 2 == 1 then 1 else i)
 		stall(k, x, 33, 1, colors[(i + 1) % 5 + 1], if i % 2 == 0 then 1 else i)
 	end
-	k.drum(130, 0, 46, 13, 0.12, PAVING, M.Pavement)
+	k.drum(130, 0, 46, 13, 0.12, PAVING)
 	recordFountain(k, 130, 47)
 	for _, x in { 33, 99, 161, 227 } do
 		bulbs(k, x, 37, x, 53, 10)
@@ -473,30 +451,30 @@ local function courts(k: any, random: any, folder: Instance)
 	for _, side in { -1, 1 } do
 		local x = 66 + side * 28.8
 		k.box(x, 0.02, 54, 0.4, 0.13, 36, WHITE)
-		k.box(x - side * 5, 0.03, 54, 10, 0.12, 11, TEAL)
-		k.box(x + side * 1.5, 0, 54, 0.8, 11, 0.8, CHARCOAL, M.Metal)
+		k.box(x - side * 5, 0.015, 54, 10, 0.12, 11, TEAL)
+		k.box(x + side * 1.5, 0, 54, 0.8, 11, 0.8, CHARCOAL)
 		k.box(x - side * 0.6, 9, 54, 0.3, 4, 6, WHITE)
-		k.drum(x - side * 1.8, 9.8, 54, 1.1, 0.2, TOMATO, M.Metal)
+		k.drum(x - side * 1.8, 9.8, 54, 1.1, 0.2, TOMATO)
 	end
 	k.ball(74, 0.9, 47, 0.8, hex("#D8824A"))
 	for i = 0, 2 do
-		Kit.solid(k.box(66, 0, 76 + i * 2, 40, 1.4 + i * 1.4, 2, if i == 1 then CREAM else STONE, M.Concrete))
+		Kit.solid(k.box(66, 0, 76 + i * 2, 40, 1.4 + i * 1.4, 2, if i == 1 then CREAM else STONE))
 	end
 	-- Skate park
-	k.box(196, 0, 54, 66, 0.12, 38, hex("#A9A6A0"), M.Concrete)
+	k.box(196, 0, 54, 66, 0.12, 38, hex("#A9A6A0"))
 	for _, side in { -1, 1 } do
 		local x = 196 + side * 29
 		for i = 0, 4 do
-			Kit.solid(k.box(x + side * i * 0.9, 0, 54, 2, 0.4 + i * i * 0.38, 26, hex("#8F8C87"), M.Concrete))
+			Kit.solid(k.box(x + side * i * 0.9, 0, 54, 2, 0.4 + i * i * 0.38, 26, hex("#8F8C87")))
 		end
-		k.bar({ x + side * 4, 6.7, 41 }, { x + side * 4, 6.7, 67 }, 0.3, TOMATO, M.Metal)
+		k.bar({ x + side * 4, 6.7, 41 }, { x + side * 4, 6.7, 67 }, 0.3, TOMATO)
 	end
 	k.box(196, 0, 54, 12, 1.4, 8, AMBER)
 	k.box(187.8, 0, 54, 5, 0.3, 8, AMBER, nil, 0, 0, -16)
 	k.box(204.2, 0, 54, 5, 0.3, 8, AMBER, nil, 0, 0, 16)
-	k.bar({ 182, 1.9, 66 }, { 210, 1.9, 66 }, 0.3, STEEL, M.Metal)
+	k.bar({ 182, 1.9, 66 }, { 210, 1.9, 66 }, 0.3, STEEL)
 	for _, x in { 184, 196, 208 } do
-		k.box(x, 0, 66, 0.25, 1.9, 0.25, STEEL, M.Metal)
+		k.box(x, 0, 66, 0.25, 1.9, 0.25, STEEL)
 	end
 	bench(k, 122, 48, 0)
 	bench(k, 138, 48, 0)
@@ -507,17 +485,17 @@ end
 local function pondGarden(k: any, random: any, folder: Instance)
 	common(k, random, folder, 22)
 	for _, p in { { 76, 54, 19 }, { 98, 57, 15 }, { 57, 58, 13 } } do
-		k.drum(p[1], 0, p[2], p[3] + 1.4, 0.14, SAND, M.Sand)
+		k.drum(p[1], 0, p[2], p[3] + 1.4, 0.14, SAND)
 	end
 	for _, p in { { 76, 54, 19 }, { 98, 57, 15 }, { 57, 58, 13 } } do
-		k.drum(p[1], 0.04, p[2], p[3], 0.16, WATER, M.Glass)
+		k.drum(p[1], 0.04, p[2], p[3], 0.16, WATER)
 	end
 	for i = 0, 8 do
 		local a = math.pi * i / 8
 		local z = 34 + i * 5
-		k.box(86, 0.6 + 3 * math.sin(a), z, 6, 0.4, 5.2, OAK, M.WoodPlanks, math.deg(math.cos(a)) * -0.35)
+		k.box(86, 0.6 + 3 * math.sin(a), z, 6, 0.4, 5.2, OAK, nil, math.deg(math.cos(a)) * -0.35)
 		for _, x in { 83.2, 88.8 } do
-			k.box(x, 0.6 + 3 * math.sin(a), z, 0.3, 2.6, 0.3, TOMATO, M.Wood)
+			k.box(x, 0.6 + 3 * math.sin(a), z, 0.3, 2.6, 0.3, TOMATO)
 		end
 	end
 	for i = 1, 7 do
@@ -533,8 +511,8 @@ local function pondGarden(k: any, random: any, folder: Instance)
 		k.box(d[1] - 1.05, 1.35, d[2], 0.4, 0.2, 0.3, TOMATO)
 	end
 	-- A pavilion to play in
-	k.drum(190, 0, 54, 11, 1, STONE, M.Concrete)
-	k.drum(190, 1, 54, 10, 0.2, OAK, M.WoodPlanks)
+	k.drum(190, 0, 54, 11, 1, STONE)
+	k.drum(190, 1, 54, 10, 0.2, OAK)
 	for i = 0, 5 do
 		local a = i * math.pi / 3
 		k.drum(190 + 9 * math.cos(a), 1.2, 54 + 9 * math.sin(a), 0.4, 8.6, WHITE)
@@ -542,7 +520,7 @@ local function pondGarden(k: any, random: any, folder: Instance)
 	for i = 0, 4 do
 		k.drum(190, 9.8 + i * 1.2, 54, 11.5 - i * 2.4, 1.2, if i % 2 == 0 then TEAL else CREAM)
 	end
-	k.ball(190, 16.4, 54, 0.9, GOLD, M.Metal)
+	k.ball(190, 16.4, 54, 0.9, GOLD)
 	path(k, 190, 33, 5, 20)
 	for _, x in { 172, 208 } do
 		bench(k, x, 48, if x < 190 then -60 else 60)
@@ -565,7 +543,7 @@ end
 
 local function foodTrucks(k: any, random: any, folder: Instance)
 	common(k, random, folder, 34)
-	k.box(130, 0, 52, 150, 0.12, 34, hex("#C9B79A"), M.Pavement)
+	k.box(130, 0, 52, 150, 0.12, 34, hex("#C9B79A"))
 	truck(k, 74, 62, TEAL, 1)
 	truck(k, 112, 64, AMBER, 2)
 	truck(k, 150, 64, hex("#C4553B"), 4)
@@ -596,40 +574,40 @@ local function playground(k: any, random: any, folder: Instance)
 	-- Trampolines that are drums
 	for i, x in { 26, 42, 58 } do
 		k.drum(x, 0, 56, 6 - i * 0.7, 2, if i % 2 == 0 then TEAL else TOMATO)
-		k.drum(x, 1.8, 56, 6.3 - i * 0.7, 0.4, STEEL, M.Metal)
+		k.drum(x, 1.8, 56, 6.3 - i * 0.7, 0.4, STEEL)
 		k.drum(x, 2, 56, 5.4 - i * 0.7, 0.3, WHITE)
 	end
 	-- Slide
-	k.box(96, 0, 62, 24, 0.3, 20, SAND, M.Sand)
+	k.box(96, 0, 62, 24, 0.3, 20, SAND)
 	for _, x in { 89, 93 } do
 		for _, z in { 66, 70 } do
-			k.box(x, 0, z, 0.5, 12, 0.5, WALNUT, M.Wood)
+			k.box(x, 0, z, 0.5, 12, 0.5, WALNUT)
 		end
 	end
-	k.box(91, 7.4, 68, 5, 0.4, 5, OAK, M.WoodPlanks)
+	k.box(91, 7.4, 68, 5, 0.4, 5, OAK)
 	k.box(91, 12, 68, 6.4, 0.5, 6.4, TOMATO)
 	k.box(91, 12.5, 68, 4, 1.2, 4, TOMATO)
 	k.bar({ 93, 7.6, 67 }, { 104, 0.6, 61 }, 2.2, AMBER)
 	for i = 0, 5 do
-		k.box(88.2, 1 + i * 1.2, 68, 0.3, 0.25, 3.4, OAK, M.Wood)
+		k.box(88.2, 1 + i * 1.2, 68, 0.3, 0.25, 3.4, OAK)
 	end
 	-- Xylophone to climb
 	for i, color in { TOMATO, AMBER, hex("#E3C64B"), hex("#4F8A5B"), TEAL, hex("#4B78B8"), PLUM } do
 		k.box(150 + i * 4.4, 0, 62, 3.4, 10 - i * 0.8, 1.2, color)
-		k.disc(150 + i * 4.4, 9 - i * 0.8, 61.2, 0.4, 0.3, STEEL, M.Metal)
+		k.disc(150 + i * 4.4, 9 - i * 0.8, 61.2, 0.4, 0.3, STEEL)
 	end
 	-- Swings
 	for _, x in { 204, 228 } do
 		for _, z in { -3, 3 } do
-			k.bar({ x, 11, 58 }, { x, 0, 58 + z }, 0.5, TEAL, M.Metal)
+			k.bar({ x, 11, 58 }, { x, 0, 58 + z }, 0.5, TEAL)
 		end
 	end
-	k.bar({ 204, 11, 58 }, { 228, 11, 58 }, 0.5, TEAL, M.Metal)
+	k.bar({ 204, 11, 58 }, { 228, 11, 58 }, 0.5, TEAL)
 	for _, x in { 210, 216, 222 } do
 		for _, side in { -1, 1 } do
-			k.bar({ x + side, 11, 58 }, { x + side, 2.6, 58 }, 0.12, STEEL, M.Metal)
+			k.bar({ x + side, 11, 58 }, { x + side, 2.6, 58 }, 0.12, STEEL)
 		end
-		k.box(x, 2.4, 58, 2.4, 0.25, 1.2, WALNUT, M.Wood)
+		k.box(x, 2.4, 58, 2.4, 0.25, 1.2, WALNUT)
 	end
 	for _, x in { 128, 140 } do
 		bench(k, x, 54, 0)
@@ -640,20 +618,26 @@ end
 local THEMES: { Theme } = { openAirStage, market, courts, pondGarden, foodTrucks, playground }
 Park.THEMES = #THEMES
 
+-- On either side of a park the grass is mown like a record: how far from the street, and how large.
+local GARDEN = { z = 44, r = 20 }
+local LABELS = { TOMATO, AMBER, TEAL, C.mustard }
+
 -- Woods behind and beside a park, as far as the plot goes.
 local function woods(k: any, random: any, width: number, side: number, folder: Instance)
 	path(k, width / 2, 104, width - 2 * side, 4)
 	for x = 10, width - 10, 20 do
-		for _, z in { 96, 116, 131 } do
-			if random:NextNumber() < 0.5 then
+		for _, z in { 96, 118, 140, 162 } do
+			if random:NextNumber() < 0.3 then
 				local at = z + random:NextNumber(-3, 3)
 				tree(k, random, x + random:NextNumber(-6, 6), at, random:NextNumber(1.1, 1.7), folder)
 			end
 		end
 	end
 	for _, edge in { side / 2, width - side / 2 } do
-		for z = 18, 78, 30 do
-			tree(k, random, edge + random:NextNumber(-7, 7), z, random:NextNumber(1, 1.5), folder)
+		for _, z in { GARDEN.z - GARDEN.r - 7, GARDEN.z + GARDEN.r + 9 } do
+			for _, dx in { -14, 14 } do
+				tree(k, random, edge + dx + random:NextNumber(-5, 5), z, random:NextNumber(0.9, 1.3), folder)
+			end
 		end
 	end
 	for x = side + 26, width - side - 26, 69 do
@@ -671,6 +655,10 @@ function Park.free(at: CFrame, width: number, index: number, parent: Instance)
 	local side = (width - 260) / 2
 	THEMES[index % #THEMES + 1](Kit.at(at * CFrame.new(-side, 0, 0), folder, "Park"), random, folder)
 	woods(Kit.at(at, folder, "Park"), random, width, side, folder)
+	local garden = Kit.at(at, folder, "RecordGarden")
+	for i, x in { side / 2, width - side / 2 } do
+		Props.record(garden, x, GARDEN.z, GARDEN.r, LABELS[(index * 2 + i) % #LABELS + 1])
+	end
 	folder.Parent = parent
 end
 
@@ -678,13 +666,13 @@ end
 
 -- A car park with the bus of a band on tour. 44 wide, 80 deep.
 local function tourBus(k: any, random: any, folder: Instance)
-	k.box(22, 0, 34, 42, 0.12, 52, hex("#4A4850"), M.Asphalt)
+	k.box(22, 0, 34, 42, 0.12, 52, C.graphite)
 	for i = 0, 6 do
 		k.box(5 + i * 5.7, 0.02, 16, 0.3, 0.13, 12, WHITE)
 	end
 	Kit.solid(k.box(22, 1.4, 44, 34, 8.4, 8, TOMATO))
 	k.box(22, 1.4, 44, 34.2, 1.4, 8.2, CHARCOAL)
-	k.box(22, 5.6, 44, 34.3, 2.6, 8.3, hex("#7FA7B5"), M.Glass)
+	k.box(22, 5.6, 44, 34.3, 2.6, 8.3, hex("#7FA7B5"))
 	k.box(22, 3.2, 44, 34.3, 0.9, 8.3, AMBER)
 	k.disc(31, 5.4, 39.6, 2.6, 0.4, WHITE)
 	k.disc(31, 5.4, 39.4, 1, 0.4, TOMATO)
@@ -696,7 +684,7 @@ local function tourBus(k: any, random: any, folder: Instance)
 	for i, x in { 8, 19.4, 30.8 } do -- vans
 		local color = BLOOMS[i % 5 + 1]
 		Kit.solid(k.box(x, 0.9, 16, 4.6, 4.2, 9, color))
-		k.box(x, 3.1, 11.9, 4.2, 1.6, 1, hex("#7FA7B5"), M.Glass)
+		k.box(x, 3.1, 11.9, 4.2, 1.6, 1, hex("#7FA7B5"))
 		for _, wx in { -2, 2 } do
 			for _, wz in { 13, 19 } do
 				k.bar({ x + wx - 0.4, 0.9, wz }, { x + wx + 0.4, 0.9, wz }, 1.8, INK)
@@ -714,28 +702,28 @@ end
 -- Where the crowd sleeps before a festival.
 local function campsite(k: any, random: any, folder: Instance)
 	path(k, 22, 18, 5, 34)
-	k.drum(22, 0, 42, 7, 0.12, SAND, M.Sand)
+	k.drum(22, 0, 42, 7, 0.12, SAND)
 	for i = 0, 7 do
 		local a = i * math.pi / 4
-		k.ball(22 + 2.2 * math.cos(a), 0.4, 42 + 2.2 * math.sin(a), 0.6, STONE, M.Slate)
+		k.ball(22 + 2.2 * math.cos(a), 0.4, 42 + 2.2 * math.sin(a), 0.6, STONE)
 	end
-	k.bar({ 20.8, 0.5, 41 }, { 23.2, 0.9, 43 }, 0.6, WALNUT, M.Wood)
-	k.bar({ 23.2, 0.5, 41 }, { 20.8, 0.9, 43 }, 0.6, WALNUT, M.Wood)
+	k.bar({ 20.8, 0.5, 41 }, { 23.2, 0.9, 43 }, 0.6, WALNUT)
+	k.bar({ 23.2, 0.5, 41 }, { 20.8, 0.9, 43 }, 0.6, WALNUT)
 	k.ball(22, 1.5, 42, 0.9, AMBER, M.Neon)
 	k.ball(22, 2.5, 42, 0.5, TOMATO, M.Neon)
 	for _, side in { -1, 1 } do
-		k.bar({ 22 + side * 5.4, 0.7, 40 }, { 22 + side * 5.4, 0.7, 44.4 }, 1.3, WALNUT, M.Wood)
+		k.bar({ 22 + side * 5.4, 0.7, 40 }, { 22 + side * 5.4, 0.7, 44.4 }, 1.3, WALNUT)
 	end
 	for i, p in { { 7, 30 }, { 37, 30 }, { 6, 50 }, { 38, 50 }, { 22, 62 } } do
 		local color = ({ TOMATO, TEAL, AMBER, PLUM, hex("#4B78B8") })[i]
 		for _, side in { -1, 1 } do
-			k.box(p[1] + side * 2, 2, p[2], 6.2, 0.2, 8, color, M.Fabric, 0, 0, side * 52)
+			k.box(p[1] + side * 2, 2, p[2], 6.2, 0.2, 8, color, nil, 0, 0, side * 52)
 		end
-		k.box(p[1], 0.05, p[2], 7, 0.1, 7.6, CHARCOAL, M.Fabric)
+		k.box(p[1], 0.05, p[2], 7, 0.1, 7.6, CHARCOAL)
 	end
 	for i, x in { 4, 40 } do
-		k.box(x, 0, 14, 0.3, 11, 0.3, WALNUT, M.Wood)
-		k.box(x + 1.7, 8.6, 14, 3.2, 2.2, 0.12, BLOOMS[i], M.Fabric)
+		k.box(x, 0, 14, 0.3, 11, 0.3, WALNUT)
+		k.box(x + 1.7, 8.6, 14, 3.2, 2.2, 0.12, BLOOMS[i])
 	end
 	bulbs(k, 8, 22, 36, 22, 9)
 	for _, p in { { 4, 70 }, { 18, 74 }, { 32, 71 }, { 42, 64 } } do
@@ -748,17 +736,17 @@ local function waterTower(k: any, random: any, folder: Instance)
 	path(k, 22, 22, 5, 40)
 	for _, sx in { -1, 1 } do
 		for _, sz in { -1, 1 } do
-			k.bar({ 22 + sx * 9, 0, 46 + sz * 9 }, { 22 + sx * 6, 24, 46 + sz * 6 }, 1.2, STEEL, M.Metal)
+			k.bar({ 22 + sx * 9, 0, 46 + sz * 9 }, { 22 + sx * 6, 24, 46 + sz * 6 }, 1.2, STEEL)
 		end
-		k.bar({ 22 - sx * 8, 7, 38 }, { 22 + sx * 7, 18, 39.6 }, 0.5, STEEL, M.Metal)
+		k.bar({ 22 - sx * 8, 7, 38 }, { 22 + sx * 7, 18, 39.6 }, 0.5, STEEL)
 	end
-	k.drum(22, 24, 46, 11, 0.8, STEEL, M.Metal)
+	k.drum(22, 24, 46, 11, 0.8, STEEL)
 	k.drum(22, 24.8, 46, 10, 12, TEAL)
 	k.drum(22, 24.8, 46, 10.5, 1.2, CREAM)
 	k.drum(22, 35.6, 46, 10.5, 1.2, CREAM)
-	k.drum(22, 36.8, 46, 7, 1.4, STEEL, M.Metal)
-	k.drum(22, 38.2, 46, 3.4, 1.4, STEEL, M.Metal)
-	k.drum(22, 0, 46, 1, 24, STEEL, M.Metal)
+	k.drum(22, 36.8, 46, 7, 1.4, STEEL)
+	k.drum(22, 38.2, 46, 3.4, 1.4, STEEL)
+	k.drum(22, 0, 46, 1, 24, STEEL)
 	for i = 0, 3 do
 		bed(k, random, 6, 14 + i * 9, 4, 7)
 		bed(k, random, 38, 14 + i * 9, 4, 7)
@@ -770,9 +758,9 @@ end
 
 -- Where the store gets its gear from.
 local function loadingYard(k: any, random: any, folder: Instance)
-	k.box(22, 0, 24, 42, 0.12, 36, hex("#8F8C87"), M.Concrete)
+	k.box(22, 0, 24, 42, 0.12, 36, hex("#8F8C87"))
 	for i, c in { { 12, 0, 34, TEAL }, { 12, 6, 34, AMBER }, { 32, 0, 35, hex("#C4553B") } } do
-		Kit.solid(k.box(c[1], c[2], c[3], 18, 6, 7, c[4], M.CorrodedMetal))
+		Kit.solid(k.box(c[1], c[2], c[3], 18, 6, 7, c[4]))
 		for r = 0, 5 do
 			k.box(
 				c[1] - 7.5 + r * 3,
@@ -788,7 +776,7 @@ local function loadingYard(k: any, random: any, folder: Instance)
 	for i = 0, 4 do
 		local x = 8 + (i % 3) * 7
 		k.box(x, if i > 2 then 2.6 else 0, 20, 4.4, 2.5, 3.4, if i % 2 == 0 then CHARCOAL else WALNUT)
-		k.box(x, if i > 2 then 4.9 else 2.3, 20, 4.6, 0.3, 3.6, STEEL, M.Metal)
+		k.box(x, if i > 2 then 4.9 else 2.3, 20, 4.6, 0.3, 3.6, STEEL)
 	end
 	truck(k, 30, 14, WHITE, 1)
 	for _, p in { { 6, 47 }, { 18, 50 }, { 32, 48 }, { 42, 50 } } do

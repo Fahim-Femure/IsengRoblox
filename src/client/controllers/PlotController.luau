@@ -8,14 +8,13 @@ local Workspace = game:GetService("Workspace")
 
 local world = script.Parent.Parent:WaitForChild("world")
 local CameraAim = require(world:WaitForChild("CameraAim") :: ModuleScript) :: any
+local PlotEdge = require(world:WaitForChild("PlotEdge") :: ModuleScript) :: any
 local HudView =
 	require(script.Parent.Parent:WaitForChild("ui"):WaitForChild("HudView") :: ModuleScript) :: any
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 
 local LOOK_SECONDS = 0.25
 local STREET_SPOT = 8 -- studs in front of a plot's edge where the arrows put the player
-local EDGE = 0.8 -- width of the glowing edge around the plot in front of the player
-local GLOW = Color3.fromRGB(0x4F, 0xE3, 0xE0)
 
 local PlotController = {}
 
@@ -23,7 +22,7 @@ local player = Players.LocalPlayer
 local plots: Instance
 local choosing = false
 local current: Instance? = nil
-local outline: Folder? = nil
+local putOut: (() -> ())? = nil -- takes the lit edge away again
 
 -- Free plots by index.
 local function freeLots(): { Instance }
@@ -57,35 +56,13 @@ local function nearest(position: Vector3): Instance?
 end
 
 local function drawOutline(lot: Instance?)
-	if outline then
-		outline:Destroy()
-		outline = nil
+	if putOut then
+		putOut()
+		putOut = nil
 	end
-	if not lot then
-		return
+	if lot then
+		putOut = PlotEdge.draw(lot:GetAttribute("Center") :: CFrame, lot:GetAttribute("Size") :: Vector3)
 	end
-	local center, size = lot:GetAttribute("Center") :: CFrame, lot:GetAttribute("Size") :: Vector3
-	local folder = Instance.new("Folder")
-	folder.Name = "PlotOutline"
-	local function edge(x: number, z: number, w: number, d: number)
-		local p = Instance.new("Part")
-		p.Anchored = true
-		p.CanCollide = false
-		p.CanQuery = false
-		p.CanTouch = false
-		p.CastShadow = false
-		p.Material = Enum.Material.Neon
-		p.Color = GLOW
-		p.Size = Vector3.new(w, 0.3, d)
-		p.CFrame = center * CFrame.new(x, 0.1, z)
-		p.Parent = folder
-	end
-	edge(0, -size.Z / 2, size.X, EDGE)
-	edge(0, size.Z / 2, size.X, EDGE)
-	edge(-size.X / 2, 0, EDGE, size.Z)
-	edge(size.X / 2, 0, EDGE, size.Z)
-	folder.Parent = Workspace
-	outline = folder
 end
 
 local function show(lot: Instance?)

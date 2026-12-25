@@ -16,13 +16,16 @@ local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: M
 local store = require(Shared:WaitForChild("config"):WaitForChild("store") :: ModuleScript) :: any
 local visuals = require(Shared:WaitForChild("config"):WaitForChild("deviceVisuals") :: ModuleScript) :: any
 local AssetLibrary = require(script.Parent:WaitForChild("AssetLibrary") :: ModuleScript) :: any
+local Kit = require(script.Parent:WaitForChild("Kit") :: ModuleScript) :: any
 local PlotBuilder = require(script.Parent:WaitForChild("PlotBuilder") :: ModuleScript) :: any
+local Props = require(script.Parent:WaitForChild("Props") :: ModuleScript) :: any
 
 local hex = Color3.fromHex
 local CHARCOAL, GRAPHITE, SLATE = hex("#2B2A2E"), hex("#45434A"), hex("#6E6A74")
 local SILVER, CREAM, SAND = hex("#BDB8B1"), hex("#F3E7D1"), hex("#D8C09C")
 local OAK, WALNUT, AMBER = hex("#B9844F"), hex("#6F4429"), hex("#F2A33A")
-local TEAL, BRICK, CONCRETE = hex("#2E8C86"), hex("#A55642"), hex("#9A948C")
+local TEAL, BRICK = hex("#2E8C86"), hex("#A55642")
+local C = Props.colors -- of the town, for the forecourt
 local FOAM, CHALK, GLASS = hex("#3D3A5A"), hex("#FAF6EF"), hex("#BFE3EA")
 
 local SMOOTH, WOOD, METAL = Enum.Material.SmoothPlastic, Enum.Material.WoodPlanks, Enum.Material.Metal
@@ -114,9 +117,9 @@ end
 -- Front yard -----------------------------------------------------------------------
 
 local function buildYard()
-	lot("StoreLot", CONCRETE, 0, -0.4, 0, 64, 0, store.size[2], Enum.Material.Pavement)
+	lot("StoreLot", C.linen, 0, -0.4, 0, 64, 0, store.size[2])
 	-- The path to the door and the spot where the teleport arrives.
-	ghost(lot("StorePath", BRICK, 26, 0, 0, 38, 0.1, 16, Enum.Material.Brick))
+	ghost(lot("StorePath", C.cream, 26, 0, 0, 38, 0.1, 16))
 	ghost(lot("TeleportPad", CHARCOAL, 28, 0.1, 2, 36, 0.25, 10))
 	for _, b in { { 28.4, 2.4, 35.6, 3 }, { 28.4, 9, 35.6, 9.6 }, { 28.4, 3, 29, 9 }, { 35, 3, 35.6, 9 } } do
 		ghost(lot("TeleportEdge", AMBER, b[1], 0.25, b[2], b[3], 0.32, b[4]))
@@ -125,22 +128,13 @@ local function buildYard()
 		lot("Planter", WALNUT, x, 0, 11.6, x + 8, 1.6, 14, WOOD)
 		for _, dx in { 1.4, 4, 6.6 } do
 			local at = DESIGN * CFrame.new(x + dx - HALF, 2.2, -12.8)
-			local plant = ghost(part("Plant", Vector3.new(2.5, 2.5, 2.5), at, TEAL, Enum.Material.LeafyGrass))
+			local plant =
+				ghost(part("Plant", Vector3.new(2.5, 2.5, 2.5), at, if dx == 4 then TEAL else C.fern))
 			plant.Shape = Enum.PartType.Ball
 		end
 	end
 	for _, x in { 16, 48 } do
-		rod(DESIGN, "LampPost", CHARCOAL, Vector3.new(x - HALF, 0, -3), Vector3.new(x - HALF, 9, -3), 0.25)
-		local bulb = ghost(
-			part(
-				"LampBulb",
-				Vector3.new(1.8, 1.8, 1.8),
-				DESIGN * CFrame.new(x - HALF, 9.6, -3),
-				CHALK,
-				Enum.Material.Neon
-			)
-		)
-		bulb.Shape = Enum.PartType.Ball
+		Props.stand(Kit.at(DESIGN * CFrame.new(x - HALF, 0, -3), folder, "Lamp"), 0, 0)
 	end
 end
 

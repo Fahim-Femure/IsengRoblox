@@ -262,23 +262,13 @@ do
 			aura.update(33.3)
 		end
 	end
+	-- The edge of a free plot, as somebody sees it who is choosing one.
+	local free = world:FindFirstChild("Vacant_0")
+	if free then
+		env.require("client/world/PlotEdge").draw(free:GetAttribute("Center"), free:GetAttribute("Size"))
+	end
 	env.services.Workspace = real
 end
 local parts = Offline.parts(world)
-for _, t in env.terrain do
-	if t.material ~= "Air" then
-		table.insert(parts, {
-			name = "Terrain",
-			group = "Terrain",
-			shape = t.shape,
-			size = { t.size.X, t.size.Y, t.size.Z },
-			at = { t.cf:GetComponents() },
-			color = { 0.42, 0.6, 0.33 },
-			material = t.material,
-			clear = 0,
-			solid = true,
-		})
-	end
-end
 fs.writeFile(process.args[1] or "town.json", serde.encode("json", parts))
 print(#parts .. " parts")

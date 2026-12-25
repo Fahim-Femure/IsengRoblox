@@ -29,7 +29,7 @@ local plot = {
 		asset = "SM_Display_Pedestal",
 		scale = 1.25,
 	},
-	planters = { x = { MIDDLE - 31.4, MIDDLE + 43.4 }, z = 17 }, -- a small tree at each end of the front yard
+	planters = { x = { MIDDLE - 31.4, MIDDLE + 43.4 }, z = 17 }, -- a drum full of flowers at each end of the front yard
 	-- The board about the next city, facing the street: x and height from .. to, and z (M3 K6).
 	cityBoard = { x = { MIDDLE + 3.4, MIDDLE + 8.2 }, y = { 3.4, 7.6 }, z = 63.4 },
 	-- The table with the blueprints, where studios are planned (BuildController): x, z.

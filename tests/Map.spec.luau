@@ -332,8 +332,17 @@ return function(T)
 		end
 
 		T.it("is not more than a phone can take", function()
+			-- More of them since the street got its new style (D58), but without textures, and with no more shadows than
+			-- before. If it is too much, config/town says how far apart the seams, tiles and level marks lie.
 			T.truthy(#parts > 500)
-			T.truthy(#parts < 11500, #parts .. " parts")
+			T.truthy(#parts < 16500, #parts .. " parts")
+			local shadows = 0
+			for _, inst in world:GetDescendants() do
+				if inst:IsA("BasePart") and inst.CastShadow then
+					shadows += 1
+				end
+			end
+			T.truthy(shadows < 6800, shadows .. " shadows")
 		end)
 
 		T.it("has a wall on every side that nobody jumps over, without a gap at the corners", function()
@@ -357,8 +366,8 @@ return function(T)
 			end
 		end)
 
-		-- What a player can stand on near the ground: solid parts and terrain.
-		local floors, holes = {}, {}
+		-- What a player can stand on near the ground.
+		local floors = {}
 		for _, p in parts do
 			local top = p.at[2] + p.size[2] / 2
 			if
@@ -371,26 +380,15 @@ return function(T)
 				table.insert(floors, { cf = roblox.CFrame.new(table.unpack(p.at)), size = p.size })
 			end
 		end
-		for _, t in env.terrain do
-			if t.shape == "Block" then
-				local size = { t.size.X, t.size.Y, t.size.Z }
-				table.insert(
-					if t.material == "Air" then holes else floors,
-					{ cf = t.cf, size = size, terrain = true }
-				)
-			end
-		end
-		local function over(list, x, z, terrain)
+		local function over(list, x, z)
 			for _, f in list do
-				if terrain == nil or f.terrain ~= terrain then
-					local at = f.cf:PointToObjectSpace(roblox.Vector3.new(x, f.cf.Y, z))
-					if
-						math.abs(at.X) <= f.size[1] / 2
-						and math.abs(at.Y) <= f.size[2] / 2
-						and math.abs(at.Z) <= f.size[3] / 2
-					then
-						return f.name or true
-					end
+				local at = f.cf:PointToObjectSpace(roblox.Vector3.new(x, f.cf.Y, z))
+				if
+					math.abs(at.X) <= f.size[1] / 2
+					and math.abs(at.Y) <= f.size[2] / 2
+					and math.abs(at.Z) <= f.size[3] / 2
+				then
+					return f.name or true
 				end
 			end
 			return false
@@ -398,10 +396,15 @@ return function(T)
 
 		T.it("has ground everywhere inside the wall", function()
 			for x = edge.x0 + 5, edge.x1 - 5, 5.3 do
+				-- The stripes of the lawns are many: only those at this x.
+				local here = {}
+				for _, f in floors do
+					if math.abs(f.cf.X - x) <= math.max(f.size[1], f.size[3]) then
+						table.insert(here, f)
+					end
+				end
 				for z = edge.z0 + 5, edge.z1 - 5, 5.3 do
-					-- Terrain that was taken out again does not carry anybody.
-					local carried = if over(holes, x, z) then over(floors, x, z, true) else over(floors, x, z)
-					T.truthy(carried, string.format("a hole at %.0f, %.0f", x, z))
+					T.truthy(over(here, x, z), string.format("a hole at %.0f, %.0f", x, z))
 				end
 			end
 		end)

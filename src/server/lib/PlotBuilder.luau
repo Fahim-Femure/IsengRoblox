@@ -39,8 +39,10 @@ local Blocks = require(script.Parent:WaitForChild("Blocks") :: ModuleScript) :: 
 local Gear = require(script.Parent:WaitForChild("Gear") :: ModuleScript) :: any
 local EncoreStage = require(script.Parent:WaitForChild("EncoreStage") :: ModuleScript) :: any
 local GradeTag = require(script.Parent:WaitForChild("GradeTag") :: ModuleScript) :: any
+local Kit = require(script.Parent:WaitForChild("Kit") :: ModuleScript) :: any
 local Lounge = require(script.Parent:WaitForChild("Lounge") :: ModuleScript) :: any
 local Park = require(script.Parent:WaitForChild("Park") :: ModuleScript) :: any
+local Props = require(script.Parent:WaitForChild("Props") :: ModuleScript) :: any
 local Shells = require(script.Parent:WaitForChild("Shells") :: ModuleScript) :: any
 local VipTag = require(script.Parent:WaitForChild("VipTag") :: ModuleScript) :: any
 local Yard = require(script.Parent:WaitForChild("Yard") :: ModuleScript) :: any
@@ -59,8 +61,7 @@ PlotBuilder.FLOOR_TOP = FLOOR_TOP
 PlotBuilder.LOBBY_TOP = GROUND + 0.25
 
 local hex = Color3.fromHex
-local CHALK, LAWN = hex("#FAF6EF"), hex("#6F9A4F")
-local WALNUT, OAK, CHARCOAL = hex("#6F4429"), hex("#B9844F"), hex("#2B2A2E")
+local CHALK, CHARCOAL = hex("#FAF6EF"), hex("#2B2A2E")
 
 function PlotBuilder.portKey(studioId: string, deviceId: string, portId: string): string
 	return studioId .. "/" .. deviceId .. "/" .. portId
@@ -105,21 +106,13 @@ function PlotBuilder.buildVacant(index: number, parent: Instance): Folder
 	folder:SetAttribute("Index", index)
 	folder:SetAttribute("Center", frame * CFrame.new(w / 2, g, depth / 2))
 	folder:SetAttribute("Size", Vector3.new(w, 0, depth))
-	plotBox(frame, "VacantLand", 0, 0, 0, w, g, depth, LAWN, folder).Material = Enum.Material.Grass
-	local middle = w / 2
-	Park.free(frame * CFrame.new(w, g, 0), w, index, folder)
-	for _, span in { { 0, middle - 14 }, { middle + 14, w } } do
-		plotBox(frame, "FenceRail", span[1], g + 1.5, 1, span[2], g + 1.8, 1.3, OAK, folder)
-		for x = span[1], span[2], (span[2] - span[1]) / 12 do
-			local left = math.clamp(x, span[1], span[2] - 0.5)
-			plotBox(frame, "FencePost", left, g, 0.9, left + 0.5, g + 2.2, 1.4, OAK, folder)
-		end
-	end
-	for _, x in { middle - 6.5, middle + 6 } do
-		plotBox(frame, "SignPost", x, g, 12.2, x + 0.5, g + 9, 12.7, WALNUT, folder)
-	end
-	local board = plotBox(frame, "Sign", middle - 8, g + 4.5, 11.8, middle + 8, g + 9.5, 12.2, CHALK, folder)
-	boardText(board, "FREE PLOT\n" .. index + 1)
+	-- The lawn itself lies under all plots, taken or not (lib/Scenery).
+	local at, middle = frame * CFrame.new(w, g, 0), w / 2
+	Park.free(at, w, index, folder)
+	local fence = Kit.at(at, folder, "FenceFader")
+	Props.faders(fence, 0, middle - 14, 1.15)
+	Props.faders(fence, middle + 14, w, 1.15)
+	Props.board(Kit.at(at, folder, "SignBoard"), middle, 12, "FREE PLOT " .. index + 1).Name = "Sign"
 	folder.Parent = parent
 	return folder
 end
@@ -402,8 +395,9 @@ local function buildYard(making: Making, owner: Player, data: any, perks: { [str
 	keepOnly(making, plot, names)
 end
 
--- The paths to the studios, and the trees where there is room.
-local function buildLawn(making: Making, sites: { any })
+-- The paths to the studios, and the gardens and trees where there is room.
+-- `accent`: of the owner's city.
+local function buildLawn(making: Making, sites: { any }, accent: string)
 	local lawn = holder(making.folder, "Lawn")
 	local names: { [string]: boolean } = {}
 	local blocks, ways = Site.blocks(sites), {}
@@ -419,6 +413,14 @@ local function buildLawn(making: Making, sites: { any })
 		section(making, lawn, name, table.concat(parts, ","), function(folder)
 			Yard.path(making.frame, site, way, folder)
 		end)
+	end
+	for i = 1, Yard.GARDENS do
+		if Yard.gardenHasRoom(i, sites, ways) then
+			names["Garden_" .. i] = true
+			section(making, lawn, "Garden_" .. i, accent, function(folder)
+				Yard.garden(making.frame, i, hex(accent), folder)
+			end)
+		end
 	end
 	for i = 1, Yard.SPOTS do
 		if Yard.hasRoom(i, sites, ways) then
@@ -542,7 +544,7 @@ function PlotBuilder.build(
 		parent = parent,
 	}
 	buildYard(making, owner, data, perks)
-	buildLawn(making, sites)
+	buildLawn(making, sites, City.get(data.city.id).accent)
 	buildStudios(making, data, ctx, sites)
 	buildDisplays(frame, data, plot :: Instance, parent, making.quiet)
 	making.folder.Parent = parent
