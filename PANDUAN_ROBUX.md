@@ -87,6 +87,8 @@ Jangan pernah menghapus produk yang pernah terjual dari config. Pembelian yang b
 
 Setiap isi kotak Encore punya film sendiri (D64). Kedua belas film ada dalam **satu** video, jadi cukup satu unggahan: **2.000 Robux, sekali bayar**. Tanpa video ini kotak tetap bisa dibuka, dengan animasi lama.
 
+**Tidak mendesak.** Selama keenam kotak di bagian 3 belum dibuat, belum ada pemain yang bisa membelinya. Kerjakan bagian ini bersama bagian 3, atau lebih awal kalau Anda ingin melihat filmnya di Studio. Claude bisa membukakan halaman unggah dan folder videonya; tombol bayarnya harus Anda sendiri yang menekan.
+
 Syarat Roblox (`ui/video-frames`, dibaca 25 Des 2026): akun Anda berumur 13+ dengan ID terverifikasi.
 
 Berkasnya: `D:\Game_Roblox\.claude\worktrees\case-openings\art\openings\encore_openings_reel.mp4` (168 detik, 190 MB).
