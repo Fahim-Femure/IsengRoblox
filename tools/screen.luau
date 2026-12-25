@@ -63,6 +63,55 @@ local function has(inst, class)
 	return inst:FindFirstChildOfClass(class)
 end
 
+-- What a gradient makes of a background: Roblox turns clockwise from the right, CSS from the top.
+local function gradient(box, shade)
+	local stops = {}
+	local function at(keys, time)
+		for i, key in keys do
+			local after = keys[i + 1]
+			if not after or time < after.Time then
+				if not after or after.Time == key.Time then
+					return key.Value, key.Value, 0
+				end
+				return key.Value, after.Value, (time - key.Time) / (after.Time - key.Time)
+			end
+		end
+		return keys[#keys].Value, keys[#keys].Value, 0
+	end
+	local times = {}
+	for _, list in { shade.Color.Keypoints, shade.Transparency.Keypoints } do
+		for _, key in list do
+			times[key.Time] = true
+		end
+	end
+	local sorted = {}
+	for time in times do
+		table.insert(sorted, time)
+	end
+	table.sort(sorted)
+	for _, time in sorted do
+		local a, b, u = at(shade.Color.Keypoints, time)
+		local c, d, v = at(shade.Transparency.Keypoints, time)
+		local tint, base = a:Lerp(b, u), box.BackgroundColor3
+		table.insert(
+			stops,
+			string.format(
+				"rgba(%d,%d,%d,%.3f) %.1f%%",
+				base.R * tint.R * 255,
+				base.G * tint.G * 255,
+				base.B * tint.B * 255,
+				(1 - (c + (d - c) * v)) * (1 - box.BackgroundTransparency),
+				time * 100
+			)
+		)
+	end
+	return string.format(
+		"background:linear-gradient(%.1fdeg,%s)",
+		shade.Rotation + 90,
+		table.concat(stops, ",")
+	)
+end
+
 local function draw(inst, html, scale)
 	local children = inst:GetChildren()
 	local order = {}
@@ -107,7 +156,9 @@ local function draw(inst, html, scale)
 			local style = {
 				string.format("left:%.2fpx;top:%.2fpx;width:%.2fpx;height:%.2fpx", x, top, w, h),
 			}
-			if child.BackgroundTransparency < 1 then
+			if child.BackgroundTransparency < 1 and has(child, "UIGradient") then
+				table.insert(style, gradient(child, has(child, "UIGradient")))
+			elseif child.BackgroundTransparency < 1 then
 				local c = child.BackgroundColor3
 				table.insert(
 					style,
@@ -611,6 +662,46 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 			cases("encore" .. id, function(env, gui)
 				local ShopView, page = pages(env, id)
 				ShopView.open(gui, page)
+			end)
+		end
+		-- A film while it runs, and its end with the words over it. The picture is model_film_<name>.png beside the page,
+		-- if there is one (a frame of art/openings).
+		for _, moment in { "run", "end" } do
+			cases("encorefilm" .. moment, function(env, gui)
+				local black = roblox.Instance.new("Frame")
+				black.BackgroundColor3 = roblox.Color3.new()
+				black.Size = roblox.UDim2.fromScale(1, 1)
+				black.Parent = gui
+				local picture = roblox.Instance.new("ViewportFrame")
+				picture.BackgroundTransparency = 1
+				picture.Size = roblox.UDim2.fromScale(1, 1)
+				picture:SetAttribute("Shows", "film_" .. moment)
+				picture.Parent = black
+				local Cases = env.require("shared/cases/Cases")
+				local CaseView = env.require("client/ui/CaseView") -- loading yields, so not in the coroutine
+				local function start()
+					CaseView.open(gui, {
+						case = Cases.get("keyboard"),
+						item = Cases.item("prismatica"),
+						onStage = function()
+							return true
+						end,
+						onDone = noop,
+						film = function(show)
+							show.onStart()
+							if moment == "run" then
+								coroutine.yield()
+							end
+							show.onName()
+							return "ended"
+						end,
+					}, noop)
+				end
+				if moment == "run" then
+					coroutine.wrap(start)()
+				else
+					start()
+				end
 			end)
 		end
 		cases("encoreopen", function(env, gui)
