@@ -44,6 +44,31 @@ function Store.toLot(worldX: number, worldZ: number): (number, number)
 	return store.size[1] / 2 - worldZ, Store.FRONT - worldX
 end
 
+-- Everything in one list, as the cashier shows it: a section of its own with all the others in it.
+Store.ALL = "all"
+local everything: Section = {
+	id = Store.ALL,
+	name = "Everything",
+	zones = {},
+	accent = "#F2A33A",
+	icon = "store",
+	items = {},
+}
+for _, section in store.sections do
+	for _, item in section.items do
+		table.insert(everything.items, item)
+	end
+end
+
+-- The tabs of an open section; the cashier has one more.
+function Store.tabs(atCashier: boolean): { Section }
+	local list = if atCashier then { everything } else {}
+	for _, section in store.sections do
+		table.insert(list, section)
+	end
+	return list
+end
+
 -- On the store's lot, or within `margin` studs of it.
 function Store.contains(x: number, z: number, margin: number): boolean
 	return x >= -margin and x <= store.size[1] + margin and z >= -margin and z <= store.size[2] + margin

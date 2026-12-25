@@ -666,7 +666,33 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 		end
 		local calls = { open = function() end, buy = function() end, close = function() end }
 		local room = Vector2.new(w / scale, h / scale)
-		StoreView.panel(gui, store.sections[1], lookOf, player, h < 500, room, calls, 60, 100)
+		local tabs = env.require("shared/store/Store").tabs(false)
+		StoreView.panel(gui, store.sections[1], tabs, lookOf, player, h < 500, room, calls, 60, 100)
+	end)
+	screen("cashier_" .. tag, w, h, scale, function(env, playerGui)
+		local StoreView = env.require("client/ui/StoreView")
+		local Store = env.require("shared/store/Store")
+		local gui = roblox.Instance.new("ScreenGui")
+		gui.AbsoluteSize = Offline.screen
+		gui.Parent = playerGui
+		local player = { cash = 900, reputation = 20, items = {}, cables = {}, shop = {}, priceCut = 0 }
+		local function lookOf(item)
+			return { state = Store.stateOf(item, player), player = player }
+		end
+		local calls = { open = function() end, buy = function() end, close = function() end }
+		local tabs = Store.tabs(true)
+		StoreView.panel(
+			gui,
+			tabs[1],
+			tabs,
+			lookOf,
+			player,
+			h < 500,
+			Vector2.new(w / scale, h / scale),
+			calls,
+			60,
+			100
+		)
 	end)
 	screen("storecard_" .. tag, w, h, scale, function(env, playerGui)
 		local StoreView = env.require("client/ui/StoreView")

@@ -82,6 +82,22 @@ return function(T)
 			end
 		end)
 
+		T.it("the cashier has everything in one list, and stands clear of the way in", function()
+			local all = Store.tabs(true)[1]
+			T.eq(all.id, Store.ALL)
+			local count = 0
+			for _, section in store.sections do
+				count += #section.items
+			end
+			T.eq(#all.items, count)
+			T.eq(#Store.tabs(true), #store.sections + 1)
+			T.eq(#Store.tabs(false), #store.sections, "only at the counter")
+			local c = store.cashier
+			T.truthy(Store.contains(c.x, c.z, 0))
+			T.truthy(math.abs(c.x - store.door[1]) > 8, "beside the door, not in it")
+			T.truthy(c.z - store.door[2] < 10, "the first thing one sees")
+		end)
+
 		T.it("the lot lies past the plots and turns the way the street runs", function()
 			local halfRow = (3 * plot.size[1] + 2 * plot.plotGap) / 2
 			T.truthy(Store.FRONT < -halfRow)

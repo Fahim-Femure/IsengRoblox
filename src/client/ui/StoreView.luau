@@ -10,7 +10,6 @@ local Store = require(Shared:WaitForChild("store"):WaitForChild("Store") :: Modu
 local StoreProps = require(Shared:WaitForChild("ui"):WaitForChild("StoreProps") :: ModuleScript) :: any
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 local instruments = require(Shared:WaitForChild("config"):WaitForChild("instruments") :: ModuleScript) :: any
-local store = require(Shared:WaitForChild("config"):WaitForChild("store") :: ModuleScript) :: any
 
 local Gain = require(script.Parent:WaitForChild("Gain") :: ModuleScript) :: any
 local Icons = require(script.Parent:WaitForChild("Icons") :: ModuleScript) :: any
@@ -250,7 +249,8 @@ function StoreView.card(
 	return frame
 end
 
--- One item in a section's grid. Tall ones turn and say what the item is for.
+-- One item in a section's grid. Tall ones turn and say what the item is for. The picture is left to whoever scrolls the
+-- grid: returns what draws it.
 local function gridCard(
 	parent: Instance,
 	x: number,
@@ -260,7 +260,7 @@ local function gridCard(
 	item: any,
 	look: Look,
 	buy: () -> ()
-)
+): () -> ()
 	local tall = h > 200
 	local frame = Theme.box(parent, item.id, x, y, w, h, color.raised, 10)
 	if look.state == "needed" then
@@ -271,7 +271,6 @@ local function gridCard(
 	local pictureH = if tall then h - 170 else h - 119
 	-- On the flat cards of a phone the badge would cover the item: it moves to the right.
 	local aside = if tall or not BADGE[look.state] then 0 else 44
-	picture(frame, item, 6, 6, w - 12, pictureH, tall, aside)
 	badge(frame, 10, 10, look.state)
 	local at = pictureH + 8
 	local meterW = if item.level then 34 else 0
@@ -291,6 +290,9 @@ local function gridCard(
 		note(frame, item, look, "note", 8, at + 41, w - 16)
 	end
 	action(frame, 6, h - 50, w - 12, item, look, buy)
+	return function()
+		picture(frame, item, 6, 6, w - 12, pictureH, tall, aside)
+	end
 end
 
 export type PanelCalls = {
@@ -343,8 +345,9 @@ local function grid(
 	list.ScrollingDirection = Enum.ScrollingDirection.Y
 	local at, rows = places(section, columns)
 	local cw = (w - 8 - (columns - 1) * gap) / columns
+	local draw: { () -> () } = {}
 	for i, item in section.items do
-		gridCard(
+		draw[i] = gridCard(
 			list,
 			at[i].column * (cw + gap),
 			at[i].row * (cardH + gap),
@@ -359,6 +362,24 @@ local function grid(
 	end
 	list.CanvasSize = UDim2.fromOffset(0, px(rows * (cardH + gap)))
 	list.Parent = parent
+	-- The models are the expensive part, and the cashier has a card for everything: only what is on the screen, or about
+	-- to be, has its picture.
+	local function look()
+		local top = list.CanvasPosition.Y / Theme.scale()
+		for i, item in section.items do
+			local cardTop = at[i].row * (cardH + gap)
+			local near = cardTop < top + 1.5 * h and cardTop + cardH > top - h / 2
+			local card = list:FindFirstChild(item.id)
+			local shown = card and card:FindFirstChild("PictureBox")
+			if near and not shown then
+				draw[i]()
+			elseif shown and not near then
+				shown:Destroy()
+			end
+		end
+	end
+	list:GetPropertyChangedSignal("CanvasPosition"):Connect(look)
+	look()
 end
 
 -- A tab: the icon of its section, its name if there is room, and its colour under the open one.
@@ -402,10 +423,12 @@ local function tab(
 	b.Activated:Connect(open)
 end
 
--- A whole section. `size`: the screen in design pixels. Returns the frame, placed on the screen.
+-- A whole section. `sections`: the tabs (Store.tabs); `size`: the screen in design pixels. Returns the frame, placed on
+-- the screen.
 function StoreView.panel(
 	parent: Instance,
 	section: any,
+	sections: { any },
 	lookOf: (item: any) -> Look,
 	player: any,
 	short: boolean,
@@ -419,10 +442,10 @@ function StoreView.panel(
 		local x = math.clamp((size.X - w) / 2, left, math.max(left, size.X - w - right))
 		local frame = Theme.box(parent, "Panel", x, (size.Y - h) / 2, w, h, color.panel, 12)
 		Theme.stroke(frame, color.line)
-		local n = #store.sections
+		local n = #sections
 		local tabH = math.min(48, math.floor((h - 12 - 2 * (n - 1)) / n))
 		local top = (h - n * tabH - 2 * (n - 1)) / 2
-		for i, other in store.sections do
+		for i, other in sections do
 			tab(
 				frame,
 				other,
@@ -457,7 +480,7 @@ function StoreView.panel(
 	local pad = 8
 	local room = size.X - 116 - 16
 	local tabs, tabsW = {}, pad
-	for _, other in store.sections do
+	for _, other in sections do
 		local w = widthOf(other.name, "small") * 1.06 + 38
 		table.insert(tabs, { section = other, x = tabsW, w = w, named = true })
 		tabsW += w + 4

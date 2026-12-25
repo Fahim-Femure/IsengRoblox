@@ -40,6 +40,7 @@ local item: any = nil
 local byTap = false -- the card was asked for, so distance alone does not change it
 local dismissed: string? = nil -- item whose card was closed while standing at it
 local section: any = nil
+local cashier = false -- the panel was opened at the counter: it has a tab with everything
 local here: any = nil -- section the player stands in
 local inside = false
 local travelling = false
@@ -151,7 +152,8 @@ local function drawPanel()
 	if which then
 		local size = gui.AbsoluteSize / Theme.scale()
 		local left, right = HudController.sectionRoom()
-		panelFrame = StoreView.panel(layer, which, lookOf, me(), HudController.isShort(), size, {
+		local tabs = Store.tabs(cashier)
+		panelFrame = StoreView.panel(layer, which, tabs, lookOf, me(), HudController.isShort(), size, {
 			open = StoreController.browse,
 			buy = buy,
 			close = function()
@@ -180,11 +182,12 @@ function StoreController.show(which: any?)
 	end
 end
 
--- Opens a section by id; nil closes the panel.
+-- Opens a section by id; nil closes the panel. `Store.ALL` is what the cashier shows.
 function StoreController.browse(sectionId: string?)
 	local was = section
 	section = nil
-	for _, s in store.sections do
+	cashier = sectionId ~= nil and (cashier or sectionId == Store.ALL)
+	for _, s in Store.tabs(cashier) do
 		if s.id == sectionId then
 			section = s
 		end
@@ -435,6 +438,11 @@ function StoreController.start()
 			byTap = true
 			dismissed = nil
 			StoreController.show(which)
+		end
+	end, function()
+		if inside and not travelling then
+			StoreController.show(nil)
+			StoreController.browse(Store.ALL)
 		end
 	end)
 	local last = 0

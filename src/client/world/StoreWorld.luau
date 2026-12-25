@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local store = require(Shared:WaitForChild("config"):WaitForChild("store") :: ModuleScript) :: any
 local visuals = require(Shared:WaitForChild("config"):WaitForChild("deviceVisuals") :: ModuleScript) :: any
 
+local Prompts = require(script.Parent:WaitForChild("Prompts") :: ModuleScript) :: any
 local ui = script.Parent.Parent:WaitForChild("ui")
 local Icons = require(ui:WaitForChild("Icons") :: ModuleScript) :: any
 local StoreView = require(ui:WaitForChild("StoreView") :: ModuleScript) :: any
@@ -34,6 +35,7 @@ for _, section in store.sections do
 end
 
 local tags: { [string]: Tag } = {}
+local onCashier: () -> () = function() end
 
 local function surface(part: BasePart): SurfaceGui
 	local gui = Instance.new("SurfaceGui")
@@ -73,7 +75,12 @@ local function dress(part: Instance)
 	end
 	local text, icon = part:GetAttribute("SignText"), part:GetAttribute("SignIcon")
 	local panel, itemId = part:GetAttribute("PanelIcon"), part:GetAttribute("StoreItem")
-	if typeof(text) == "string" then
+	if part:GetAttribute("Cashier") then
+		local options = { object = "Cashier", action = "See everything", reach = store.cashier.reach }
+		Prompts.new(part, options, function()
+			onCashier()
+		end)
+	elseif typeof(text) == "string" then
 		local label = Instance.new("TextLabel")
 		label.BackgroundTransparency = 1
 		label.Size = UDim2.fromScale(0.92, 0.78)
@@ -142,7 +149,9 @@ local function listen(building: Instance, onTapped: (item: any) -> ())
 	end)
 end
 
-function StoreWorld.start(onTapped: (item: any) -> ())
+-- `atCashier`: the player asks at the counter.
+function StoreWorld.start(onTapped: (item: any) -> (), atCashier: () -> ())
+	onCashier = atCashier
 	local building = Workspace:WaitForChild("MusicStore")
 	building.DescendantAdded:Connect(dress)
 	building.DescendantRemoving:Connect(function(part)

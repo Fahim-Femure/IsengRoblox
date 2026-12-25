@@ -535,6 +535,7 @@ return function(T)
 						local frame = StoreView.panel(
 							panels,
 							section,
+							Store.tabs(false),
 							lookOf,
 							player,
 							short,
@@ -561,6 +562,29 @@ return function(T)
 						end
 						frame:Destroy()
 					end
+					-- The cashier: a card for everything, but only the pictures that can be seen.
+					local all = Store.tabs(true)[1]
+					local counter = StoreView.panel(
+						panels,
+						all,
+						Store.tabs(true),
+						lookOf,
+						player,
+						short,
+						size / Theme.scale(),
+						calls,
+						60,
+						100
+					)
+					T.truthy(counter:FindFirstChild(Store.ALL), "a tab with everything")
+					local drawn, cards = 0, counter:FindFirstChild("Cards")
+					for _, item in all.items do
+						local card = cards:FindFirstChild(item.id)
+						T.truthy(card and card:FindFirstChild("Gain"), item.id)
+						drawn += if card:FindFirstChild("PictureBox") then 1 else 0
+					end
+					T.truthy(drawn >= 3 and drawn <= 30, drawn .. " pictures of " .. #all.items)
+					counter:Destroy()
 					for _, id in { "drums_headliner", "mixer_2ch" } do
 						local section = Store.sectionOf(id)
 						for _, item in section.items do

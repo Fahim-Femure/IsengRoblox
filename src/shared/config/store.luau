@@ -644,6 +644,9 @@ return {
 	doorway = { 48.5, 58.5 }, -- x of the way from the shop into the hall
 	arrive = { 32, 6 }, -- where players land who take the teleport, looking at the door
 	door = { 32, 17 },
+	-- The counter beside the door (D59): x, z of its middle, and how near one has to be. Everything the store sells can be
+	-- seen and bought there, without walking round.
+	cashier = { x = 20, z = 23.5, reach = 11 },
 	near = 4.5, -- studs to an item that bring up its card
 	leave = 10, -- studs that put it away again
 	tagReach = 20, -- studs from which price tags show; they fade over the second half

@@ -35,6 +35,7 @@ local SMOOTH, WOOD, METAL = Enum.Material.SmoothPlastic, Enum.Material.WoodPlank
 local DESIGN = CFrame.new(Store.FRONT, PlotBuilder.GROUND, 0) * CFrame.Angles(0, math.pi / 2, 0)
 local HALF = store.size[1] / 2
 local DOORWAY, DOOR_HIGH = store.doorway, 10 -- into the Instrument Hall
+local CLERK = "CH_c05_Clara" -- of the imported figures; without them nobody stands at the till
 
 local StoreBuilder = {}
 
@@ -583,13 +584,21 @@ local function buildFurniture()
 	box(board, "PosterBoard", CHARCOAL, -2.3, 0, -0.15, 2.3, 4.8, 0.05)
 	box(board, "PosterBoard", CREAM, -2, 0.3, 0.05, 2, 4.5, 0.12)
 
-	local till = furniture(20, 23.5, 180)
+	local till = furniture(store.cashier.x, store.cashier.z, 180)
 	box(till, "Checkout", CHARCOAL, -3.7, 0, -1.2, 3.7, 3, 1.2)
 	box(till, "CheckoutGrill", AMBER, -3.3, 0.4, 1.2, 3.3, 2.6, 1.3)
 	box(till, "CheckoutGrill", WALNUT, -3.1, 0.6, 1.3, 3.1, 2.4, 1.4)
 	box(till, "CheckoutTop", OAK, -4, 3, -1.5, 4, 3.3, 1.5, WOOD)
 	box(till, "Till", GRAPHITE, 1.2, 3.3, -0.7, 3.2, 4.1, 0.7)
 	box(till, "TillScreen", CREAM, 1.4, 4.1, -0.3, 3, 5, -0.1)
+	-- Who serves, a mat to stand on, and what the prompt hangs on (client/world/StoreWorld).
+	AssetLibrary.clone(CLERK, till * CFrame.new(0, 0, -2.6) * CFrame.Angles(0, math.pi, 0), 1, folder)
+	ghost(box(till, "CashierMat", AMBER, -3.6, 0, 1.9, 3.6, 0.05, 5.1))
+	ghost(box(till, "CashierMat", CHARCOAL, -3.3, 0.02, 2.2, 3.3, 0.08, 4.8))
+	local spot = ghost(box(till, "Cashier", CHALK, -0.5, 3.3, 0.6, 0.5, 4.3, 1.6))
+	spot.Transparency = 1
+	spot.CanQuery = false
+	spot:SetAttribute("Cashier", true)
 
 	plinth(furniture(44, 20.5, 180), 8, 1.6, 3, 0)
 end
@@ -628,6 +637,15 @@ local function buildSigns()
 				section.id == "speakers"
 			)
 		end
+	end
+	-- Over the counter, to be read from the door and from inside.
+	local c = store.cashier
+	for _, turn in { 0, 180 } do
+		sign({ c.x, 9.6, c.z }, turn, 9.4, "Cashier", "store", "#F2A33A", true)
+	end
+	for _, dx in { -3.6, 3.6 } do
+		local x = c.x + dx - HALF
+		ghost(rod(DESIGN, "SignRod", CHARCOAL, Vector3.new(x, 10.6, -c.z), Vector3.new(x, 16.4, -c.z), 0.08))
 	end
 	local middle = (DOORWAY[1] + DOORWAY[2]) / 2
 	sign({ middle, DOOR_HIGH + 1.6, 58.7 }, 0, 10, "Instrument Hall", "guitar", "#F2A33A", true)
