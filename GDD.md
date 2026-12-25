@@ -231,7 +231,7 @@ Pendapatan offline dibatasi (mis. maksimal 2 jam dari kapasitas) agar tidak meru
 
 ## 8. Monetisasi
 
-> Aturan Roblox untuk item berbayar acak, iklan, dan pengungkapan bisa berubah. Cek dokumentasi resmi sebelum merilis. **Hindari item berbayar acak.**
+> Aturan Roblox untuk item berbayar acak, iklan, dan pengungkapan bisa berubah. Cek dokumentasi resmi sebelum merilis. **Hindari item berbayar acak.** *Diubah pemilik 25 Des 2026: kotak Encore adalah item berbayar acak, dengan aturan di D56.*
 
 ### 8.1 Game Pass (sekali beli)
 | Pass | Efek | Catatan |

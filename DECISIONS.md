@@ -1099,3 +1099,45 @@ Daftar permintaan pemilik ada di `REVISI_2.md`. Rincian diputuskan sesi utama; p
 13. **Pemotret:** 3 sampai 10 warga kota datang mendahului band istimewa, berjajar di jalurnya sampai Green Room, ikut ke pintu studio, dan pulang saat musik mulai. Mereka bukan klien dan tidak mengubah peluang band (D13).
 14. **Diperiksa tanpa Studio:** aturan tempat, jalur, uang, dan simpanan punya tes sendiri; bangunan, colokan, perakitan, dan aura dijalankan dengan tipe Roblox dari Lune dan digambar dengan `tools/look`.
 15. **Belum diuji:** semuanya di Studio dan di HP. Paling perlu dilihat: menaruh studio dengan mouse dan jari, atap yang menyingkir, animasi perakitan, teks melayang, dan kelancaran di HP. Satu plot dengan kelima studio dan alatnya sekitar 2.000 bagian.
+
+## 2026-12-25 — D55. Revisi 3: ruang tinggi, studio menurut kelas klien, layar yang tenang, toko bergambar
+
+Daftar permintaan pemilik ada di `REVISI_3.md`. Rincian diputuskan sesi utama; pemilik boleh membatalkan. Atas permintaan pemilik, **tidak ada yang dicoba di Studio**.
+
+1. **Plafon:** tinggi dinding ada di `config/plot.studios` (15, 15, 17, 18, 20 stud; dulu semuanya 10). Pintu, papan, tenda, dan peredam ikut naik. Dalam tampilan dekat, dinding yang dilewati kamera memudar, karena sekarang cukup tinggi untuk menghalangi.
+2. **Klien dan studio:** seluruh antrean dinilai bersamaan (`clients/Assign.plan`). Urutannya: band istimewa menurut grade, lalu klien lain menurut bayarannya. Yang lebih tinggi memilih lebih dulu, termasuk yang masih berjalan ke Green Room.
+   - Server yang memutuskan. Layar pemain hanya mengirim siapa yang diterima, tidak lagi studionya.
+   - Band istimewa menahan studio terbaik yang cocok untuknya, juga yang masih dipakai, paling lama 90 detik sejak duduk (`config/bands.holdSeconds`). Tanpa batas itu, studio terbaik akan kosong selama pemain pergi dan resepsionis bekerja sendiri.
+   - Pemain tetap boleh menerima klien mana pun selama ada studio kosong yang cocok. Klien yang lebih rendah lalu mendapat studio yang paling sederhana, supaya yang lebih baik tetap tersisa.
+   - Kalau studio yang lebih baik kekurangan alat, daftar klien menyebutkannya.
+3. **Notifikasi:** bayaran dan reputasi tampil di atas kepala klien yang membayar. Yang dihapus: pesan hasil sesi, pesan "sedang dalam perjalanan", angka yang naik dari dompet, dan pesan sukses untuk hal yang sudah terlihat. Yang tetap: kesalahan, peringatan, band istimewa, simpanan, pindah kota, dan pembelian. Petunjuk paling banyak dua kali.
+4. **Reputasi** band besar ada di `config/economy.bigBand` dan `config/bands` (`reputation`), dihitung di `clients/Fame`.
+5. **Toko Robux:** harga yang tampil adalah harga yang disebut Roblox kepada pemain itu. Harga di `config/robux` hanya rencana, dan hanya terlihat admin selama id masih 0. Gambar Robux memakai `rbxasset://textures/ui/common/robux@2x.png`; berkas itu ada di keempat versi Roblox di komputer pemilik, tetapi tidak disebut di dokumentasi.
+6. **Upgrade alat musik** menunggu desain dari sesi lain.
+7. **Belum diuji:** semuanya di Studio dan di HP. Paling perlu dilihat: tampilan dekat di studio yang tinggi, teks di atas klien, dan jendela toko di HP.
+
+## 2026-12-25 — D56. Kotak Encore: item acak berbayar, mengubah GDD 8 dan D13
+
+Permintaan pemilik: kotak gacha berbentuk kotak alat musik, hanya dengan Robux, berisi alat Legend dan Mythic yang tidak bisa didapat dengan Cash, dipajang bersama patung pemainnya di tempat yang terpisah dari pajangan Cash.
+
+**Ini membalik dua keputusan lama:** GDD 8 ("hindari item berbayar acak") dan D13 butir 2 ("tidak ada pembelian alat langsung dengan Robux"). Yang tetap berlaku dari D13: alat band istimewa hanya untuk Cash, dan tidak ada pembelian yang mengubah peluang band, reputasi, atau Brand Equity.
+
+1. **Isi:** enam kotak, masing-masing satu Legend dan satu Mythic (`config/cases`). Nama dan bentuknya dari desain Figma. **Peluang 80% dan 20%, harga rencana 199 Robux**; keduanya dipilih sesi utama dan boleh diubah pemilik.
+2. **Tidak pernah dapat yang sama.** Setelah satu keluar, isi berikutnya dari kotak itu pasti yang lain, dan kartunya menulis 100%. Kotak yang sudah habis tidak bisa dibeli. Jadi pengeluaran terbesar untuk satu kotak adalah dua kali harganya, dan pemain tahu itu sebelum membeli.
+3. **Aturan Roblox** (create.roblox.com/docs, `production/monetization/paid-random-items`, dibaca 25 Des 2026):
+
+   | Aturan | Di game |
+   |---|---|
+   | Semua kemungkinan hasil dan peluangnya dalam persen, sebelum membeli | di setiap kartu, dan di halaman "Look inside" |
+   | Peluang diperbarui kalau sebagian sudah dimiliki | `cases/Cases.odds` dipakai untuk kartu dan untuk undiannya |
+   | Pemain yang dibatasi tidak boleh membeli | `CaseService` bertanya ke `PolicyService`; sebelum ada jawaban, pembelian ditolak |
+   | Setiap pembelian ada gunanya | tidak ada hasil ganda; kalau semuanya sudah dimiliki dan pembelian tetap terjadi, pemain mendapat paket Cash terbesar |
+
+   Jendela pembelian dibuka server, bukan layar pemain. Kuesioner konten game harus menjawab **ya** untuk item acak berbayar.
+4. **Panggung Encore** berdiri di kiri halaman depan (dilihat dari jalan), x 97–123, z 0–16. Lahan itu tidak bisa dibangun lagi, juga sebelum panggungnya ada. Mythic di tengah, Legend di kiri dan kanan. Panggung muncul setelah kotak pertama dibuka. Tanda band istimewa dan alas alat Cash tidak berubah.
+5. **Hanya pajangan.** Isinya tidak memberi Cash, reputasi, atau kelebihan lain, dan ikut pindah kota.
+6. **Model dari Part.** Skrip Blender dari sesi desain disimpan di `art/blender/encore`. `to_parts.py` menerjemahkannya ke `shared/cases/art`. Satu patung dengan alatnya 150–280 Part, auranya 75–190. Aura digambar di layar tiap pemain, hanya dalam jarak 130 stud.
+7. **Simpanan versi 7:** `cases` berisi yang dimiliki, yang di panggung, dan jumlah kotak yang dibuka.
+8. **Nama** alat (Forgefire, Stormsplit, dan lainnya) adalah nama kerja dari sesi desain dan **belum diperiksa di internet**. Periksa sebelum rilis.
+9. **Pohon jalan** di depan plot digeser dari 50 dan 100 ke 92 dan 108 stud dari tengah plot, supaya tidak menutupi panggung.
+10. **Belum diuji:** semuanya di Studio dan di HP. Paling perlu dilihat: animasi membuka kotak, kelancaran dengan tiga aura sekaligus, dan apakah bulu serta kelopak menyala (bola lonjong memakai `SpecialMesh`, dan tampilannya dengan bahan Neon tidak bisa dipastikan tanpa Studio).

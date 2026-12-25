@@ -24,7 +24,7 @@ Pass dan produk hanya bisa dibuat untuk game yang sudah diterbitkan. Game baru h
 | `slot` | Extra Client Spot | One more client can wait, on a sofa of their own. | 79 |
 | `vip` | VIP Studio | Gold trim on your plot and a VIP sign over your head. Looks only. | 99 |
 
-## 3. Buat 5 produk
+## 3. Buat 5 produk dan 6 kotak
 
 **Monetization → Developer Products → Create developer product.**
 
@@ -35,6 +35,22 @@ Pass dan produk hanya bisa dibuat untuk game yang sudah diterbitkan. Game baru h
 | `cash_large` | World tour | A pack of Cash, right away. It grows with your studios. | 399 |
 | `boost` | Hit song | Clients pay 50% more for 30 minutes of play. | 59 |
 | `rush` | Rush hour | Clients come twice as fast for 15 minutes of play. | 29 |
+
+**Enam kotak Encore** (D56) juga produk, dengan cara yang sama:
+
+| Kunci di config | Nama | Deskripsi | Saran harga |
+|---|---|---|---|
+| `case_guitar` | Guitar Case | One of two instruments for your Encore Stage. Chances are shown in the game. | 199 |
+| `case_keyboard` | Keyboard Case | sama | 199 |
+| `case_drums` | Covered Drums | sama | 199 |
+| `case_sax` | Sax Case | sama | 199 |
+| `case_violin` | Violin Case | sama | 199 |
+| `case_mic` | Mic Flight Case | sama | 199 |
+
+Kotak ini **item acak berbayar**, jadi ada dua hal yang wajib:
+
+1. **Jangan tampilkan keenamnya di toko luar game** (biarkan tidak **Listed**). Roblox mewajibkan peluang terlihat sebelum membeli, dan itu hanya bisa di dalam game.
+2. Di kuesioner konten game, jawab **ya** untuk pertanyaan tentang item acak berbayar. Kuesioner itu Anda sendiri yang mengisi.
 
 Harga adalah keputusan Anda. Yang perlu diketahui, dari `tools/pace` dengan pemain cekatan:
 

@@ -126,7 +126,9 @@ Pemain menaruh studionya sendiri, sebanyak dan sejenis apa pun, selama muat. Tid
 | Hal | Nilai |
 |---|---|
 | Plot | 320 × 140 (tadinya 260 × 88). Tengahnya di x 160 |
-| Tidak boleh dibangun | halaman depan x 124–208, z 0–44; lobi dan Green Room x 160–208, z 44–82; 4 stud pertama sepanjang trotoar |
+| Tidak boleh dibangun | halaman depan x 124–208, z 0–44; lobi dan Green Room x 160–208, z 44–82; Panggung Encore x 97–123, z 0–16; 4 stud pertama sepanjang trotoar |
+| Panggung Encore (D56) | tengahnya x 110, z 9,6; lebar 23, tinggi 14; muncul setelah pemilik membuka kotak pertama |
+| Tinggi ruang studio (D55) | 15, 15, 17, 18, 20 (Garage, Practice, Band, Recording, Pro) |
 | Grid | 2 stud, putaran per 90 derajat |
 | Jarak | 2 antar-studio, 2 ke tepi plot, 6 bebas di depan pintu |
 | Jalan | semua pintu harus tetap bisa dicapai dari gerbang |
