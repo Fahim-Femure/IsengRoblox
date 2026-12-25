@@ -35,6 +35,11 @@ for index = if onlyRooms then 1 else 0, if onlyRooms then 1 else 5 do
 		Admin.openRooms(data, ctx, true)
 		Admin.furnish(data, ctx)
 		Admin.collectAll(data, 100)
+		data.cases = {
+			owned = { forgefire = true, stormsplit = true, goldenhour = true },
+			stage = { left = "forgefire", middle = "stormsplit", right = "goldenhour" },
+			opened = 3,
+		}
 	elseif index == 4 then
 		data.cash = 1e12
 		for i, typeId in
@@ -60,6 +65,11 @@ for index = if onlyRooms then 1 else 0, if onlyRooms then 1 else 5 do
 		end
 		Admin.furnish(data, ctx)
 		perks = { vip = true, slot = true }
+		data.cases = {
+			owned = { sirencall = true, eclipse = true },
+			stage = { left = "sirencall", middle = "eclipse" },
+			opened = 2,
+		}
 	end
 	if index == 1 or index == 4 then
 		PlotBuilder.build(
@@ -201,6 +211,15 @@ do
 		local grade = block.Name == "Pedestal" and block:GetAttribute("Grade")
 		if grade then
 			local aura = Aura.new(block, grade)
+			aura.update(20)
+			aura.update(33.3)
+		end
+	end
+	local CaseAura = env.require("client/world/CaseAura")
+	for _, spot in world:GetDescendants() do
+		local itemId = spot.Name == "EncoreSpot" and spot:GetAttribute("Encore")
+		if itemId then
+			local aura = CaseAura.new(spot.CFrame * CFrame.new(0, spot.Size.Y / 2, 0), itemId, show)
 			aura.update(20)
 			aura.update(33.3)
 		end

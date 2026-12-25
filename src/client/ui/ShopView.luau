@@ -1,6 +1,6 @@
 --!strict
 -- Draws the shop for Robux (D55) from plain data: a window with tabs, and a card with a picture for everything that is
--- for sale. Keeps no state and decides nothing; RobuxController and CaseController fill it. Sizes are design pixels
+-- for sale. Keeps no state and decides nothing; RobuxController fills it, ui/CaseView draws the cards of the Encore cases. Sizes are design pixels
 -- (ui/Theme).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -46,6 +46,7 @@ export type Shop = {
 	cards: { Card },
 	columns: number?, -- 4
 	cardH: number?, -- 214
+	page: string?, -- a page within the tab; then the tab can be tapped to go back
 	-- Draws a card of its own kind instead of the usual one; the frame has its size already.
 	draw: ((frame: Frame, card: any, w: number, h: number) -> ())?,
 }
@@ -195,7 +196,11 @@ function ShopView.open(gui: ScreenGui, shop: Shop): Frame
 	local scroll = Vector2.zero
 	if old then
 		local list = old:FindFirstChild("Cards", true)
-		if old:GetAttribute("Tab") == shop.tab and list and list:IsA("ScrollingFrame") then
+		if
+			old:GetAttribute("Tab") == shop.tab .. (shop.page or "")
+			and list
+			and list:IsA("ScrollingFrame")
+		then
 			scroll = list.CanvasPosition
 		end
 		old:Destroy()
@@ -206,7 +211,7 @@ function ShopView.open(gui: ScreenGui, shop: Shop): Frame
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
 	frame.Position = UDim2.fromScale(0.5, 0.5)
 	frame.Active = true
-	frame:SetAttribute("Tab", shop.tab)
+	frame:SetAttribute("Tab", shop.tab .. (shop.page or ""))
 	Theme.stroke(frame, color.line)
 
 	Theme.tape(frame, "Shop", 14, 17, 160)
@@ -249,7 +254,7 @@ function ShopView.open(gui: ScreenGui, shop: Shop): Frame
 			"item",
 			wide
 		)
-		if not here then
+		if not here or shop.page then
 			b.Activated:Connect(function()
 				shop.onTab(tab.id)
 			end)

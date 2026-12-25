@@ -60,6 +60,8 @@ local function amount(change: (data: any, n: number) -> ()): Command
 	}
 end
 
+local chance = Random.new()
+
 local commands: { [string]: Command } = {
 	unlimited = {
 		run = function(player, data)
@@ -183,13 +185,21 @@ local commands: { [string]: Command } = {
 		end,
 	},
 	product = {
+		rebuild = true, -- the stage, for what was in an Encore case
 		run = function(player, data, value)
 			local key = Guard.id(value)
 			local product = if key then Robux.get(key) else nil
-			if not (product and Actions.grantProduct(data, key)) then
-				return "UNKNOWN_ITEM"
+			local granted, itemId = false, nil
+			if product then
+				granted, itemId = Actions.grantProduct(data, key, chance:NextNumber())
 			end
-			Net.remote("ActionResult"):FireClient(player, "robux", true, nil, key)
+			if not granted then
+				return "UNKNOWN_ITEM"
+			elseif itemId then
+				Net.remote("ActionResult"):FireClient(player, "case", true, nil, itemId)
+			else
+				Net.remote("ActionResult"):FireClient(player, "robux", true, nil, key)
+			end
 			return nil
 		end,
 	},

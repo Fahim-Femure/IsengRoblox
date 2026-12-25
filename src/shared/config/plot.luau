@@ -34,7 +34,11 @@ local plot = {
 		{ MIDDLE - 36, 0, MIDDLE + 48, 44 },
 		{ MIDDLE, 44, MIDDLE + 48, 82 },
 		{ 0, 0, WIDTH, 4 },
+		{ MIDDLE - 63, 0, MIDDLE - 37, 16 }, -- the Encore Stage
 	},
+	-- The Encore Stage (lib/EncoreStage), left of the yard as seen from the street: its middle. It stands there once
+	-- its owner has something out of an Encore case.
+	stage = { x = MIDDLE - 50, z = 9.6 },
 	-- What people walk round besides the studios: the lobby, the Green Room, the pedestals on both sides, the
 	-- pool, the spawn point and the table.
 	walls = {
@@ -45,6 +49,7 @@ local plot = {
 		{ MIDDLE, 4, MIDDLE + 12, 16 },
 		{ MIDDLE - 2, 28, MIDDLE + 6, 36 },
 		{ MIDDLE - 33.4, 37.4, MIDDLE - 26.6, 41 },
+		{ MIDDLE - 61.6, 4, MIDDLE - 38.4, 13.8 }, -- the Encore Stage
 	},
 	-- Where the studios of an older save stand, and where the first one is offered: its middle.
 	usual = {

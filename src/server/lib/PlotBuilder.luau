@@ -24,6 +24,7 @@ local studioFolder = Shared:WaitForChild("studio")
 local Actions = require(Shared:WaitForChild("game"):WaitForChild("Actions") :: ModuleScript) :: any
 local Assembly = require(Shared:WaitForChild("plot"):WaitForChild("Assembly") :: ModuleScript) :: any
 local Bands = require(Shared:WaitForChild("clients"):WaitForChild("Bands") :: ModuleScript) :: any
+local Cases = require(Shared:WaitForChild("cases"):WaitForChild("Cases") :: ModuleScript) :: any
 local City = require(Shared:WaitForChild("city"):WaitForChild("City") :: ModuleScript) :: any
 local Collection =
 	require(Shared:WaitForChild("collection"):WaitForChild("Collection") :: ModuleScript) :: any
@@ -36,6 +37,7 @@ local Style = require(Shared:WaitForChild("clients"):WaitForChild("Style") :: Mo
 local AssetLibrary = require(script.Parent:WaitForChild("AssetLibrary") :: ModuleScript) :: any
 local Blocks = require(script.Parent:WaitForChild("Blocks") :: ModuleScript) :: any
 local Gear = require(script.Parent:WaitForChild("Gear") :: ModuleScript) :: any
+local EncoreStage = require(script.Parent:WaitForChild("EncoreStage") :: ModuleScript) :: any
 local GradeTag = require(script.Parent:WaitForChild("GradeTag") :: ModuleScript) :: any
 local Lounge = require(script.Parent:WaitForChild("Lounge") :: ModuleScript) :: any
 local Park = require(script.Parent:WaitForChild("Park") :: ModuleScript) :: any
@@ -385,6 +387,11 @@ local function buildYard(making: Making, owner: Player, data: any, perks: { [str
 	if lobby or data.city.moves > 0 then
 		put("CityBoards", look .. (if lobby then " lobby" else ""), function(folder)
 			Yard.cityBoard(frame, city, lobby, folder)
+		end)
+	end
+	if Cases.hasAny(data.cases) then
+		put("EncoreStage", EncoreStage.sign(data.cases), function(folder)
+			EncoreStage.build(frame, data.cases, folder)
 		end)
 	end
 	-- One place more than the line is long, for a special band.

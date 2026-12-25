@@ -97,7 +97,7 @@ return function(T)
 				end
 			end
 			T.eq(#config.passes, 4)
-			T.eq(#config.products, 5)
+			T.eq(#config.products, 11, "five, and six Encore cases")
 			for key in ALL do
 				T.truthy(keys[key], key)
 			end

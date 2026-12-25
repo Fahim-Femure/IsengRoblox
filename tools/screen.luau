@@ -236,10 +236,16 @@ local function screen(name, w, h, scale, make)
 			end,
 		},
 	}
-	local env = Offline.new({
+	local fakes = {
 		ModelThumb = {
 			new = function() end,
-			show = function() end,
+			show = function(parent)
+				local view = roblox.Instance.new("ViewportFrame")
+				view.BackgroundTransparency = 1
+				view.Size = roblox.UDim2.fromScale(1, 1)
+				view.Parent = parent
+				return view
+			end,
 		},
 		HudController = {
 			gui = function()
@@ -253,7 +259,9 @@ local function screen(name, w, h, scale, make)
 				return gui
 			end,
 		},
-	}, all)
+	}
+	local env = Offline.new(fakes, all)
+	env.fakes = fakes
 	env.require("client/ui/Theme").setScale(scale)
 	make(env, playerGui)
 	local html = {}
@@ -508,6 +516,72 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 				onTab = function() end,
 				onClose = function() end,
 			})
+		end)
+	end
+	-- The Encore cases, for somebody who has one of the guitars.
+	do
+		local function cases(name, make)
+			screen(name .. "_" .. tag, w, h, scale, function(env, playerGui)
+				local gui = roblox.Instance.new("ScreenGui")
+				gui.AbsoluteSize = Offline.screen
+				gui.Parent = playerGui
+				make(env, gui)
+			end)
+		end
+		local owned = { forgefire = true, ringfall = true, goldenhour = true, eclipse = true }
+		local tabs = {
+			{ id = "cases", name = "Cases", icon = "shop" },
+			{ id = "stage", name = "My stage", icon = "mic" },
+			{ id = "passes", name = "Passes", icon = "crown" },
+			{ id = "cash", name = "Cash", icon = "cash" },
+			{ id = "boosts", name = "Boosts", icon = "hit" },
+		}
+		local function noop() end
+		local function pages(env, id)
+			local mine =
+				{ owned = owned, stage = { left = "forgefire", middle = "ringfall" }, allowed = "yes" }
+			env.fakes.StateController = {
+				get = function()
+					return { cases = mine }
+				end,
+			}
+			local controller = env.require("client/controllers/CaseController")
+			local products = env.require("shared/config/robux").products
+			local function ofCase(key)
+				for _, product in products do
+					if product.key == key then
+						return product
+					end
+				end
+				return nil
+			end
+			local function price(product)
+				return { robux = product.price, enabled = true, onClick = noop }
+			end
+			local page = if id == "cases"
+				then controller.casesPage(ofCase, price, noop)
+				elseif id == "stage" then controller.stagePage()
+				else controller.lookPage("violin", ofCase, price, noop)
+			page.tabs, page.tab = tabs, if id == "look" then "cases" else id
+			page.onTab, page.onClose = noop, noop
+			return env.require("client/ui/ShopView"), page
+		end
+		for _, id in { "cases", "look", "stage" } do
+			cases("encore" .. id, function(env, gui)
+				local ShopView, page = pages(env, id)
+				ShopView.open(gui, page)
+			end)
+		end
+		cases("encoreopen", function(env, gui)
+			local Cases = env.require("shared/cases/Cases")
+			env.require("client/ui/CaseView").open(gui, {
+				case = Cases.get("guitar"),
+				item = Cases.item("stormsplit"),
+				onStage = function()
+					return true
+				end,
+				onDone = noop,
+			}, noop)
 		end)
 	end
 	screen("pay_" .. tag, 260, 92, 1, function(env)

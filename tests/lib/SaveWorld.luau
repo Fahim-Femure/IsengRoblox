@@ -199,6 +199,16 @@ function SaveWorld.new(): any
 				end,
 			},
 			script = node("script"),
+			-- `world.chance`: what is drawn.
+			Random = {
+				new = function()
+					return {
+						NextNumber = function()
+							return world.chance or 0.5
+						end,
+					}
+				end,
+			},
 			task = fakeTask,
 			os = fakeOs,
 			warn = function() end,

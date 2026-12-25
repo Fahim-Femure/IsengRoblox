@@ -26,8 +26,11 @@ local LOAD_CHECK_SECONDS = 0.25
 
 local PurchaseService = {}
 
+local chance = Random.new() -- for what is in an Encore case
+
 -- After the product is in the player's data: tell everybody who should know.
-local function announce(player: Player, product: any, robux: number)
+-- `itemId`: what was in an Encore case.
+local function announce(player: Player, product: any, robux: number, itemId: string?)
 	local data = SaveService.get(player)
 	if not data then
 		return
@@ -40,8 +43,15 @@ local function announce(player: Player, product: any, robux: number)
 		ClientService.hurry(player)
 	end
 	TelemetryService.note(player, "robux", product.key, robux)
+	if itemId then
+		PlotService.rebuild(player) -- it stands on the stage now
+	end
 	EconomyService.push(player)
-	Net.remote("ActionResult"):FireClient(player, "robux", true, nil, product.key)
+	if itemId then
+		Net.remote("ActionResult"):FireClient(player, "case", true, nil, itemId)
+	else
+		Net.remote("ActionResult"):FireClient(player, "robux", true, nil, product.key)
+	end
 end
 
 -- Handles one receipt. True once it is done for good; false: Roblox asks again.
@@ -72,9 +82,9 @@ function PurchaseService.handle(receipt: any): boolean
 			SaveService.saveAsync(player)
 		end,
 		grant = function(data, key)
-			local granted = Actions.grantProduct(data, key)
+			local granted, itemId = Actions.grantProduct(data, key, chance:NextNumber())
 			if granted then
-				task.defer(announce, player, product, receipt.CurrencySpent or 0)
+				task.defer(announce, player, product, receipt.CurrencySpent or 0, itemId)
 			end
 			return granted
 		end,

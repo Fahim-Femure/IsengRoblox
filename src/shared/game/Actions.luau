@@ -6,6 +6,7 @@ local Acoustics = require("../studio/Acoustics")
 local Bands = require("../clients/Bands")
 local Catalog = require("../signal/Catalog")
 local Fame = require("../clients/Fame")
+local Cases = require("../cases/Cases")
 local City = require("../city/City")
 local Collection = require("../collection/Collection")
 local Economy = require("../economy/Economy")
@@ -399,17 +400,24 @@ function Actions.packCash(data: any, productKey: string): number
 end
 
 -- What a product bought for Robux brings (config/robux). Once per call: robux/Receipts sees to it that a
--- purchase calls it once. Never yields.
-function Actions.grantProduct(data: any, productKey: string): boolean
+-- purchase calls it once. Never yields. `chance`: 0 to 1, for an Encore case; the second value is what was in it.
+function Actions.grantProduct(data: any, productKey: string, chance: number?): (boolean, string?)
 	local product = Robux.get(productKey)
 	if not product then
-		return false
+		return false, nil
+	end
+	if product.case then
+		local itemId = Cases.open(data.cases, product.case, chance or 0)
+		if not itemId then -- they have all twelve: nobody pays for nothing
+			data.cash += Actions.packCash(data, "cash_large")
+		end
+		return true, itemId
 	end
 	data.cash += Actions.packCash(data, productKey)
 	if product.minutes then
 		data.boosts[productKey] = (data.boosts[productKey] or 0) + product.minutes * 60
 	end
-	return true
+	return true, nil
 end
 
 -- Runs the boosts down while the player plays. Returns the ones that ended.

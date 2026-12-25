@@ -21,6 +21,8 @@
 --   RequestDisplay(key, slot?)        a piece of band gear to a pedestal, 0 = take it down, nil = any free one
 --   RequestMove(cityId)               leaves for another city (city/City)
 --   RequestBonus(bonusId)             the next level of a bonus, for Brand Equity
+--   RequestCase(caseId)               opens Roblox's window for an Encore case, if this player may buy one
+--   RequestStage(itemId, on)          puts what came out of a case on the Encore Stage, or takes it off
 --   RequestAdmin(command, value?)     the admin tools (admin/Admin); ignored from anybody else
 -- Server -> client:
 --   SignalState(studioId, snapshot)   wiring + signal score of one studio
@@ -30,7 +32,8 @@
 --   ActionResult(action, ok, errorCode?, detail?)   detail: of "build" the new studio, of "sell" the Cash;
 --                                     "bandGear" sends the key of the piece as the last one, "move"
 --                                     the Brand Equity earned; "robux" and "boostOver" the key of a pass
---                                     or product (config/robux); "admin" the command that was done
+--                                     or product (config/robux); "case" what was in an Encore case; "admin"
+--                                     the command that was done
 --   ClientState(state)                waiting clients + the one in each studio (active, a list)
 --   TutorialState(step?)              current tutorial step, nil when done
 --   BandOffer(offer?)                 what a special band sells, nil when there is no offer
@@ -71,6 +74,8 @@ export type RemoteName =
 	| "RequestBuild"
 	| "RequestRelocate"
 	| "RequestSell"
+	| "RequestCase"
+	| "RequestStage"
 
 local NAMES: { RemoteName } = {
 	"RequestConnect",
@@ -107,6 +112,8 @@ local NAMES: { RemoteName } = {
 	"RequestBuild",
 	"RequestRelocate",
 	"RequestSell",
+	"RequestCase",
+	"RequestStage",
 }
 
 return NAMES

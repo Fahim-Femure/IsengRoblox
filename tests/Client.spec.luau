@@ -312,6 +312,7 @@ return function(T)
 			fakes.HudController = fake
 			local state = table.clone(STATE)
 			state.admin, state.perks, state.boosts, state.moneyScale = {}, { vip = true }, { boost = 60 }, 35
+			state.cases = { owned = { forgefire = true }, stage = { left = "forgefire" }, allowed = "no" }
 			fakes.StateController = {
 				get = function()
 					return state
@@ -340,8 +341,19 @@ return function(T)
 				for _, card in shown.cards do
 					seen[card.key] = card
 					local frame = panels:FindFirstChild("Card_" .. card.key, true)
-					T.truthy(frame:FindFirstChild("Icon_" .. card.art), "a picture of " .. card.key)
-					T.eq(frame:FindFirstChild("Robux", true) ~= nil, card.price.robux ~= nil)
+					if card.case or card.item then
+						T.truthy(
+							frame:FindFirstChildWhichIsA("ViewportFrame", true),
+							"a picture of " .. card.key
+						)
+						seen["case_" .. card.key] = card
+					else
+						T.truthy(frame:FindFirstChild("Icon_" .. card.art), "a picture of " .. card.key)
+					end
+					T.eq(
+						frame:FindFirstChild("Robux", true) ~= nil,
+						card.price ~= nil and card.price.robux ~= nil
+					)
 				end
 			end
 			for _, list in { config.passes, config.products } do
@@ -358,6 +370,78 @@ return function(T)
 			T.eq(#sent, 1)
 			shown.onClose()
 			T.falsy(ShopView.isOpen(panels))
+		end)
+
+		T.it("a case shows every chance before it is bought, and opens on the whole screen", function()
+			local fakes = {}
+			local env, gui, sent = client(fakes)
+			local fake, panels = hud(gui)
+			fakes.HudController = fake
+			local state = table.clone(STATE)
+			state.cases = { owned = { forgefire = true }, stage = {}, allowed = "yes" }
+			fakes.StateController = {
+				get = function()
+					return state
+				end,
+			}
+			local CaseController = env.require("client/controllers/CaseController")
+			local ShopView = env.require("client/ui/ShopView")
+			local config = env.require("shared/config/cases")
+			local product = { id = 0 }
+			local function ofCase(key)
+				product.key = key
+				return product
+			end
+			local function price()
+				return { robux = 199, enabled = true, onClick = function() end }
+			end
+			local function show(page)
+				page.tabs, page.tab, page.onTab, page.onClose = {}, "cases", function() end, function() end
+				page.tabs = { { id = "cases", name = "Cases", icon = "shop" } }
+				return ShopView.open(panels, page)
+			end
+			local frame = show(CaseController.casesPage(ofCase, price, function() end))
+			for _, case in config.cases do
+				local words = texts(frame:FindFirstChild("Card_" .. case.id, true))
+				local first = case.id == "guitar"
+				T.contains(words, if first then "Yours" else "80%", case.id)
+				T.contains(words, if first then "100%" else "20%", case.id)
+				T.contains(words, "Legend")
+				T.contains(words, "Mythic")
+			end
+			-- For sale for real, but not to this player.
+			product.id = 5
+			state.cases.allowed = "no"
+			local page = CaseController.casesPage(ofCase, price, function() end)
+			for _, card in page.cards do
+				T.eq(card.price.enabled, false)
+				T.eq(card.price.robux, nil)
+			end
+			T.truthy(string.find(page.note, "does not allow"), page.note)
+			state.cases.allowed = "yes"
+			CaseController.casesPage(ofCase, price, function() end).cards[2].price.onClick()
+			T.eq(sent[1][1] .. " " .. sent[1][2], "RequestCase keyboard", "the server opens the window")
+			show(CaseController.lookPage("guitar", ofCase, price, function() end))
+			show(CaseController.stagePage()).Name = "Stage"
+
+			local Cases = env.require("shared/cases/Cases")
+			local done = false
+			env.require("client/ui/CaseView").open(panels, {
+				case = Cases.get("guitar"),
+				item = Cases.item("stormsplit"),
+				onStage = function()
+					return true
+				end,
+				onDone = function()
+					done = true
+				end,
+			}, function() end)
+			local words = texts(panels:FindFirstChild("Opening"))
+			T.contains(words, "Stormsplit")
+			T.contains(words, "Mythic")
+			T.contains(words, "Guitar, played by the Storm Caller")
+			T.contains(words, "It is on your stage")
+			T.eq(done, false)
 		end)
 
 		T.it("every page of the admin tools opens, and asks only when it is told to", function()

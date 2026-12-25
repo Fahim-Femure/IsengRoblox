@@ -7,7 +7,7 @@
 -- PANDUAN_ROBUX.md says how to get them. The ids are public, they are no secret.
 --
 -- Rules (D13, D51): nothing here may change which special bands come or how often, sell their gear, or bring
--- reputation or Brand Equity.
+-- reputation or Brand Equity. The Encore cases (D56) hold instruments of their own that are only for show.
 export type Pass = {
 	key: string,
 	id: number,
@@ -33,6 +33,7 @@ export type Product = {
 	minutes: number?, -- a boost, for this long; only while the player plays
 	share: number?, -- as for a pass
 	gap: number?, -- the time between two clients is multiplied by this
+	case: string?, -- an Encore case (config/cases): a paid random item, with rules of its own
 }
 
 -- Bought once. Never saved: Roblox is asked who has them, because a free trial or a refund ends them.
@@ -136,6 +137,66 @@ local products: { Product } = {
 		about = "Clients come twice as fast for 15 minutes. The clock stops while you are away.",
 		minutes = 15,
 		gap = 0.5,
+	},
+	{
+		key = "case_guitar",
+		id = 0,
+		name = "Guitar Case",
+		price = 199,
+		art = "shop",
+		face = "#5A3A26",
+		about = "One legendary or mythic instrument, with whoever plays it.",
+		case = "guitar",
+	},
+	{
+		key = "case_keyboard",
+		id = 0,
+		name = "Keyboard Case",
+		price = 199,
+		art = "shop",
+		face = "#1F5A56",
+		about = "One legendary or mythic instrument, with whoever plays it.",
+		case = "keyboard",
+	},
+	{
+		key = "case_drums",
+		id = 0,
+		name = "Covered Drums",
+		price = 199,
+		art = "shop",
+		face = "#6E2A22",
+		about = "One legendary or mythic instrument, with whoever plays it.",
+		case = "drums",
+	},
+	{
+		key = "case_sax",
+		id = 0,
+		name = "Sax Case",
+		price = 199,
+		art = "shop",
+		face = "#6B4E17",
+		about = "One legendary or mythic instrument, with whoever plays it.",
+		case = "sax",
+	},
+	{
+		key = "case_violin",
+		id = 0,
+		name = "Violin Case",
+		price = 199,
+		art = "shop",
+		face = "#57262A",
+		about = "One legendary or mythic instrument, with whoever plays it.",
+		case = "violin",
+	},
+	{
+		key = "case_mic",
+		id = 0,
+		name = "Mic Flight Case",
+		price = 199,
+		art = "shop",
+		face = "#3A3A44",
+		about = "One legendary or mythic instrument, with whoever plays it.",
+		case = "mic",
 	},
 }
 

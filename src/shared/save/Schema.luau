@@ -1,7 +1,8 @@
 --!strict
--- Player save data, version 6 (GDD 12.3, D35, D36, D38, D47, D54). `template()` is a fresh player; `migrate(raw)` turns
+-- Player save data, version 7 (GDD 12.3, D35, D36, D38, D47, D54, D56). `template()` is a fresh player; `migrate(raw)` turns
 -- whatever the data store returned into valid current data, or refuses data from a newer version
 -- so an older server never overwrites it.
+local Cases = require("../cases/Cases")
 local City = require("../city/City")
 local Collection = require("../collection/Collection")
 local Encore = require("../clients/Encore")
@@ -51,9 +52,10 @@ export type Data = {
 	city: City.State, -- where the player is, and what stays when they move (version 5)
 	boosts: Robux.Boosts, -- bought, seconds left of each (version 5)
 	receipts: { string }, -- purchases paid out already, the newest last (version 5)
+	cases: Cases.State, -- what came out of the Encore cases, and what is on the stage (version 7)
 }
 
-local CURRENT_VERSION = 6
+local CURRENT_VERSION = 7
 local MAX_CASH = 1e45 -- far above any legitimate balance; a guard against corrupted values
 
 local Schema = {}
@@ -82,6 +84,7 @@ function Schema.template(): Data
 		city = City.new(),
 		boosts = {},
 		receipts = {},
+		cases = Cases.new(),
 	}
 end
 
@@ -220,6 +223,7 @@ function Schema.migrate(raw: any): (Data?, string?)
 		city = City.new(),
 		boosts = Robux.restoreBoosts(raw.boosts),
 		receipts = Robux.restoreReceipts(raw.receipts, Receipts.KEEP),
+		cases = Cases.restore(raw.cases),
 	}
 
 	local inv = raw.inventory

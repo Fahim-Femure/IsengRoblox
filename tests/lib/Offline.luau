@@ -100,6 +100,22 @@ local function extend()
 		end)
 		self:SetAttribute("OfflinePivot", target)
 	end)
+	-- Along the axes of the world, which is right for models that were not turned.
+	roblox.implementMethod("Model", "GetBoundingBox", function(self)
+		local low, high = roblox.Vector3.new(1e9, 1e9, 1e9), roblox.Vector3.new(-1e9, -1e9, -1e9)
+		eachPart(self, function(part)
+			local cf, size = part.CFrame, part.Size / 2
+			local function reach(axis)
+				return math.abs(cf.RightVector[axis]) * size.X
+					+ math.abs(cf.UpVector[axis]) * size.Y
+					+ math.abs(cf.LookVector[axis]) * size.Z
+			end
+			local half = roblox.Vector3.new(reach("X"), reach("Y"), reach("Z"))
+			low = low:Min(cf.Position - half)
+			high = high:Max(cf.Position + half)
+		end)
+		return roblox.CFrame.new((low + high) / 2), high - low
+	end)
 	roblox.implementMethod("Model", "ScaleTo", function(self, scale)
 		local pivot = pivotOf(self)
 		eachPart(self, function(part)
@@ -124,6 +140,11 @@ local function extend()
 		end)
 	end
 	-- For a Workspace that is a real folder.
+	roblox.implementMethod("Instance", "BulkMoveTo", function(_, parts, goals)
+		for i, part in parts do
+			part.CFrame = goals[i]
+		end
+	end)
 	roblox.implementMethod("Instance", "GetServerTimeNow", function()
 		return 1000
 	end)
@@ -230,6 +251,12 @@ function Offline.new(fakes, services, remote)
 					return function(_, name)
 						return workspaceFolder:FindFirstChild(name)
 					end
+				elseif key == "BulkMoveTo" then
+					return function(_, parts, goals)
+						for i, part in parts do
+							part.CFrame = goals[i]
+						end
+					end
 				elseif key == "GetServerTimeNow" then
 					return function()
 						return 1000
@@ -298,6 +325,8 @@ function Offline.new(fakes, services, remote)
 			local inst = roblox.Instance.new(class)
 			if class == "ScreenGui" then
 				inst.AbsoluteSize = Offline.screen
+			elseif class == "ViewportFrame" then
+				inst.AbsoluteSize = roblox.Vector2.new(100, 100) -- it has no parent yet
 			end
 			inst.Parent = parent
 			return inst
@@ -352,10 +381,10 @@ function Offline.parts(root)
 		if p:IsA("BasePart") then
 			local c = p.CFrame
 			local shape = p.ClassName
-			if shape == "Part" then
-				shape = p.Shape.Name
-			elseif p:FindFirstChildOfClass("SpecialMesh") then
+			if p:FindFirstChildOfClass("SpecialMesh") then
 				shape = p:FindFirstChildOfClass("SpecialMesh").MeshType.Name
+			elseif shape == "Part" then
+				shape = p.Shape.Name
 			end
 			table.insert(list, {
 				name = p.Name,

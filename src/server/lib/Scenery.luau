@@ -35,8 +35,9 @@ local BACK = STREET_HALF + DEPTH -- where the plots end, away from the street
 local GROUND = PlotBuilder.GROUND
 local EDGE = BACK + 9 -- where the town ends, on both sides of the street
 local WEST = Store.FRONT - storeConfig.size[2] - 18 -- behind the Music Store
--- Beside the middle of a plot, in studs. No trees close to it: the player's camera is there.
-local STREET_TREES = { 50, 100 }
+-- Beside the middle of a plot, in studs. No trees close to it: the player's camera is there, and the Encore Stage stands
+-- around 50 (config/plot).
+local STREET_TREES = { 92, 108 }
 local STREET_LAMPS = { 26, 75, 124 }
 
 local Scenery = {}
