@@ -1,19 +1,15 @@
 --!strict
--- Draws the parts of the HUD (D32) from plain data: wallet, picture keys, wiring bar, client card,
+-- Draws the parts of the HUD (D32) from plain data: wallet, picture keys on both sides, wiring bar,
 -- banners. It keeps no game state and decides nothing; HudController owns the data and the layout.
 -- Design: Figma page "HUD game (UI)". Sizes are design pixels, see Theme.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Icons = require(script.Parent:WaitForChild("Icons") :: ModuleScript) :: any
-local ModelThumb = require(script.Parent:WaitForChild("ModelThumb") :: ModuleScript) :: any
-local SignalMeter = require(script.Parent:WaitForChild("SignalMeter") :: ModuleScript) :: any
 local Theme = require(script.Parent:WaitForChild("Theme") :: ModuleScript) :: any
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 local Money = require(Shared:WaitForChild("economy"):WaitForChild("Money") :: ModuleScript) :: any
 local Store = require(Shared:WaitForChild("store"):WaitForChild("Store") :: ModuleScript) :: any
-local portStyles = require(Shared:WaitForChild("config"):WaitForChild("portStyles") :: ModuleScript) :: any
 
 local color = Theme.color
 local px = Theme.px
@@ -21,48 +17,25 @@ local px = Theme.px
 local HudView = {}
 
 -- Keys are 48 high: still >= 44 px (GDD 3.5) at the smallest phone scale.
-HudView.CARD_W = 212
 HudView.TILE_W = 84
 HudView.TILE_H = 75
 HudView.KEY_H = 48
 HudView.BAR_W = 356
 HudView.BAR_H = HudView.KEY_H + 12
 HudView.GAP = 8
-local CARD_W, TILE_W, TILE_H, KEY_H, BAR_W, GAP =
-	HudView.CARD_W, HudView.TILE_W, HudView.TILE_H, HudView.KEY_H, HudView.BAR_W, HudView.GAP
+local TILE_W, TILE_H, KEY_H, BAR_W, GAP =
+	HudView.TILE_W, HudView.TILE_H, HudView.KEY_H, HudView.BAR_W, HudView.GAP
 
 local TILE_MIN_H = 60
 
--- The studios of the player as a row of keys above the client card (M2 K2).
+-- The studios of the player as a row of keys above the left column (M2 K2).
 HudView.STUDIOS_H = 48
 local STUDIO_W, STUDIO_GAP = 67, 3
 local STUDIOS_MAX_W = 243 -- then the row can be pushed to the side; half a key shows that there is more
 function HudView.studiosWidth(count: number): number
-	return math.clamp(count * (STUDIO_W + STUDIO_GAP) - STUDIO_GAP, CARD_W, STUDIOS_MAX_W)
+	return math.min(count * (STUDIO_W + STUDIO_GAP) - STUDIO_GAP, STUDIOS_MAX_W)
 end
 
-export type ItemStatus = "live" | "plug" | "power" | "output" | "place" | "missing"
--- One line per kind of device. `live` of its `outputs` arrive: a drum kit has three, two mics have two.
-export type ItemLine = {
-	defId: string,
-	name: string,
-	status: ItemStatus,
-	connector: string?,
-	live: number,
-	outputs: number,
-}
-export type CardState = {
-	studioId: string,
-	archetypeId: string,
-	archetypeName: string,
-	styleName: string?, -- what the studio is known for
-	score: number,
-	goal: number,
-	room: number?, -- what the room does for the signal, 1 = nothing
-	lines: { ItemLine },
-}
--- title, sub: what the card says instead of their name and kind (special bands).
-export type Client = { name: string, archetypeId: string, studioId: string, title: string?, sub: string? }
 export type StudioStatus = "free" | "walking" | "setup" | "ready" | "playing"
 export type StudioKey = {
 	id: string,
@@ -87,15 +60,6 @@ export type TutorialStep = {
 	total: number,
 	button: string?,
 	lines: number?,
-}
-
-local STATUS: { [string]: { text: string, color: Color3 } } = {
-	live = { text = "Live", color = color.good },
-	plug = { text = "Plug in", color = color.warn },
-	power = { text = "No power", color = color.warn },
-	output = { text = "No output", color = color.warn },
-	place = { text = "Place it", color = color.warn },
-	missing = { text = "Not owned", color = color.bad },
 }
 
 -- A text's width in design pixels.
@@ -237,67 +201,51 @@ local function badge(key: GuiObject): (number) -> ()
 	end
 end
 
--- The key of the quests, a square beside the column. The returned function shows how many wait to be
--- claimed.
-function HudView.questKey(parent: Instance, press: () -> ()): (TextButton, (number) -> ())
-	local b, face = Theme.key(parent, "Quests", color.panel, color.well, 14)
-	b.Size = UDim2.fromOffset(px(KEY_H), px(KEY_H))
-	Theme.stroke(b, color.line)
-	Icons.draw(face, "quest", 5, 3, 38)
-	local mark = Theme.box(b, "Badge", KEY_H - 17, -5, 22, 22, color.accent, 11)
-	mark.ZIndex = 5
-	local count = centered(mark, "", "item", color.ink)
-	b.Activated:Connect(function()
-		Theme.pop(b)
-		press()
-	end)
-	return b, function(n: number)
-		mark.Visible = n > 0
-		count.Text = tostring(n)
+-- Left column: Shop, Quests, Build, and the tools of an admin, in the style of the right one. Those that are not there
+-- leave no gap.
+local LEFT = {
+	{ name = "Shop", text = "Shop", icon = "shop" },
+	{ name = "Quests", text = "Quests", icon = "quest" },
+	{ name = "Studios", text = "Build", icon = "build" },
+	{ name = "Admin", text = "Admin", icon = "admin" },
+}
+export type LeftKeys = {
+	setQuests: (number) -> (), -- how many wait to be claimed
+	show: (which: { [string]: boolean }) -> (),
+}
+
+-- `count`: how many there can be at once; `room`: the height for them.
+function HudView.leftKeys(
+	parent: Instance,
+	count: number,
+	room: number,
+	press: (string) -> ()
+): (Frame, LeftKeys)
+	local h = math.min(TILE_H, math.floor((room - (count - 1) * GAP) / count))
+	if h < TILE_MIN_H then
+		h = math.clamp(h, 44, KEY_H)
 	end
-end
-
--- The key to build studios, beside the column.
-HudView.BUILD_W, HudView.BUILD_H = 64, 62
-function HudView.buildKey(parent: Instance, press: () -> ()): TextButton
-	local w, h = HudView.BUILD_W, HudView.BUILD_H
-	local b, face = Theme.key(parent, "Studios", color.panel, color.well, 14)
-	b.Size = UDim2.fromOffset(px(w), px(h))
-	Theme.stroke(b, color.line)
-	Icons.draw(face, "build", (w - 38) / 2, 2, 38)
-	local label = Theme.textAt(face, "Build", "item", color.text, 0, 37, w, 20)
-	label.TextXAlignment = Enum.TextXAlignment.Center
-	b.Activated:Connect(function()
-		Theme.pop(b)
-		press()
-	end)
-	return b
-end
-
--- The key of the shop for Robux, a square below the quests.
-function HudView.shopKey(parent: Instance, press: () -> ()): TextButton
-	local b, face = Theme.key(parent, "Shop", color.panel, color.well, 14)
-	b.Size = UDim2.fromOffset(px(KEY_H), px(KEY_H))
-	Theme.stroke(b, color.line)
-	Icons.draw(face, "shop", 5, 3, 38)
-	b.Activated:Connect(function()
-		Theme.pop(b)
-		press()
-	end)
-	return b
-end
-
--- The key of the admin tools, below the shop. Only an admin has it.
-function HudView.adminKey(parent: Instance, press: () -> ()): TextButton
-	local b, face = Theme.key(parent, "Admin", color.panel, color.well, 14)
-	b.Size = UDim2.fromOffset(px(KEY_H), px(KEY_H))
-	Theme.stroke(b, color.line)
-	Icons.draw(face, "admin", 5, 3, 38)
-	b.Activated:Connect(function()
-		Theme.pop(b)
-		press()
-	end)
-	return b
+	local column = Theme.box(parent, "LeftKeys", 0, 0, TILE_W, count * (h + GAP) - GAP)
+	local keys: { [string]: TextButton } = {}
+	for _, key in LEFT do
+		keys[key.name] = tile(column, key.name, key.text, 0, h, key.icon, press)
+	end
+	return column,
+		{
+			setQuests = badge(keys.Quests),
+			show = function(which: { [string]: boolean })
+				local y = 0
+				for _, key in LEFT do
+					local b = keys[key.name]
+					b.Visible = which[key.name] == true
+					if b.Visible then
+						b.Position = UDim2.fromOffset(0, px(y))
+						y += h + GAP
+					end
+				end
+				column.Visible = y > 0
+			end,
+		}
 end
 
 -- `room` is the height there is for the column; the pictures shrink to fit it.
@@ -514,109 +462,6 @@ function HudView.placerBar(parent: Instance, press: (action: string) -> ()): (Fr
 			placeFace.BackgroundTransparency = if state.ok then 0 else 0.6
 			placeLabel.TextTransparency = if state.ok then 0 else 0.4
 		end
-end
-
--- Client card ----------------------------------------------------------------------
-
--- Sources with several plugs say how many are in.
-local function statusText(line: ItemLine): string
-	if line.status == "plug" and line.outputs > 1 then
-		return string.format("%d/%d in", line.live, line.outputs)
-	end
-	return STATUS[line.status].text
-end
-
--- The sources of a band on a small screen: pictures side by side with a mark, and in words the first one
--- that needs something.
-local DENSE_H = 70
-local function sourceStrip(parent: Instance, lines: { ItemLine }, y: number)
-	local size, w = 34, CARD_W - 20
-	local step = math.min(size + 6, (w - size) / math.max(1, #lines - 1))
-	local open: ItemLine? = nil
-	for i, line in lines do
-		local x = 10 + (i - 1) * step
-		local tint = STATUS[line.status].color
-		local box = Theme.box(parent, "PictureBox", x, y, size, size, color.face, 6)
-		ModelThumb.new(box, UiModels.device(line.defId), line.status == "missing")
-		if line.status == "live" then
-			local mark = Theme.box(parent, "Mark", x + size - 13, y + size - 13, 16, 16, color.panel, 8)
-			Icons.draw(mark, "check", 2.5, 2.5, 11, color.good)
-		else
-			Theme.box(parent, "Mark", x, y + size + 3, size, 4, tint, 2)
-			open = open or line
-		end
-	end
-	local text = if open then open.name .. ": " .. string.lower(statusText(open)) else "Everybody is live"
-	local tint = if open then STATUS[open.status].color else color.good
-	local label = Theme.textAt(parent, text, "small", tint, 10, y + size + 11, w, 18)
-	Theme.fit(label, "small", w)
-end
-
-local function sourceRow(parent: Instance, line: ItemLine, y: number)
-	local w = CARD_W - 20
-	local row = Theme.box(parent, "Source", 10, y, w, 28)
-	local thumb = Theme.box(row, "PictureBox", 0, 0, 28, 28, color.face, 6)
-	ModelThumb.new(thumb, UiModels.device(line.defId), line.status == "missing")
-	local status = STATUS[line.status]
-	local text = statusText(line)
-	local right = w - widthOf(text, "small")
-	Theme.textAt(row, text, "small", status.color, right, 0, w - right, 28)
-	if line.status == "live" then
-		right -= 20
-		Icons.draw(row, "check", right, 7, 14, color.good)
-	elseif line.status == "plug" then
-		local style = line.connector and portStyles.styles[line.connector]
-		if style then
-			right -= 21
-			Icons.port(row, style, right, 6.5, 15)
-		end
-	end
-	Theme.textAt(row, line.name, "body", color.text, 36, 0, right - 38, 28)
-end
-
--- `client` is the accepted client in this studio, or nil while nobody is there. A compact card has no
--- list of sources; one that would not fit in `room` (design pixels) shows them as pictures only.
--- Returns the meter's `set`.
-function HudView.card(
-	parent: Instance,
-	card: CardState,
-	client: Client?,
-	compact: boolean,
-	room: number
-): (score: number, goal: number, animate: boolean?) -> ()
-	local rows = if compact then 0 else #card.lines
-	local dense = rows > 0 and 140 + rows * 36 > room
-	local h = 140 + (if dense then DENSE_H else rows * 36)
-	local frame = Theme.box(parent, "Card", 0, 0, CARD_W, h, color.panel, 14)
-	Theme.stroke(frame, color.line)
-	local portrait = Theme.box(frame, "PictureBox", 10, 11, 44, 44, color.faceShade, 8)
-	if client then
-		ModelThumb.new(portrait, UiModels.npc(client.name, client.archetypeId))
-	else
-		local last = card.lines[#card.lines]
-		ModelThumb.new(portrait, last and UiModels.device(last.defId))
-	end
-	Theme.title(
-		frame,
-		if client then client.title or client.name else card.archetypeName,
-		61,
-		11,
-		CARD_W - 67
-	)
-	local sub = if client
-		then client.sub or card.archetypeName
-		elseif card.styleName then card.styleName .. " studio"
-		else "No client yet"
-	Theme.textAt(frame, sub, "small", color.textMuted, 62, 39, CARD_W - 72, 17)
-	local meter = SignalMeter.new(frame, 10, 65, CARD_W - 20, card.room)
-	if dense then
-		sourceStrip(frame, card.lines, 137)
-		return meter.set
-	end
-	for index = 1, rows do
-		sourceRow(frame, card.lines[index], 137 + (index - 1) * 36)
-	end
-	return meter.set
 end
 
 -- Banners --------------------------------------------------------------------------

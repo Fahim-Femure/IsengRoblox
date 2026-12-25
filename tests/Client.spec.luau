@@ -241,18 +241,22 @@ return function(T)
 					Hud.setShop(true)
 					local root = gui:FindFirstChild("SignalHud"):FindFirstChild("Root")
 					local function shown(name)
-						local key = root:FindFirstChild(name)
+						local key = root:FindFirstChild("LeftKeys"):FindFirstChild(name)
 						T.truthy(key, name .. " is there")
-						return key.Visible
+						return key.Visible and root:FindFirstChild("LeftKeys").Visible
 					end
 					T.truthy(shown("Quests") and shown("Shop"))
 					T.falsy(shown("Admin"), "nobody else sees it")
 					Hud.setAdmin(true)
 					T.truthy(shown("Admin"))
-					-- The keys beside the column stand under each other, clear of the edge and of each other.
+					-- The keys on the left stand under each other, clear of the edge and of each other, and look like
+					-- those on the right.
 					local last = -1
-					for _, name in { "Studios", "Quests", "Shop", "Admin" } do
-						local x, y, w, h = Offline.place(root:FindFirstChild(name))
+					local _, _, tileW = Offline.place(root:FindFirstChild("Keys"):FindFirstChild("Clients"))
+					for _, name in { "Shop", "Quests", "Studios", "Admin" } do
+						local x, y, w, h = Offline.place(root:FindFirstChild("LeftKeys"):FindFirstChild(name))
+						T.eq(w, tileW, "as wide as Clients")
+						T.truthy(x + w < size[1] / 3, name .. " is on the left")
 						T.truthy(y > last, name .. " is below the one before")
 						T.truthy(w >= 44 and h >= 44, name .. " is large enough for a thumb")
 						T.truthy(x > 0 and x + w <= size[1] and y + h <= size[2], name .. " is on the screen")
@@ -262,15 +266,8 @@ return function(T)
 					for i = 1, 9 do
 						row[i] = { id = "garage_booth_" .. i, name = "Garage " .. i, status = "free" }
 					end
-					Hud.setCard({
-						studioId = "garage_booth_7",
-						lines = {},
-						score = 0,
-						goal = 50,
-						archetypeId = "solo_acoustic",
-						archetypeName = "Solo",
-						room = 1,
-					})
+					Hud.setSignal({ studioId = "garage_booth_7", score = 0, goal = 50 })
+					T.eq(root:FindFirstChild("ClientCard"), nil, "no card of the client on the HUD")
 					Hud.setStudios(row)
 					local scroll = root:FindFirstChild("StudioKeys"):FindFirstChild("Row")
 					T.truthy(scroll, "nine studios can be pushed to the side")

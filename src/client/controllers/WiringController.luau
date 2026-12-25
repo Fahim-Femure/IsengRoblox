@@ -352,85 +352,18 @@ local function guestOf(studioId: string): any?
 	return archetype and Style.apply(archetype, if known then known.style else nil, studioId)
 end
 
--- Where a required device stands on its way to the speaker (HudView.ItemStatus).
-local function statusOf(item: any): string
-	if item.deviceId == nil then
-		local state = StateController.get()
-		for _, owned in if state then state.items else {} do
-			local def = catalog.devices[owned.defId]
-			if def and owned.spot == nil and Catalog.fills(def, item.defId) then
-				return "place"
-			end
-		end
-		return "missing"
-	elseif item.complete then
-		return "live"
-	elseif item.breakReason == "NO_POWER" then
-		return "power"
-	elseif item.breakReason == "DEAD_END" or (item.breakAt and item.breakAt.deviceId ~= item.deviceId) then
-		return "output" -- plugged in, but the signal stops at a later device
-	end
-	return "plug"
-end
-
-local function outConnector(def: any): string?
-	for _, port in def.ports do
-		if port.direction == "out" then
-			return port.connector
-		end
-	end
-	return nil
-end
-
 local function showHud(studioId: string)
 	local snap = snaps[studioId]
 	local archetype = guestOf(studioId)
-	if not archetype then
-		if studioId == "" then
-			HudController.setCard(nil)
-		end
-		return
+	if archetype then
+		HudController.setSignal({
+			studioId = studioId,
+			score = snap.signalScore,
+			goal = archetype.targetSignal,
+		})
+	elseif studioId == "" then
+		HudController.setSignal(nil)
 	end
-	local known = StateController.styleOf(studioId)
-	local style = if known then Style.get(known.style) else nil
-	-- Two of the same share a line, and count together with devices that have several outputs.
-	local lines, lineOf = {}, {}
-	for _, item in snap.items do
-		local def = catalog.devices[item.defId]
-		local line = lineOf[item.defId]
-		if not line then
-			line = {
-				defId = item.defId,
-				name = if def then def.displayName else item.defId,
-				status = "live",
-				connector = if def then outConnector(def) else nil,
-				devices = 0,
-				live = 0,
-				outputs = 0,
-			}
-			lineOf[item.defId] = line
-			table.insert(lines, line)
-		end
-		line.devices += 1
-		line.live += item.live or 0
-		line.outputs += item.outputs or 1
-		if line.status == "live" then
-			line.status = statusOf(item)
-		end
-		if line.devices > 1 and def then
-			line.name = string.format("%s ×%d", def.short or def.displayName, line.devices)
-		end
-	end
-	HudController.setCard({
-		studioId = studioId,
-		archetypeId = archetype.id,
-		archetypeName = archetype.displayName,
-		styleName = if style then style.displayName else nil,
-		score = snap.signalScore,
-		goal = archetype.targetSignal,
-		room = snap.room,
-		lines = lines,
-	})
 end
 
 local function applySnapshot(studioId: any, snap: any)

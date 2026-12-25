@@ -474,10 +474,11 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 			hot = false,
 		}, h / scale - 170, noop)
 		at(keys, (right - 94) * scale, 62 * scale)
-		at(HudView.buildKey(gui, noop), (right - 168) * scale, 62 * scale)
-		at(HudView.questKey(gui, noop), (right - 152) * scale, 132 * scale)
-		at(HudView.shopKey(gui, noop), (right - 152) * scale, 188 * scale)
-		at(HudView.adminKey(gui, noop), (right - 152) * scale, 244 * scale)
+		local leftKeys, left =
+			HudView.leftKeys(gui, 4, h / scale - 122 - (if tag == "phone" then 118 else 12), noop)
+		left.show({ Shop = true, Quests = true, Studios = true, Admin = true })
+		left.setQuests(2)
+		at(leftKeys, 12 * scale, 122 * scale)
 		local studios = {}
 		for i, name in { "Garage", "Garage 2", "Practice", "Band", "Band 2", "Pro" } do
 			table.insert(studios, {

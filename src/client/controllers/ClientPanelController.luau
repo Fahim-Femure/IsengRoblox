@@ -366,7 +366,7 @@ local function updateBanner()
 	local ready = score >= goal
 	HudController.setClientBanner({
 		title = titleOf(a) .. (if ready then " is ready" else " is here"),
-		hint = if ready then "Signal above goal" else "Signal below goal",
+		hint = string.format("Signal %d, goal %d", math.floor(score), goal),
 		ready = ready,
 	})
 end
@@ -439,20 +439,10 @@ local function onClientState(state: any)
 	end
 	lastWaitingIds = ids
 	HudController.setClientsCount(#state.waiting)
-	local clients = {}
 	endsAt = {}
 	for _, a in state.active do
 		endsAt[a.studioId] = if a.remaining then os.clock() + a.remaining else nil
-		local grade = Bands.gradeOf(a.archetypeId)
-		clients[a.studioId] = {
-			name = a.name,
-			archetypeId = a.archetypeId,
-			studioId = a.studioId,
-			title = if grade then archetypes[a.archetypeId].displayName else nil,
-			sub = if grade then grade.displayName .. " band" else nil,
-		}
 	end
-	HudController.setClients(clients)
 	update()
 	if panelOpen and Panel.isOpen(TITLE) then
 		if listChanged then

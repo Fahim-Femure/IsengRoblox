@@ -30,7 +30,8 @@ local KEYS_ROOM = 104 -- kept free on the right for the keys beside an open sect
 local SECTION_W = 440 -- the narrowest an open section may get before the keys make way for it
 local COUNT_SECONDS = 0.7 -- the wallet counts up or down to what is in it now
 local JUMP_ROOM = 90 -- screen pixels Roblox's jump button takes at the bottom of a phone screen
-local MIN_WIDTH = 660 -- card, banner and wallet side by side
+local THUMB_ROOM = 110 -- the same at the left, for the thumbstick
+local MIN_WIDTH = 660 -- keys, banner and wallet side by side
 local MESSAGE_SECONDS = 4
 local MAX_BANNERS = 0.4 -- of the screen height; the close-up keeps at least the rest
 
@@ -60,8 +61,7 @@ local hud: any = {
 	keysCovered = false, -- and it needs the width of the keys
 	premium = false,
 	premiumOwned = false,
-	card = nil, -- HudView.CardState
-	clients = {}, -- HudView.Client by studio
+	signal = nil, -- { studioId, score, goal } of the studio the player looks at
 	studios = {}, -- HudView.StudioKey, in the order of the plot
 	banner = nil, -- HudView.ClientBanner
 	tutorial = nil, -- HudView.TutorialStep
@@ -111,42 +111,12 @@ end
 
 -- Rendering ------------------------------------------------------------------------
 
-local function renderCard()
-	if not parts then
-		return
-	end
-	local card = hud.card
-	parts.cardHolder.Visible = card ~= nil and hud.placing == nil and not hud.inStore
-	if not card then
-		return
-	end
-	local client = hud.clients[card.studioId]
-	local words =
-		{ card.archetypeId, if client then client.name else "", card.styleName or "", tostring(card.room) }
-	for _, line in card.lines do
-		table.insert(words, line.defId .. ":" .. line.status .. line.live)
-	end
-	-- Same content: only the needle moves.
-	local key = table.concat(words, "|")
-	local isNew = key ~= parts.cardKey
-	if isNew then
-		local first = parts.cardKey == nil
-		parts.cardKey = key
-		parts.cardHolder:ClearAllChildren()
-		parts.setMeter = HudView.card(parts.cardHolder, card, client, parts.compact, parts.cardRoom)
-		-- Start from the last score, so the needle swings on from where it was.
-		parts.setMeter(if first then card.score else parts.lastScore, card.goal, false)
-	end
-	parts.setMeter(card.score, card.goal, true)
-	parts.lastScore = card.score
-end
-
 -- The keys of the studios, once there is a choice.
 local function renderStudios()
 	if not parts then
 		return
 	end
-	local list, current = hud.studios, hud.card and hud.card.studioId
+	local list, current = hud.studios, HudController.currentStudio()
 	parts.studioHolder.Visible = #list > 1 and hud.placing == nil and not hud.inStore
 	if #list < 2 then
 		return
@@ -166,17 +136,19 @@ local function renderStudios()
 	end
 end
 
--- The keys beside the column. Not in the close-up, where the space is needed for the ports.
-local function renderQuests()
+-- The left column. Not in the close-up, where the space is needed for the ports.
+local function renderLeft()
 	if not parts then
 		return
 	end
 	local free = not (hud.rack or hud.inStore or hud.picker or hud.placing)
-	parts.buildKey.Visible = free
-	parts.questKey.Visible = hud.quests ~= nil and free
-	parts.shopKey.Visible = hud.shop and free
-	parts.adminKey.Visible = hud.admin and not (hud.rack or hud.placing or hud.storePanel)
-	parts.setQuests(hud.quests or 0)
+	parts.left.show({
+		Shop = hud.shop and free,
+		Quests = hud.quests ~= nil and free,
+		Studios = free,
+		Admin = hud.admin and not (hud.rack or hud.placing or hud.storePanel),
+	})
+	parts.left.setQuests(hud.quests or 0)
 end
 
 local function renderClientBanner()
@@ -255,7 +227,7 @@ local function build()
 	end
 	Theme.setScale(scaleFor(size))
 	root:ClearAllChildren()
-	local p: any = { lastScore = 0, compact = isCompact() }
+	local p: any = { compact = isCompact() }
 
 	local inset = GuiService.TopbarInset.Height
 	local topbar = if inset > 0 then inset else TOPBAR
@@ -287,44 +259,32 @@ local function build()
 	)
 	keys.AnchorPoint = Vector2.new(1, 0)
 	keys.Position = UDim2.new(1, -margin, 0, keysY)
-	local beside = -margin - px(HudView.TILE_W) - gap
-	p.buildKey = HudView.buildKey(root, function()
-		press("BuildStudio", nil)
-	end)
-	p.buildKey.AnchorPoint = Vector2.new(1, 0)
-	p.buildKey.Position = UDim2.new(1, beside, 0, keysY)
-	p.questKey, p.setQuests = HudView.questKey(root, function()
-		press("Quests", nil)
-	end)
-	p.questKey.AnchorPoint = Vector2.new(1, 0)
-	p.questKey.Position = UDim2.new(1, beside, 0, keysY + px(HudView.BUILD_H) + gap)
-	p.shopKey = HudView.shopKey(root, function()
-		press("Shop", nil)
-	end)
-	p.shopKey.AnchorPoint = Vector2.new(1, 0)
-	p.shopKey.Position = p.questKey.Position + UDim2.fromOffset(0, px(HudView.KEY_H) + gap)
-	p.adminKey = HudView.adminKey(root, function()
-		press("Admin", nil)
-	end)
-	p.adminKey.AnchorPoint = Vector2.new(1, 0)
-	p.adminKey.Position = p.questKey.Position + UDim2.fromOffset(0, 2 * (px(HudView.KEY_H) + gap))
 
-	local cardY = topbar + gap
+	-- On the left the studios, and under them the keys to the shop, the quests and new studios.
+	local leftY = topbar + gap
 	local studiosW = HudView.studiosWidth(#hud.studios)
 	p.studioHolder = Theme.box(root, "StudioKeys", 0, 0, studiosW, HudView.STUDIOS_H)
 	p.studiosW = studiosW
-	p.studioHolder.Position = UDim2.fromOffset(margin, cardY)
+	p.studioHolder.Position = UDim2.fromOffset(margin, leftY)
 	p.hasStudios = #hud.studios > 1
 	if p.hasStudios then
-		cardY += px(HudView.STUDIOS_H) + gap
+		leftY += px(HudView.STUDIOS_H) + gap
 	end
-	p.cardHolder = Theme.box(root, "ClientCard", 0, 0, HudView.CARD_W, 0)
-	p.cardHolder.Position = UDim2.fromOffset(margin, cardY)
-	p.cardRoom = (size.Y - cardY - margin) / Theme.scale()
+	local leftBelow = if size.Y < PHONE_HEIGHT then THUMB_ROOM + gap else margin
+	p.leftHolder, p.left = HudView.leftKeys(
+		root,
+		if hud.admin then 4 else 3,
+		(size.Y - leftY - leftBelow) / Theme.scale(),
+		function(name: string)
+			press(if name == "Studios" then "BuildStudio" else name, nil)
+		end
+	)
+	p.leftHolder.Position = UDim2.fromOffset(margin, leftY)
 
 	-- Banners, wiring bar and messages stay as close to the screen centre as the free column between
-	-- the card and the right side allows.
-	local left = margin + px(studiosW) + gap
+	-- the keys on both sides allows. The banners begin in the top bar, beside Roblox's own buttons.
+	local left = margin + math.max(px(HudView.TILE_W), if p.hasStudios then px(studiosW) else 0) + gap
+	left = math.max(left, GuiService.TopbarInset.Min.X + gap)
 	local function center(width: number, right: number): number
 		local lowest = left + width / 2
 		return math.floor(math.clamp(size.X / 2, lowest, math.max(lowest, size.X - right - width / 2)))
@@ -413,9 +373,8 @@ local function build()
 	end
 
 	parts = p
-	renderCard()
 	renderStudios()
-	renderQuests()
+	renderLeft()
 	renderClientBanner()
 	renderTutorial()
 end
@@ -551,19 +510,21 @@ end
 -- How many quests can be claimed, nil to hide the key.
 function HudController.setQuests(count: number?)
 	hud.quests = count
-	renderQuests()
+	renderLeft()
 end
 
--- Shows the key of the shop for Robux, below the quests.
+-- Shows the key of the shop for Robux, above the quests.
 function HudController.setShop(on: boolean)
 	hud.shop = on
-	renderQuests()
+	renderLeft()
 end
 
--- Shows the key of the admin tools, below the shop.
+-- Shows the key of the admin tools, at the end of the left column.
 function HudController.setAdmin(on: boolean)
-	hud.admin = on
-	renderQuests()
+	if hud.admin ~= on then
+		hud.admin = on
+		queueBuild() -- the others make room for it
+	end
 end
 
 function HudController.setGearCount(count: number)
@@ -680,7 +641,7 @@ end
 local WHERE: { [string]: { string } } = {
 	Build = { "PlotPicker", "Build" },
 	Next = { "PlotPicker", "Next" },
-	Studios = { "Studios" }, -- the key to build one
+	Studios = { "LeftKeys", "Studios" }, -- the key to build one
 	Clients = { "Keys", "Clients" },
 	Travel = { "Keys", "Travel" },
 	Gear = { "Keys", "Gear" },
@@ -727,20 +688,13 @@ function HudController.needsCursor(): boolean
 		or panels:FindFirstChild("Offer") ~= nil
 end
 
--- The signal of the studio on screen (HudView.CardState).
-function HudController.setCard(card: any)
-	hud.card = card
-	renderCard()
+-- The studio the player looks at, how good its signal is and what its client needs; nil before there is one.
+function HudController.setSignal(signal: { studioId: string, score: number, goal: number }?)
+	hud.signal = signal
 	renderStudios()
 	for _, callback in signalListeners do
 		task.spawn(callback)
 	end
-end
-
--- The accepted clients (HudView.Client) by studio. Name and face go on the card of their studio.
-function HudController.setClients(clients: any)
-	hud.clients = clients
-	renderCard()
 end
 
 -- The player's studios and what goes on in them (HudView.StudioKey).
@@ -754,16 +708,16 @@ function HudController.setStudios(list: { any })
 	end
 end
 
--- The studio on the card, nil before the first one is known.
+-- The studio the player looks at, nil before the first one is known.
 function HudController.currentStudio(): string?
-	return hud.card and hud.card.studioId
+	return hud.signal and hud.signal.studioId
 end
 
--- Signal score and goal of the studio on screen; `onSignal` fires when they change.
+-- Its signal score and goal; `onSignal` fires when they change.
 function HudController.signal(): (number, number)
-	local card = hud.card
-	if card then
-		return card.score, card.goal
+	local signal = hud.signal
+	if signal then
+		return signal.score, signal.goal
 	end
 	return 0, 100
 end
@@ -780,17 +734,17 @@ function HudController.setView(label: string)
 end
 
 -- On a phone the thumbstick and the jump button cover the HUD. The rack view needs no walking, so
--- they are hidden there; in the walking view the wiring bar and the source list go instead.
+-- they are hidden there; in the walking view the wiring bar goes instead.
 function HudController.setRackControls(rack: boolean)
 	GuiService.TouchControlsEnabled = not rack
 	hud.rack = rack
-	renderQuests()
+	renderLeft()
 	if parts and parts.compact ~= isCompact() then
 		queueBuild()
 	end
 end
 
--- The part of the screen the HUD leaves free, in viewport pixels: between the card and the keys, below
+-- The part of the screen the HUD leaves free, in viewport pixels: between the keys on both sides, below
 -- the banners and above the bar at the bottom.
 function HudController.freeArea(): { left: number, top: number, right: number, bottom: number }
 	local size = gui.AbsoluteSize
@@ -798,8 +752,8 @@ function HudController.freeArea(): { left: number, top: number, right: number, b
 	local margin, gap = px(MARGIN), px(GAP)
 	local top, left = margin, margin
 	if parts then
-		if parts.cardHolder.Visible then
-			left += px(HudView.CARD_W) + gap
+		if parts.leftHolder.Visible then
+			left += px(HudView.TILE_W) + gap
 		end
 		top = parts.bannersY
 		if parts.clientHolder.Visible then

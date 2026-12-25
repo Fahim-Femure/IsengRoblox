@@ -190,7 +190,7 @@ function steps.first_session(f: Facts): Guide
 	if f.client == "playing" then
 		return say("They're playing! You get paid when the song ends.")
 	elseif f.client == "here" then
-		return ui("The needle is past the goal: it sounds right. Tap Start session!", "Start")
+		return ui("The signal is past the goal: it sounds right. Tap Start session!", "Start")
 	end
 	return say("Every cable is in place. Your client is still walking in.")
 end
