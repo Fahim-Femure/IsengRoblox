@@ -20,6 +20,7 @@ local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: an
 local PlacementController = require(script.Parent:WaitForChild("PlacementController") :: ModuleScript) :: any
 local StoreController = require(script.Parent:WaitForChild("StoreController") :: ModuleScript) :: any
 local StoreWorld = require(world:WaitForChild("StoreWorld") :: ModuleScript) :: any
+local TravelController = require(script.Parent:WaitForChild("TravelController") :: ModuleScript) :: any
 local WiringController = require(script.Parent:WaitForChild("WiringController") :: ModuleScript) :: any
 
 local LOOK_SECONDS = 0.1 -- how often the facts are looked at; the marker follows its thing every frame
@@ -50,6 +51,15 @@ local PLACES: { [string]: (of: string?) -> GuiObject? } = {
 	end,
 	PanelClose = function()
 		return Panel.find("PanelClose")
+	end,
+	GoStore = function()
+		return TravelController.find("store")
+	end,
+	GoHome = function()
+		return TravelController.find("home")
+	end,
+	TravelClose = function()
+		return TravelController.find("close")
 	end,
 }
 
@@ -103,6 +113,7 @@ local function factsNow(): any
 	local gear, clients = PlacementController.isListOpen(), ClientPanelController.isListOpen()
 	return {
 		inStore = HudController.isInStore(),
+		travel = TravelController.isOpen(),
 		closeUp = WiringController.isCloseUp(),
 		holding = WiringController.held(),
 		placing = PlacementController.isPlacing(),

@@ -13,7 +13,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 local Money = require(Shared:WaitForChild("economy"):WaitForChild("Money") :: ModuleScript) :: any
 local Store = require(Shared:WaitForChild("store"):WaitForChild("Store") :: ModuleScript) :: any
-local StoreProps = require(Shared:WaitForChild("ui"):WaitForChild("StoreProps") :: ModuleScript) :: any
 local portStyles = require(Shared:WaitForChild("config"):WaitForChild("portStyles") :: ModuleScript) :: any
 
 local color = Theme.color
@@ -175,14 +174,14 @@ function HudView.walletWidth(cash: number, reputation: number): number
 	return px(14 + 26 + 8 + 9 + 26 + 14 + numbers)
 end
 
--- Right column: Clients, Music Store, Gear, view; in the store only Clients and the way back ---------
+-- Right column: Clients, Teleport, Gear, view; in the store only the first two ---------------------------
 
 export type KeysState = {
 	view: string,
 	waiting: number,
 	gear: number,
 	inStore: boolean,
-	hot: boolean, -- the store key is the next step (tutorial)
+	hot: boolean, -- the next step is somewhere else (tutorial)
 }
 export type Keys = {
 	setWaiting: (number) -> (),
@@ -231,15 +230,12 @@ local function photo(modelName: string?): (Frame) -> ()
 	end
 end
 
-local function storePicture(picture: Frame)
+-- The train of the City Station, which brings everybody everywhere.
+local function travelPicture(picture: Frame)
 	picture.BackgroundColor3 = Color3.fromHex("#BFD3D8")
-	ModelThumb.show(picture, StoreProps.build("store"), false)
-end
-
-local function homePicture(picture: Frame)
 	local w, h = picture.Size.X.Offset / Theme.scale(), picture.Size.Y.Offset / Theme.scale()
-	local size = math.min(w, h) - 4
-	Icons.draw(picture, "home", (w - size) / 2, (h - size) / 2, size, nil, color.faceShade)
+	local size = math.min(w, h) - 2
+	Icons.draw(picture, "train", (w - size) / 2, (h - size) / 2, size, nil, picture.BackgroundColor3)
 end
 
 -- A number on the corner of a key; 0 hides it.
@@ -330,9 +326,7 @@ function HudView.keys(parent: Instance, state: KeysState, room: number, press: (
 		Theme.box(parent, "Keys", 0, 0, TILE_W, if state.inStore then step + tileH else 3 * step + keyH)
 	local clients =
 		tile(keys, "Clients", "Clients", 0, tileH, photo(UiModels.npc("Owen", "podcast_duo")), press)
-	local travel = if state.inStore
-		then tile(keys, "Travel", "Back to studio", step, tileH, homePicture, press)
-		else tile(keys, "Travel", "Music Store", step, tileH, storePicture, press)
+	local travel = tile(keys, "Travel", "Teleport", step, tileH, travelPicture, press)
 	local rim = travel:FindFirstChildOfClass("UIStroke") :: UIStroke
 	local function setHot(hot: boolean)
 		rim.Color = if hot then color.accent else color.line

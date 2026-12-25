@@ -498,7 +498,6 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 			end
 			env.require("client/ui/ShopView").open(gui, {
 				tabs = {
-					{ id = "cases", name = "Cases", icon = "shop" },
 					{ id = "passes", name = "Passes", icon = "crown" },
 					{ id = "cash", name = "Cash", icon = "cash" },
 					{ id = "boosts", name = "Boosts", icon = "hit" },
@@ -525,9 +524,6 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 		local tabs = {
 			{ id = "cases", name = "Cases", icon = "shop" },
 			{ id = "stage", name = "My stage", icon = "mic" },
-			{ id = "passes", name = "Passes", icon = "crown" },
-			{ id = "cash", name = "Cash", icon = "cash" },
-			{ id = "boosts", name = "Boosts", icon = "hit" },
 		}
 		local function noop() end
 		local function pages(env, id)
@@ -557,6 +553,7 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 				else controller.lookPage("violin", ofCase, price, noop)
 			page.tabs, page.tab = tabs, if id == "look" then "cases" else id
 			page.onTab, page.onClose = noop, noop
+			page.name, page.title = "Encore", "Encore"
 			return env.require("client/ui/ShopView"), page
 		end
 		for _, id in { "cases", "look", "stage" } do
@@ -577,6 +574,16 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 			}, noop)
 		end)
 	end
+	screen("travel_" .. tag, w, h, scale, function(env, playerGui)
+		local gui = roblox.Instance.new("ScreenGui")
+		gui.AbsoluteSize = Offline.screen
+		gui.Parent = playerGui
+		env.require("client/ui/TravelView").open(gui, {
+			{ id = "home", name = "Home", about = "Your studios and your clients.", here = true },
+			{ id = "cases", name = "Encore cases", about = "Six cases in the middle of town.", here = false },
+			{ id = "store", name = "Music Store", about = "Instruments, gear and cables.", here = false },
+		}, function() end, function() end)
+	end)
 	screen("pay_" .. tag, 260, 92, 1, function(env)
 		local reputation = if tag == "phone" then -2 else 4
 		env.require("client/world/PayText").show(roblox.Instance.new("Part"), 1250000, reputation)

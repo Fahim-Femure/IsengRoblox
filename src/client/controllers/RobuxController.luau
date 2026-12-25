@@ -1,7 +1,8 @@
 --!strict
 -- The shop for Robux (GDD 8, M3 wave D, D55): a key on the HUD, the shop (ui/ShopView), and Roblox's own purchase
 -- window. Without ids in config/robux there is no key and no shop, but for admins. Display only: Roblox takes the
--- money and the server hands out what was bought (PurchaseService, PassService).
+-- money and the server hands out what was bought (PurchaseService, PassService). The Encore cases are not in it: they
+-- have a place of their own in town (D57, CaseController), which asks here for their prices.
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,7 +12,6 @@ local Robux = require(Shared:WaitForChild("robux"):WaitForChild("Robux") :: Modu
 local config = require(Shared:WaitForChild("config"):WaitForChild("robux") :: ModuleScript) :: any
 
 local ui = script.Parent.Parent:WaitForChild("ui")
-local CaseController = require(script.Parent:WaitForChild("CaseController") :: ModuleScript) :: any
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 local HudView = require(ui:WaitForChild("HudView") :: ModuleScript) :: any
 local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
@@ -20,8 +20,6 @@ local StateController = require(script.Parent:WaitForChild("StateController") ::
 
 local NEWS_SECONDS = 7
 local TABS = {
-	{ id = "cases", name = "Cases", icon = "shop" },
-	{ id = "stage", name = "My stage", icon = "mic" },
 	{ id = "passes", name = "Passes", icon = "crown" },
 	{ id = "cash", name = "Cash", icon = "cash" },
 	{ id = "boosts", name = "Boosts", icon = "hit" },
@@ -34,8 +32,8 @@ type Info = { price: number?, forSale: boolean }
 local infos: { [string]: Info } = {} -- by key, as Roblox told this player: prices can differ from one to another
 local asking: { [string]: boolean } = {}
 local missing: number? = nil -- the shop was opened because this much Cash is missing
-local tab = "cases"
-local looking: string? = nil -- the Encore case the player looks into
+local tab = "passes"
+local onPrice: (() -> ())? = nil -- somebody else shows prices too
 local stateAt = 0 -- when the last state came, for the time left of a boost
 
 local function byKey(key: string): any?
@@ -62,7 +60,7 @@ local function isOpen(): boolean
 end
 
 -- Asks Roblox for prices that are not known yet.
-local function askPrices()
+function RobuxController.askPrices()
 	for _, list in { config.passes, config.products } do
 		for _, entry in Robux.onSale(list) do
 			if entry.id == 0 or infos[entry.key] or asking[entry.key] then
@@ -79,6 +77,8 @@ local function askPrices()
 					infos[entry.key] = { price = info.PriceInRobux, forSale = info.IsForSale ~= false }
 					if isOpen() then
 						render()
+					elseif onPrice then
+						onPrice()
 					end
 				end
 			end)
@@ -103,8 +103,13 @@ local function buy(entry: any)
 	end
 end
 
+-- Calls `callback` when Roblox has told another price.
+function RobuxController.onPrices(callback: () -> ())
+	onPrice = callback
+end
+
 -- What stands on the key: the price Roblox told, or for an admin the planned one.
-local function priceOf(entry: any, owned: boolean): any
+function RobuxController.priceOf(entry: any, owned: boolean): any
 	local info = infos[entry.key]
 	local robux = if entry.id == 0 then entry.price elseif info then info.price else nil
 	return {
@@ -133,7 +138,7 @@ local function cardOf(entry: any, state: any): any?
 		face = Color3.fromHex(entry.face),
 		art = entry.art,
 		badge = if entry.cash then HudView.short(entry.cash * state.moneyScale) else entry.badge,
-		price = priceOf(entry, isPass(entry) and state.perks[entry.key] == true),
+		price = RobuxController.priceOf(entry, isPass(entry) and state.perks[entry.key] == true),
 	}
 end
 
@@ -151,7 +156,7 @@ local function cardsOf(id: string, state: any): { any }
 end
 
 -- The product of an Encore case, if it is for sale.
-local function ofCase(productKey: string): any?
+function RobuxController.ofCase(productKey: string): any?
 	for _, entry in Robux.onSale(config.products) do
 		local info = infos[entry.key]
 		if entry.key == productKey and not (info and not info.forSale) then
@@ -161,47 +166,26 @@ local function ofCase(productKey: string): any?
 	return nil
 end
 
--- A page of the shop (ui/ShopView.Shop, without its tabs).
-local function pageOf(id: string, state: any): any
-	if id == "cases" then
-		local case = looking
-		if case then
-			return CaseController.lookPage(case, ofCase, priceOf, function()
-				looking = nil
-				render()
-			end)
-		end
-		return CaseController.casesPage(ofCase, priceOf, function(caseId: string)
-			looking = caseId
-			render()
-		end)
-	elseif id == "stage" then
-		return if CaseController.hasAny() then CaseController.stagePage() else { cards = {} }
-	end
-	return { cards = cardsOf(id, state) }
-end
-
 render = function()
 	local state = StateController.get()
 	if not state then
 		return
 	end
-	local tabs, page = {}, nil
+	local tabs, cards = {}, nil
 	for _, one in TABS do
-		local this = pageOf(one.id, state)
-		if this and #this.cards > 0 then
+		local these = cardsOf(one.id, state)
+		if #these > 0 then
 			table.insert(tabs, one)
 			if one.id == tab then
-				page = this
+				cards = these
 			end
 		end
 	end
-	if not page and tabs[1] then
+	if not cards and tabs[1] then
 		tab = tabs[1].id
-		page = pageOf(tab, state)
 	end
-	local cards = if page then page.cards else {}
-	local note = if page then page.note else nil
+	cards = cards or cardsOf(tab, state)
+	local note = nil
 	if missing and tab == "cash" then
 		note = "You need "
 			.. HudView.short(missing)
@@ -213,7 +197,7 @@ render = function()
 				break
 			end
 		end
-	elseif state.admin and not note then
+	elseif state.admin then
 		note = ADMIN_NOTE
 	end
 	drawnFor = signOf(state)
@@ -223,24 +207,19 @@ render = function()
 		tab = tab,
 		note = note,
 		cards = cards,
-		columns = if page then page.columns else nil,
-		cardH = if page then page.cardH else nil,
-		draw = if page then page.draw else nil,
-		page = looking,
 		onTab = function(id: string)
-			tab, missing, looking = id, nil, nil
+			tab, missing = id, nil
 			render()
 		end,
 		onClose = function()
-			ShopView.close(HudController.gui())
+			ShopView.close(HudController.gui(), "Shop")
 		end,
 	})
 end
 
--- What the open page depends on, as text. The state comes every few seconds, and the pictures of the Encore cases
--- are too much work to make them again for nothing.
+-- What the open page depends on, as text: the state comes every few seconds.
 signOf = function(state: any): string
-	local words = { tab, looking or "", tostring(state.moneyScale), tostring(state.admin ~= nil) }
+	local words = { tab, tostring(state.moneyScale), tostring(state.admin ~= nil) }
 	local function add(list: any)
 		local keys = {}
 		for key, value in list or {} do
@@ -253,11 +232,6 @@ signOf = function(state: any): string
 	if tab == "boosts" then
 		add(state.boosts) -- the time left
 	end
-	if state.cases then
-		add(state.cases.owned)
-		add(state.cases.stage)
-		table.insert(words, state.cases.allowed)
-	end
 	return table.concat(words, "|")
 end
 
@@ -269,9 +243,9 @@ end
 -- Opens the shop. `need`: this much Cash is missing.
 function RobuxController.open(need: number?)
 	if Robux.isOpen() then
-		missing, looking = need, nil
+		missing = need
 		tab = if need then "cash" else tab
-		askPrices()
+		RobuxController.askPrices()
 		render()
 	end
 end

@@ -73,8 +73,8 @@ save("tools", tools)
 -- the cameras in thumbs.txt.
 local thumbs, shots = roblox.Instance.new("Folder"), {}
 local VIEW = roblox.Vector3.new(-0.62, 0.36, -0.7).Unit
-local function thumb(name, part)
-	local model = Art.model(name, part)
+local function thumb(name, part, prop)
+	local model = prop or Art.model(name, part)
 	local box, size = model:GetBoundingBox()
 	local x = #shots * 60
 	model:PivotTo(CFrame.new(roblox.Vector3.new(x, 0, 0) - box.Position))
@@ -102,6 +102,10 @@ end
 for _, case in config.cases do
 	thumb("case_" .. case.art, "closed")
 	thumb("case_" .. case.art, "open")
+end
+local StoreProps = env.require("shared/ui/StoreProps")
+for _, name in { "home", "store" } do -- the places of the Teleport key
+	thumb("prop", name, StoreProps.build(name))
 end
 save("thumbs", thumbs)
 fs.writeFile(out .. "/thumbs.txt", table.concat(shots, " + "))

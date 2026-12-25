@@ -243,7 +243,7 @@ function Curtain.close(from: string, to: string)
 		loop = nil,
 		speed = 0,
 		wish = 0,
-		direction = if to == "Music Store" then 1 else -1,
+		direction = if from == "Music Store" or to == "Your studio" then -1 else 1,
 		stopsAt = 0,
 		calm = GuiService.ReducedMotionEnabled,
 	}

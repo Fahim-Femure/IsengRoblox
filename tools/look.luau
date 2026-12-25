@@ -85,6 +85,20 @@ for index = if onlyRooms then 1 else 0, if onlyRooms then 1 else 5 do
 	end
 end
 
+-- What every screen draws for itself in the Encore Hall.
+if not onlyRooms then
+	local CaseHall, Cases = env.require("client/world/CaseHall"), env.require("shared/cases/Cases")
+	local index = 0
+	for _, podium in world:GetDescendants() do
+		if podium.Name == "CasePodium" then
+			index += 1
+			local case = Cases.get(podium:GetAttribute("Case"))
+			local at = podium.CFrame.Position + roblox.Vector3.new(0, podium.Size.X / 2 + 0.5, 0)
+			CaseHall.draw(case.art, at, index, world)
+		end
+	end
+end
+
 -- People on every seat of the two plots, as plain dummies.
 local Pose = env.require("client/world/Pose")
 local Route = env.require("shared/clients/Route")

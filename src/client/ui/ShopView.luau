@@ -1,7 +1,7 @@
 --!strict
--- Draws the shop for Robux (D55) from plain data: a window with tabs, and a card with a picture for everything that is
--- for sale. Keeps no state and decides nothing; RobuxController fills it, ui/CaseView draws the cards of the Encore cases. Sizes are design pixels
--- (ui/Theme).
+-- Draws a window with tabs, and a card with a picture for everything that is for sale, from plain data: the shop for
+-- Robux (D55, RobuxController) and the Encore cases (D57, CaseController; ui/CaseView draws their cards). Only one of
+-- them is open at a time. Keeps no state and decides nothing. Sizes are design pixels (ui/Theme).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -25,7 +25,8 @@ local DEEP = Color3.fromHex("#141316")
 
 export type Tab = { id: string, name: string, icon: string }
 -- What stands on the key of a card: a price in Robux, or words.
-export type Price = { robux: number?, text: string?, enabled: boolean, onClick: (() -> ())? }
+-- `calm`: it does not buy anything.
+export type Price = { robux: number?, text: string?, enabled: boolean, calm: boolean?, onClick: (() -> ())? }
 export type Card = {
 	key: string,
 	name: string,
@@ -38,6 +39,8 @@ export type Card = {
 	price: Price,
 }
 export type Shop = {
+	name: string?, -- which window: "Shop", or "Encore"
+	title: string?, -- "Shop"
 	tabs: { Tab },
 	tab: string,
 	onTab: (id: string) -> (),
@@ -53,7 +56,7 @@ export type Shop = {
 
 local ShopView = {}
 
-local NAME = "Shop"
+local NAMES = { "Shop", "Encore" }
 
 local function centred(
 	parent: Instance,
@@ -111,8 +114,8 @@ function ShopView.priceKey(parent: Instance, price: Price, x: number, y: number,
 	local b, face = Theme.key(
 		parent,
 		"Buy",
-		if on then color.accent else color.well,
-		if on then color.accentShade else color.well,
+		if price.calm then color.face elseif on then color.accent else color.well,
+		if price.calm then color.faceShade elseif on then color.accentShade else color.well,
 		10
 	)
 	b.Position = UDim2.fromOffset(px(x), px(y))
@@ -179,20 +182,29 @@ local function usual(frame: Frame, card: Card, w: number, h: number)
 	ShopView.priceKey(frame, card.price, 8, h - KEY_H - 8, w - 16)
 end
 
-function ShopView.close(gui: Instance)
-	local old = gui:FindFirstChild(NAME)
-	if old then
-		old:Destroy()
+-- Closes this window, or whichever is open.
+function ShopView.close(gui: Instance, name: string?)
+	for _, one in NAMES do
+		local old = gui:FindFirstChild(one)
+		if old and (name == nil or name == one) then
+			old:Destroy()
+		end
 	end
 end
 
-function ShopView.isOpen(gui: Instance): boolean
-	return gui:FindFirstChild(NAME) ~= nil
+function ShopView.isOpen(gui: Instance, name: string?): boolean
+	return gui:FindFirstChild(name or "Shop") ~= nil
 end
 
 -- Opening the shop while it is open refreshes it in place.
 function ShopView.open(gui: ScreenGui, shop: Shop): Frame
-	local old = gui:FindFirstChild(NAME)
+	local windowName = shop.name or "Shop"
+	for _, other in NAMES do
+		if other ~= windowName then
+			ShopView.close(gui, other)
+		end
+	end
+	local old = gui:FindFirstChild(windowName)
 	local scroll = Vector2.zero
 	if old then
 		local list = old:FindFirstChild("Cards", true)
@@ -207,14 +219,15 @@ function ShopView.open(gui: ScreenGui, shop: Shop): Frame
 	end
 	local screen = gui.AbsoluteSize / Theme.scale()
 	local w, h = math.min(W, screen.X - 24), math.min(H, screen.Y - 16)
-	local frame = Theme.box(nil, NAME, 0, 0, w, h, color.panel, 16)
+	local frame = Theme.box(nil, windowName, 0, 0, w, h, color.panel, 16)
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
 	frame.Position = UDim2.fromScale(0.5, 0.5)
 	frame.Active = true
 	frame:SetAttribute("Tab", shop.tab .. (shop.page or ""))
 	Theme.stroke(frame, color.line)
 
-	Theme.title(frame, "Shop", 14, 17, 160)
+	local title = shop.title or "Shop"
+	Theme.title(frame, title, 14, 17, 200)
 	local close, closeFace = Theme.key(frame, "PanelClose", color.raised, color.well, 10)
 	close.Position = UDim2.fromOffset(px(w - 58), px(7))
 	close.Size = UDim2.fromOffset(px(48), px(46))
@@ -223,7 +236,7 @@ function ShopView.open(gui: ScreenGui, shop: Shop): Frame
 	close.Activated:Connect(shop.onClose)
 
 	-- The tabs, between the title and the close key.
-	local x = 96
+	local x = math.max(96, 44 + Theme.textWidth(title, "title") / Theme.scale())
 	local each = math.min(132, (w - 58 - 10 - x) / #shop.tabs - 6)
 	for _, tab in shop.tabs do
 		local here = tab.id == shop.tab

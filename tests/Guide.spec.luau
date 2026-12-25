@@ -8,6 +8,7 @@ local store = require("../src/shared/config/store")
 local function facts(change)
 	local f = {
 		inStore = false,
+		travel = false,
 		closeUp = false,
 		holding = nil,
 		placing = false,
@@ -72,6 +73,16 @@ return function(T)
 			T.eq(open.target.of, "mic")
 			local wrong = ui(T, "buy_gear", { inStore = true, section = "guitars" }, "SectionTab")
 			T.eq(wrong.target.of, "mics")
+		end)
+
+		T.it("the Teleport list is open: the place to go to, or how to close it", function()
+			ui(T, "buy_gear", { travel = true }, "GoStore")
+			ui(T, "place_gear", { travel = true, inStore = true }, "GoHome")
+			ui(T, "wire_up", { travel = true, inStore = true, hint = CONNECT }, "GoHome")
+			ui(T, "build_studio", { travel = true, inStore = true }, "GoHome")
+			ui(T, "buy_gear", { travel = true, inStore = true }, "TravelClose")
+			ui(T, "wire_up", { travel = true, hint = CONNECT }, "TravelClose")
+			ui(T, "accept_client", { travel = true, waiting = true }, "TravelClose")
 		end)
 
 		T.it("whatever the player looks at counts, if it is needed too", function()

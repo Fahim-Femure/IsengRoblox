@@ -485,7 +485,7 @@ function HudController.onClients(callback: () -> ())
 	callbacks.Clients = callback
 end
 
--- The Music Store key, which is "Back to studio" while in the store.
+-- The Teleport key.
 function HudController.onTravel(callback: () -> ())
 	callbacks.Travel = callback
 end

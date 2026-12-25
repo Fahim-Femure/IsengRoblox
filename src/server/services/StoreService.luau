@@ -1,6 +1,6 @@
 --!strict
--- The shared Music Store (D37): builds it once per server, brings players there, back, and from one of
--- their studios to another (M2), and tells the shop who is in it. Moving is a request like any other: the server picks the place and does the move.
+-- The shared Music Store (D37): builds it once per server, and tells the shop who is in it. Brings players there, to
+-- the Encore Hall (D57), home, and from one of their studios to another (M2). Moving is a request like any other: the server picks the place and does the move.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Store = require(Shared:WaitForChild("store"):WaitForChild("Store") :: ModuleScript) :: any
 
 local lib = script.Parent.Parent:WaitForChild("lib")
+local EncoreHall = require(lib:WaitForChild("EncoreHall") :: ModuleScript) :: any
 local Guard = require(lib:WaitForChild("Guard") :: ModuleScript) :: any
 local Net = require(lib:WaitForChild("Net") :: ModuleScript) :: any
 local RateLimit = require(lib:WaitForChild("RateLimit") :: ModuleScript) :: any
@@ -54,6 +55,9 @@ local function onTravel(player: Player, where: unknown)
 	if where == "store" then
 		arrivals += 1
 		target = StoreBuilder.arrival(arrivals)
+	elseif where == "cases" then
+		arrivals += 1
+		target = EncoreHall.arrival(arrivals)
 	elseif where == "home" then
 		target = home
 	else

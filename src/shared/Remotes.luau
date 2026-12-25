@@ -7,7 +7,7 @@
 --   RequestBuy(shopItemId)            in the Music Store
 --   RequestBuild(typeId, x, z, turn)  buys a studio and puts it on the plot (plot/Site)
 --   RequestRelocate(studioId, x, z, turn), RequestSell(studioId)
---   RequestTravel(where)              "store", "home" or the id of an own studio
+--   RequestTravel(where)              "store", "cases", "home" or the id of an own studio
 --   RequestPlace(itemId, studioId, x, z, turn)   also moves an item that is placed already
 --   RequestUnplace(itemId)
 --   RequestAccept(clientId, studioId on screen), RequestDecline(clientId), RequestStartSession(studioId)

@@ -1,7 +1,8 @@
 --!strict
--- The Encore cases on this screen (D56): their cards in the shop, a look inside, the player's collection and stage, the
--- opening, and the auras in the world. RobuxController keeps the shop and asks here for these pages. The server opens
--- Roblox's window and decides what is in a case (CaseService, PurchaseService).
+-- The Encore cases on this screen (D56). They have a place of their own, the Encore Hall in the middle of the town (D57):
+-- at a podium there the window of that case opens, with the chance of everything in it, and from there all cases and the
+-- player's own stage, which also opens at the stage itself. The server opens Roblox's window and decides what is in a
+-- case (CaseService, PurchaseService).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -10,8 +11,14 @@ local config = require(Shared:WaitForChild("config"):WaitForChild("cases") :: Mo
 
 local client = script.Parent.Parent
 local CaseAura = require(client:WaitForChild("world"):WaitForChild("CaseAura") :: ModuleScript) :: any
+local CaseHall = require(client:WaitForChild("world"):WaitForChild("CaseHall") :: ModuleScript) :: any
 local CaseView = require(client:WaitForChild("ui"):WaitForChild("CaseView") :: ModuleScript) :: any
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
+local OwnPlot = require(client:WaitForChild("world"):WaitForChild("OwnPlot") :: ModuleScript) :: any
+local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
+local Prompts = require(client:WaitForChild("world"):WaitForChild("Prompts") :: ModuleScript) :: any
+local RobuxController = require(script.Parent:WaitForChild("RobuxController") :: ModuleScript) :: any
+local ShopView = require(client:WaitForChild("ui"):WaitForChild("ShopView") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
 
 local ODDS_NOTE =
@@ -26,9 +33,20 @@ local ERRORS = {
 	CASE_EMPTY = "You have everything that was in there.",
 }
 
+local WINDOW = "Encore"
+local TABS = {
+	{ id = "cases", name = "Cases", icon = "shop" },
+	{ id = "stage", name = "My stage", icon = "mic" },
+}
+local STAGE_REACH = 14 -- studs from the middle of the own stage
+
 local CaseController = {}
 
--- What the shop shows on one of its pages (ui/ShopView.Shop, without tabs).
+local tab = "cases"
+local looking: string? = nil -- the case the player looks into
+local drawnFor = "" -- what the open window was drawn for (signOf)
+
+-- One of the pages (ui/ShopView.Shop, without tabs).
 export type Page = { cards: { any }, columns: number, cardH: number, note: string, draw: any }
 
 local function remote(name: string): RemoteEvent
@@ -71,18 +89,16 @@ function CaseController.casesPage(
 	local cards, real = {}, false
 	for _, case in config.cases do
 		local product = ofCase(case.key)
-		if product then
-			real = real or product.id > 0
-			table.insert(cards, {
-				key = case.id,
-				case = case,
-				owned = mine().owned,
-				price = keyFor(case, ofCase, price),
-				onLook = function()
-					look(case.id)
-				end,
-			})
-		end
+		real = real or product ~= nil and product.id > 0
+		table.insert(cards, {
+			key = case.id,
+			case = case,
+			owned = mine().owned,
+			price = keyFor(case, ofCase, price),
+			onLook = function()
+				look(case.id)
+			end,
+		})
 	end
 	local note = ODDS_NOTE
 	if real and mine().allowed ~= "yes" then
@@ -114,7 +130,7 @@ function CaseController.lookPage(
 			percent = chances[itemId],
 			owned = mine().owned[itemId] == true,
 			price = if i == 1
-				then { text = "Back to the cases", enabled = true, onClick = back }
+				then { text = "All cases", enabled = true, calm = true, onClick = back }
 				else keyFor(case, ofCase, price),
 		})
 	end
@@ -145,6 +161,68 @@ function CaseController.stagePage(): Page
 	return { cards = cards, columns = 6, cardH = 178, note = STAGE_NOTE, draw = CaseView.icon }
 end
 
+local render: () -> ()
+
+local function isOpen(): boolean
+	return ShopView.isOpen(HudController.gui(), WINDOW)
+end
+
+-- What the open window depends on, as text. The state comes every few seconds, and the pictures of the cases are too
+-- much work to make them again for nothing.
+local function signOf(): string
+	local state, words = mine(), { tab, looking or "", mine().allowed }
+	for _, list in { state.owned, state.stage } do
+		local keys = {}
+		for key, value in list do
+			table.insert(keys, tostring(key) .. "=" .. tostring(value))
+		end
+		table.sort(keys)
+		table.insert(words, table.concat(keys, ","))
+	end
+	return table.concat(words, "|")
+end
+
+render = function()
+	local ofCase, price = RobuxController.ofCase, RobuxController.priceOf
+	local page: Page? = nil
+	if tab == "stage" and CaseController.hasAny() then
+		page = CaseController.stagePage()
+	else
+		tab = "cases"
+		if looking then
+			page = CaseController.lookPage(looking, ofCase, price, function()
+				looking = nil
+				render()
+			end)
+		end
+		page = page
+			or CaseController.casesPage(ofCase, price, function(caseId: string)
+				looking = caseId
+				render()
+			end)
+	end
+	local tabs = { TABS[1], if CaseController.hasAny() then TABS[2] else nil }
+	drawnFor = signOf()
+	Panel.close()
+	local shop: any = page
+	shop.name, shop.title, shop.tabs, shop.tab, shop.page = WINDOW, "Encore", tabs, tab, looking
+	shop.onTab = function(id: string)
+		tab, looking = id, nil
+		render()
+	end
+	shop.onClose = function()
+		ShopView.close(HudController.gui(), WINDOW)
+	end
+	ShopView.open(HudController.gui(), shop)
+end
+
+-- Opens the window: "cases", with `caseId` right at that one, or "stage".
+function CaseController.open(which: string, caseId: string?)
+	tab, looking = which, caseId
+	RobuxController.askPrices()
+	render()
+end
+
 local function onOpened(itemId: string)
 	local item = Cases.item(itemId)
 	local from = nil
@@ -173,7 +251,25 @@ function CaseController.start()
 			HudController.showMessage((ERRORS :: any)[err] or "That did not work. Try again.", "error")
 		end
 	end)
+	StateController.onChanged(function()
+		if isOpen() and signOf() ~= drawnFor then
+			render()
+		end
+	end)
+	RobuxController.onPrices(function()
+		if isOpen() then
+			render()
+		end
+	end)
+	OwnPlot.watch("Deck", function(deck)
+		Prompts.new(deck, { object = "Encore Stage", action = "Change", reach = STAGE_REACH }, function()
+			CaseController.open("stage")
+		end)
+	end)
 	task.spawn(CaseAura.start)
+	task.spawn(CaseHall.start, function(caseId: string)
+		CaseController.open("cases", caseId)
+	end)
 end
 
 return CaseController

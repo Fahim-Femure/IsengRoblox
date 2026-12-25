@@ -11,6 +11,7 @@ export type NextCable = { kind: string, from: Port?, to: Port?, fromName: string
 
 export type Facts = {
 	inStore: boolean,
+	travel: boolean, -- the Teleport list is open
 	closeUp: boolean, -- the wiring view is open
 	holding: Port?, -- one end of a cable is in this port, the other in the player's hand
 	placing: boolean, -- a piece of gear is in the player's hand
@@ -53,6 +54,15 @@ local function ui(text: string, name: string, of: string?): Guide
 	return { text = text, target = { kind = "ui", name = name, of = of } }
 end
 
+-- To another place: the Teleport key, then the place in its list.
+local function go(f: Facts, why: string, place: "Store" | "Home"): Guide
+	local name = if place == "Store" then "the Music Store" else "your studio"
+	if f.travel then
+		return ui("Tap Go to ride to " .. name .. ".", "Go" .. place)
+	end
+	return ui(why .. " Tap Teleport to get to " .. name .. ".", "Travel")
+end
+
 local function say(text: string): Guide
 	return { text = text, target = nil }
 end
@@ -75,7 +85,7 @@ end
 
 function steps.build_studio(f: Facts): Guide
 	if f.inStore then
-		return ui("First you need a studio. Tap Back to studio.", "Travel")
+		return go(f, "First you need a studio.", "Home")
 	elseif f.building then
 		return ui(
 			"Put your first studio anywhere on your plot. Turn it if you like, then tap Place.",
@@ -100,10 +110,7 @@ end
 function steps.buy_gear(f: Facts): Guide
 	local item = f.needed[1]
 	if not f.inStore then
-		return ui(
-			"Your first client sings and plays guitar. Buy the gear for them: tap Music Store.",
-			"Travel"
-		)
+		return go(f, "Your first client sings and plays guitar. Buy their gear.", "Store")
 	elseif not item then
 		return say("You have everything your first client needs.")
 	elseif f.section then
@@ -129,7 +136,7 @@ end
 
 function steps.place_gear(f: Facts): Guide
 	if f.inStore then
-		return ui("You have everything! Now bring it home: tap Back to studio.", "Travel")
+		return go(f, "You have everything!", "Home")
 	elseif f.placing then
 		return ui("Move it where you like it, then tap Place.", "Place")
 	elseif f.panel == "gear" then
@@ -150,7 +157,7 @@ end
 function steps.wire_up(f: Facts): Guide
 	local hint = f.hint
 	if f.inStore then
-		return ui("Your client waits for you. Tap Back to studio.", "Travel")
+		return go(f, "Your client waits for you.", "Home")
 	elseif not f.closeUp then
 		return ui("The gear is silent until cables connect it. Tap Wire to see the sockets.", "View")
 	elseif not hint then
@@ -198,7 +205,9 @@ function Guide.next(step: Step, f: Facts): Guide
 		guide = ui("Close this list to go on.", "PanelClose")
 	end
 	local target = guide.target
-	if
+	if f.travel and target and not (target.kind == "ui" and string.sub(target.name, 1, 2) == "Go") then
+		guide = ui("Close this list to go on.", "TravelClose")
+	elseif
 		f.covered
 		and target
 		and target.kind == "ui"

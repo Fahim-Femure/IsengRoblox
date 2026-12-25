@@ -341,15 +341,7 @@ return function(T)
 				for _, card in shown.cards do
 					seen[card.key] = card
 					local frame = panels:FindFirstChild("Card_" .. card.key, true)
-					if card.case or card.item then
-						T.truthy(
-							frame:FindFirstChildWhichIsA("ViewportFrame", true),
-							"a picture of " .. card.key
-						)
-						seen["case_" .. card.key] = card
-					else
-						T.truthy(frame:FindFirstChild("Icon_" .. card.art), "a picture of " .. card.key)
-					end
+					T.truthy(frame:FindFirstChild("Icon_" .. card.art), "a picture of " .. card.key)
 					T.eq(
 						frame:FindFirstChild("Robux", true) ~= nil,
 						card.price ~= nil and card.price.robux ~= nil
@@ -359,8 +351,12 @@ return function(T)
 			for _, list in { config.passes, config.products } do
 				for _, entry in list do
 					local card = seen[entry.key]
-					T.truthy(card, entry.key .. " is nowhere")
-					T.eq(card.price.robux, if entry.key == "vip" then nil else entry.price)
+					if entry.case then
+						T.eq(card, nil, entry.key .. " has a place of its own in town")
+					else
+						T.truthy(card, entry.key .. " is nowhere")
+						T.eq(card.price.robux, if entry.key == "vip" then nil else entry.price)
+					end
 				end
 			end
 			T.truthy(string.find(seen.boost.news, "1:00"), seen.boost.news)
@@ -370,6 +366,97 @@ return function(T)
 			T.eq(#sent, 1)
 			shown.onClose()
 			T.falsy(ShopView.isOpen(panels))
+		end)
+
+		T.it(
+			"the window of the cases: one case, all of them, and the own stage; not with the shop",
+			function()
+				local fakes = {}
+				local env, gui = client(fakes)
+				local fake, panels = hud(gui)
+				fakes.HudController = fake
+				fakes.CaseAura = { start = function() end }
+				local used
+				fakes.CaseHall = {
+					start = function(callback)
+						used = callback
+					end,
+				}
+				fakes.OwnPlot = { watch = function() end }
+				local onState = {}
+				local state = table.clone(STATE)
+				state.admin, state.perks, state.boosts, state.moneyScale = {}, {}, {}, 1
+				state.cases = { owned = {}, stage = {}, allowed = "yes" }
+				fakes.StateController = {
+					get = function()
+						return state
+					end,
+					onChanged = function(callback)
+						table.insert(onState, callback)
+					end,
+				}
+				local ShopView = env.require("client/ui/ShopView")
+				env.require("client/controllers/RobuxController").start()
+				env.task.spawn = function(f, ...)
+					f(...)
+				end
+				env.require("client/controllers/CaseController").start()
+				local function push()
+					for _, callback in onState do
+						callback(state)
+					end
+				end
+				push()
+				T.falsy(ShopView.isOpen(panels, "Encore"))
+				used("violin")
+				local frame = panels:FindFirstChild("Encore")
+				T.truthy(frame, "the podium of the violin case")
+				T.truthy(frame:FindFirstChild("Card_thornrose", true))
+				T.contains(texts(frame), "80%")
+				T.contains(texts(frame), "20%")
+				T.eq(frame:FindFirstChild("Tab_stage"), nil, "nothing to put on a stage yet")
+				env.require("client/controllers/CaseController").open("cases")
+				T.truthy(panels:FindFirstChild("Encore"):FindFirstChild("Card_guitar", true))
+				state.cases = { owned = { thornrose = true }, stage = {}, allowed = "yes" }
+				push()
+				T.truthy(panels:FindFirstChild("Encore"):FindFirstChild("Tab_stage"), "now there is")
+				env.require("client/controllers/CaseController").open("stage")
+				T.contains(texts(panels:FindFirstChild("Encore")), "Put on stage")
+				env.require("client/controllers/RobuxController").open(nil)
+				T.truthy(ShopView.isOpen(panels))
+				T.falsy(ShopView.isOpen(panels, "Encore"), "one window at a time")
+			end
+		)
+
+		T.it("the Teleport key shows where one can go, and which place this is", function()
+			local env, gui = client({})
+			local _, panels = hud(gui)
+			local TravelView = env.require("client/ui/TravelView")
+			local went, closed = nil, false
+			TravelView.open(panels, {
+				{ id = "home", name = "Home", about = "Your studios.", here = true },
+				{ id = "cases", name = "Encore cases", about = "Six cases.", here = false },
+				{ id = "store", name = "Music Store", about = "Gear.", here = false },
+			}, function(id)
+				went = id
+			end, function()
+				closed = true
+			end)
+			T.truthy(TravelView.isOpen(panels))
+			local words = texts(panels:FindFirstChild("Teleport"))
+			T.contains(words, "You are here")
+			T.contains(words, "Encore cases")
+			for _, id in { "home", "cases", "store" } do
+				local card = panels:FindFirstChild("Card_" .. id, true)
+				T.truthy(card:FindFirstChildWhichIsA("ViewportFrame", true), "a picture of " .. id)
+				T.truthy(TravelView.find(panels, id), id)
+			end
+			T.truthy(TravelView.find(panels, "close"))
+			TravelView.close(panels)
+			T.falsy(TravelView.isOpen(panels))
+			T.eq(TravelView.find(panels, "store"), nil)
+			T.eq(went, nil)
+			T.falsy(closed)
 		end)
 
 		T.it("a case shows every chance before it is bought, and opens on the whole screen", function()

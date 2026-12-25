@@ -205,6 +205,23 @@ local art: { [string]: Art } = {
 			circle(33.4, 36.6, 1.1, GOLD_LIGHT),
 		},
 	},
+	train = { -- of the City Station, coming in
+		outline = 2.4,
+		shapes = {
+			line({ 14, 38, 8.6, 45.4 }, 3.4, "#7A6F63"),
+			line({ 34, 38, 39.4, 45.4 }, 3.4, "#7A6F63"),
+			rect(8, 4, 32, 35.5, 8, TEAL),
+			rect(8, 25.4, 32, 4.4, 0, CREAM),
+			rect(14.6, 6.8, 18.8, 5, 1.6, GOLD_LIGHT),
+			rect(12.4, 13.8, 10.6, 9.6, 2, INK),
+			rect(25, 13.8, 10.6, 9.6, 2, INK),
+			rect(14, 15.2, 3.4, 6.4, 1, "#8FC3D6"),
+			rect(26.6, 15.2, 3.4, 6.4, 1, "#8FC3D6"),
+			circle(15, 34.4, 2.7, GOLD_LIGHT),
+			circle(33, 34.4, 2.7, GOLD_LIGHT),
+			rect(20, 32.6, 8, 3.6, 1.6, INK),
+		},
+	},
 	build = { -- the blueprint of a studio, and the pencil
 		outline = 2.4,
 		shapes = {

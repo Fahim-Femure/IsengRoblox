@@ -1,7 +1,6 @@
 --!strict
--- Shopping in the Music Store (D37): getting there and back, the card of the item in front of the
--- player, whole sections to browse, and the price tags. Shows server state and asks; the server moves
--- the player and decides every purchase.
+-- Shopping in the Music Store (D37): the card of the item in front of the player, whole sections to browse, and the
+-- price tags. Shows server state and asks; the server decides every purchase.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,8 +12,6 @@ local store = require(Shared:WaitForChild("config"):WaitForChild("store") :: Mod
 
 local ui = script.Parent.Parent:WaitForChild("ui")
 local world = script.Parent.Parent:WaitForChild("world")
-local CameraAim = require(world:WaitForChild("CameraAim") :: ModuleScript) :: any
-local Curtain = require(ui:WaitForChild("Curtain") :: ModuleScript) :: any
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
 local PlacementController = require(script.Parent:WaitForChild("PlacementController") :: ModuleScript) :: any
@@ -26,7 +23,6 @@ local Theme = require(ui:WaitForChild("Theme") :: ModuleScript) :: any
 local WiringController = require(script.Parent:WaitForChild("WiringController") :: ModuleScript) :: any
 
 local LOOK_SECONDS = 0.15 -- how often the player's place is checked
-local TRAVEL_SECONDS = 4 -- give up waiting for the server's move after this
 local BOUGHT_SECONDS = 1.5 -- a card says "Bought" this long
 local ANSWER_SECONDS = 3
 local SWITCH = 0.6 -- studs another item must be nearer before the card changes to it
@@ -321,50 +317,18 @@ local function look()
 	StoreWorld.update(if covered then nil else root.Position, keyOf, lookOf)
 end
 
--- Travel ---------------------------------------------------------------------------
+-- Travel (TravelController) ---------------------------------------------------------
 
-local function travel()
-	if travelling then
-		return
-	end
-	if WiringController.isHolding() then
-		HudController.showMessage("Finish or drop the cable first.", "info")
-		return
-	end
-	if PlacementController.isPlacing() then
-		HudController.showMessage("Put that down first.", "info")
-		return
-	end
-	local toStore = not inside
-	travelling = true
-	Panel.close()
-	StoreController.browse(nil)
-	StoreController.show(nil)
-	WiringController.leaveCloseUp()
-	local studio, shop = "Your studio", "Music Store"
-	Curtain.close(if toStore then studio else shop, if toStore then shop else studio)
-	remote("RequestTravel"):FireServer(if toStore then "store" else "home")
-	local deadline = os.clock() + TRAVEL_SECONDS
-	local arrived = false
-	while os.clock() < deadline and not arrived do
-		task.wait(0.05)
-		local root = rootPart()
-		if root then
-			local x, z = Store.toLot(root.Position.X, root.Position.Z)
-			arrived = Store.contains(x, z, 0) == toStore
-		end
-	end
-	look()
-	local root = rootPart()
-	if arrived and root then
-		task.wait(0.1) -- let the move settle, then look the way the character does
-		CameraAim.behind(root, 4)
-	end
-	travelling = false
-	drawBrowse()
-	Curtain.open()
-	if not arrived then
-		HudController.showMessage("Can't go there right now. Try again.", "error")
+-- Before a ride everything here closes, and nothing opens until it is over.
+function StoreController.setTravelling(on: boolean)
+	if on then
+		travelling = true
+		StoreController.browse(nil)
+		StoreController.show(nil)
+	else
+		look()
+		travelling = false
+		drawBrowse()
 	end
 end
 
@@ -411,7 +375,6 @@ function StoreController.init()
 end
 
 function StoreController.start()
-	HudController.onTravel(travel)
 	StateController.onChanged(function(state)
 		HudController.setWallet(state.cash, state.reputation)
 		updateHot()
