@@ -53,7 +53,7 @@ python film.py _frame _suara ..\..\..\openings forgefire
 ```
 
 - Film Mythic memakai 149 frame pertama dari film Legend kotak yang sama. Kalau `cases.py` atau `kit.py` berubah, buat dan render ulang keduanya, lalu jalankan `same.py`: perbedaan sekecil apa pun di bagian itu bisa membocorkan hasilnya sebelum gembok memilih.
-- Dua proses sejajar (`--part 0/2` dan `--part 1/2`) sudah memenuhi kartu grafis laptop ini. Empat proses malah jauh lebih lambat.
+- Dua proses sejajar (`--part 0/2` dan `--part 1/2`) sudah memenuhi kartu grafis laptop ini. Empat proses malah jauh lebih lambat. Kalau Roblox Studio ikut terbuka, pakai satu proses saja: memorinya tidak cukup untuk dua. Render yang terhenti melanjutkan dari frame terakhir kalau perintahnya dijalankan lagi tanpa `--force`. Kedua belas film butuh sekitar 80 menit.
 - Python perlu `numpy`, `scipy`, `pillow`, `opencv-python`, dan `imageio-ffmpeg`.
 
 ## Aman untuk mata
