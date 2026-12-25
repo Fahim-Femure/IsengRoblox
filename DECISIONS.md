@@ -1249,3 +1249,16 @@ Permintaan pemilik: menata ruangan masih sangat repot. Rancangan di `REVISI_6.md
 6. **Kesalahan lama yang ditemukan:** atap yang disingkirkan masih menangkap ketukan (`CanQuery`), jadi mengetuk alat di tampilan Wire untuk memindahkannya kemungkinan tidak berfungsi sejak D54. Sudah diperbaiki.
 7. **Tutorial** menunjuk "Place all" di rak, dan "Close this list" menunjuk tombol tutup rak.
 8. **Belum diuji:** semuanya di Studio dan di HP. Paling perlu dilihat: rak di HP dengan ruangan di atasnya, urutan menaruh beberapa barang dengan jari, dan hasil Place all di kelima studio.
+
+## 2026-12-25 — D64. Animasi buka kotak Encore dari Blender
+
+Permintaan pemilik: satu animasi untuk setiap kotak yang dibuka, se-epik dan se-eksklusif mungkin, dibuat di Blender dari aset yang sudah ada. Rincian diputuskan sesi animasi; pemilik boleh membatalkan. Nomor D58 sampai D63 dipakai sesi utama (`m3-prestige` dan `m3-gedung-studio`).
+
+1. **Dua belas film, bukan enam.** Satu kotak bisa memberi Legend atau Mythic, dan keduanya perlu akhir sendiri. Lima detik pertama sama untuk kedua hasil, supaya hasilnya tidak bisa ditebak dari awal.
+2. **Gembok dua warna jadi penentu** di semua kotak: cahaya berpindah antara oranye (Legend) dan anggur (Mythic), lalu satu sisi menang. Mythic selalu terlihat seperti Legend dulu.
+3. **Tempatnya Encore Stage**, karena di situlah isinya dipajang di game. Semua kotak, alat, pemain, aura, dan panggung adalah model dari `art/blender/encore`; unsur raksasa di belakang panggung memakai bentuk yang sama dalam ukuran besar.
+4. **Panjang:** Legend 13 detik, Mythic 13,5 detik.
+5. **Tanpa tulisan nama alat** di gambar. Nama alat masih nama kerja (D56), dan game menulisnya sendiri.
+6. **Batas kilatan cahaya:** paling banyak tiga per detik di lebih dari seperempat layar (ITU-R BT.1702), karena pemainnya anak-anak. Diukur `check.py` di setiap frame, dan batas ini juga berlaku untuk perubahan berikutnya.
+7. **Suara** disintesis dari nol (`sound.py`). Belum ada yang mendengarnya selain lewat pengukuran.
+8. **Belum dipasang di game.** Mengunggah video ke Roblox berbayar 2.000 Robux per berkas dan hanya bisa dilakukan pemilik, jadi semua film juga ada dalam satu berkas gabungan. Selama belum diunggah, game tetap memakai animasi lama di `client/ui/CaseView`.

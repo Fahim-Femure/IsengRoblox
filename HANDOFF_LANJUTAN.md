@@ -62,6 +62,7 @@ Di Git Bash, jalankan dulu `export PATH="$HOME/.rokit/bin:$PATH"`.
 | Cek build | `rojo build -o /tmp/x.rbxl` |
 | Gambar tanpa Studio | peta: `lune run tools/look town.json` lalu Blender dengan `tools/look.py`; layar: `lune run tools/screen <folder>`; ikon: `lune run tools/icons icons.html` |
 | Model kotak Encore, alat Cash, dan stiker ikon | ubah skrip di `art/blender/encore`, `instruments`, atau `icons`, lalu Blender 4.2 dengan `to_parts.py` di folder itu (perintahnya di awal berkas); gambar: `lune run tools/cases <folder>` dan `lune run tools/instruments <folder> guitar` |
+| Animasi buka kotak Encore | cabang `case-openings` (D64). Skrip, aturan, dan perintahnya di `art/blender/encore/openings/README.md`. Video dan `.blend` tidak ikut git: hanya ada di `art/openings/` pada worktree `.claude/worktrees/case-openings` |
 | Simbol satu warna | ubah `art/blender/icons/glyphs.json`, lalu `python art/blender/icons/glyphs_to_luau.py src/shared/ui/IconGlyphs.luau` |
 | Hasil playtest | `lune run tools/report`, atau `lune run tools/report 3` untuk 3 hari terakhir |
 | Simulator ekonomi | `lune run tools/pace 90 staff podcast/electronic/rock` (penjelasan di awal berkasnya); beberapa kota: `lune run tools/pace 400 staff cities` |
