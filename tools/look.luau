@@ -161,6 +161,24 @@ if onlyRooms then
 		end
 	end
 end
+-- Auras, as they are after a while.
+do
+	local show = roblox.Instance.new("Folder")
+	show.Parent = world
+	env.services.Workspace.CurrentCamera = nil
+	local real = env.services.Workspace
+	env.services.Workspace = show
+	local Aura = env.require("client/world/Aura")
+	for _, block in world:GetDescendants() do
+		local grade = block.Name == "Pedestal" and block:GetAttribute("Grade")
+		if grade then
+			local aura = Aura.new(block, grade)
+			aura.update(20)
+			aura.update(33.3)
+		end
+	end
+	env.services.Workspace = real
+end
 local parts = Offline.parts(world)
 for _, t in env.terrain do
 	if t.material ~= "Air" then

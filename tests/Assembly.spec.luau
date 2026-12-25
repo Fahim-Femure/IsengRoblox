@@ -134,6 +134,56 @@ return function(T)
 		end)
 	end)
 
+	T.describe("Aura", function()
+		local env = Offline.new()
+		local world = roblox.Instance.new("Folder")
+		env.services.Workspace = world
+		local Aura = env.require("client/world/Aura")
+		local auras = env.require("shared/config/auras")
+		local bands = env.require("shared/config/bands")
+		local block = roblox.Instance.new("Part")
+		block.Size = roblox.Vector3.new(3, 1.4, 3)
+		block.CFrame = roblox.CFrame.new(10, 1.1, 20)
+		block.Parent = world
+
+		T.it("the rarer the grade, the more there is of it", function()
+			local pieces, light, spark = 0, 0, 0
+			for _, grade in bands.grades do -- from the most common to the rarest
+				local aura, look = Aura.new(block, grade.id), auras[grade.id]
+				T.truthy(aura, grade.id .. " has one")
+				T.truthy(aura.pieces > pieces and look.light > light and look.sparks > spark, grade.id)
+				T.truthy(aura.pieces < 40, "not too much for a phone")
+				pieces, light, spark = aura.pieces, look.light, look.sparks
+				aura.remove()
+			end
+			T.eq(Aura.new(block, "common"), nil)
+			T.eq(#world:GetChildren(), 1, "nothing is left behind")
+		end)
+
+		T.it("moves round its piece, never far from it, and stands still for who wants that", function()
+			for _, still in { false, true } do
+				local aura = Aura.new(block, "mythical", still)
+				local folder = world:FindFirstChild("Aura")
+				local function places()
+					local list = {}
+					for _, p in folder:GetChildren() do
+						if p:IsA("BasePart") then
+							T.truthy((p.CFrame.Position - block.CFrame.Position).Magnitude < 14, p.Name)
+							table.insert(list, tostring(p.CFrame.Position))
+						end
+					end
+					return table.concat(list, " ")
+				end
+				aura.update(100)
+				aura.update(105)
+				local before = places()
+				aura.update(105.5)
+				T.eq(places() == before, still)
+				aura.remove()
+			end
+		end)
+	end)
+
 	T.describe("Roofs", function()
 		local env = Offline.new()
 		local Roofs = env.require("client/world/Roofs")

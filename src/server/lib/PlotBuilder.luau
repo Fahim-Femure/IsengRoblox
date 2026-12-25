@@ -186,6 +186,23 @@ function PlotBuilder.doorstep(index: number, site: any): CFrame
 	)
 end
 
+-- Where things go that are taken away: every screen lets them sink into the ground (client/world/Assemble).
+function PlotBuilder.leaving(parent: Instance): Instance
+	local folder = parent:FindFirstChild("Leaving")
+	if not folder then
+		local created = Instance.new("Folder")
+		created.Name = "Leaving"
+		created.Parent = parent
+		return created
+	end
+	return folder
+end
+
+function PlotBuilder.dismiss(inst: Instance, parent: Instance)
+	inst.Parent = PlotBuilder.leaving(parent)
+	Debris:AddItem(inst, Assembly.LEAVE_SECONDS)
+end
+
 -- The number on the plate of a display model. `size` and `at`: of the plate, as the model has it at scale 1.
 local function numberPlate(
 	base: CFrame,
@@ -204,7 +221,8 @@ end
 
 -- The pedestals along the street and the pool between the paths, each with the piece of band gear its owner
 -- shows there (collection/Collection). Only what changed is built again.
-local function buildDisplays(frame: CFrame, data: any, plot: Instance)
+-- `quiet`: with everything else, for somebody who comes back.
+local function buildDisplays(frame: CFrame, data: any, plot: Instance, parent: Instance, quiet: boolean)
 	local folder = plot:FindFirstChild("Displays")
 	if not folder then
 		local created = Instance.new("Folder")
@@ -220,7 +238,7 @@ local function buildDisplays(frame: CFrame, data: any, plot: Instance)
 		if old and old:GetAttribute("Shows") == key then
 			continue
 		elseif old then
-			old:Destroy()
+			PlotBuilder.dismiss(old, parent)
 		end
 		local group = Instance.new("Folder")
 		group.Name = name
@@ -253,6 +271,7 @@ local function buildDisplays(frame: CFrame, data: any, plot: Instance)
 		local base = plotPoint(frame, x, GROUND + (if isPool then 0.4 else 0), z)
 		local scale = if isPool then pool.scale else ped.scale
 		if grade then
+			block:SetAttribute("Grade", grade.id) -- for its aura (client/world/Aura)
 			local model = AssetLibrary.clone(Bands.displayOf(item.band), base, scale, group)
 			if not isPool then
 				hideIf(model, { block })
@@ -291,6 +310,9 @@ local function buildDisplays(frame: CFrame, data: any, plot: Instance)
 		else
 			hideIf(AssetLibrary.clone(ped.asset, base, scale, group), { block })
 		end
+		if not quiet then
+			group:SetAttribute("Born", Workspace:GetServerTimeNow())
+		end
 		group.Parent = folder
 	end
 end
@@ -299,7 +321,7 @@ end
 function PlotBuilder.refreshDisplays(owner: Player, index: number, data: any, parent: Instance)
 	local plot = parent:FindFirstChild(tostring(owner.UserId))
 	if plot then
-		buildDisplays(PlotBuilder.plotFrame(index), data, plot)
+		buildDisplays(PlotBuilder.plotFrame(index), data, plot, parent, false)
 	end
 end
 
@@ -313,23 +335,6 @@ local function born(making: Making, inst: Instance)
 	if not making.quiet then
 		inst:SetAttribute("Born", Workspace:GetServerTimeNow())
 	end
-end
-
--- Where things go that are taken away: every screen lets them sink into the ground (client/world/Assemble).
-function PlotBuilder.leaving(parent: Instance): Instance
-	local folder = parent:FindFirstChild("Leaving")
-	if not folder then
-		local created = Instance.new("Folder")
-		created.Name = "Leaving"
-		created.Parent = parent
-		return created
-	end
-	return folder
-end
-
-function PlotBuilder.dismiss(inst: Instance, parent: Instance)
-	inst.Parent = PlotBuilder.leaving(parent)
-	Debris:AddItem(inst, Assembly.LEAVE_SECONDS)
 end
 
 -- Takes a section down. The gear of a studio does not go with it: it stands somewhere else, or is put away.
@@ -522,7 +527,7 @@ function PlotBuilder.build(
 	buildYard(making, owner, data, perks)
 	buildLawn(making, sites)
 	buildStudios(making, data, ctx, sites)
-	buildDisplays(frame, data, plot :: Instance)
+	buildDisplays(frame, data, plot :: Instance, parent, making.quiet)
 	making.folder.Parent = parent
 
 	local sp = plotConfig.zones.spawn
