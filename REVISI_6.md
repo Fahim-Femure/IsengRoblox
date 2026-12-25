@@ -21,3 +21,15 @@ Untuk tiap alat: buka daftar panjang menurut abjad, tekan Place, tampilan pindah
 - Murni, dengan tes: `economy/Economy` (`itemsCost`), `store/Store` (jumlah), `studio/Stock` (bagian dan tumpukan), `studio/Arrange` (tempat otomatis), `game/Actions` (`buy` dengan jumlah, `placeAll`, `setRoof`), `save/Schema` versi 9.
 - Server: `ShopService` (`RequestBuy` dengan jumlah, `RequestPlaceAll`), `BuildService` (`RequestRoof`).
 - Klien: `ui/InventoryView`, `controllers/InventoryController`, `PlacementController`, `StoreView`, `StoreController`, `HudView`, `HudController`, `world/Roofs`, `HouseController`, `tutorial/Guide`.
+
+## Yang ditemukan sambil mengerjakan
+- Atap yang tidak terlihat masih menangkap ketukan, jadi alat di tampilan Wire tidak bisa diketuk. Diperbaiki di `world/Roofs`.
+- Menaruh 56 alat di ruangan penuh awalnya butuh 1,4 detik di server. Sekarang 0,05 detik.
+
+## Yang harus dicoba di Studio
+1. Beli 3 mikrofon sekaligus di Music Store, dari kartu dan dari daftar kasir.
+2. Tekan **Inventory**, buka tab Mics, taruh ketiganya berturut-turut.
+3. Tekan **Place all** di studio kosong, lalu lihat apakah klien bisa berjalan ke tempatnya.
+4. Di tampilan Wire, ketuk satu alat: pilihan "Move or turn" dan "Put away" harus muncul.
+5. Tekan **Roof on** di samping Wire, lalu lihat studio dari luar dan dari dalam.
+6. Ulangi 2 sampai 5 di HP atau dengan ukuran layar HP.

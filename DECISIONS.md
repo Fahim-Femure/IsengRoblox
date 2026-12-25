@@ -1236,3 +1236,16 @@ Pemilik melihatnya di Studio setelah D61: bagian dalam silau, dan saat masuk ras
 4. **Strip lampu Neon** di plafon dan dinding lebih gelap: `#D6B98A`, tadinya `#FFE3B0`.
 5. **Dijaga tes** (`tests/RoomLight`): batas bawah dan batas atas terang, waktu lampu datang, dan terang strip.
 6. **Yang tetap:** warna bayangan kota dari D59. Kalau masih terlalu terang, turunkan `LIGHT` di `server/lib/Shells` dulu, baru `ambient` di `config/cities`.
+
+## 2026-12-25 — D63. Inventory, beli beberapa, dan tombol atap (Revisi 6)
+
+Permintaan pemilik: menata ruangan masih sangat repot. Rancangan di `REVISI_6.md`. Cabang `m3-gedung-studio`. **Tidak ada yang dicoba di Studio.**
+
+1. **Inventory** (`InventoryController`, `ui/InventoryView`) menggantikan daftar "Your gear". Rak di bawah layar, ruangan tetap terlihat. Bagiannya ada di `config/gearSections` dan mengikuti bagian Music Store: All, Instruments, Mics, Mixers & Amps, Speakers, Power, Decor, dan In room. Barang yang sama ditumpuk.
+2. **Menaruh beberapa:** setelah satu ditaruh, salinan berikutnya langsung di tangan, di samping yang tadi dan dengan arah yang sama. Cancel kembali ke rak.
+3. **Place all** (`Actions.placeAll`, `studio/Arrange`) menaruh semua isi tab yang terbuka, paling banyak 60 sekaligus (`economy.placeMost`). Jarak antar alat 2,2 stud selama muat, supaya pemain band bisa berdiri dan berjalan. Mixer dan speaker masuk ruang kontrol kalau ada. Yang sudah terpasang tidak digeser. Kabel tetap dipasang pemain: itu inti permainannya, dan pemasang otomatis dijual sebagai pass dan staf.
+4. **Beli beberapa:** 1 sampai 20 sekaligus (`economy.buyMost`). Tiap salinan tetap lebih mahal dari yang sebelumnya, jadi harganya sama dengan membeli satu per satu. Semua atau tidak sama sekali. Kabel premium tetap sekali beli. Uang untuk alat klien pertama tetap dijaga, juga kalau pemain meminta tiga mikrofon.
+5. **Atap:** tombol "Roof on / Roof off" di samping Wire. Berlaku untuk semua studio milik pemain, **hanya di layarnya sendiri**, dan tersimpan (`Schema` versi 9, `roof`). Dipilih di layar sendiri supaya gedung alat raksasa di kota tetap utuh bagi pemain lain. Nama studio di empat gedung ada di bagian atap, jadi ikut hilang.
+6. **Kesalahan lama yang ditemukan:** atap yang disingkirkan masih menangkap ketukan (`CanQuery`), jadi mengetuk alat di tampilan Wire untuk memindahkannya kemungkinan tidak berfungsi sejak D54. Sudah diperbaiki.
+7. **Tutorial** menunjuk "Place all" di rak, dan "Close this list" menunjuk tombol tutup rak.
+8. **Belum diuji:** semuanya di Studio dan di HP. Paling perlu dilihat: rak di HP dengan ruangan di atasnya, urutan menaruh beberapa barang dengan jari, dan hasil Place all di kelima studio.

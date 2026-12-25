@@ -46,6 +46,7 @@ Semua alat dan ruangan sejak Band Room masih berbentuk balok (`src/shared/ui/Sto
    - **Gaya peta (D58) selesai dikodekan dan sudah di-push di `m3-prestige`.** Sumbernya halaman "Gaya Peta" di Figma. Angkanya ada di `MAP.md` §9.
    - **Revisi 5 (D59, `REVISI_5.md`) selesai dikodekan di `m3-prestige`, belum dicoba di Studio dan belum di-push.** Kartu klien hilang dari HUD, kolom tombol kiri, kasir, cahaya studio, bonus reputasi dari case, dan pendapatan per detik di tiap studio.
    - **Gedung studio baru (D60) ada di cabang `m3-gedung-studio`**, dari `m3-prestige` setelah Revisi 5. Pemilik sudah melihatnya sekali di Studio. Belum di-push. Kalau pemilik setuju, gabungkan ke `m3-prestige`. Lampu studio yang menyilaukan dari luar diperbaiki di cabang yang sama (D61), dan terang di dalamnya diturunkan (D62); penyebabnya ada di Revisi 5, jadi `m3-prestige` masih silau sampai digabung.
+   - **Revisi 6 (D63, `REVISI_6.md`) selesai dikodekan di `m3-gedung-studio`, belum dicoba di Studio dan belum di-push.** Inventory per bagian dengan Place all, beli beberapa sekaligus, dan tombol atap.
 6. Gabungkan `m2-alpha` ke `main` setelah playtest dan persetujuan pemilik.
 
 **Sesi desain ART2D** (di akun lama) mengerjakan cabang `art-2d-concepts`. Gambar drum kit dan bass menunggu persetujuan pemilik; keyboard, mixer 8ch, power strip 6, dan ruangan Band Room belum digambar. Perintahnya: `HANDOFF_ART2D_M2.md`. Alat gelombang C dan D belum punya perintah desain.
@@ -74,7 +75,7 @@ Sebelum commit: tes lulus, `stylua --check`, `selene`, dan `rojo build` bersih, 
 | `src/shared/config/` | Semua angka dan daftar: alat, klien, harga, studio, gaya, staf, quest, tata letak plot dan toko |
 | `src/shared/signal/` | Aturan kabel, skor, petunjuk (`Hints`), penyambung otomatis (`AutoPatch`) |
 | `src/shared/clients/` | Antrean, sesi, tempat berdiri, pilihan studio (`Assign`), kecocokan alat (`Fit`), pendapatan per detik (`Income`), gaya (`Style`), band istimewa (`Bands`) dan jadwalnya (`Encore`) |
-| `src/shared/studio/` | Jenis dan id studio (`Studios`), penempatan alat (`Layout`), jalan di lantai (`FloorRoute`), akustik |
+| `src/shared/studio/` | Jenis dan id studio (`Studios`), penempatan alat (`Layout`), penempatan otomatis (`Arrange`), isi inventory per bagian (`Stock`), jalan di lantai (`FloorRoute`), akustik |
 | `src/shared/plot/` | Tempat studio di plot (`Site`), dan urutan perakitan bangunan baru (`Assembly`) |
 | `src/shared/economy/` | Penulisan uang (`Money`), harga dan bayaran (`Economy`), pertumbuhannya (`Scale`) |
 | `src/shared/game/Actions.luau` | Satu-satunya tempat yang mengubah data pemain |
