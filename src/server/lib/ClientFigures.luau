@@ -279,6 +279,18 @@ local function appear(f: Figure, npc: any, plays: string?, show: Show?, leads: b
 	end)
 end
 
+-- What it paid, for the screen of the player who got it (client/world/PayText). `PaidId` last: that is what the
+-- screen listens to.
+function ClientFigures.paid(f: Figure, userId: number, cash: number, reputation: number)
+	local model = f.model
+	if model then
+		model:SetAttribute("PaidTo", userId)
+		model:SetAttribute("PaidCash", cash)
+		model:SetAttribute("PaidReputation", reputation)
+		model:SetAttribute("PaidId", nextId())
+	end
+end
+
 -- A client comes out of the station on one side of the plot (1 = left, 2 = right). Walks nowhere until
 -- it is told to. `plays`: the device it plays in a band, for its moves. `show`: it is in a special band;
 -- `leads`: and speaks for it.

@@ -32,7 +32,6 @@
 --                                     the Brand Equity earned; "robux" and "boostOver" the key of a pass
 --                                     or product (config/robux); "admin" the command that was done
 --   ClientState(state)                waiting clients + the one in each studio (active, a list)
---   SessionResult(result)             pay, reputation change, tier of a finished session
 --   TutorialState(step?)              current tutorial step, nil when done
 --   BandOffer(offer?)                 what a special band sells, nil when there is no offer
 --   PlotState(state)                  choosing = pick a plot; granted = starting Cash just received
@@ -53,7 +52,6 @@ export type RemoteName =
 	| "RequestStartSession"
 	| "RequestSetUp"
 	| "ClientState"
-	| "SessionResult"
 	| "TutorialState"
 	| "SaveNotice"
 	| "RequestClaimPlot"
@@ -90,7 +88,6 @@ local NAMES: { RemoteName } = {
 	"RequestStartSession",
 	"RequestSetUp",
 	"ClientState",
-	"SessionResult",
 	"TutorialState",
 	"SaveNotice",
 	"RequestClaimPlot",

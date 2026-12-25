@@ -24,6 +24,7 @@ local TOPBAR = 58 -- screen pixels, used when Roblox reports no top bar
 local WALLET_H = 44
 local WALLET_ROOM = 160 -- kept free for the wallet beside the banners, or more if it is wider
 local BANNER_W = 300
+local HINT_TIMES = 2
 local PHONE_HEIGHT = 500 -- screen pixels; shorter screens use the phone scale
 local KEYS_ROOM = 104 -- kept free on the right for the keys beside an open section of the store
 local SECTION_W = 440 -- the narrowest an open section may get before the keys make way for it
@@ -84,6 +85,7 @@ local root: Frame
 local rebuildQueued = false
 local countToken = 0
 local messageToken = 0
+local hinted: { [string]: number } = {} -- how often each hint was shown
 
 local placers: { (action: string) -> () } = {} -- whoever has something in the player's hand
 
@@ -574,7 +576,7 @@ function HudController.setWallet(cash: number, reputation: number)
 	if hud.cash == cash and hud.reputation == reputation then
 		return
 	end
-	local from, gained = hud.cash, cash - hud.cash
+	local from = hud.cash
 	hud.cash, hud.reputation = cash, reputation
 	if not parts then
 		return
@@ -600,9 +602,6 @@ function HudController.setWallet(cash: number, reputation: number)
 				task.wait()
 			end
 		end)
-		if gained > 0 then
-			HudView.gain(parts.wallet, gained)
-		end
 	end
 	-- As wide as it will be at the end, or the banners would jump while it counts.
 	if HudView.walletWidth(cash, reputation) > parts.walletW then
@@ -829,6 +828,15 @@ function HudController.setPremiumOwned(owned: boolean)
 	if hud.premiumOwned ~= owned then
 		hud.premiumOwned = owned
 		queueBuild() -- the lock goes away
+	end
+end
+
+-- Something to learn, not news: after HINT_TIMES times the player knows it. `key`: which hint it is.
+function HudController.hint(key: string, value: string)
+	local times = (hinted[key] or 0) + 1
+	hinted[key] = times
+	if times <= HINT_TIMES then
+		HudController.showMessage(value, "info")
 	end
 end
 

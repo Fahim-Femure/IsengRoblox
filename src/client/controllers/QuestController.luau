@@ -71,7 +71,7 @@ local function onState(state: any)
 			finished[quest.text] = true
 			claimable += if quest.claimed then 0 else 1
 			if known and not known[quest.text] and not quest.claimed then
-				HudController.showMessage("Quest done: " .. quest.text .. ". Tap Quests.", "success")
+				HudController.hint("quest", "Quest done: " .. quest.text .. ". Tap Quests.")
 			end
 		end
 	end

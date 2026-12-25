@@ -431,11 +431,11 @@ function StoreController.start()
 		local which = request.item
 		justBought = which.id
 		redraw()
-		HudController.showMessage(
+		HudController.hint(
+			if which.prop == "coil" then "boughtCable" else "bought",
 			if which.prop == "coil"
 				then which.name .. " bought. All your cables of that kind can use it."
-				else which.name .. " bought. Place it in your studio.",
-			"success"
+				else which.name .. " bought. Place it in your studio."
 		)
 		task.delay(BOUGHT_SECONDS, function()
 			if justBought == which.id then

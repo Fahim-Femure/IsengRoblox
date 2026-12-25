@@ -454,8 +454,6 @@ local function applySnapshot(studioId: any, snap: any)
 			HudController.showMessage(messages.errors[result.errors[1]] or "Can't connect that.", "error")
 		elseif #result.warnings > 0 then
 			HudController.showMessage(messages.warnings[result.warnings[1]] or "Connected.", "warn")
-		else
-			HudController.showMessage("Connected!", "success")
 		end
 	end
 end
@@ -755,7 +753,7 @@ end
 
 -- The cable stays in hand when a tap or drop hits nothing, so a near miss costs nothing.
 local function missed()
-	HudController.showMessage("Tap a green socket to connect, or the orange one to let go.", "info")
+	HudController.hint("missed", "Tap a green socket to connect, or the orange one to let go.")
 end
 
 local function plug(studioId: string, from: PortRef, to: PortRef)
@@ -784,7 +782,7 @@ local function onPortTap(studioId: string, ref: PortRef)
 	if current == nil or selectedStudio ~= studioId then
 		hold(studioId, ref)
 		if Graph.connectionAt(mirrorOf(studioId), ref) then
-			HudController.showMessage("Tap " .. describe(studioId, ref) .. " again to unplug it.", "info")
+			HudController.hint("unplug", "Tap " .. describe(studioId, ref) .. " again to unplug it.")
 		end
 		return
 	end

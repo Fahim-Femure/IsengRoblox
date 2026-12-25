@@ -217,11 +217,11 @@ local function begin(studioId: string, typeId: string?, wish: any)
 	}
 	hand = h
 	showState(h)
-	HudController.showMessage(
+	HudController.hint(
+		"build",
 		if UserInputService.TouchEnabled
 			then "Drag the studio where you want it, then tap Place."
-			else "Move the mouse, press R to turn, click to build it there.",
-		"info"
+			else "Move the mouse, press R to turn, click to build it there."
 	)
 end
 

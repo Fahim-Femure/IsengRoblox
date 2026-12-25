@@ -63,6 +63,11 @@ function ClientGroup.setPlaying(group: Group, playing: boolean)
 	end
 end
 
+-- The one who speaks for them pays.
+function ClientGroup.paid(group: Group, userId: number, cash: number, reputation: number)
+	ClientFigures.paid(group.figures[1], userId, cash, reputation)
+end
+
 function ClientGroup.leave(group: Group, blocks: { any }, studio: any?, items: { any }?)
 	for i, figure in group.figures do
 		ClientFigures.leave(figure, blocks, studio, items, (i - 1) * BEHIND)

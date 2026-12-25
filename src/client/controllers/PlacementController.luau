@@ -84,14 +84,12 @@ local OTHER: { [string]: string } = {
 }
 
 -- StoreController, BandGearController, CityController, RobuxController and AdminController say these themselves.
-local QUIET: { [string]: boolean } = {
-	buy = true,
-	travel = true,
-	bandGear = true,
-	move = true,
-	robux = true,
-	boostOver = true,
-	admin = true,
+-- What went well, if it cannot be seen anyway.
+local DONE: { [string]: string } = {
+	sell = "Sold! Its gear is back in your Gear.",
+	questsPaid = "Finished quests you had not claimed were paid out.",
+	bonus = "That bonus is yours for good!",
+	setUp = "All set up! Tap Gear any time to move things.",
 }
 
 -- Next to the buttons while placing.
@@ -287,11 +285,11 @@ local function begin(itemId: string, fromList: boolean, closeUpBefore: boolean?)
 	local before = host.setCloseUp(true)
 	p.closeUpBefore = if closeUpBefore ~= nil then closeUpBefore else before
 	showState(p)
-	HudController.showMessage(
+	HudController.hint(
+		"place",
 		if UserInputService.TouchEnabled
 			then "Drag it where you want it, then tap Place."
-			else "Move the mouse, press R to turn, click to place.",
-		"info"
+			else "Move the mouse, press R to turn, click to place."
 	)
 end
 
@@ -562,28 +560,10 @@ function PlacementController.start()
 		if ok and action == "setUp" and Panel.isOpen(GEAR_TITLE) then
 			Panel.close() -- it was asked for from the banner; the list still offers what is placed now
 		end
-		if ok and QUIET[action] then
-			return
-		elseif ok then
-			local done = {
-				build = "Your new studio is going up! Walk in and place your gear.",
-				relocate = "Moved, with everything in it.",
-				sell = "Sold! Its gear is back in your Gear.",
-				hire = "Welcome to the team!",
-				train = "Your staff got faster!",
-				duty = "Got it.",
-				quest = "Quest reward claimed!",
-				style = "Your studio has a new style!",
-				questsPaid = "Finished quests you had not claimed were paid out.",
-				place = "Placed!",
-				unplace = "Back in your gear.",
-				display = "Your pedestals are up to date.",
-				bonus = "That bonus is yours for good!",
-				setUp = "All set up! Tap Gear any time to move things.",
-				accept = "Your client is walking in. Check the cables, then Start session.",
-				start = "Session started!",
-			}
-			HudController.showMessage(done[action] or "Done.", "success")
+		if ok then
+			if DONE[action] then
+				HudController.showMessage(DONE[action], "success")
+			end
 		elseif typeof(err) == "string" then
 			local name = if typeof(defId) == "string" then nameOf(defId) else "gear"
 			local text = OTHER[action .. "_" .. err] or MESSAGES[err] or "Can't do that."

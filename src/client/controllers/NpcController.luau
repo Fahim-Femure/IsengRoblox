@@ -5,12 +5,15 @@
 --
 -- Figures are 15 separate meshes named after the R15 parts, with the feet at the pivot and the
 -- front at -Z. Each frame every part is placed from its rest offset and the joints above it.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Walk = require(Shared:WaitForChild("clients"):WaitForChild("Walk") :: ModuleScript) :: any
+local PayText =
+	require(script.Parent.Parent:WaitForChild("world"):WaitForChild("PayText") :: ModuleScript) :: any
 local Pose = require(script.Parent.Parent:WaitForChild("world"):WaitForChild("Pose") :: ModuleScript) :: any
 local WireCamera =
 	require(script.Parent.Parent:WaitForChild("world"):WaitForChild("WireCamera") :: ModuleScript) :: any
@@ -116,6 +119,19 @@ local function add(model: Instance)
 	end
 	model:GetAttributeChangedSignal("PathId"):Connect(function()
 		follow(model, f)
+	end)
+	model:GetAttributeChangedSignal("PaidId"):Connect(function()
+		local cash, reputation = model:GetAttribute("PaidCash"), model:GetAttribute("PaidReputation")
+		local head = model:FindFirstChild(model.Name .. "_Head") or model:FindFirstChild("Head")
+		if
+			model:GetAttribute("PaidTo") == Players.LocalPlayer.UserId
+			and head
+			and head:IsA("BasePart")
+			and typeof(cash) == "number"
+			and typeof(reputation) == "number"
+		then
+			PayText.show(head, cash, reputation)
+		end
 	end)
 end
 

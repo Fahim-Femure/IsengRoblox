@@ -54,6 +54,9 @@ local function world(studios)
 			group.studio = studio.id
 		end,
 		setPlaying = none,
+		paid = function(group, userId, cash, reputation)
+			group.paid = { userId = userId, cash = cash, reputation = reputation, left = group.left == true }
+		end,
 		leave = function(group)
 			group.left = true
 		end,
@@ -122,6 +125,18 @@ local function world(studios)
 		return w.now
 	end
 	env.task.wait = coroutine.yield
+	-- What the service does later, by hand: `seat` lets whoever walks in arrive.
+	local later = {}
+	env.task.delay = function(_, callback)
+		table.insert(later, callback)
+	end
+	function w.seat()
+		local list = later
+		later = {}
+		for _, callback in list do
+			callback()
+		end
+	end
 	local service = env.require("server/services/ClientService")
 	service.init()
 	onLoaded(PLAYER)
@@ -215,6 +230,30 @@ return function(T)
 			end
 			w.ask("RequestAccept", band.id, "band_room")
 			T.eq(w.activeIn("band_room").id, band.id)
+		end)
+
+		T.it("who has played says over their own head what they paid, before they walk off", function()
+			local w = world({ "garage_booth" })
+			fill(w, 1)
+			local id = w.heard.ClientState[1].waiting[1].id
+			w.ask("RequestAccept", id, nil)
+			w.service.wireNow(PLAYER)
+			local before, had = w.data.cash, w.data.reputation
+			T.eq(w.activeIn("garage_booth").id, id)
+			w.seat()
+			w.ask("RequestStartSession", "garage_booth")
+			w.service.finishNow(PLAYER)
+			w.tick()
+			local paid
+			for _, group in w.groups do
+				paid = if group.paid then group.paid else paid
+			end
+			T.truthy(paid, "nobody paid")
+			T.eq(paid.userId, PLAYER.UserId)
+			T.eq(paid.cash, w.data.cash - before)
+			T.eq(paid.reputation, w.data.reputation - had)
+			T.eq(paid.left, false)
+			T.eq(w.heard.SessionResult, nil, "no message for the whole screen")
 		end)
 
 		T.it("nonsense from a screen changes nothing", function()

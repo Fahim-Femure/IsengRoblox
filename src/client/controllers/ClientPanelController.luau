@@ -1,7 +1,7 @@
 --!strict
 -- Clients UI (GDD 10.1, M2 K2): the waiting list (accept / decline), the keys of the studios with what
--- goes on in each, a banner for the client in the studio on screen with "Start session" and a countdown,
--- and the result of each session. Display only.
+-- goes on in each, and a banner for the client in the studio on screen with "Start session" and a countdown.
+-- What they paid stands over their head (world/PayText). Display only.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -18,8 +18,6 @@ local economy = require(Shared:WaitForChild("config"):WaitForChild("economy") ::
 local Studios = require(Shared:WaitForChild("studio"):WaitForChild("Studios") :: ModuleScript) :: any
 
 local BandGearController = require(script.Parent:WaitForChild("BandGearController") :: ModuleScript) :: any
-local HudView =
-	require(script.Parent.Parent:WaitForChild("ui"):WaitForChild("HudView") :: ModuleScript) :: any
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
 local StaffController = require(script.Parent:WaitForChild("StaffController") :: ModuleScript) :: any
@@ -29,7 +27,6 @@ local WiringController = require(script.Parent:WaitForChild("WiringController") 
 local TITLE, BANDS_TITLE = "Clients waiting", "Special bands"
 local HURRY_SECONDS = 20 -- so little time left shows in red
 local BAND_SECONDS = 8 -- how long the news of a special band stays up
-local TIER_TEXT = { bonus = "Great session!", normal = "Good session", poor = "Rough session" }
 
 local ClientPanelController = {}
 
@@ -39,7 +36,6 @@ local clientState: any = { waiting = {}, active = {} }
 local panelOpen = false
 local lastWaitingIds: { [number]: boolean } = {}
 
-local newsUntil = 0 -- local clock time until which the news of a special band has the message to itself
 local endsAt: { [string]: number } = {} -- local clock time the session in a studio ends
 
 local function remote(name: string): RemoteEvent
@@ -391,8 +387,7 @@ local function onClientState(state: any)
 	-- when who is waiting or whether we are busy changes.
 	local listChanged = #state.waiting ~= #clientState.waiting or placesOf(state) ~= placesOf(clientState)
 	clientState = state
-	-- Nothing for the player to do about new ones while the studios are full or somebody takes them.
-	local announce = #state.active < #ownStudios() and not StaffController.isOnDuty("receptionist")
+	-- Ordinary clients are a number on the Clients key; only a special band is news.
 	local ids = {}
 	for _, w in state.waiting do
 		ids[w.id] = true
@@ -410,16 +405,6 @@ local function onClientState(state: any)
 					"info",
 					BAND_SECONDS,
 					{ face = Color3.fromHex(grade.color), ink = Color3.fromHex(grade.ink) }
-				)
-				newsUntil = os.clock() + BAND_SECONDS
-			elseif announce and os.clock() > newsUntil then
-				HudController.showMessage(
-					string.format(
-						"%s is on the way (%s). Tap Clients.",
-						w.name,
-						if archetype then archetype.displayName else "?"
-					),
-					"info"
 				)
 			end
 		end
@@ -448,24 +433,6 @@ local function onClientState(state: any)
 	else
 		panelOpen = false
 	end
-end
-
-local function onSessionResult(result: any)
-	if typeof(result) ~= "table" then
-		return
-	end
-	local rep = result.reputationDelta
-	HudController.showMessage(
-		string.format(
-			"%s %s paid %s Cash. Reputation %s%d",
-			TIER_TEXT[result.tier] or "Session done",
-			tostring(result.name),
-			HudView.short(result.pay),
-			if rep >= 0 then "+" else "",
-			rep
-		),
-		if result.tier == "poor" then "warn" else "success"
-	)
 end
 
 -- For the tutorial (GuideController) -------------------------------------------------
@@ -504,7 +471,6 @@ function ClientPanelController.start()
 		render()
 	end)
 	remote("ClientState").OnClientEvent:Connect(onClientState)
-	remote("SessionResult").OnClientEvent:Connect(onSessionResult)
 	RunService.Heartbeat:Connect(function()
 		if next(endsAt) then
 			update()

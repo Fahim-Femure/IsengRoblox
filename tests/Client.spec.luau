@@ -121,6 +121,9 @@ local function hud(gui)
 		gui = function()
 			return panels
 		end,
+		hint = function(_, text)
+			table.insert(said, { text, "info" })
+		end,
 		showMessage = function(text, kind)
 			table.insert(said, { text, kind })
 		end,
@@ -567,6 +570,22 @@ return function(T)
 			T.contains(texts(gui:FindFirstChild("SocketTip")), tip.note)
 			SocketTip.show("pointer", nil, nil)
 			T.eq(gui:FindFirstChild("SocketTip"), nil)
+		end)
+	end)
+
+	T.describe("What a client paid", function()
+		T.it("stands over their head, with the reputation if it changed", function()
+			local env, gui = client()
+			local PayText = env.require("client/world/PayText")
+			local head = roblox.Instance.new("Part")
+			local shown = PayText.show(head, 1250, 3)
+			T.eq(shown.Adornee, head)
+			T.eq(shown.Parent, gui)
+			T.contains(texts(shown), "+1.25K")
+			T.contains(texts(shown), "+3")
+			T.truthy(shown.StudsOffsetWorldSpace.Y > 3, "it rises")
+			T.contains(texts(PayText.show(head, 90, -2)), "-2")
+			T.eq(#texts(PayText.show(head, 90, 0)), 1, "nothing about reputation that stays")
 		end)
 	end)
 

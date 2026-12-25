@@ -363,7 +363,7 @@ local function settle(player: Player, data: any, a: Active)
 	result.kind = Bands.kindOf(a.archetype) -- for the quests
 	result.studioId = studioId
 	TelemetryService.note(player, "settled", result)
-	Net.remote("SessionResult"):FireClient(player, result)
+	ClientGroup.paid(a.group, player.UserId, result.pay, result.reputationDelta)
 	clearActive(player, studioId)
 	StudioService.push(player, studioId, nil)
 	EconomyService.push(player)
