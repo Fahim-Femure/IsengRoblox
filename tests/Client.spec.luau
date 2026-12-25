@@ -315,6 +315,55 @@ return function(T)
 		end)
 	end)
 
+	T.describe("Running", function()
+		-- create.roblox.com, Player.DevEnableMouseLock: "It can not be set client-side."
+		local function player()
+			local values = { DevEnableMouseLock = true }
+			return values,
+				setmetatable({ WaitForChild = function() end }, {
+					__index = values,
+					__newindex = function(_, key)
+						error("the client may not set " .. key)
+					end,
+				})
+		end
+
+		T.it("starts without setting anything only the server may set", function()
+			local fakes = { HudController = {}, PlacementController = {}, WiringController = {} }
+			local env = client(fakes)
+			local _, me = player()
+			local bound = 0
+			env.services.Players.LocalPlayer = me
+			env.services.RunService = {
+				BindToRenderStep = function()
+					bound += 1
+				end,
+			}
+			env.require("client/controllers/MoveController").start()
+			T.eq(bound, 1)
+		end)
+
+		T.it("the server turns Shift Lock off, for players who are there and for those who come", function()
+			local here, coming = {}, {}
+			local join
+			local env = client()
+			env.services.Players = {
+				GetPlayers = function()
+					return { here }
+				end,
+				PlayerAdded = {
+					Connect = function(_, callback)
+						join = callback
+					end,
+				},
+			}
+			env.require("server/services/MovementService").start()
+			join(coming)
+			T.eq(here.DevEnableMouseLock, false)
+			T.eq(coming.DevEnableMouseLock, false)
+		end)
+	end)
+
 	T.describe("Prompts in the world", function()
 		T.it(
 			"say what can be done, wide enough for the words, and are gone when they are taken away",

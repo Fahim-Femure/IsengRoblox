@@ -1,6 +1,6 @@
 --!strict
 -- Walking and running: Shift (or the pressed stick of a gamepad) runs, on a phone the thumbstick held at its edge
--- does. Shift Lock is off, it would take the same key.
+-- does. Shift Lock would take the same key: the server turns it off (MovementService).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -76,7 +76,6 @@ local function step(dt: number)
 end
 
 function MoveController.start()
-	Players.LocalPlayer.DevEnableMouseLock = false
 	RunService:BindToRenderStep("Sprint", Enum.RenderPriority.Input.Value + 1, step)
 end
 

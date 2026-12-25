@@ -178,6 +178,7 @@ function Offline.new(fakes, services, remote)
 	}
 	local loaded = {}
 	services = services or {}
+	env.services = services -- a spec may put in others before it loads a module
 	fakes = fakes or {}
 	local workspaceFolder = roblox.Instance.new("Folder")
 	workspaceFolder.Name = "Workspace"
