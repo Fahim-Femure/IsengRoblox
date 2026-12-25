@@ -57,6 +57,19 @@ return function(T)
 			T.eq(m.funded, true, "the starting Cash is not handed out twice")
 		end)
 
+		T.it("roofs are on until the player takes them off, and that is kept (version 9)", function()
+			local d = Schema.template()
+			T.eq(d.roof, true)
+			T.eq(Actions.setRoof(d, false), true)
+			T.eq(Actions.setRoof(d, false), false, "nothing new")
+			T.eq(Schema.migrate(d).roof, false)
+			local old = Starter.furnished(Actions.context())
+			old.version, old.roof = 8, nil
+			T.eq(Schema.migrate(old).roof, true)
+			old.roof = "no"
+			T.eq(Schema.migrate(old).roof, true)
+		end)
+
 		T.it("v0 shape migrates to the current version", function()
 			local m = Schema.migrate({ money = 500, rep = 4 })
 			T.eq(m.version, Schema.CURRENT_VERSION)

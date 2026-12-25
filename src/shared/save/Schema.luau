@@ -1,5 +1,5 @@
 --!strict
--- Player save data, version 8 (GDD 12.3, D35, D36, D38, D47, D54, D56, D57). `template()` is a fresh player; `migrate(raw)` turns
+-- Player save data, version 9 (GDD 12.3, D35, D36, D38, D47, D54, D56, D57, D63). `template()` is a fresh player; `migrate(raw)` turns
 -- whatever the data store returned into valid current data, or refuses data from a newer version
 -- so an older server never overwrites it.
 local Cases = require("../cases/Cases")
@@ -54,9 +54,10 @@ export type Data = {
 	boosts: Robux.Boosts, -- bought, seconds left of each (version 5)
 	receipts: { string }, -- purchases paid out already, the newest last (version 5)
 	cases: Cases.State, -- what came out of the Encore cases, and what is on the stage (version 7)
+	roof: boolean, -- whether they want to see roofs on their studios (version 9)
 }
 
-local CURRENT_VERSION = 8
+local CURRENT_VERSION = 9
 local MAX_CASH = Money.MOST -- far above any legitimate balance; a guard against corrupted values
 
 local Schema = {}
@@ -86,6 +87,7 @@ function Schema.template(): Data
 		boosts = {},
 		receipts = {},
 		cases = Cases.new(),
+		roof = true,
 	}
 end
 
@@ -253,6 +255,7 @@ function Schema.migrate(raw: any): (Data?, string?)
 		boosts = Robux.restoreBoosts(raw.boosts),
 		receipts = Robux.restoreReceipts(raw.receipts, Receipts.KEEP),
 		cases = Cases.restore(raw.cases),
+		roof = raw.roof ~= false,
 	}
 
 	local inv = raw.inventory

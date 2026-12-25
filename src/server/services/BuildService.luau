@@ -94,10 +94,21 @@ local function onSell(player: Player, studio: unknown)
 	reply(player, "sell", value ~= nil, err, value)
 end
 
+local function onRoof(player: Player, on: unknown)
+	if not RateLimit.allow(player, "RequestRoof", 2, 4) then
+		return
+	end
+	local data = dataOf(player)
+	if data and typeof(on) == "boolean" and Actions.setRoof(data, on) then
+		EconomyService.push(player)
+	end
+end
+
 function BuildService.start()
 	Net.remote("RequestBuild").OnServerEvent:Connect(onBuild)
 	Net.remote("RequestRelocate").OnServerEvent:Connect(onRelocate)
 	Net.remote("RequestSell").OnServerEvent:Connect(onSell)
+	Net.remote("RequestRoof").OnServerEvent:Connect(onRoof)
 end
 
 return BuildService

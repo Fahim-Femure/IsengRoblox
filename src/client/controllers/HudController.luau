@@ -72,6 +72,7 @@ local hud: any = {
 	admin = false, -- the admin tools are there (AdminController)
 	picker = nil, -- HudView.PickerState while the player chooses a plot
 	placing = nil, -- HudView.PlacerState while the player places an item
+	roof = nil, -- whether the player's studios show their roofs; nil until the server has said so
 	shelf = nil, -- how high the shelf of the inventory is while it is open, in design pixels
 	message = nil, -- { value, kind, untilTime } while a message is up
 }
@@ -136,6 +137,14 @@ local function renderStudios()
 	else
 		parts.setStudios(list)
 	end
+end
+
+-- The key for the roofs: with a studio to put one on, and where the player can see it.
+local function roofShown(): boolean?
+	if #hud.studios == 0 or hud.rack or hud.placing or hud.picker or hud.inStore then
+		return nil
+	end
+	return hud.roof
 end
 
 -- The left column. Not in the close-up, where the space is needed for the ports.
@@ -253,6 +262,7 @@ local function build()
 			gear = hud.gear,
 			inStore = hud.inStore,
 			hot = hud.storeHot,
+			roof = roofShown(),
 		},
 		(size.Y - keysY - below) / Theme.scale(),
 		function(name: string)
@@ -470,6 +480,10 @@ function HudController.onGear(callback: () -> ())
 	callbacks.Gear = callback
 end
 
+function HudController.onRoof(callback: () -> ())
+	callbacks.Roof = callback
+end
+
 -- Buttons while placing an item or a studio: see HudView.placerBar.
 function HudController.onPlacer(callback: (action: string) -> ())
 	table.insert(placers, callback)
@@ -528,6 +542,13 @@ function HudController.setAdmin(on: boolean)
 	if hud.admin ~= on then
 		hud.admin = on
 		queueBuild() -- the others make room for it
+	end
+end
+
+function HudController.setRoof(on: boolean)
+	hud.roof = on
+	if parts then
+		parts.keys.setRoof(roofShown())
 	end
 end
 
@@ -727,6 +748,9 @@ function HudController.setStudios(list: { any })
 	else
 		renderStudios()
 	end
+	if parts then
+		parts.keys.setRoof(roofShown())
+	end
 end
 
 -- The studio the player looks at, nil before the first one is known.
@@ -760,6 +784,9 @@ function HudController.setRackControls(rack: boolean)
 	GuiService.TouchControlsEnabled = not rack
 	hud.rack = rack
 	renderLeft()
+	if parts then
+		parts.keys.setRoof(roofShown())
+	end
 	if parts and parts.compact ~= isCompact() then
 		queueBuild()
 	end

@@ -175,6 +175,22 @@ local art: { [string]: Art } = {
 			circle(24, 24.4, 1.9, GOLD_DARK),
 		},
 	},
+	roof = { -- a house that has one ...
+		shapes = {
+			line({ 4.5, 24, 24, 7.5, 43.5, 24 }, 6, "main"),
+			line({ 11, 28, 11, 42, 37, 42, 37, 28 }, 4.6, "main"),
+		},
+	},
+	roof_off = { -- ... and one that is open
+		shapes = {
+			circle(5, 23.6, 3.4, "main"),
+			circle(14.5, 15.6, 3.4, "main"),
+			circle(24, 7.6, 3.4, "main"),
+			circle(33.5, 15.6, 3.4, "main"),
+			circle(43, 23.6, 3.4, "main"),
+			line({ 11, 28, 11, 42, 37, 42, 37, 28 }, 4.6, "main"),
+		},
+	},
 	home = {
 		outline = 2.4,
 		shapes = {

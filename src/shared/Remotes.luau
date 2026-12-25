@@ -7,6 +7,7 @@
 --   RequestBuy(shopItemId, count)     in the Music Store; at most economy.buyMost at once
 --   RequestBuild(typeId, x, z, turn)  buys a studio and puts it on the plot (plot/Site)
 --   RequestRelocate(studioId, x, z, turn), RequestSell(studioId)
+--   RequestRoof(on)                   whether the player sees roofs on their own studios
 --   RequestTravel(where)              "store", "cases", "home" or the id of an own studio
 --   RequestPlace(itemId, studioId, x, z, turn)   also moves an item that is placed already
 --   RequestUnplace(itemId)
@@ -77,6 +78,7 @@ export type RemoteName =
 	| "RequestBuild"
 	| "RequestRelocate"
 	| "RequestSell"
+	| "RequestRoof"
 	| "RequestCase"
 	| "RequestStage"
 
@@ -116,6 +118,7 @@ local NAMES: { RemoteName } = {
 	"RequestBuild",
 	"RequestRelocate",
 	"RequestSell",
+	"RequestRoof",
 	"RequestCase",
 	"RequestStage",
 }

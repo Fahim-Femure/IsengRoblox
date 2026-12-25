@@ -143,6 +143,7 @@ local function snapshot(data: any, perks: { [string]: boolean }): any
 		priceScale = City.scale(data.city),
 		moneyScale = Scale.of(data), -- what packs of Cash are multiplied by
 		canSetUp = Actions.canSetUp(data, ctx),
+		roof = data.roof, -- whether they want to see roofs on their studios
 		tutorialDone = data.tutorial.done, -- nothing is sold for Robux before
 		perks = perks, -- passes, by key
 		boosts = data.boosts, -- seconds of play left, by key

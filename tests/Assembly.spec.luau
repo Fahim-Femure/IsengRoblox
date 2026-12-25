@@ -232,5 +232,109 @@ return function(T)
 			T.falsy(Roofs.isAt("+X", at(9, 5, 3), size, 1.6), "gear in front of it")
 			T.truthy(Roofs.isAt("+Z", at(0, 5, 11.8), size, 1.6))
 		end)
+
+		T.it(
+			"a player who wants none has none on their own studios, wherever they are; the others keep theirs",
+			function()
+				local time = 0
+				local step
+				local plots = roblox.Instance.new("Folder")
+				plots.Name = "Plots"
+				local function studio(owner, id)
+					local plot = plots:FindFirstChild(owner)
+					if not plot then
+						plot = roblox.Instance.new("Folder")
+						plot.Name = owner
+						plot.Parent = plots
+						local folder = roblox.Instance.new("Folder")
+						folder.Name = "Studios"
+						folder.Parent = plot
+					end
+					local root = roblox.Instance.new("Folder")
+					root.Name = id
+					local floor = roblox.Instance.new("Part")
+					floor.Name = "StudioFloor"
+					floor.Size = size
+					floor.Parent = root
+					for _, name in { "Roof", "Front", "Walls", "Inside" } do
+						local folder = roblox.Instance.new("Folder")
+						folder.Name = name
+						local part = roblox.Instance.new("Part")
+						part.Size = roblox.Vector3.new(10, 1, 10)
+						part.CastShadow = true
+						part.Parent = folder
+						folder.Parent = root
+					end
+					root.Parent = plot:FindFirstChild("Studios")
+					return root
+				end
+				local mine, second, theirs =
+					studio("7", "garage_booth"), studio("7", "band_room"), studio("8", "garage_booth")
+				local here = Offline.new({ Assemble = { isBusy = function() end } }, {
+					Players = { LocalPlayer = { UserId = 7 } },
+					RunService = {
+						PreRender = {
+							Connect = function(_, callback)
+								step = callback
+							end,
+						},
+					},
+					Workspace = {
+						CurrentCamera = { CFrame = roblox.CFrame.new(0, 40, -200) },
+						FindFirstChild = function(_, name)
+							return if name == "Plots" then plots else nil
+						end,
+					},
+				})
+				here.clock = function()
+					return time
+				end
+				local World = here.require("client/world/Roofs")
+				World.start()
+				local function run(seconds)
+					for _ = 1, seconds * 20 do
+						time += 0.05
+						step(0.05)
+					end
+				end
+				local function clear(root, name)
+					local part = root:FindFirstChild(name):FindFirstChild("Part")
+					local touched, value = pcall(function() -- Lune knows it only after somebody has set it
+						return part.LocalTransparencyModifier
+					end)
+					return if touched then value else 0
+				end
+				run(2)
+				T.eq(clear(mine, "Roof"), 0)
+				World.setShown(false)
+				run(3)
+				for _, root in { mine, second } do
+					T.eq(clear(root, "Roof"), 1, root.Name)
+					T.eq(clear(root, "Front"), 0, "the front stays")
+					T.eq(clear(root, "Walls"), 0)
+					local roof = root:FindFirstChild("Roof"):FindFirstChild("Part")
+					T.eq(roof.CastShadow, true)
+					T.eq(roof.CanQuery, false, "a tap goes through it, to the gear in the room")
+					T.eq(roof.CanCollide, true, "whoever stands on it does not fall")
+					T.truthy(World.isOpen(root))
+				end
+				T.eq(clear(theirs, "Roof"), 0, "not of somebody else")
+				-- What streams in later, or is built, follows.
+				local late = roblox.Instance.new("Part")
+				late.Name = "Late"
+				late.Parent = mine:FindFirstChild("Roof")
+				local new = studio("7", "practice_room")
+				run(3)
+				T.eq(late.LocalTransparencyModifier, 1)
+				T.eq(clear(new, "Roof"), 1)
+				World.setShown(true)
+				run(3)
+				for _, root in { mine, second, new } do
+					T.eq(clear(root, "Roof"), 0, root.Name)
+					T.falsy(World.isOpen(root))
+					T.eq(root:FindFirstChild("Roof"):FindFirstChild("Part").CanQuery, true)
+				end
+			end
+		)
 	end)
 end

@@ -300,6 +300,15 @@ function Actions.sell(data: any, studioId: string, busy: boolean): (number?, Act
 	return value, nil
 end
 
+-- Whether the player wants to see roofs on their studios. False if that is so already.
+function Actions.setRoof(data: any, on: boolean): boolean
+	if data.roof == on then
+		return false
+	end
+	data.roof = on
+	return true
+end
+
 -- Staff ----------------------------------------------------------------------------
 
 -- What it costs to hire somebody.

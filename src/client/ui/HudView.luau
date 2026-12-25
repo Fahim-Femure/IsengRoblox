@@ -138,7 +138,7 @@ function HudView.walletWidth(cash: number, reputation: number): number
 	return px(14 + 26 + 8 + 9 + 26 + 14 + numbers)
 end
 
--- Right column: Clients, Teleport, Gear, view; in the store only the first two ---------------------------
+-- Right column: Clients, Teleport, Inventory, view, and beside that the roofs; in the store only the first two ----
 
 export type KeysState = {
 	view: string,
@@ -146,12 +146,14 @@ export type KeysState = {
 	gear: number,
 	inStore: boolean,
 	hot: boolean, -- the next step is somewhere else (tutorial)
+	roof: boolean?, -- the studios show their roofs; nil: no key for it
 }
 export type Keys = {
 	setWaiting: (number) -> (),
 	setGear: (number) -> (),
 	setView: (string) -> (),
 	setHot: (boolean) -> (),
+	setRoof: (boolean?) -> (),
 }
 
 -- A key with its sticker: above the name, or beside it when there is little height.
@@ -275,6 +277,7 @@ function HudView.keys(parent: Instance, state: KeysState, room: number, press: (
 		setGear = function() end,
 		setView = function() end,
 		setHot = setHot,
+		setRoof = function() end,
 	}
 	if state.inStore then
 		return keys, result
@@ -303,6 +306,41 @@ function HudView.keys(parent: Instance, state: KeysState, room: number, press: (
 		end
 	end
 	result.setView(state.view)
+
+	-- The other key that changes what one sees of a room.
+	local roofKey, roofFace = Theme.key(keys, "Roof", color.panel, color.well, 14)
+	roofKey.Position = UDim2.fromOffset(-px(TILE_W + GAP), px(3 * step))
+	roofKey.Size = UDim2.fromOffset(px(TILE_W), px(keyH))
+	Theme.stroke(roofKey, color.line)
+	local looks: { [boolean]: Frame } = {}
+	for on, icon in { [true] = "roof", [false] = "roof_off" } do
+		looks[on] = Icons.draw(
+			roofFace,
+			icon,
+			8,
+			(keyH - 25) / 2,
+			22,
+			if on then color.accent else color.textMuted,
+			color.panel
+		)
+	end
+	local roofLabel = Theme.textAt(roofFace, "", "small", color.text, 34, 0, TILE_W - 38, keyH - 3)
+	roofLabel.FontFace = Theme.font.bold
+	local labelSize = roofLabel.TextSize
+	roofKey.Activated:Connect(function()
+		Theme.pop(roofKey)
+		press("Roof")
+	end)
+	result.setRoof = function(on: boolean?)
+		roofKey.Visible = on ~= nil
+		for shows, icon in looks do
+			icon.Visible = shows == on
+		end
+		roofLabel.Text = if on then "Roof on" else "Roof off"
+		roofLabel.TextSize = labelSize
+		Theme.fit(roofLabel, "small", TILE_W - 39)
+	end
+	result.setRoof(state.roof)
 	return keys, result
 end
 

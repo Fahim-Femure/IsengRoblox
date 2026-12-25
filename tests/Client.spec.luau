@@ -287,6 +287,46 @@ return function(T)
 					T.truthy(scroll.CanvasPosition.X > 0, "to the one on screen")
 					Hud.setStudios({ row[1], row[2] })
 					T.falsy(root:FindFirstChild("StudioKeys"):FindFirstChild("Row"))
+					-- The key for the roofs stands beside the one for the view, out of the way of every other.
+					local toggled = 0
+					Hud.onRoof(function()
+						toggled += 1
+					end)
+					local function roof()
+						return root:FindFirstChild("Keys"):FindFirstChild("Roof")
+					end
+					T.falsy(roof().Visible, "not before the server has said how they are")
+					Hud.setRoof(true)
+					T.truthy(roof().Visible)
+					T.contains(texts(roof()), "Roof on")
+					Hud.setRoof(false)
+					T.contains(texts(roof()), "Roof off")
+					Offline.tap(roof())
+					T.eq(toggled, 1)
+					local rx, ry, rw, rh = Offline.place(roof())
+					T.truthy(rw >= 44 and rh >= 44)
+					for _, key in
+						{ "Keys/Clients", "Keys/Travel", "Keys/Gear", "Keys/View", "LeftKeys", "Banners" }
+					do
+						local at = root
+						for _, name in string.split(key, "/") do
+							at = at:FindFirstChild(name)
+						end
+						local x, y, w, h = Offline.place(at)
+						local apart = x >= rx + rw or x + w <= rx or y >= ry + rh or y + h <= ry
+						T.truthy(apart, key .. " on " .. size[1] .. " x " .. size[2])
+					end
+					T.truthy(
+						ry + rh <= size[2] - (if size[2] < 500 then 90 else 0),
+						"clear of the jump button"
+					)
+					Hud.setRackControls(true)
+					T.falsy(roof().Visible, "the close-up has none anyway")
+					Hud.setRackControls(false)
+					T.truthy(roof().Visible)
+					Hud.setStudios({})
+					T.falsy(roof().Visible, "nothing to put a roof on")
+					Hud.setStudios({ row[1], row[2] })
 					Hud.setPlacing({ label = "Mic", ok = true })
 					T.falsy(shown("Admin"), "not in the way while placing")
 					Hud.setPlacing(nil)

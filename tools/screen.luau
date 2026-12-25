@@ -472,6 +472,7 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 			gear = 0,
 			inStore = false,
 			hot = false,
+			roof = tag == "desktop",
 		}, h / scale - 170, noop)
 		at(keys, (right - 94) * scale, 62 * scale)
 		local leftKeys, left =
