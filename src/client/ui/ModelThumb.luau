@@ -8,6 +8,10 @@ local UiModels = require(
 	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript
 ) :: any
 
+local StoreProps = require(
+	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ui"):WaitForChild("StoreProps") :: ModuleScript
+) :: any
+
 local FOV = 20
 local DEVICE_VIEW = Vector3.new(-0.62, 0.36, -0.7).Unit -- from the front (-Z), a little above
 local NPC_VIEW = Vector3.new(-0.42, 0.16, -0.9).Unit
@@ -16,11 +20,23 @@ local BUST_ZOOM = 1.15 -- frame height in head heights
 
 local ModelThumb = {}
 
-local function source(name: string): Model?
+local made: { [string]: Model } = {}
+
+-- The model with this name: a copy the server put there, or one that is made here (shared/ui/Instruments). To be
+-- cloned, not used.
+function ModelThumb.source(name: string): Model?
 	local folder = ReplicatedStorage:FindFirstChild(UiModels.FOLDER)
 	local model = folder and folder:FindFirstChild(name)
-	return if model and model:IsA("Model") then model else nil
+	if model and model:IsA("Model") then
+		return model
+	end
+	local prop = if made[name] then nil else UiModels.propOf(name)
+	if prop then
+		made[name] = StoreProps.build(prop)
+	end
+	return made[name]
 end
+local source = ModelThumb.source
 
 -- Half of the box as seen from `rotation`: across, up and towards the camera.
 local function extents(box: CFrame, size: Vector3, rotation: CFrame): Vector3

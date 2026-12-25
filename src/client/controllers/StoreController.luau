@@ -16,6 +16,7 @@ local HudController = require(script.Parent:WaitForChild("HudController") :: Mod
 local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
 local PlacementController = require(script.Parent:WaitForChild("PlacementController") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
+local StoreHall = require(world:WaitForChild("StoreHall") :: ModuleScript) :: any
 local StoreView = require(ui:WaitForChild("StoreView") :: ModuleScript) :: any
 local StoreWorld = require(world:WaitForChild("StoreWorld") :: ModuleScript) :: any
 local Taps = require(ui:WaitForChild("Taps") :: ModuleScript) :: any
@@ -136,9 +137,16 @@ local function drawCard()
 	drawBrowse()
 end
 
+local shownSection: any = nil -- the one on the screen
 local function drawPanel()
+	-- The list stays where it is when only the prices change.
+	local list = if panelFrame and shownSection == section
+		then panelFrame:FindFirstChild("Cards") :: ScrollingFrame?
+		else nil
+	local scroll = if list then list.CanvasPosition else Vector2.zero
 	clear(panelFrame)
 	panelFrame = nil
+	shownSection = section
 	local which = section
 	if which then
 		local size = gui.AbsoluteSize / Theme.scale()
@@ -150,6 +158,8 @@ local function drawPanel()
 				StoreController.browse(nil)
 			end,
 		}, left, right)
+		local cards = (panelFrame :: Frame):FindFirstChild("Cards") :: ScrollingFrame
+		cards.CanvasPosition = scroll
 	end
 	HudController.setStorePanel(panelFrame)
 end
@@ -350,7 +360,8 @@ function StoreController.find(name: string, of: string?): GuiObject?
 	end
 	local at: Instance? = if name == "Buy" then cardFrame else panelFrame
 	if name ~= "Buy" and at and of then
-		at = at:FindFirstChild(of)
+		local cards = if name == "SectionBuy" then at:FindFirstChild("Cards") else at
+		at = cards and cards:FindFirstChild(of)
 	end
 	if name ~= "SectionTab" and at then
 		at = at:FindFirstChild("Buy")
@@ -418,6 +429,7 @@ function StoreController.start()
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resized)
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(resized)
+	task.spawn(StoreHall.start)
 	task.spawn(StoreWorld.start, function(which: any)
 		if inside and not section then
 			byTap = true

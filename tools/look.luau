@@ -99,6 +99,13 @@ if not onlyRooms then
 	end
 end
 
+if not onlyRooms then
+	local StoreHall = env.require("client/world/StoreHall")
+	for _, spot in StoreHall.spots() do
+		StoreHall.draw(spot, world)
+	end
+end
+
 -- People on every seat of the two plots, as plain dummies.
 local Pose = env.require("client/world/Pose")
 local Route = env.require("shared/clients/Route")

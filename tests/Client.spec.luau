@@ -459,6 +459,71 @@ return function(T)
 			T.falsy(closed)
 		end)
 
+		T.it(
+			"the store: every section on every screen, with what each thing brings in large letters",
+			function()
+				local env, gui = client({})
+				local _, panels = hud(gui)
+				local StoreView = env.require("client/ui/StoreView")
+				local Store = env.require("shared/store/Store")
+				local store = env.require("shared/config/store")
+				local Theme = env.require("client/ui/Theme")
+				local player =
+					{ cash = 1e6, reputation = 500, items = {}, cables = {}, shop = {}, priceCut = 0 }
+				local function lookOf(item)
+					return { state = Store.stateOf(item, player), player = player }
+				end
+				local none = function() end
+				local calls = { open = none, buy = none, close = none }
+				for _, size in { roblox.Vector2.new(1280, 720), roblox.Vector2.new(844, 390) } do
+					Offline.screen = size
+					local short = size.Y < 500
+					for _, section in store.sections do
+						local frame = StoreView.panel(
+							panels,
+							section,
+							lookOf,
+							player,
+							short,
+							size / Theme.scale(),
+							calls,
+							60,
+							100
+						)
+						local cards = frame:FindFirstChild("Cards")
+						for _, item in section.items do
+							local card = cards:FindFirstChild(item.id)
+							T.truthy(card, item.id)
+							T.contains(texts(card), Store.gain(item), item.id)
+							local label = card:FindFirstChild("Gain"):FindFirstChildWhichIsA("TextLabel")
+							for _, other in card:GetChildren() do
+								if other:IsA("TextLabel") and other.Text ~= (item.brief or item.name) then
+									T.truthy(
+										other.TextSize <= label.TextSize + 3,
+										item.id .. ": nothing is louder than what it brings: " .. other.Text
+									)
+								end
+							end
+							T.eq(card:FindFirstChild("Level") ~= nil, item.level ~= nil, item.id)
+						end
+						frame:Destroy()
+					end
+					for _, id in { "drums_headliner", "mixer_2ch" } do
+						local section = Store.sectionOf(id)
+						for _, item in section.items do
+							if item.id == id then
+								local frame =
+									StoreView.card(panels, item, lookOf(item), short, 460, none, none)
+								T.contains(texts(frame), Store.gain(item))
+								frame:Destroy()
+							end
+						end
+					end
+				end
+				Offline.screen = roblox.Vector2.new(1280, 720)
+			end
+		)
+
 		T.it("a case shows every chance before it is bought, and opens on the whole screen", function()
 			local fakes = {}
 			local env, gui, sent = client(fakes)

@@ -2,6 +2,7 @@
 -- M0 device catalog. Starting values, tune after playtest (GDD 7.3).
 -- `rent`: every instrument has a multiplier of its own (D57). A client who plays it pays that share on top.
 local Types = require("../types")
+local instruments = require("./instruments")
 
 local devices: { Types.DeviceDef } = {
 	{
@@ -545,5 +546,46 @@ local devices: { Types.DeviceDef } = {
 		},
 	},
 }
+
+-- The better instruments (D57) have the sockets of the first one of their kind; saxophones and violins have a clip mic.
+local CLIP: { Types.PortDef } = {
+	{ id = "out", direction = "out", connector = "XLR", signalClass = "MIC", label = "Clip Mic" },
+}
+local function byId(id: string?): Types.DeviceDef?
+	for _, def in devices do
+		if def.id == id then
+			return def
+		end
+	end
+	return nil
+end
+local first: { [string]: string } = {} -- of the kinds that are new
+for _, item in instruments.list do
+	local kind, level = instruments.kindOf[item.kind], instruments.levelOf[item.level]
+	local base = byId(kind.base)
+	local serves = table.clone(kind.stands or {})
+	if base then
+		table.insert(serves, base.id)
+	elseif first[kind.id] then
+		table.insert(serves, first[kind.id])
+	else
+		first[kind.id] = item.id
+	end
+	table.insert(
+		devices,
+		{
+			id = item.id,
+			displayName = item.name,
+			short = kind.short,
+			kind = "source",
+			qualityFactor = level.quality,
+			rent = level.rent,
+			channelsProvided = if base then base.channelsProvided else 1,
+			powerDraw = if base then base.powerDraw else 0,
+			standsFor = if #serves > 0 then serves else nil,
+			ports = if base then base.ports else CLIP,
+		} :: Types.DeviceDef
+	)
+end
 
 return devices

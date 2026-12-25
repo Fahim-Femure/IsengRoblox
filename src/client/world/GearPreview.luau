@@ -9,6 +9,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Layout = require(Shared:WaitForChild("studio"):WaitForChild("Layout") :: ModuleScript) :: any
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 local visuals = require(Shared:WaitForChild("config"):WaitForChild("deviceVisuals") :: ModuleScript) :: any
+local ModelThumb =
+	require(script.Parent.Parent:WaitForChild("ui"):WaitForChild("ModelThumb") :: ModuleScript) :: any
 local Room = require(script.Parent:WaitForChild("Room") :: ModuleScript) :: any
 
 local FITS = Color3.fromRGB(0x5C, 0xC0, 0x6A)
@@ -51,10 +53,9 @@ local function build(defId: string): Model
 	local v = visuals[defId]
 	local model = Instance.new("Model")
 	model.Name = "Preview"
-	local folder = ReplicatedStorage:FindFirstChild(UiModels.FOLDER)
 	local function add(name: string?, at: CFrame, scale: number): boolean
-		local source = folder and name and folder:FindFirstChild(name)
-		if not (source and source:IsA("Model")) then
+		local source = if name then ModelThumb.source(name) else nil
+		if not source then
 			return false
 		end
 		local copy = source:Clone()
@@ -69,7 +70,8 @@ local function build(defId: string): Model
 		return true
 	end
 	local lift = if v.stand then v.standHeight * v.scale else 0
-	local found = add(UiModels.device(defId), CFrame.new(0, lift, 0), v.scale)
+	local turn = CFrame.Angles(0, if v.turned then math.pi else 0, 0)
+	local found = add(UiModels.device(defId), CFrame.new(0, lift, 0) * turn, v.scale)
 	if v.stand then
 		add(UiModels.stand(defId), CFrame.identity, v.scale)
 	end

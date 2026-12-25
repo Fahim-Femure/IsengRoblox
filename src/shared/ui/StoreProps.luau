@@ -3,6 +3,8 @@
 -- yet, the store itself in miniature for its key on the HUD (D37), and the Band Room gear until its
 -- models are imported (D42, deviceVisuals `prop`). Built from a few parts.
 -- Pivot at the bottom centre, front towards -Z, like the models.
+local Instruments = require(script.Parent:WaitForChild("Instruments") :: ModuleScript) :: any
+
 local hex = Color3.fromHex
 local CHARCOAL, GRAPHITE, SILVER = hex("#2B2A2E"), hex("#45434A"), hex("#BDB8B1")
 local AMBER, CREAM, BRICK = hex("#F2A33A"), hex("#F3E7D1"), hex("#A55642")
@@ -480,7 +482,11 @@ local BUILD: { [string]: () -> Model } = {
 	store = store,
 }
 
+-- One of the above, or an instrument (config/instruments).
 function StoreProps.build(name: string): Model
+	if not BUILD[name] then
+		return Instruments.model(name)
+	end
 	local m = BUILD[name]()
 	m.WorldPivot = CFrame.identity
 	return m

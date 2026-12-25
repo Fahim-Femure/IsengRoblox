@@ -333,7 +333,7 @@ return function(T)
 
 		T.it("is not more than a phone can take", function()
 			T.truthy(#parts > 500)
-			T.truthy(#parts < 11000, #parts .. " parts")
+			T.truthy(#parts < 11500, #parts .. " parts")
 		end)
 
 		T.it("has a wall on every side that nobody jumps over, without a gap at the corners", function()

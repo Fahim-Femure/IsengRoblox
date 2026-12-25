@@ -67,7 +67,8 @@ local function build(sframe: CFrame, studio: any, placed: any, def: any, folder:
 	if v.asset then
 		local lift = if v.stand then v.standHeight * v.scale else 0
 		local name = UiModels.device(placed.defId, studio.stage)
-		local visual = AssetLibrary.clone(name, at * CFrame.new(0, lift, 0), v.scale, model)
+		local turn = CFrame.Angles(0, if v.turned then math.pi else 0, 0)
+		local visual = AssetLibrary.clone(name, at * CFrame.new(0, lift, 0) * turn, v.scale, model)
 		if visual then
 			hide(body, true)
 			if v.stand then

@@ -150,6 +150,43 @@ local archetypes: { Types.Archetype } = {
 		},
 	},
 	{
+		-- D57: the violin and the saxophone, which are only sold for Cash.
+		id = "string_duo",
+		displayName = "String Duo",
+		items = {
+			{ defId = "violin_club", weight = 2 },
+			{ defId = "guitar_acoustic", weight = 1 },
+		},
+		targetSignal = 60,
+		environmentTarget = 4,
+		basePay = 110,
+		sessionSeconds = 20,
+		minReputation = 90,
+		members = {
+			{ at = "violin_club", npcs = { "c41" } },
+			{ at = "guitar_acoustic", npcs = { "c42" } },
+		},
+	},
+	{
+		id = "sax_trio",
+		displayName = "Sax Trio",
+		items = {
+			{ defId = "piano", weight = 1 },
+			{ defId = "sax_club", weight = 2 },
+			{ defId = "bass", weight = 1 },
+		},
+		targetSignal = 62,
+		environmentTarget = 5,
+		basePay = 270,
+		sessionSeconds = 20,
+		minReputation = 300,
+		members = {
+			{ at = "sax_club", npcs = { "c43" } },
+			{ at = "piano", npcs = { "c34" } },
+			{ at = "bass", npcs = { "c33" } },
+		},
+	},
+	{
 		-- The VIPs (GDD 4.1): little gear, but it has to sound great.
 		id = "pop_group",
 		displayName = "Pop Group",

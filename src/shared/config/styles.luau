@@ -20,9 +20,9 @@ local list: { Types.StyleDef } = {
 		displayName = "Acoustic",
 		accent = "#B9844F",
 		icon = "lamp",
-		likes = { "solo_acoustic", "jazz_quartet" },
+		likes = { "solo_acoustic", "string_duo", "sax_trio", "jazz_quartet" },
 		pay = 1.4,
-		text = { "+40% Cash from solo and jazz.", "They need 2 comfort less." },
+		text = { "+40% Cash from solo, strings, sax and jazz.", "They need 2 comfort less." },
 		environmentTarget = -2,
 	},
 	{

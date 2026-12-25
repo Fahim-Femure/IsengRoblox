@@ -9,8 +9,10 @@ local Money = require(Shared:WaitForChild("economy"):WaitForChild("Money") :: Mo
 local Store = require(Shared:WaitForChild("store"):WaitForChild("Store") :: ModuleScript) :: any
 local StoreProps = require(Shared:WaitForChild("ui"):WaitForChild("StoreProps") :: ModuleScript) :: any
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
+local instruments = require(Shared:WaitForChild("config"):WaitForChild("instruments") :: ModuleScript) :: any
 local store = require(Shared:WaitForChild("config"):WaitForChild("store") :: ModuleScript) :: any
 
+local Gain = require(script.Parent:WaitForChild("Gain") :: ModuleScript) :: any
 local Icons = require(script.Parent:WaitForChild("Icons") :: ModuleScript) :: any
 local ModelThumb = require(script.Parent:WaitForChild("ModelThumb") :: ModuleScript) :: any
 local Theme = require(script.Parent:WaitForChild("Theme") :: ModuleScript) :: any
@@ -20,7 +22,7 @@ local px = Theme.px
 
 local GOOD_FACE, GOOD_LIP = Color3.fromHex("#2F4A36"), Color3.fromHex("#243A2A")
 local KEY_H = 44
-local WIDE_CARD, TALL_CARD = Vector2.new(456, 136), Vector2.new(264, 376)
+local WIDE_CARD, TALL_CARD = Vector2.new(470, 148), Vector2.new(272, 404)
 
 export type Look = { state: string, player: any } -- Store.ItemState and Store.Player
 
@@ -48,10 +50,9 @@ end
 
 -- The model of an item, new every time: the card turns it.
 local function modelOf(item: any): Model?
-	local folder = ReplicatedStorage:FindFirstChild(UiModels.FOLDER)
 	local function copy(name: string?): Model?
-		local source = folder and name and folder:FindFirstChild(name)
-		return if source and source:IsA("Model") then source:Clone() else nil
+		local source = if name then ModelThumb.source(name) else nil
+		return if source then source:Clone() else nil
 	end
 	if item.prop then
 		local prop = StoreProps.build(item.prop)
@@ -94,8 +95,14 @@ local function picture(
 		local stage = if spin
 			then Theme.box(box, "Stage", left, 5, w - left - 6, h - 18)
 			else Theme.box(box, "Stage", left, 2, w - left - 6, h - 4)
-		ModelThumb.show(stage, model, spin)
+		local view = ModelThumb.show(stage, model, spin)
+		view:SetAttribute("Shows", "item_" .. item.id) -- for tools/screen
 	end
+end
+
+-- "Hall" of an instrument.
+local function levelOf(item: any): string?
+	return if item.level then instruments.levels[item.level].name else nil
 end
 
 local BADGE: { [string]: { icon: string, text: string, face: Color3, tint: Color3 } } = {
@@ -200,9 +207,18 @@ function StoreView.card(
 		picture(frame, item, 8, 8, pictureW, h - 16, true)
 		badge(frame, 13, 13, look.state)
 		local x = pictureW + 20
-		local name = Theme.textAt(frame, item.name, "number", color.text, x, 8, w - x - 58, 24)
-		Theme.fit(name, "number", w - x - 60)
-		paragraph(frame, item.use, "body", color.textMuted, x, 34, w - x - 58, 40)
+		local level = levelOf(item)
+		local levelW = if level then widthOf(level, "small") * 1.06 + 45 else 0
+		local name = Theme.textAt(frame, item.name, "number", color.text, x, 7, w - x - 58 - levelW, 24)
+		Theme.fit(name, "number", w - x - 60 - levelW)
+		if level then
+			Gain.meter(frame, item.level, level, w - 54 - levelW, 12)
+		end
+		local gain = Store.gain(item)
+		if gain then
+			Gain.plate(frame, gain, x, 34, "normal", w - x - 58)
+		end
+		paragraph(frame, item.use, "small", color.textMuted, x, 65, w - x - 10, 28)
 		-- On the narrowest phones the price needs less room than a reason not to sell.
 		local sells = look.state == "buy" or look.state == "needed"
 		local actionW = if sells and w < 360 then 116 else 150
@@ -214,13 +230,22 @@ function StoreView.card(
 	local w, h = TALL_CARD.X, TALL_CARD.Y
 	local frame = Theme.box(parent, "ItemCard", 0, 0, w, h, color.panel, 12)
 	Theme.stroke(frame, color.line)
-	picture(frame, item, 10, 10, w - 20, 186, true)
+	picture(frame, item, 10, 10, w - 20, 176, true)
 	badge(frame, 16, 16, look.state)
 	closeKey(frame, w - 58, 14, close)
-	local name = Theme.textAt(frame, item.name, "number", color.text, 14, 204, w - 28, 26)
-	Theme.fit(name, "number", w - 30)
-	paragraph(frame, item.use, "body", color.textMuted, 14, 232, w - 28, 42)
-	note(frame, item, look, "body", 14, 286, w - 28)
+	local level = levelOf(item)
+	local levelW = if level then widthOf(level, "small") * 1.06 + 38 else 0
+	local name = Theme.textAt(frame, item.name, "number", color.text, 14, 192, w - 28 - levelW, 26)
+	Theme.fit(name, "number", w - 30 - levelW)
+	if level then
+		Gain.meter(frame, item.level, level, w - 12 - levelW, 198)
+	end
+	local gain = Store.gain(item)
+	if gain then
+		Gain.plate(frame, gain, 12, 222, "large", w - 24)
+	end
+	paragraph(frame, item.use, "body", color.textMuted, 14, 266, w - 28, 42)
+	note(frame, item, look, "body", 14, 314, w - 28)
 	action(frame, 10, h - 54, w - 20, item, look, buy)
 	return frame
 end
@@ -243,20 +268,97 @@ local function gridCard(
 		local rim = frame:FindFirstChildOfClass("UIStroke") :: UIStroke
 		rim.Thickness = 2
 	end
-	local pictureH = if tall then h - 158 else h - 95
+	local pictureH = if tall then h - 170 else h - 119
 	-- On the flat cards of a phone the badge would cover the item: it moves to the right.
 	local aside = if tall or not BADGE[look.state] then 0 else 44
 	picture(frame, item, 6, 6, w - 12, pictureH, tall, aside)
 	badge(frame, 10, 10, look.state)
-	local at = pictureH + 9
-	local name = Theme.textAt(frame, item.brief or item.name, "name", color.text, 8, at, w - 16, 18)
-	Theme.fit(name, "name", w - 17)
-	if tall then
-		paragraph(frame, item.use, "note", color.textMuted, 8, at + 19, w - 16, 38)
-		at += 40
+	local at = pictureH + 8
+	local meterW = if item.level then 34 else 0
+	local name = Theme.textAt(frame, item.brief or item.name, "name", color.text, 8, at, w - 14 - meterW, 18)
+	Theme.fit(name, "name", w - 15 - meterW)
+	if item.level then
+		Gain.meter(frame, item.level, nil, w - 37, at + 1)
 	end
-	note(frame, item, look, "note", 8, at + 16, w - 16)
+	local gain = Store.gain(item)
+	if gain then
+		Gain.plate(frame, gain, 6, at + 20, if tall then "normal" else "small", w - 12)
+	end
+	if tall then
+		paragraph(frame, item.use, "note", color.textMuted, 8, at + 51, w - 16, 30)
+		note(frame, item, look, "note", 8, at + 79, w - 16)
+	else
+		note(frame, item, look, "note", 8, at + 41, w - 16)
+	end
 	action(frame, 6, h - 50, w - 12, item, look, buy)
+end
+
+export type PanelCalls = {
+	open: (sectionId: string) -> (),
+	buy: (item: any) -> (),
+	close: () -> (),
+}
+
+-- Where every item of a section goes in a grid: each kind begins a row of its own.
+local function places(section: any, columns: number): ({ { column: number, row: number } }, number)
+	local list = {}
+	local column, row, before = 0, 0, nil :: string?
+	for i, item in section.items do
+		if i > 1 and (column >= columns or item.group ~= before) then
+			column, row = 0, row + 1
+		end
+		table.insert(list, { column = column, row = row })
+		column, before = column + 1, item.group
+	end
+	return list, row + 1
+end
+
+local function rowsOf(section: any, columns: number): number
+	local _, rows = places(section, columns)
+	return rows
+end
+
+-- The cards of a section, in a list that can be scrolled if there are more than fit.
+local function grid(
+	parent: Instance,
+	section: any,
+	lookOf: (item: any) -> Look,
+	calls: PanelCalls,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	columns: number,
+	cardH: number
+)
+	local gap = 6
+	local list = Instance.new("ScrollingFrame")
+	list.Name = "Cards"
+	list.Position = UDim2.fromOffset(px(x), px(y))
+	list.Size = UDim2.fromOffset(px(w), px(h))
+	list.BackgroundTransparency = 1
+	list.BorderSizePixel = 0
+	list.ScrollBarThickness = px(5)
+	list.ScrollBarImageColor3 = color.line
+	list.ScrollingDirection = Enum.ScrollingDirection.Y
+	local at, rows = places(section, columns)
+	local cw = (w - 8 - (columns - 1) * gap) / columns
+	for i, item in section.items do
+		gridCard(
+			list,
+			at[i].column * (cw + gap),
+			at[i].row * (cardH + gap),
+			cw,
+			cardH,
+			item,
+			lookOf(item),
+			function()
+				calls.buy(item)
+			end
+		)
+	end
+	list.CanvasSize = UDim2.fromOffset(0, px(rows * (cardH + gap)))
+	list.Parent = parent
 end
 
 -- A tab: the icon of its section, its name if there is room, and its colour under the open one.
@@ -299,12 +401,6 @@ local function tab(
 	end
 	b.Activated:Connect(open)
 end
-
-export type PanelCalls = {
-	open: (sectionId: string) -> (),
-	buy: (item: any) -> (),
-	close: () -> (),
-}
 
 -- A whole section. `size`: the screen in design pixels. Returns the frame, placed on the screen.
 function StoreView.panel(
@@ -353,43 +449,47 @@ function StoreView.panel(
 		Icons.draw(wallet, "reputation", 31 + cashW + 7, 12, 20)
 		Theme.textAt(wallet, reputation, "item", color.text, 31 + cashW + 30, 0, repW, 44)
 		Theme.fit(title, "number", w - 60 - cashW - repW - 74 - 70)
-		local cw = (w - 60 - 8 - 12) / 3
-		local ch = (h - 58 - 6 - 6) / 2
-		for i, item in section.items do
-			local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
-			gridCard(frame, 60 + col * (cw + 6), 58 + row * (ch + 6), cw, ch, item, lookOf(item), function()
-				calls.buy(item)
-			end)
-		end
+		grid(frame, section, lookOf, calls, 60, 58, w - 60 - 4, h - 58 - 6, 3, 176)
 		return frame
 	end
 
-	-- Larger screens: named tabs on top, up to six turning cards in a row.
-	local pad, gap = 8, 8
-	local across = math.max(4, #section.items)
+	-- Larger screens: named tabs on top (only icons if there is no room for the names), turning cards below.
+	local pad = 8
+	local room = size.X - 116 - 16
 	local tabs, tabsW = {}, pad
 	for _, other in store.sections do
 		local w = widthOf(other.name, "small") * 1.06 + 38
-		table.insert(tabs, { section = other, x = tabsW, w = w })
+		table.insert(tabs, { section = other, x = tabsW, w = w, named = true })
 		tabsW += w + 4
 	end
-	local w = math.max(760, tabsW + 44 + pad, across * 150)
-	local cw = (w - 2 * pad - (across - 1) * gap) / across
-	local h = pad + 44 + pad + 262 + pad
+	if tabsW + 44 + pad > room then
+		tabsW = pad
+		for _, t in tabs do
+			t.named = t.section.id == section.id
+			t.x, t.w = tabsW, if t.named then t.w else 52
+			tabsW += t.w + 4
+		end
+	end
+	local columns = 0 -- as many as there are of the kind with the most of them
+	local count: { [string]: number } = {}
+	for _, item in section.items do
+		local group = item.group or "all"
+		count[group] = (count[group] or 0) + 1
+		columns = math.max(columns, count[group])
+	end
+	local w = math.min(room, math.max(760, tabsW + 44 + pad, columns * 158))
+	columns = math.clamp(columns, 4, math.max(4, math.floor((w - 20) / 146)))
+	local h = math.min(size.Y - 24, 2 * pad + 44 + 292 * math.min(2, rowsOf(section, columns)) + 6)
 	local x = math.max(8, (size.X - 116 - w) / 2 + 8)
-	local frame = Theme.box(parent, "Panel", x, math.max(8, (size.Y - h) / 2 + 20), w, h, color.panel, 12)
+	local frame = Theme.box(parent, "Panel", x, math.max(8, (size.Y - h) / 2 + 8), w, h, color.panel, 12)
 	Theme.stroke(frame, color.line)
 	for _, t in tabs do
-		tab(frame, t.section, t.section.id == section.id, t.x, pad, t.w, 44, true, function()
+		tab(frame, t.section, t.section.id == section.id, t.x, pad, t.w, 44, t.named, function()
 			calls.open(t.section.id)
 		end)
 	end
 	closeKey(frame, w - pad - 44, pad, calls.close)
-	for i, item in section.items do
-		gridCard(frame, pad + (i - 1) * (cw + gap), 2 * pad + 44, cw, 262, item, lookOf(item), function()
-			calls.buy(item)
-		end)
-	end
+	grid(frame, section, lookOf, calls, pad, 2 * pad + 44, w - pad - 3, h - 2 * pad - 44 - 4, columns, 284)
 	return frame
 end
 
@@ -426,8 +526,10 @@ function StoreView.tag(gui: BillboardGui, item: any, look: Look)
 	end
 	local title = item.short or item.name
 	local nameW, secondW = widthOf(title, "small") * 1.05, widthOf(second, "small") * 1.05 + 17
-	local w = math.max(nameW, secondW) + 18
-	gui.Size = UDim2.fromOffset(px(w), px(40))
+	-- What an instrument brings stands on its tag as well.
+	local gain = if item.kind then Store.gain(item) else nil
+	local w = math.max(nameW, secondW, if gain then Gain.width(gain, "small") else 0) + 18
+	gui.Size = UDim2.fromOffset(px(w), px(if gain then 64 else 40))
 	local fade = Instance.new("CanvasGroup")
 	fade.Name = "Fade"
 	fade.BackgroundColor3 = color.panel
@@ -446,6 +548,10 @@ function StoreView.tag(gui: BillboardGui, item: any, look: Look)
 	end
 	local label = Theme.textAt(fade, second, "small", tint, at + 17, 19, secondW, 18)
 	label.FontFace = Theme.font.bold
+	if gain then
+		local plateW = Gain.width(gain, "small")
+		Gain.plate(fade, gain, (w - plateW) / 2, 38, "small", w - 6)
+	end
 end
 
 return StoreView

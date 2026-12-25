@@ -84,7 +84,7 @@ end
 function UiModels.npc(name: string, archetypeId: string): string?
 	for _, npc in npcs do
 		if npc.name == name and npc.archetypeId == archetypeId then
-			return "CH_" .. npc.id .. "_" .. npc.name
+			return npc.model or "CH_" .. npc.id .. "_" .. npc.name
 		end
 	end
 	for _, npc in Bands.npcs do
@@ -112,7 +112,7 @@ function UiModels.speaker(archetypeId: string): string?
 			local first = if archetype.members then archetype.members[1].npcs[1] else nil
 			for _, npc in npcs do
 				if npc.archetypeId == archetypeId and (first == nil or npc.id == first) then
-					return "CH_" .. npc.id .. "_" .. npc.name
+					return npc.model or "CH_" .. npc.id .. "_" .. npc.name
 				end
 			end
 		end
@@ -134,7 +134,13 @@ function UiModels.isNpc(modelName: string): boolean
 	return string.sub(modelName, 1, 3) == "CH_"
 end
 
--- Every model the client can ask for.
+-- Whether a screen builds this one itself instead of taking a copy (deviceVisuals `made`).
+function UiModels.isMade(defId: string): boolean
+	local v = (visuals :: any)[defId]
+	return v ~= nil and v.made == true
+end
+
+-- Every model the client can ask for, without those it makes itself.
 function UiModels.all(): { string }
 	local seen: { [string]: boolean } = {}
 	local list: { string } = {}
@@ -146,11 +152,13 @@ function UiModels.all(): { string }
 	end
 	for _, archetype in archetypes do
 		for _, item in archetype.items do
-			add(UiModels.device(item.defId))
+			if not UiModels.isMade(item.defId) then
+				add(UiModels.device(item.defId))
+			end
 		end
 	end
 	for _, item in shop do
-		if item.kind == "device" or item.kind == "decor" then
+		if (item.kind == "device" or item.kind == "decor") and not UiModels.isMade(item.refId) then
 			add(UiModels.device(item.refId))
 			add(UiModels.device(item.refId, 2))
 			add(UiModels.stand(item.refId))

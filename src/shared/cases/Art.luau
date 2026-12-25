@@ -34,21 +34,26 @@ local models: { [string]: Model } = {}
 local read: { [string]: { Shape } } = {}
 local pieces: { [string]: { Piece } } = {}
 
+-- The table of a file the converter wrote, with its colours ready to use.
+function Art.read(raw: any): Model
+	local palette: { Paint } = {}
+	for _, code in string.split(raw.palette, " ") do
+		table.insert(palette, {
+			material = MATERIAL[string.sub(code, 1, 1)],
+			color = Color3.fromHex(string.sub(code, 2, 7)),
+			clear = (tonumber(string.sub(code, 8, 9)) or 0) / 100,
+			own = string.sub(code, 2, 7) == OWN,
+		})
+	end
+	local known = table.clone(raw)
+	known.palette = palette
+	return known
+end
+
 local function model(name: string): Model
 	local known = models[name]
 	if not known then
-		local raw = require(folder:WaitForChild(name) :: ModuleScript) :: any
-		local palette: { Paint } = {}
-		for _, code in string.split(raw.palette, " ") do
-			table.insert(palette, {
-				material = MATERIAL[string.sub(code, 1, 1)],
-				color = Color3.fromHex(string.sub(code, 2, 7)),
-				clear = (tonumber(string.sub(code, 8, 9)) or 0) / 100,
-				own = string.sub(code, 2, 7) == OWN,
-			})
-		end
-		known = table.clone(raw)
-		known.palette = palette
+		known = Art.read(require(folder:WaitForChild(name) :: ModuleScript) :: any)
 		models[name] = known
 	end
 	return known
@@ -74,16 +79,20 @@ local function shape(line: string, palette: { Paint }): Shape
 	}
 end
 
+-- The shapes of one field of such a table.
+function Art.shapesIn(m: any, field: string): { Shape }
+	local list = {}
+	for line in string.gmatch(m[field], "[^\n]+") do
+		table.insert(list, shape(line, m.palette))
+	end
+	return list
+end
+
 -- All shapes of one model: "tool" or "player" of an instrument, "closed" or "open" of a case.
 function Art.shapes(name: string, part: string): { Shape }
 	local key = name .. "/" .. part
 	if not read[key] then
-		local m = model(name)
-		local list = {}
-		for line in string.gmatch(m[part], "[^\n]+") do
-			table.insert(list, shape(line, m.palette))
-		end
-		read[key] = list
+		read[key] = Art.shapesIn(model(name), part)
 	end
 	return read[key]
 end

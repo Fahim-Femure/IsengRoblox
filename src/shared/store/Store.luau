@@ -4,6 +4,7 @@
 -- purchase itself is decided by game/Actions.
 local Economy = require("../economy/Economy")
 local Money = require("../economy/Money")
+local Rent = require("../clients/Rent")
 local Types = require("../types")
 local plot = require("../config/plot")
 local shopList = require("../config/shop")
@@ -50,9 +51,10 @@ end
 
 function Store.sectionAt(x: number, z: number): Section?
 	for _, section in store.sections do
-		local zone = section.zone
-		if x >= zone[1] and x <= zone[1] + zone[3] and z >= zone[2] and z <= zone[2] + zone[4] then
-			return section
+		for _, zone in section.zones do
+			if x >= zone[1] and x <= zone[1] + zone[3] and z >= zone[2] and z <= zone[2] + zone[4] then
+				return section
+			end
 		end
 	end
 	return nil
@@ -139,6 +141,12 @@ function Store.stateOf(item: Item, player: Player, justBought: string?): ItemSta
 		end
 	end
 	return "buy"
+end
+
+-- What is good about an item, in a few words: the largest thing on its card after the name.
+function Store.gain(item: Item): string?
+	local rent = Rent.of(item.ref or "")
+	return if rent > 0 then string.format("+%d%% Cash", math.round(rent * 100)) else item.gain
 end
 
 -- The small line on a card.

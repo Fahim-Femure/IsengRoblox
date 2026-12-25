@@ -14,6 +14,7 @@ local Store = require(Shared:WaitForChild("store"):WaitForChild("Store") :: Modu
 local StoreProps = require(Shared:WaitForChild("ui"):WaitForChild("StoreProps") :: ModuleScript) :: any
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 local store = require(Shared:WaitForChild("config"):WaitForChild("store") :: ModuleScript) :: any
+local visuals = require(Shared:WaitForChild("config"):WaitForChild("deviceVisuals") :: ModuleScript) :: any
 local AssetLibrary = require(script.Parent:WaitForChild("AssetLibrary") :: ModuleScript) :: any
 local PlotBuilder = require(script.Parent:WaitForChild("PlotBuilder") :: ModuleScript) :: any
 
@@ -30,6 +31,7 @@ local SMOOTH, WOOD, METAL = Enum.Material.SmoothPlastic, Enum.Material.WoodPlank
 -- lot's surface.
 local DESIGN = CFrame.new(Store.FRONT, PlotBuilder.GROUND, 0) * CFrame.Angles(0, math.pi / 2, 0)
 local HALF = store.size[1] / 2
+local DOORWAY, DOOR_HIGH = store.doorway, 10 -- into the Instrument Hall
 
 local StoreBuilder = {}
 
@@ -112,7 +114,7 @@ end
 -- Front yard -----------------------------------------------------------------------
 
 local function buildYard()
-	lot("StoreLot", CONCRETE, 0, -0.4, 0, 64, 0, 64, Enum.Material.Pavement)
+	lot("StoreLot", CONCRETE, 0, -0.4, 0, 64, 0, store.size[2], Enum.Material.Pavement)
 	-- The path to the door and the spot where the teleport arrives.
 	ghost(lot("StorePath", BRICK, 26, 0, 0, 38, 0.1, 16, Enum.Material.Brick))
 	ghost(lot("TeleportPad", CHARCOAL, 28, 0.1, 2, 36, 0.25, 10))
@@ -150,7 +152,26 @@ local function buildShell()
 	local brick = Enum.Material.Brick
 	lot("StoreWall", BRICK, 4, 0, 18, 5, 16, 60, brick)
 	lot("StoreWall", BRICK, 59, 0, 18, 60, 16, 60, brick)
-	lot("StoreWall", BRICK, 5, 0, 59, 59, 16, 60, brick)
+	-- The back wall of the shop, with the way into the Instrument Hall.
+	lot("StoreWall", BRICK, 5, 0, 59, DOORWAY[1], 16, 60, brick)
+	lot("StoreWall", BRICK, DOORWAY[2], 0, 59, 59, 16, 60, brick)
+	lot("StoreWall", BRICK, DOORWAY[1], DOOR_HIGH, 59, DOORWAY[2], 16, 60, brick)
+	for _, x in DOORWAY do
+		lot("DoorFrame", AMBER, x - 0.25, 0, 58.85, x + 0.25, DOOR_HIGH, 60.15)
+	end
+	lot(
+		"DoorFrame",
+		AMBER,
+		DOORWAY[1] - 0.25,
+		DOOR_HIGH - 0.25,
+		58.85,
+		DOORWAY[2] + 0.25,
+		DOOR_HIGH + 0.25,
+		60.15
+	)
+	ghost(
+		lot("ZoneCarpet", BRICK, DOORWAY[1] + 0.6, 0.1, 46, DOORWAY[2] - 0.6, 0.14, 59, Enum.Material.Fabric)
+	)
 	lot("Plinth", CHARCOAL, 60, 0, 18, 60.35, 1.2, 60)
 	lot("Plinth", CHARCOAL, 3.65, 0, 18, 4, 1.2, 60)
 	-- A solid rim over the furniture; the middle is glass, so the camera has room and the store light.
@@ -203,10 +224,75 @@ local function buildShell()
 	ghost(lot("RoofRidge", CHARCOAL, 8, 19.65, 37.75, 56, 20, 38.25))
 end
 
+-- The Instrument Hall behind the shop (D57): the same bricks, a dark ceiling with three strips of glass, and a low plinth
+-- under every instrument. The instruments themselves are drawn by every screen (client/world/StoreHall).
+local function buildHall()
+	local h, brick = store.hall, Enum.Material.Brick
+	local top = h.height
+	lot("StoreFloor", WALNUT, h.x0 + 1, 0, h.z0 - 1, h.x1 - 1, 0.1, h.z1 - 1, WOOD)
+	lot("StoreWall", BRICK, h.x0, 0, h.z0, h.x0 + 1, top, h.z1, brick)
+	lot("StoreWall", BRICK, h.x1 - 1, 0, h.z0, h.x1, top, h.z1, brick)
+	lot("StoreWall", BRICK, h.x0 + 1, 0, h.z1 - 1, h.x1 - 1, top, h.z1, brick)
+	lot("Plinth", CHARCOAL, h.x1, 0, h.z0, h.x1 + 0.35, 1.2, h.z1)
+	lot("Plinth", CHARCOAL, h.x0 - 0.35, 0, h.z0, h.x0, 1.2, h.z1)
+	local x = h.x0
+	for _, glass in { { 12, 20 }, { 28, 36 }, { 44, 52 } } do
+		lot("RoofRim", CHARCOAL, x, top, h.z0, glass[1], top + 0.6, h.z1)
+		local pane = ghost(
+			lot("RoofGlass", GLASS, glass[1], top + 0.2, h.z0, glass[2], top + 0.4, h.z1, Enum.Material.Glass)
+		)
+		pane.Transparency = 0.6
+		pane.CanQuery = false
+		for z = h.z0 + 11, h.z1 - 6, 11 do
+			ghost(lot("RoofBar", CHARCOAL, glass[1], top, z - 0.15, glass[2], top + 0.5, z + 0.15))
+		end
+		x = glass[2]
+	end
+	lot("RoofRim", CHARCOAL, x, top, h.z0, h.x1, top + 0.6, h.z1)
+	-- The way along the right wall, past every row.
+	ghost(lot("ZoneCarpet", BRICK, 54.4, 0.1, h.z0 - 1, 58, 0.14, h.z1 - 3, Enum.Material.Fabric))
+	for _, section in store.sections do
+		for _, zone in section.zones do
+			if zone[2] > h.z0 then
+				local x0, z0 = zone[1], zone[2]
+				ghost(
+					lot(
+						"ZoneCarpet",
+						GRAPHITE,
+						x0,
+						0.1,
+						z0 + 1.6,
+						x0 + zone[3],
+						0.13,
+						z0 + zone[4] - 0.4,
+						Enum.Material.Fabric
+					)
+				)
+			end
+		end
+	end
+	for _, sign in store.signs do
+		local at = sign.at
+		for _, side in { -1, 1 } do
+			local px = at[1] + side * (sign.width / 2 - 0.6) - HALF
+			ghost(
+				rod(
+					DESIGN,
+					"SignRod",
+					CHARCOAL,
+					Vector3.new(px, at[2] + 1, -at[3]),
+					Vector3.new(px, top, -at[3]),
+					0.07
+				)
+			)
+		end
+	end
+end
+
 -- Lamps under the rim and the ridge: under a glass roof the room would be as blue as the sky.
 local function buildLights()
 	for _, x in { 14, 32, 50 } do
-		for _, z in { 27, 41, 53 } do
+		for _, z in { 27, 41, 53, 72, 90, 108, 121 } do
 			local at = DESIGN * CFrame.new(x - HALF, 13.5, -z)
 			local spot = ghost(part("StoreLight", Vector3.new(0.2, 0.2, 0.2), at, CHALK))
 			spot.Transparency = 1
@@ -454,8 +540,8 @@ end
 
 local function buildFurniture()
 	for _, section in store.sections do
-		if section.id ~= "decor" and section.id ~= "drums" then
-			local z = section.zone
+		local z = section.zones[1]
+		if section.id ~= "decor" and section.sign then
 			local rug = lot(
 				"ZoneCarpet",
 				GRAPHITE,
@@ -503,12 +589,6 @@ local function buildFurniture()
 	box(board, "PosterBoard", CHARCOAL, -2.3, 0, -0.15, 2.3, 4.8, 0.05)
 	box(board, "PosterBoard", CREAM, -2, 0.3, 0.05, 2, 4.5, 0.12)
 
-	-- Drums and keys stand on a low stage, open to the shop.
-	local stage = furniture(53.5, 51.5, 0)
-	box(stage, "Stage", SLATE, -5.5, 0, -7.5, 5.5, 0.4, 7.5)
-	ghost(box(stage, "StageEdge", AMBER, -5.5, 0.3, 7.5, 5.5, 0.41, 7.6))
-	ghost(box(stage, "StageEdge", AMBER, -5.6, 0.3, -7.5, -5.5, 0.41, 7.6))
-
 	local till = furniture(20, 23.5, 180)
 	box(till, "Checkout", CHARCOAL, -3.7, 0, -1.2, 3.7, 3, 1.2)
 	box(till, "CheckoutGrill", AMBER, -3.3, 0.4, 1.2, 3.3, 2.6, 1.3)
@@ -521,18 +601,44 @@ local function buildFurniture()
 end
 
 -- Signs: a dark frame with a cream face and a coloured block for the icon. The client writes on them.
+local function sign(
+	at: { number },
+	turn: number,
+	w: number,
+	text: string,
+	icon: string,
+	accent: string,
+	dark: boolean
+)
+	local f = furniture(at[1], at[3], turn, at[2])
+	local h = 1.9
+	local left = -w / 2
+	box(f, "SignFrame", CHARCOAL, left - 0.15, -h / 2 - 0.15, -0.15, w / 2 + 0.15, h / 2 + 0.15, 0)
+	local face = box(f, "SignFace", CREAM, left + 2.1, -h / 2, 0, w / 2, h / 2, 0.2)
+	face:SetAttribute("SignText", text)
+	local block = box(f, "SignBlock", hex(accent), left, -h / 2, 0, left + 2.1, h / 2, 0.2)
+	block:SetAttribute("SignIcon", icon)
+	block:SetAttribute("SignDark", dark)
+end
+
 local function buildSigns()
 	for _, section in store.sections do
-		local at = section.sign
-		local f = furniture(at[1], at[3], section.signTurn, at[2])
-		local w, h = section.signWidth, 1.9
-		local left = -w / 2
-		box(f, "SignFrame", CHARCOAL, left - 0.15, -h / 2 - 0.15, -0.15, w / 2 + 0.15, h / 2 + 0.15, 0)
-		local face = box(f, "SignFace", CREAM, left + 2.1, -h / 2, 0, w / 2, h / 2, 0.2)
-		face:SetAttribute("SignText", section.name)
-		local block = box(f, "SignBlock", hex(section.accent), left, -h / 2, 0, left + 2.1, h / 2, 0.2)
-		block:SetAttribute("SignIcon", section.icon)
-		block:SetAttribute("SignDark", section.id == "speakers" or section.id == "drums")
+		if section.sign then
+			sign(
+				section.sign,
+				section.signTurn,
+				section.signWidth,
+				section.name,
+				section.icon,
+				section.accent,
+				section.id == "speakers"
+			)
+		end
+	end
+	local middle = (DOORWAY[1] + DOORWAY[2]) / 2
+	sign({ middle, DOOR_HIGH + 1.6, 58.7 }, 0, 10, "Instrument Hall", "guitar", "#F2A33A", true)
+	for _, one in store.signs do
+		sign(one.at, 0, one.width, one.name, one.icon, one.accent, one.accent == "#E9C24A")
 	end
 end
 
@@ -561,13 +667,20 @@ local function buildGoods()
 		for _, item in section.items do
 			local at = item.at
 			local f = furniture(at[1], at[3], item.turn, at[2])
-			goods(item, f, item.scale)
+			if at[3] > store.hall.z0 then
+				local v = visuals[item.ref]
+				local w, d = v.size[1] * item.scale + 0.7, v.size[3] * item.scale + 0.7
+				plinth(furniture(at[1], at[3], 0), w, at[2] - 0.1, d, 0)
+			end
+			if not UiModels.isMade(item.ref) then
+				goods(item, f, item.scale)
+			end
 			-- What a tap or click on the item hits.
 			local hit = box(f, "StoreItem", CHALK, -1.7, -0.2, -1.2, 1.7, 3.4, 1.3)
 			hit.Transparency = 1
 			ghost(hit)
 			hit:SetAttribute("StoreItem", item.id)
-			if section.id == "guitars" and not item.prop then
+			if section.id == "guitars" and at[3] < store.hall.z0 then
 				-- Two more on the wall behind it.
 				for _, x in { -2.6, 2.6 } do
 					goods(item, furniture(6.5, at[3], 90) * CFrame.new(x, 3.2, -0.72), item.scale * ON_WALL)
@@ -600,6 +713,7 @@ function StoreBuilder.build(parent: Instance)
 	folder.Name = "MusicStore"
 	buildYard()
 	buildShell()
+	buildHall()
 	buildFront()
 	buildFurniture()
 	buildSigns()

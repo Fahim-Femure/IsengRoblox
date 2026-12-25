@@ -104,6 +104,15 @@ for _, case in config.cases do
 	thumb("case_" .. case.art, "open")
 end
 local StoreProps = env.require("shared/ui/StoreProps")
+local UiModels = env.require("shared/ui/UiModels")
+for _, section in env.require("shared/config/store").sections do -- the cards of the Music Store
+	for _, item in section.items do
+		local prop = item.prop or UiModels.propOf(UiModels.device(item.ref, 2) or "")
+		if prop then
+			thumb("item", item.id, StoreProps.build(prop))
+		end
+	end
+end
 for _, name in { "home", "store" } do -- the places of the Teleport key
 	thumb("prop", name, StoreProps.build(name))
 end

@@ -8,6 +8,7 @@ local STREET = 34 -- from the middle of the boulevard to the plots on either sid
 
 local plot = {
 	size = { WIDTH, DEPTH },
+	ground = 0.4, -- top of the land over the world's zero, on the plots and on the store's lot
 	-- The boulevard between the two rows of plots (lib/Scenery): sidewalk, a lane, and a park in the middle with the
 	-- Encore Hall in the very centre of the town (lib/EncoreHall). Studs from its middle line.
 	street = { half = STREET, sidewalk = 5, park = 19, hall = 18 },

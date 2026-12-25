@@ -6,6 +6,7 @@ local Store = require("../src/shared/store/Store")
 local plot = require("../src/shared/config/plot")
 local shop = require("../src/shared/config/shop")
 local store = require("../src/shared/config/store")
+local visuals = require("../src/shared/config/deviceVisuals")
 
 local ctx = Actions.context()
 
@@ -66,11 +67,15 @@ return function(T)
 			for _, entry in eachItem() do
 				local x, z = entry.item.at[1], entry.item.at[3]
 				T.truthy(x > b.x0 and x < b.x1 and z > b.z0 and z < b.z1, entry.item.id)
-				local zone = entry.section.zone
-				T.truthy(
-					x >= zone[1] and x <= zone[1] + zone[3] and z >= zone[2] and z <= zone[2] + zone[4],
-					entry.item.id .. " in " .. entry.section.id
-				)
+				local within = false
+				for _, zone in entry.section.zones do
+					within = within
+						or x >= zone[1]
+							and x <= zone[1] + zone[3]
+							and z >= zone[2]
+							and z <= zone[2] + zone[4]
+				end
+				T.truthy(within, entry.item.id .. " in " .. entry.section.id)
 				T.eq(Store.sectionAt(x, z).id, entry.section.id)
 				T.eq(Store.sectionOf(entry.item.id).id, entry.section.id)
 				T.eq(Store.nearest(x, z).id, entry.item.id)
@@ -97,9 +102,73 @@ return function(T)
 			T.falsy(Store.contains(32, -5, 4))
 			T.eq(Store.sectionAt(32, 26), nil, "the aisle belongs to nobody")
 			T.eq(Store.sectionFor(32, 26), nil)
-			local synth = find("synth")
-			T.eq(Store.sectionAt(synth.at[1], synth.at[3] - 4), nil, "in front of the stage")
-			T.eq(Store.sectionFor(synth.at[1], synth.at[3] - 4).id, "drums", "but within reach of the synth")
+			T.eq(Store.sectionFor(54, 50), nil, "the way into the Instrument Hall")
+			T.eq(Store.sectionFor(find("synth").at[1], find("synth").at[3]).id, "keys")
+		end)
+	end)
+
+	T.describe("The Instrument Hall", function()
+		T.it("has a place for all fifty, inside its walls, off the way along the right side", function()
+			local hall, n = store.hall, 0
+			for _, entry in eachItem() do
+				local item = entry.item
+				if item.kind then
+					n += 1
+					local half = visuals[item.ref].size[1] * item.scale / 2
+					T.truthy(item.at[1] - half > hall.x0 + 1.4, item.id .. " in the left wall")
+					T.truthy(item.at[1] + half < hall.x1 - 4, item.id .. " in the way")
+					T.truthy(item.at[3] > hall.z0 and item.at[3] < hall.z1, item.id)
+				end
+			end
+			T.eq(n, 50)
+			T.eq(#store.signs, 13)
+			for _, sign in store.signs do
+				T.truthy(sign.at[1] - sign.width / 2 > hall.x0 + 1, sign.name)
+			end
+		end)
+
+		T.it("nothing stands in something else, and the rows have room between them", function()
+			local list = {}
+			for _, entry in eachItem() do
+				if entry.item.at[3] > store.hall.z0 then
+					local v = visuals[entry.item.ref]
+					local k = if entry.item.kind then entry.item.scale else entry.item.scale / v.scale
+					table.insert(list, { item = entry.item, w = v.size[1] * k, d = v.size[3] * k })
+				end
+			end
+			for i, a in list do
+				for j = i + 1, #list do
+					local b = list[j]
+					local dx = math.abs(a.item.at[1] - b.item.at[1]) - (a.w + b.w) / 2
+					local dz = math.abs(a.item.at[3] - b.item.at[3]) - (a.d + b.d) / 2
+					T.truthy(dx > 0.1 or dz > 4, a.item.id .. " and " .. b.item.id)
+				end
+			end
+		end)
+
+		T.it("a panel has each kind in one row, the first one before the better ones", function()
+			for _, section in store.sections do
+				local seen, before, level = {}, nil, 0
+				for _, item in section.items do
+					local group = item.group or "all"
+					if group ~= before then
+						T.falsy(seen[group], section.id .. ": " .. group .. " twice")
+						seen[group], before, level = true, group, -1
+					end
+					T.truthy((item.level or 0) >= level, item.id)
+					level = item.level or 0
+				end
+			end
+		end)
+
+		T.it("every card says what the thing is good for", function()
+			for _, entry in eachItem() do
+				local gain = Store.gain(entry.item)
+				T.truthy(gain and #gain >= 6 and #gain <= 22, entry.item.id)
+			end
+			T.eq(Store.gain(find("guitar_hall")), "+20% Cash")
+			T.eq(Store.gain(find("mic_dynamic")), "+2% Cash")
+			T.eq(Store.gain(find("mixer_8ch")), "8 inputs")
 		end)
 	end)
 

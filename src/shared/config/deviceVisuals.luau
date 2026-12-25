@@ -3,6 +3,8 @@
 -- matches the model at `scale` and is what shows if the model is not imported. `asset` is the model
 -- name in the Assets folder; with `tiered` the studio's stage is added (SM_Amp_Basic_T1, D8).
 -- Models are enlarged (D31): at the size of a real amp or mixer the plugs are too small to tap.
+local instruments = require("./instruments")
+
 export type Visual = {
 	size: { number },
 	elevation: number, -- on a desk this high; 0 = on the floor
@@ -16,6 +18,8 @@ export type Visual = {
 	standHeight: number?, -- height of the main model's pivot on that stand, before scaling
 	wall: boolean?, -- hangs on the nearest wall
 	flat: boolean?, -- lies on the floor under everything else
+	turned: boolean?, -- its front looks away from its sockets, at whoever plays it
+	made: boolean?, -- built from parts by every screen that needs a picture of it (ui/Instruments)
 }
 
 local visuals: { [string]: Visual } = {
@@ -270,5 +274,26 @@ local visuals: { [string]: Visual } = {
 		scale = 1.6,
 	},
 }
+
+-- "guitar_club" -> "SM_Guitar_Club": the name a mesh for it would have.
+local function assetOf(id: string): string
+	local kind, level = string.match(id, "^(%l+)_(%l+)$")
+	local function capital(word: string?): string
+		return string.upper(string.sub(word or "", 1, 1)) .. string.sub(word or "", 2)
+	end
+	return "SM_" .. capital(kind) .. "_" .. capital(level)
+end
+for _, item in instruments.list do
+	visuals[item.id] = {
+		size = item.size,
+		elevation = 0,
+		color = { 0x45, 0x43, 0x4A },
+		asset = assetOf(item.id),
+		scale = 1,
+		prop = item.id,
+		turned = instruments.kindOf[item.kind].turned,
+		made = true,
+	}
+end
 
 return visuals

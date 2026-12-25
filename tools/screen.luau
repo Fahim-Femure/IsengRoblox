@@ -255,6 +255,10 @@ local function screen(name, w, h, scale, make)
 	}
 	local env = Offline.new(fakes, all)
 	env.fakes = fakes
+	-- What is made of parts has a picture beside the page (tools/cases); the rest comes from the Assets folder.
+	fakes.ModelThumb.source = function(model)
+		return if env.require("shared/ui/UiModels").propOf(model) then roblox.Instance.new("Model") else nil
+	end
 	env.require("client/ui/Theme").setScale(scale)
 	make(env, playerGui)
 	local html = {}
@@ -617,6 +621,28 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 		local calls = { open = function() end, buy = function() end, close = function() end }
 		local room = Vector2.new(w / scale, h / scale)
 		StoreView.panel(gui, store.sections[1], lookOf, player, h < 500, room, calls, 60, 100)
+	end)
+	screen("storecard_" .. tag, w, h, scale, function(env, playerGui)
+		local StoreView = env.require("client/ui/StoreView")
+		local gui = roblox.Instance.new("ScreenGui")
+		gui.AbsoluteSize = Offline.screen
+		gui.Parent = playerGui
+		local player = { cash = 1e6, reputation = 2000, items = {}, cables = {}, shop = {}, priceCut = 0 }
+		for i, id in { "guitar_hall", "mixer_8ch" } do
+			local item
+			for _, section in env.require("shared/config/store").sections do
+				for _, one in section.items do
+					item = if one.id == id then one else item
+				end
+			end
+			local look = { state = if i == 1 then "buy" else "short", player = player }
+			local none = function() end
+			local frame = StoreView.card(gui, item, look, h < 500, 460, none, none)
+			frame.Position = roblox.UDim2.fromOffset(
+				(if h < 500 then 60 else 30 + 300 * (i - 1)) * scale,
+				(if h < 500 then 20 + 170 * (i - 1) else 60) * scale
+			)
+		end
 	end)
 	screen("ride_" .. tag, w, h, scale, function(env)
 		env.require("client/ui/Curtain").close("Your studio", "Music Store")

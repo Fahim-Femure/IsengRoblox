@@ -8,6 +8,7 @@ export type NpcDef = {
 	skin: string, -- hex, COMMON_SKIN_TONES S1-S6
 	top: string, -- hex, from T_Palette_512
 	bottom: string,
+	model: string?, -- the figure of somebody else that is shown for them
 }
 
 local npcs: { NpcDef } = {
@@ -314,6 +315,34 @@ local npcs: { NpcDef } = {
 		skin = "#A87752",
 		top = "#F3E7D1",
 		bottom = "#2E8C86",
+	},
+	-- D57. They look like people who play something else.
+	{
+		id = "c41",
+		name = "Celeste",
+		archetypeId = "string_duo",
+		skin = "#E2B796",
+		top = "#A55642",
+		bottom = "#A55642",
+		model = "CH_c32_Grace",
+	},
+	{
+		id = "c42",
+		name = "Jonas",
+		archetypeId = "string_duo",
+		skin = "#A87752",
+		top = "#45434A",
+		bottom = "#45434A",
+		model = "CH_c04_Felix",
+	},
+	{
+		id = "c43",
+		name = "Rupert",
+		archetypeId = "sax_trio",
+		skin = "#F1D3BD",
+		top = "#F3E7D1",
+		bottom = "#6F4429",
+		model = "CH_c31_Malik",
 	},
 }
 

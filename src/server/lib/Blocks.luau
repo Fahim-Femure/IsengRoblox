@@ -11,7 +11,7 @@ local CREAM, CHARCOAL = hex("#FAF6EF"), hex("#2B2A2E")
 
 local Blocks = {}
 
-Blocks.GROUND = 0.4 -- top of the plot's land
+Blocks.GROUND = plotConfig.ground -- top of the plot's land
 Blocks.FLOOR_TOP = 0.65 -- top of a studio floor
 
 -- Everything that is written on a wall or a board.
