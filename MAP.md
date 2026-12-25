@@ -138,15 +138,17 @@ Pemain menaruh studionya sendiri, sebanyak dan sejenis apa pun, selama muat. Tid
 
 Aturannya di `src/shared/plot/Site.luau`, dipakai server dan klien; angkanya di `config/plot`. Rumput tetap berisi pohon sampai ada yang dibangun di situ, dan jalan setapak ke tiap pintu dibuat sendiri mengitari bangunan.
 
-**Bangunan studio** (`src/server/lib/Shells.luau`), masing-masing meniru jenis tempat rekaman yang nyata, tanpa nama atau logo:
+**Bangunan studio** (D60): bentuk luar di `src/server/lib/Houses.luau`, isi ruangan di `src/server/lib/Shells.luau`. Masing-masing alat studio raksasa, dari halaman "Gedung Studio" di Figma. Namanya tertulis di gedung, pendapatannya di atas pintu.
 
-| Studio | Bentuk | Dalam |
-|---|---|---|
-| Garage Booth 36 × 32 | garasi bata, atap pelana, pintu gulung | busa, selimut, bass trap |
-| Practice Room 44 × 36 | bangunan blok rendah di tepi jalan, kanopi seng, papan di atap | panel kain, difuser kayu |
-| Band Room 52 × 40 | toko bata di sudut, jendela besar, papan neon tegak, lantai atas | kain merah, busa, difuser kayu |
-| Recording Studio 60 × 48 | rumah kota putih, jendela geser, tiang teras, pagar besi, cerobong | difuser sepanjang dinding belakang, lampu REC |
-| Pro Studio 72 × 52 | menara bundar bersirip dengan tiang lampu | difuser berlampu, panel gelap dan emas |
+| Studio | Bentuk | Tinggi total | Dalam |
+|---|---|---|---|
+| Garage Booth 36 × 32 | ampli gitar kombo: jendela speaker, panel kenop miring, pegangan | 24 | busa, selimut, bass trap |
+| Practice Room 44 × 36 | metronom di atas tuts piano, pad sampler di sisi | 41 | panel kain, difuser kayu |
+| Band Room 52 × 40 | badan drum dengan satu set drum di atap | 43 | kain merah, busa, difuser kayu |
+| Recording Studio 60 × 48 | mesin pita: dua gulungan, dua meter jarum, tombol di atas pintu | 41 | difuser sepanjang dinding belakang, lampu REC |
+| Pro Studio 72 × 52 | meja mixer sembilan kanal dengan mic raksasa | 73 | difuser berlampu, panel gelap dan emas |
+
+Hiasan samping dan belakang keluar paling jauh 0,9 stud, supaya dua gedung berjarak 2 stud tidak bersentuhan.
 
 §7.3 butir 2 dan 3 (tanpa atap, sisi depan rendah) tidak berlaku lagi: atap menyingkir di layar pemain yang sedang di dalam, dan sisi depan ikut memudar dalam tampilan dekat (`client/world/Roofs`).
 

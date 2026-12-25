@@ -1199,3 +1199,17 @@ Daftar permintaan pemilik ada di `REVISI_5.md`. Rincian diputuskan sesi utama; p
    - Dipilih rata-rata, bukan klien termahal: di `tools/pace` dengan staf, papan menunjukkan 0,8–1 kali pendapatan sebenarnya, sedangkan dengan klien termahal sampai 2,8 kali.
    - Angka ini berlaku kalau studionya terus terisi. Papan menjanjikan terlalu banyak kalau tidak ada yang sempat mengisi studio: 2,8 kali tanpa staf di menit 60, dan 2,3 kali dengan empat Pro Studio tambahan.
 8. **Belum diuji:** semuanya di Studio dan di HP. Paling perlu dilihat: terang di dalam kelima studio, letak kolom kiri di HP, dan kelancaran tab "Everything".
+
+## 2026-12-25 — D60. Lima gedung studio baru: alat studio raksasa
+
+Sumber: halaman "Gedung Studio" di Figma, permintaan pemilik lewat sesi desain, karena gedung lama terlihat seperti bawaan Roblox. Dikerjakan di cabang `m3-gedung-studio` dari `m3-prestige`. **Tidak ada yang dicoba di Studio.**
+
+1. **Bentuk luar:** Garage Booth = ampli gitar, Practice Room = metronom di atas tuts piano, Band Room = badan drum dengan satu set drum di atap, Recording Studio = mesin pita, Pro Studio = meja mixer dengan mic raksasa.
+2. **Kode:** bentuk luar ada di `server/lib/Houses`, isi ruangan tetap di `server/lib/Shells`. Ke-701 Part sudah dibandingkan satu per satu dengan model dari sesi desain: letak, ukuran, arah, warna, dan bahannya sama. Dua perbedaan yang disengaja: pipi kayu mesin pita digeser 0,02 stud supaya tidak berkedip dengan plafon, dan Band Room punya satu Part tembus pandang untuk tulisannya.
+3. **Yang tetap:** isi ruangan, plafon dan lampu D59, ruang kontrol, luas, tinggi ruang, pintu, dan tempat papan gaya.
+4. **Nama studio** tertulis di gedungnya, dengan nomornya kalau ada lebih dari satu ("GARAGE BOOTH 2"). Tulisan nama yang melayang di atas atap (D59) dihapus.
+5. **Pendapatan per detik** pindah dari atas atap ke bagian atas pintu, tepat di bawah papan gaya, karena benda di atap menutupinya. Tulisannya tidak tembus gedung dan tidak pernah lebih kecil dari ukuran yang bisa dibaca. Dari belakang gedung tidak terlihat.
+6. **Batas Part satu plot** di `tests/Map` naik dari 2.750 menjadi 2.850. Kelima studio bersama isinya: 1.168 Part, tadinya 1.079. Yang membayang 705, tadinya 594. Batas satu studio tetap 300; Pro Studio sekarang 297, jadi hampir tidak ada ruang untuk tambahan.
+7. **Dijaga tes** (`tests/Houses`): hanya warna kota, tidak ada dua warna di satu bidang, tidak menyentuh tetangga, pintu dan papan gaya bebas, dan namanya tertulis.
+8. **Belum dibuat:** gerakan (bandul, gulungan pita, lampu level, simbal). Di Figma itu masih usulan.
+9. **Belum diuji:** semuanya di Studio dan di HP. Paling perlu dilihat: tulisan nama di kelima gedung, tulisan pendapatan di pintu, dan kelancaran dengan banyak studio.

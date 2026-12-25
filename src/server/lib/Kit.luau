@@ -49,6 +49,14 @@ export type Kit = {
 		color: Color3,
 		material: Enum.Material?
 	) -> Part,
+	-- A piece at `cf`, in the frame of the kit: its own X runs to the left.
+	put: (
+		shape: "Block" | "Cylinder" | "Ball" | "Wedge",
+		cf: CFrame,
+		size: Vector3,
+		color: Color3,
+		material: Enum.Material?
+	) -> BasePart,
 	wedge: (
 		cf: CFrame,
 		w: number,
@@ -125,6 +133,15 @@ function Kit.at(at: CFrame, folder: Instance, name: string): Kit
 			local up = if math.abs((to - from).Unit.Y) > 0.99 then Vector3.xAxis else Vector3.yAxis
 			local cf = CFrame.lookAt((from + to) / 2, to, up) * CFrame.Angles(0, math.pi / 2, 0)
 			return round(Vector3.new(length, thick, thick), cf, color, material)
+		end,
+		put = function(shape, cf, size, color, material)
+			local p: BasePart = if shape == "Wedge" then Instance.new("WedgePart") else Instance.new("Part")
+			if shape ~= "Wedge" then
+				(p :: Part).Shape = (Enum.PartType :: any)[shape]
+			end
+			p.Size = size
+			finish(p, cf, color, material)
+			return p
 		end,
 		wedge = function(cf, w, h, d, color, material, corner)
 			local p: BasePart = if corner then Instance.new("CornerWedgePart") else Instance.new("WedgePart")

@@ -14,7 +14,7 @@ local Site = env.require("shared/plot/Site")
 local plot = env.require("shared/config/plot")
 local ctx = Actions.context()
 
-local PLOT_PARTS = 2750 -- a plot with all five kinds of studio full of gear, without imported models
+local PLOT_PARTS = 2850 -- a plot with all five kinds of studio full of gear, without imported models
 local SHELL_PARTS = 300 -- one studio, without gear
 
 local function folder()

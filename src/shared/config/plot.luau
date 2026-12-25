@@ -65,7 +65,7 @@ local plot = {
 		pro_studio = { x = MIDDLE - 130, z = 70, r = 0 },
 	},
 	-- How high the walls are, and the colours of the floor, the partition of a control room and the mat at the door;
-	-- the houses themselves are in lib/Shells.
+	-- the houses themselves are in lib/Houses.
 	studios = {
 		garage_booth = {
 			height = 15,

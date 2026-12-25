@@ -45,6 +45,7 @@ Semua alat dan ruangan sejak Band Room masih berbentuk balok (`src/shared/ui/Sto
    - **Revisi 4 (D57, `REVISI_4.md`) selesai dikodekan dan sudah di-push di `m3-prestige`.** Encore Hall di tengah peta, tombol Teleport, studio lebih luas, pengali Cash per alat, 50 alat Cash dengan Instrument Hall, plat manfaat, dan ikon baru. Untuk mencoba kotak tanpa Robux: sebagai admin, Teleport ke **Encore cases**, lalu tekan E di podium.
    - **Gaya peta (D58) selesai dikodekan dan sudah di-push di `m3-prestige`.** Sumbernya halaman "Gaya Peta" di Figma. Angkanya ada di `MAP.md` §9.
    - **Revisi 5 (D59, `REVISI_5.md`) selesai dikodekan di `m3-prestige`, belum dicoba di Studio dan belum di-push.** Kartu klien hilang dari HUD, kolom tombol kiri, kasir, cahaya studio, bonus reputasi dari case, dan pendapatan per detik di tiap studio.
+   - **Gedung studio baru (D60) ada di cabang `m3-gedung-studio`**, dari `m3-prestige` setelah Revisi 5. Belum dicoba di Studio dan belum di-push. Kalau pemilik setuju, gabungkan ke `m3-prestige`.
 6. Gabungkan `m2-alpha` ke `main` setelah playtest dan persetujuan pemilik.
 
 **Sesi desain ART2D** (di akun lama) mengerjakan cabang `art-2d-concepts`. Gambar drum kit dan bass menunggu persetujuan pemilik; keyboard, mixer 8ch, power strip 6, dan ruangan Band Room belum digambar. Perintahnya: `HANDOFF_ART2D_M2.md`. Alat gelombang C dan D belum punya perintah desain.
@@ -87,7 +88,7 @@ Sebelum commit: tes lulus, `stylua --check`, `selene`, dan `rojo build` bersih, 
 | `src/shared/ui/` | Ikon (`IconArt`, `IconGlyphs`, `Stickers`), model kecil dari Part (`StoreProps`, `Instruments`) |
 | `src/shared/save/Schema.luau` | Simpanan versi 8 dan pemindahan dari versi lama |
 | `src/server/services/` | Remote dan keadaan server; setiap remote divalidasi dengan `Guard` dan `RateLimit` |
-| `src/server/lib/` | Pembangun plot (`PlotBuilder`: `Yard`, `Shells`, `Gear`, `Sockets`) dan toko, NPC (`ClientFigures`, `ClientGroup`, `FanCrowd`), model (`AssetLibrary`) |
+| `src/server/lib/` | Pembangun plot (`PlotBuilder`: `Yard`, `Shells` untuk ruangan, `Houses` untuk bentuk luarnya, `Gear`, `Sockets`) dan toko, NPC (`ClientFigures`, `ClientGroup`, `FanCrowd`), model (`AssetLibrary`) |
 | `src/client/controllers/`, `ui/`, `world/` | Tampilan saja; server yang memutuskan |
 
 Modul di `src/shared` adalah logika murni tanpa Instance, kecuali `ui/StoreProps`, `ui/Instruments`, `ui/Stickers`, dan `cases/Art`.
