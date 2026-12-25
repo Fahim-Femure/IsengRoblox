@@ -189,6 +189,13 @@ local function extend()
 	end)
 	roblox.implementMethod("ParticleEmitter", "Emit", function() end)
 	roblox.implementMethod("Sound", "Play", function() end)
+	-- A video only plays in Roblox. Here it knows whether it should, and a spec moves it and says when it is loaded.
+	roblox.implementMethod("VideoFrame", "Play", function(self)
+		self.Playing = true
+	end)
+	roblox.implementMethod("VideoFrame", "Pause", function(self)
+		self.Playing = false
+	end)
 	-- Not kept in place files, so Lune does not know it.
 	local seenThrough = setmetatable({}, { __mode = "k" })
 	roblox.implementProperty("BasePart", "LocalTransparencyModifier", function(part)
@@ -368,6 +375,8 @@ function Offline.new(fakes, services, remote)
 				inst.AbsoluteSize = Offline.screen
 			elseif class == "ViewportFrame" then
 				inst.AbsoluteSize = roblox.Vector2.new(100, 100) -- it has no parent yet
+			elseif class == "VideoFrame" then
+				inst.IsLoaded = false
 			end
 			inst.Parent = parent
 			return inst

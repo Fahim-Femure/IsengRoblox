@@ -1,13 +1,14 @@
 --!strict
 -- Draws everything about the Encore cases (D56): the card of a case with the chance of everything in it, a closer look
--- at both instruments, what the player has, and the opening. Design: Figma, page "Gacha Box (Robux)". Keeps no state
--- and decides nothing (CaseController). Sizes are design pixels (ui/Theme).
+-- at both instruments, what the player has, and the opening, around its film (D65) or without one. Design: Figma, page
+-- "Gacha Box (Robux)". Keeps no state and decides nothing (CaseController). Sizes are design pixels (ui/Theme).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Art = require(Shared:WaitForChild("cases"):WaitForChild("Art") :: ModuleScript) :: any
 local Cases = require(Shared:WaitForChild("cases"):WaitForChild("Cases") :: ModuleScript) :: any
+local films = require(Shared:WaitForChild("config"):WaitForChild("caseFilms") :: ModuleScript) :: any
 
 local Gain = require(script.Parent:WaitForChild("Gain") :: ModuleScript) :: any
 local Icons = require(script.Parent:WaitForChild("Icons") :: ModuleScript) :: any
@@ -264,117 +265,139 @@ local function rays(parent: Instance, size: number, tints: { string }): Frame
 	return wheel
 end
 
-export type Opening = { case: any, item: any, onStage: () -> boolean, onDone: () -> () }
+-- `film`: plays the film of what comes out, behind this (CaseFilm.play); without one the opening is drawn.
+-- `isCovered`: whether Roblox's purchase window is still open.
+export type Opening = {
+	case: any,
+	item: any,
+	onStage: () -> boolean,
+	onDone: () -> (),
+	film: ((show: any) -> string)?,
+	isCovered: (() -> boolean)?,
+}
 
--- Over the whole screen: the case shakes, bursts open, and there is what was in it. A tap goes on. `wait` is
--- task.wait, for the specs; `onStage` is asked at the end, when the server has said where it stands.
-function CaseView.open(gui: ScreenGui, opening: Opening, wait: (seconds: number) -> ())
-	local old = gui:FindFirstChild("Opening")
-	if old then
-		old:Destroy()
-	end
-	local item, rating = opening.item, Cases.rating(opening.item.rating)
-	local cover = Instance.new("TextButton")
-	cover.Name = "Opening"
-	cover.Text = ""
-	cover.AutoButtonColor = false
-	cover.BorderSizePixel = 0
-	cover.BackgroundColor3 = DARK
-	cover.BackgroundTransparency = 0.12
-	cover.Size = UDim2.fromScale(1, 1)
-	cover.ZIndex = 20
-	cover.Parent = gui
-	local screen = gui.AbsoluteSize / Theme.scale()
-	local size = math.min(340, screen.Y - 130)
+local DIM = 0.12 -- how much of the game shows through behind a drawn opening
+local LOOK = 0.1 -- seconds between two looks whether Roblox's window is gone
+local BESIDE, SIDE = 620, 28 -- on a screen this wide the words of a film stand beside their key, this far from the edge
+local SPIN = TweenInfo.new(40, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1)
+local POP = TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local RISE = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
-	local function middle(name: string, s: number): Frame
-		local f = Theme.box(cover, name, 0, 0, s, s)
-		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		f.Position = UDim2.new(0.5, 0, 0.5, -px(46))
-		return f
-	end
-	local title = Theme.textAt(cover, opening.case.name, "big", color.text, 0, screen.Y - 96, screen.X, 34)
-	title.TextXAlignment = Enum.TextXAlignment.Center
+local function middle(cover: Instance, name: string, s: number): Frame
+	local f = Theme.box(cover, name, 0, 0, s, s)
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Position = UDim2.new(0.5, 0, 0.5, -px(46))
+	return f
+end
 
-	local skipped = false
-	local tap = cover.Activated:Connect(function()
-		skipped = true
-	end)
-	local case = middle("Case", size)
-	picture(case, "case_" .. opening.case.art, "closed", false)
+local function lightBehind(cover: Instance, size: number): Frame
+	local wheel = rays(middle(cover, "Light", size * 1.9), size * 1.9, WARM)
+	TweenService:Create(wheel, SPIN, { Rotation = 360 }):Play()
+	return wheel
+end
+
+-- The case shakes and bursts open. `isOver`: somebody taps, or it was put away. Returns the light it leaves.
+local function drawCase(
+	cover: Instance,
+	case: any,
+	size: number,
+	wait: (seconds: number) -> (),
+	isOver: () -> boolean
+): Frame
+	local shut = middle(cover, "Case", size)
+	picture(shut, "case_" .. case.art, "closed", false)
 	for i = 1, SHAKES do
-		if skipped or not cover.Parent then
+		if isOver() then
 			break
 		end
 		local turn = TweenInfo.new(SHAKE_SECONDS, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 		local lean = (if i % 2 == 0 then 1 else -1) * (1.5 + i)
-		TweenService:Create(case, turn, { Rotation = lean }):Play()
+		TweenService:Create(shut, turn, { Rotation = lean }):Play()
 		wait(SHAKE_SECONDS + math.max(0, 0.16 - i * 0.02))
 	end
-	case:Destroy()
-	if not cover.Parent then
-		return
-	end
+	shut:Destroy()
 
-	local light = middle("Light", size * 1.9)
-	local wheel = rays(light, size * 1.9, WARM)
-	local open = middle("Case", size)
-	picture(open, "case_" .. opening.case.art, "open", false)
+	local wheel = lightBehind(cover, size)
+	local open = middle(cover, "Case", size)
+	picture(open, "case_" .. case.art, "open", false)
 	local grow = Instance.new("UIScale")
 	grow.Scale = 0.7
 	grow.Parent = open
 	TweenService
 		:Create(grow, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1.1 })
 		:Play()
-	local spin = TweenInfo.new(40, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1)
-	TweenService:Create(wheel, spin, { Rotation = 360 }):Play()
-	if not skipped then
+	if not isOver() then
 		wait(0.9)
 	end
 	open:Destroy()
-	if not cover.Parent then
-		return
-	end
+	return wheel
+end
 
+-- Whoever plays the instrument, in light of its colours.
+local function drawPrize(cover: Instance, item: any, size: number, wheel: Frame)
+	local rating = Cases.rating(item.rating)
 	for _, ray in wheel:GetChildren() do
 		if ray:IsA("Frame") then
 			ray.BackgroundColor3 = hex(if ray.Rotation % 20 == 0 then item.color else rating.color)
 		end
 	end
-	local prize = middle("Prize", size)
+	local prize = middle(cover, "Prize", size)
 	picture(prize, item.id, "player", true)
 	local pop = Instance.new("UIScale")
 	pop.Scale = 0.4
 	pop.Parent = prize
-	TweenService
-		:Create(pop, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
-		:Play()
-	title:Destroy()
-	-- The words stand on something dark, not on the light.
-	local foot = Theme.box(cover, "Foot", 0, screen.Y - 176, screen.X, 176, DARK)
+	TweenService:Create(pop, POP, { Scale = 1 }):Play()
+end
+
+-- What it is, what it is good for, and the key that ends the opening. They stand on something dark, not on the light.
+-- Under a film they rise from below, and stand beside the key, so that they hide little of it.
+local function drawWords(
+	cover: Instance,
+	opening: Opening,
+	screen: Vector2,
+	overFilm: boolean,
+	done: () -> ()
+)
+	local item, rating = opening.item, Cases.rating(opening.item.rating)
+	local beside = overFilm and screen.X >= BESIDE
+	local words = Theme.box(cover, "Words", 0, 0, screen.X, screen.Y)
+	local high = if beside then 134 else 176
+	local foot = Theme.box(words, "Foot", 0, screen.Y - high, screen.X, high, DARK)
 	local fade = Instance.new("UIGradient")
 	fade.Rotation = 90
 	fade.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.18, 0.12),
+		NumberSequenceKeypoint.new(if beside then 0.35 else 0.18, 0.12),
 		NumberSequenceKeypoint.new(1, 0),
 	})
 	fade.Parent = foot
+
 	local nameW = widthOf(item.name, "big")
 	local pillW = widthOf(rating.name, "small") + 16
-	local x = (screen.X - nameW - pillW - 10) / 2
-	ratingPill(cover, item.rating, x, screen.Y - 160)
-	Theme.textAt(cover, item.name, "big", color.text, x + pillW + 10, screen.Y - 168, nameW + 10, 36)
-	local words = played(item)
-	local line = Theme.textAt(cover, words, "body", color.textMuted, 0, screen.Y - 134, screen.X, 20)
-	line.TextXAlignment = Enum.TextXAlignment.Center
 	local gain = Cases.gain(item.id)
-	local gainW = Gain.width(gain, "normal")
-	Gain.plate(cover, gain, (screen.X - gainW) / 2, screen.Y - 109, "normal", screen.X)
-	local b, face = Theme.key(cover, "Great", color.accent, color.accentShade, 10)
-	b.AnchorPoint = Vector2.new(0.5, 0)
-	b.Position = UDim2.new(0.5, 0, 0, px(screen.Y - 68))
-	b.Size = UDim2.fromOffset(px(240), px(48))
+	local b, face = Theme.key(words, "Great", color.accent, color.accentShade, 10)
+	local keyW = 240
+	if beside then
+		ratingPill(words, item.rating, SIDE, screen.Y - 97)
+		Theme.textAt(words, item.name, "big", color.text, SIDE + pillW + 10, screen.Y - 105, nameW + 10, 36)
+		local room = screen.X - keyW - 2 * SIDE - 12
+		Theme.textAt(words, played(item), "body", color.textMuted, SIDE, screen.Y - 70, room, 20)
+		Gain.plate(words, gain, SIDE, screen.Y - 44, "normal", room)
+		b.AnchorPoint = Vector2.new(1, 0)
+		b.Position = UDim2.new(1, -px(SIDE), 0, px(screen.Y - 72))
+	else
+		local x = (screen.X - nameW - pillW - 10) / 2
+		ratingPill(words, item.rating, x, screen.Y - 160)
+		Theme.textAt(words, item.name, "big", color.text, x + pillW + 10, screen.Y - 168, nameW + 10, 36)
+		local line =
+			Theme.textAt(words, played(item), "body", color.textMuted, 0, screen.Y - 134, screen.X, 20)
+		line.TextXAlignment = Enum.TextXAlignment.Center
+		local gainW = Gain.width(gain, "normal")
+		Gain.plate(words, gain, (screen.X - gainW) / 2, screen.Y - 109, "normal", screen.X)
+		b.AnchorPoint = Vector2.new(0.5, 0)
+		b.Position = UDim2.new(0.5, 0, 0, px(screen.Y - 68))
+	end
+	b.Size = UDim2.fromOffset(px(keyW), px(48))
 	b.ZIndex = 21
 	Icons.draw(face, "check", 14, 14, 17, color.ink, color.accent)
 	local label = Theme.textAt(
@@ -384,18 +407,116 @@ function CaseView.open(gui: ScreenGui, opening: Opening, wait: (seconds: number)
 		color.ink,
 		24,
 		0,
-		216,
+		keyW - 24,
 		45
 	)
 	label.TextXAlignment = Enum.TextXAlignment.Center
+	b.Activated:Connect(done)
+	if overFilm then
+		words.Position = UDim2.fromOffset(0, px(40))
+		TweenService:Create(words, RISE, { Position = UDim2.new() }):Play()
+	end
+end
+
+-- Only this key skips a film: it was paid for, so a tap beside it must not.
+local function skipKey(cover: Instance, onSkip: () -> ()): TextButton
+	local b, face = Theme.key(cover, "Skip", color.raised, color.well, 10)
+	b.AnchorPoint = Vector2.new(1, 0)
+	b.Position = UDim2.new(1, -px(14), 0, px(12))
+	b.Size = UDim2.fromOffset(px(88), px(44))
+	b.ZIndex = 21
+	local label = Theme.textAt(face, "Skip", "item", color.text, 0, 0, 88, 41)
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	b.Activated:Connect(onSkip)
+	return b
+end
+
+-- Over the whole screen: the film of what comes out, or, drawn, the case that shakes and bursts open; then there is
+-- what was in it. A tap goes on with the drawn one. `wait` is task.wait, for the specs; `onStage` is asked at the
+-- end, when the server has said where it stands.
+function CaseView.open(gui: ScreenGui, opening: Opening, wait: (seconds: number) -> ())
+	local old = gui:FindFirstChild("Opening")
+	if old then
+		old:Destroy()
+	end
+	local cover = Instance.new("TextButton")
+	cover.Name = "Opening"
+	cover.Text = ""
+	cover.AutoButtonColor = false
+	cover.BorderSizePixel = 0
+	cover.BackgroundColor3 = DARK
+	cover.BackgroundTransparency = DIM
+	cover.Size = UDim2.fromScale(1, 1)
+	cover.ZIndex = 20
+	cover.Parent = gui
+	local title = Theme.text(cover, opening.case.name, "big", color.text)
+	title.TextXAlignment = Enum.TextXAlignment.Center
+	title.Position = UDim2.new(0, 0, 1, -px(96))
+	title.Size = UDim2.new(1, 0, 0, px(34))
+	-- Asked when it is needed: a new layer does not know its size at once, and a window can change during a film.
+	local function screen(): Vector2
+		return gui.AbsoluteSize / Theme.scale()
+	end
+
+	local skipped = false
+	local function skip()
+		skipped = true
+	end
+	local function isOver(): boolean
+		return skipped or cover.Parent == nil
+	end
 	local function done()
 		if cover.Parent then
 			cover:Destroy()
 			opening.onDone()
 		end
 	end
-	b.Activated:Connect(done)
-	tap:Disconnect()
+
+	-- Roblox's own window says "bought" over everything else: nothing begins before it is gone.
+	local left = films.window
+	while opening.isCovered and cover.Parent and left > 0 and opening.isCovered() do
+		wait(LOOK)
+		left -= LOOK
+	end
+
+	local ending = "failed"
+	if opening.film then
+		cover.BackgroundTransparency = 1
+		local key, said = skipKey(cover, skip), false
+		ending = opening.film({
+			wait = wait,
+			skipped = isOver,
+			onStart = function()
+				title.Visible = false
+			end,
+			onName = function()
+				said = true
+				key:Destroy()
+				drawWords(cover, opening, screen(), true, done)
+			end,
+		})
+		if said or not cover.Parent then
+			return
+		end
+		key:Destroy()
+		cover.BackgroundTransparency = DIM
+		title.Visible = true
+	end
+
+	local size = math.min(340, screen().Y - 130)
+	local wheel: Frame? = nil
+	if ending == "failed" then
+		skipped = false
+		local tap = cover.Activated:Connect(skip)
+		wheel = drawCase(cover, opening.case, size, wait, isOver)
+		tap:Disconnect()
+		if not cover.Parent then
+			return
+		end
+	end
+	drawPrize(cover, opening.item, size, wheel or lightBehind(cover, size))
+	title:Destroy()
+	drawWords(cover, opening, screen(), false, done)
 end
 
 return CaseView

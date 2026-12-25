@@ -2,15 +2,21 @@
 -- The Encore cases on this screen (D56). They have a place of their own, the Encore Hall in the middle of the town (D57):
 -- at a podium there the window of that case opens, with the chance of everything in it, and from there all cases and the
 -- player's own stage, which also opens at the stage itself. The server opens Roblox's window and decides what is in a
--- case (CaseService, PurchaseService).
+-- case (CaseService, PurchaseService). What came out is shown with its film (D65), once there is a video.
+local GuiService = game:GetService("GuiService")
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Cases = require(Shared:WaitForChild("cases"):WaitForChild("Cases") :: ModuleScript) :: any
+local Films = require(Shared:WaitForChild("cases"):WaitForChild("Films") :: ModuleScript) :: any
 local config = require(Shared:WaitForChild("config"):WaitForChild("cases") :: ModuleScript) :: any
+local films = require(Shared:WaitForChild("config"):WaitForChild("caseFilms") :: ModuleScript) :: any
 
 local client = script.Parent.Parent
 local CaseAura = require(client:WaitForChild("world"):WaitForChild("CaseAura") :: ModuleScript) :: any
+local CaseFilm = require(client:WaitForChild("ui"):WaitForChild("CaseFilm") :: ModuleScript) :: any
 local CaseHall = require(client:WaitForChild("world"):WaitForChild("CaseHall") :: ModuleScript) :: any
 local CaseView = require(client:WaitForChild("ui"):WaitForChild("CaseView") :: ModuleScript) :: any
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
@@ -45,6 +51,7 @@ local CaseController = {}
 local tab = "cases"
 local looking: string? = nil -- the case the player looks into
 local drawnFor = "" -- what the open window was drawn for (signOf)
+local buying = false -- Roblox's purchase window is open, as far as this screen knows
 
 -- One of the pages (ui/ShopView.Shop, without tabs).
 export type Page = { cards: { any }, columns: number, cardH: number, note: string, draw: any }
@@ -75,6 +82,7 @@ local function keyFor(case: any, ofCase: (string) -> any?, price: (any, boolean)
 	local key = price(product, false)
 	if product.id > 0 then
 		key.onClick = function()
+			buying = true
 			remote("RequestCase"):FireServer(case.id)
 		end
 	end
@@ -183,6 +191,23 @@ local function signOf(): string
 	return table.concat(words, "|")
 end
 
+-- Films move a lot. Whoever asks Roblox for less motion gets the drawn opening.
+local function wantsFilms(): boolean
+	return Films.isReady() and not GuiService.ReducedMotionEnabled
+end
+
+-- Loads the video, and gives its memory back when the player has not looked at the cases for a while.
+local function loadFilms()
+	if wantsFilms() and CaseFilm.load() then
+		task.spawn(function()
+			repeat
+				task.wait(films.keep)
+			until not isOpen() and not CaseFilm.isOn()
+			CaseFilm.unload()
+		end)
+	end
+end
+
 render = function()
 	local ofCase, price = RobuxController.ofCase, RobuxController.priceOf
 	local page: Page? = nil
@@ -215,6 +240,9 @@ render = function()
 		ShopView.close(HudController.gui(), WINDOW)
 	end
 	ShopView.open(HudController.gui(), shop)
+	if tab == "cases" then
+		loadFilms() -- so that it is there when a case is opened
+	end
 end
 
 -- Opens the window: "cases", with `caseId` right at that one, or "stage".
@@ -230,16 +258,28 @@ local function onOpened(itemId: string)
 	for _, case in config.cases do
 		from = if case.legend == itemId or case.mythic == itemId then case else from
 	end
-	if item and from then
-		CaseView.open(HudController.gui(), {
-			case = from,
-			item = item,
-			onStage = function()
-				return Cases.placeOf(mine(), itemId) ~= nil
-			end,
-			onDone = function() end,
-		}, task.wait)
+	if not (item and from) then
+		return
 	end
+	local film = if wantsFilms() then Films.of(itemId) else nil
+	loadFilms()
+	CaseView.open((if film then CaseFilm.front() else nil) or HudController.gui(), {
+		case = from,
+		item = item,
+		onStage = function()
+			return Cases.placeOf(mine(), itemId) ~= nil
+		end,
+		onDone = CaseFilm.rest,
+		isCovered = function()
+			return buying
+		end,
+		film = if film
+			then function(show: any): string
+				return CaseFilm.play(film, show)
+			end
+			else nil,
+	}, task.wait)
+	buying = false
 end
 
 function CaseController.start()
@@ -249,7 +289,15 @@ function CaseController.start()
 		elseif ok and typeof(itemId) == "string" then
 			onOpened(itemId)
 		elseif typeof(err) == "string" then
+			buying = false -- the server did not open the window
 			HudController.showMessage((ERRORS :: any)[err] or "That did not work. Try again.", "error")
+		end
+	end)
+	-- Fires when the window closes, not when something is bought. The documentation does not say whether a client hears
+	-- of it, so the opening does not wait for it for ever (config/caseFilms).
+	MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId: number)
+		if userId == Players.LocalPlayer.UserId then
+			buying = false
 		end
 	end)
 	StateController.onChanged(function()
