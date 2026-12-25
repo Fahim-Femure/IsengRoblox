@@ -30,6 +30,7 @@ Server tidak berubah: isi kotak tetap ditentukan `PurchaseService`, dan film han
 - Pemutar yang meminta lompatan di setiap langkah tidak pernah sampai kalau lompatannya butuh waktu. Sekarang ia menunggu satu detik sebelum meminta lagi.
 - Menutup jendela kotak sesaat sebelum pembelian selesai bisa membuang layar film tepat saat alatnya ditampilkan. Sekarang layar yang sedang dipakai tidak pernah dilepas.
 - `IgnoreGuiInset` berhenti di tepi poni kamera HP, jadi game akan terlihat di samping film. Layar hitamnya sekarang memakai `ScreenInsets.None`, seperti yang dianjurkan dokumentasi untuk latar penuh.
+- Satu tes lama (`Assembly.spec`, studio yang dirakit) kadang gagal di komputer yang sibuk, karena memakai jam sungguhan: 11 dari 80 kali di bawah beban. Jamnya sekarang ditahan, dan gagalnya 0 dari 80. Kode gamenya tidak berubah.
 - `tools/screen` tidak menggambar gradasi, jadi pita gelap di bawah layar tampak hitam pekat. Sekarang digambar.
 
 ## Yang harus dicoba di Studio setelah videonya diunggah
