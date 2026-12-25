@@ -18,6 +18,7 @@ local FLOOR_TOP = Blocks.FLOOR_TOP
 local PORT_SIZE = Layout.PORT_SIZE
 local WALNUT = Color3.fromHex("#6F4429")
 local GOLD = Color3.fromHex("#FFD27A") -- what an instrument brings
+local NAME_REACH = 26 -- studs from the camera to read a name; more in the close-up (client/world/GearTags)
 local SOCKET_PLATE = Color3.fromHex("#8B868F") -- behind the sockets: neither black nor bright ones vanish on it
 
 local Gear = {}
@@ -65,10 +66,12 @@ local function build(sframe: CFrame, studio: any, placed: any, def: any, folder:
 	model.PrimaryPart = body
 	if def then -- decor needs no name tag
 		local gain = Rent.text(placed.defId)
-		label(body, def.displayName, sy / 2 + (if gain then 2 else 1.2), 1, 60)
+		-- Only close by, and not through a wall.
+		label(body, def.displayName, sy / 2 + (if gain then 2 else 1.2), 1, NAME_REACH).AlwaysOnTop = false
 		if gain then
-			local plate = label(body, gain, sy / 2 + 1.1, 0.85, 45)
+			local plate = label(body, gain, sy / 2 + 1.1, 0.85, NAME_REACH)
 			plate.Name = "Gain"
+			plate.AlwaysOnTop = false
 			local words = plate:FindFirstChildOfClass("TextLabel")
 			if words then
 				words.TextColor3 = GOLD

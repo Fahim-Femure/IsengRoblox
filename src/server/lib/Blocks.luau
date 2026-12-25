@@ -35,6 +35,7 @@ function Blocks.part(name: string, size: Vector3, cf: CFrame, color: Color3, par
 	return p
 end
 
+-- Words over something in the world. They shine through walls, unless `AlwaysOnTop` is turned off.
 function Blocks.label(
 	adornee: BasePart,
 	text: string,
