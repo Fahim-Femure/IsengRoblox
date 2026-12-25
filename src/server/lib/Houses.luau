@@ -3,9 +3,9 @@
 -- amplifier, a metronome over a keyboard, a drum with the whole kit on it, a tape machine, and a mixing desk under a
 -- microphone. The rooms inside are in lib/Shells.
 --
--- Plain colours of the town (config/town), Neon only for lamps, Glass only for windows. What sticks out at the sides and at
--- the back stays within 0.9 studs: two studios stand 2 studs apart. No two colours lie in one plane, or they would flicker
--- (tests/Houses).
+-- Plain colours of the town (config/town), Glass only for windows, Neon only for a small pilot lamp: large bright faces
+-- in Neon hurt the eyes in the sun (D61). What sticks out at the sides and at the back stays within 0.9 studs: two studios
+-- stand 2 studs apart. No two colours lie in one plane, or they would flicker (tests/Houses).
 --
 -- Coordinates as in lib/Shells: x from the left wall as seen from the street, y from the ground, z from the front.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -459,7 +459,7 @@ function Houses.band_room(m: House, lining: Color3, inner: Enum.Material)
 		for i = -1, 1 do -- air holes with a light behind them
 			local u = (a + b) / 2 + i * 5.6
 			f.disc(u, 13, 0, 1.75, 0.35, C.charcoal)
-			f.disc(u, 13, 0.2, 1.25, 0.25, C.lamp, M.Neon)
+			f.disc(u, 13, 0.2, 1.25, 0.25, C.lamp)
 		end
 	end
 	door(m, C.mustard, C.charcoal)
@@ -567,7 +567,7 @@ function Houses.recording_studio(m: House, lining: Color3, inner: Enum.Material)
 		-- A level meter with a needle.
 		local u, v = (x0 + x1) / 2, 14.9
 		f.box(u, v, 0, 13.4, 6.8, 0.4, C.charcoal)
-		f.box(u, v, 0.4, 12.2, 5.6, 0.12, C.lamp, M.Neon)
+		f.box(u, v, 0.4, 12.2, 5.6, 0.12, C.lamp)
 		for j = 0, 6 do
 			local turn = -48 + 16 * j
 			local q = math.rad(turn)
@@ -695,7 +695,7 @@ function Houses.pro_studio(m: House, lining: Color3, inner: Enum.Material)
 		f.box((a + b) / 2, 15.4, 0, b - a - 1.6, 5.4, 0.3, C.graphite)
 		for j = 0, 9 do
 			local color = if j < 6 then C.lamp elseif j < 8 then C.amber else C.tomato
-			f.box(start + i * (j + 0.5) * 2.88, 15.4, 0.3, 2.1, 3.8, 0.3, color, M.Neon)
+			f.box(start + i * (j + 0.5) * 2.88, 15.4, 0.3, 2.1, 3.8, 0.3, color)
 		end
 	end
 	door(m, C.charcoal, C.amber)
@@ -773,7 +773,7 @@ function Houses.pro_studio(m: House, lining: Color3, inner: Enum.Material)
 			for q = 0, 1 do
 				g.disc(d / 2 - 11.4 + q * 6.4, v, 0.35, 2.3, 0.55, knobs[(i + q) % 3 + 1])
 			end
-			g.box(d / 2 + 7.2, v, 0.35, 14, 1.8, 0.15, if i == 1 then C.lamp else C.amber, M.Neon)
+			g.box(d / 2 + 7.2, v, 0.35, 14, 1.8, 0.15, if i == 1 then C.lamp else C.amber)
 		end
 	end
 	local b = backOf(m.walls, m)

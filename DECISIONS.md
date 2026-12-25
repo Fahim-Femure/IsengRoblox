@@ -1213,3 +1213,15 @@ Sumber: halaman "Gedung Studio" di Figma, permintaan pemilik lewat sesi desain, 
 7. **Dijaga tes** (`tests/Houses`): hanya warna kota, tidak ada dua warna di satu bidang, tidak menyentuh tetangga, pintu dan papan gaya bebas, dan namanya tertulis.
 8. **Belum dibuat:** gerakan (bandul, gulungan pita, lampu level, simbal). Di Figma itu masih usulan.
 9. **Belum diuji:** semuanya di Studio dan di HP. Paling perlu dilihat: tulisan nama di kelima gedung, tulisan pendapatan di pintu, dan kelancaran dengan banyak studio.
+
+## 2026-12-25 — D61. Lampu studio tidak lagi menyilaukan dari luar
+
+Pemilik melihatnya di Studio: muka gedung putih menyala dan sakit di mata. Mengubah D59 poin 4 dan D60 poin 2.
+
+1. **Sebab utama:** lampu plafon dari D59 menjangkau 42 sampai 60 stud dan cahayanya tembus dinding, jadi muka gedung mendapat cahaya itu di atas cahaya matahari. Tes waktu itu hanya menghitung batas gelap di dalam, bukan cahaya di luar.
+2. **Lampu plafon mati**, dan setiap layar hanya menyalakan lampu studio yang sedang dimasuki pemainnya atau dilihatnya di tampilan Wire (`client/world/RoomLight`). Terang datang dan pergi perlahan. Dari jalan, bagian dalam studio jadi lebih redup.
+3. **Di dalam** kekuatan lampu turun sekitar sepertiga, tetap di kedua sisi plafon.
+4. **Bahan Neon di muka gedung** tinggal lampu kecil kuning atau merah. Lubang udara Band Room, dua meter Recording Studio, serta lampu level dan strip samping Pro Studio memakai warna yang sama tanpa menyala. Ini berbeda dari Figma.
+5. **Pendar layar (`BloomEffect`)** diatur di `Scenery`: Intensity 0,2 dan Size 12. Berlaku untuk seluruh kota.
+6. **Dijaga tes:** `tests/RoomLight` (lampu mati saat tidak ada orang; di dalam rata, tidak gelap dan tidak silau) dan `tests/Houses` (tidak ada Neon besar di muka gedung).
+7. **Belum diuji di Studio.** Hitungan cahayanya perkiraan: berkurang lurus dengan jarak.

@@ -45,7 +45,7 @@ Semua alat dan ruangan sejak Band Room masih berbentuk balok (`src/shared/ui/Sto
    - **Revisi 4 (D57, `REVISI_4.md`) selesai dikodekan dan sudah di-push di `m3-prestige`.** Encore Hall di tengah peta, tombol Teleport, studio lebih luas, pengali Cash per alat, 50 alat Cash dengan Instrument Hall, plat manfaat, dan ikon baru. Untuk mencoba kotak tanpa Robux: sebagai admin, Teleport ke **Encore cases**, lalu tekan E di podium.
    - **Gaya peta (D58) selesai dikodekan dan sudah di-push di `m3-prestige`.** Sumbernya halaman "Gaya Peta" di Figma. Angkanya ada di `MAP.md` §9.
    - **Revisi 5 (D59, `REVISI_5.md`) selesai dikodekan di `m3-prestige`, belum dicoba di Studio dan belum di-push.** Kartu klien hilang dari HUD, kolom tombol kiri, kasir, cahaya studio, bonus reputasi dari case, dan pendapatan per detik di tiap studio.
-   - **Gedung studio baru (D60) ada di cabang `m3-gedung-studio`**, dari `m3-prestige` setelah Revisi 5. Belum dicoba di Studio dan belum di-push. Kalau pemilik setuju, gabungkan ke `m3-prestige`.
+   - **Gedung studio baru (D60) ada di cabang `m3-gedung-studio`**, dari `m3-prestige` setelah Revisi 5. Pemilik sudah melihatnya sekali di Studio. Belum di-push. Kalau pemilik setuju, gabungkan ke `m3-prestige`. Lampu studio yang menyilaukan dari luar diperbaiki di cabang yang sama (D61); penyebabnya ada di Revisi 5, jadi `m3-prestige` masih silau sampai digabung.
 6. Gabungkan `m2-alpha` ke `main` setelah playtest dan persetujuan pemilik.
 
 **Sesi desain ART2D** (di akun lama) mengerjakan cabang `art-2d-concepts`. Gambar drum kit dan bass menunggu persetujuan pemilik; keyboard, mixer 8ch, power strip 6, dan ruangan Band Room belum digambar. Perintahnya: `HANDOFF_ART2D_M2.md`. Alat gelombang C dan D belum punya perintah desain.

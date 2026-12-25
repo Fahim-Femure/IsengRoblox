@@ -563,6 +563,10 @@ local function buildSky()
 	local color = ensure("ColorCorrectionEffect", Lighting)
 	color.Saturation = 0.12
 	color.Contrast = 0.05
+	-- The one of Studio's own template puts a wide white haze round every bright wall. A hint of it is enough.
+	local bloom = ensure("BloomEffect", Lighting)
+	bloom.Intensity = 0.2
+	bloom.Size = 12
 	local clouds = ensure("Clouds", Workspace.Terrain)
 	clouds.Cover = 0.55
 	clouds.Density = 0.6

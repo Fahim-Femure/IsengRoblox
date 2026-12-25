@@ -17,7 +17,7 @@ Aturan sama dengan `REVISI_1.md`: **tanpa uji coba di Studio**, tes otomatis dan
 | 1 | Sinyal dan sasarannya sekarang tertulis di banner klien: "Signal 73, goal 60". |
 | 2 | Kolom kiri: Shop, Quests, Build. Tombol Admin ada di bawahnya, hanya untuk admin. |
 | 3 | Meja di samping pintu, dengan papan, penjaga, dan tombol E "See everything". Panelnya punya tab tambahan "Everything" berisi semua barang. |
-| 4 | Lampu dulu hanya ada di satu sisi plafon, jadi separuh ruangan tidak mendapat cahaya lampu. Sekarang di kedua sisi. |
+| 4 | Lampu dulu hanya ada di satu sisi plafon, jadi separuh ruangan tidak mendapat cahaya lampu. Sekarang di kedua sisi. Ternyata silau dari luar; diperbaiki di D61. |
 | 5 | Legend +5% dan Mythic +15% reputasi per item, dijumlahkan, di panggung atau tidak. |
 | 6 | Terbaca sampai 26 stud dari kamera. Di tampilan Wire tetap terbaca. |
 | 7 | "+1.9 Cash/s" di atas atap, dan di daftar Build. Tanpa alat yang cukup tertulis "No income yet". |

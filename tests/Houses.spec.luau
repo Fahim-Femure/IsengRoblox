@@ -88,6 +88,25 @@ return function(T)
 			end
 		end)
 
+		T.it("does not glare: only a small amber or red pilot lamp glows on the street", function()
+			for _, kind in Studios.types do
+				local parts, w, d = build(kind.id)
+				local ceiling = GROUND + plot.studios[kind.id].height
+				local glowing = 0
+				for _, p in parts do
+					local on = p.cf.Position
+					local inside = on.X > -w and on.X < 0 and on.Z > 0.6 and on.Z < d and on.Y < ceiling
+					if OUTSIDE[p.group] and p.material == "Neon" and not inside then
+						glowing += 1
+						local hex = hexOf(p)
+						T.truthy(hex == town.colors.amber or hex == town.colors.tomato, kind.id .. " " .. hex)
+						T.truthy(math.max(p.size[1], p.size[2], p.size[3]) <= 3, kind.id .. ": a large one")
+					end
+				end
+				T.truthy(glowing <= 2, kind.id .. ": " .. glowing .. " glow")
+			end
+		end)
+
 		T.it("stays off its neighbours and the path, and out of the door", function()
 			for _, kind in Studios.types do
 				local parts, w, d = build(kind.id)
