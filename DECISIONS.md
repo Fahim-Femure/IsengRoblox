@@ -1196,6 +1196,6 @@ Daftar permintaan pemilik ada di `REVISI_5.md`. Rincian diputuskan sesi utama; p
    - Akibatnya, pemain yang membayar lebih cepat membuka klien, alat, dan pindah kota yang bersyarat reputasi. Kalau terasa tidak adil saat playtest, turunkan angkanya.
 6. **Nama alat** (`Gear`): tidak lagi tembus dinding, terbaca sampai 26 stud. Tampilan Wire membacanya dari jauh (`client/world/GearTags`).
 7. **Pendapatan per detik** (`clients/Income`): rata-rata bayaran semua klien yang bisa main dengan alat di studio itu, dibagi waktu dari satu klien ke klien berikutnya. Yang dihitung: alat, level studio, gaya, kota, pass, boost, dan jumlah studio yang berbagi klien.
-   - Dipilih rata-rata, bukan klien termahal: di `tools/pace` dengan staf, papan rata-rata menunjukkan 0,7–1 kali pendapatan sebenarnya, sedangkan dengan klien termahal sampai 2,8 kali.
-   - Angka ini berlaku kalau studionya terus terisi. Tanpa staf, pendapatan sebenarnya lebih rendah.
+   - Dipilih rata-rata, bukan klien termahal: di `tools/pace` dengan staf, papan menunjukkan 0,8–1 kali pendapatan sebenarnya, sedangkan dengan klien termahal sampai 2,8 kali.
+   - Angka ini berlaku kalau studionya terus terisi. Papan menjanjikan terlalu banyak kalau tidak ada yang sempat mengisi studio: 2,8 kali tanpa staf di menit 60, dan 2,3 kali dengan empat Pro Studio tambahan.
 8. **Belum diuji:** semuanya di Studio dan di HP. Paling perlu dilihat: terang di dalam kelima studio, letak kolom kiri di HP, dan kelancaran tab "Everything".

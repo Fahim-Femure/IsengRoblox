@@ -3,8 +3,9 @@
 -- stands in it pay on average, divided by the time from one client to the next. It counts everything Actions.settle
 -- counts for a great session: the instruments, the studio and its style, the city, passes and boosts. Pure.
 --
--- The average and not the best client, because everybody comes: tools/pace earns 0.7 to 1 times as much as the boards
--- say with staff, and with the best client they would promise up to three times too much.
+-- The average and not the best client, because everybody comes. With staff, along the route of tools/pace, the boards say
+-- 0.8 to 1 times what is really earned; with the best client they would promise up to 2.8 times as much. They promise too
+-- much where nobody has the time to fill the studios: without staff, or with many large ones.
 local Actions = require("../game/Actions")
 local City = require("../city/City")
 local Fit = require("./Fit")
