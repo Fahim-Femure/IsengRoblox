@@ -103,6 +103,8 @@ Grade alat band (GDD 16.0) **terpisah** dari tier studio T1–T5. Tier menunjukk
 
 ## 4. Port dan kabel
 
+> **Sejak D54 (25 Des 2026)** penanda bentuk di bawah ini tidak dipakai lagi. Colokan dibuat menyerupai aslinya oleh `src/server/lib/Sockets.luau`: XLR berpin tiga (keluar) atau berlubang tiga (masuk), jack dengan mur logam (TRS punya cincin kedua), kunci putar speaker, lubang daya, dan stopkontak bulat. Cincin tipis di sekelilingnya tetap memakai warna konektor (`config/portStyles`). Kepala kabel digambar `src/client/world/CableMesh.luau`.
+
 - **Port tidak dimodelkan.** Game memunculkan part port dengan warna + bentuk per `ConnectorType`, supaya aksesibilitasnya konsisten dan diatur dari satu tempat.
 - Warna dan bentuk konektor (nilai awal; nanti dipindah ke config pada PLAN langkah 9):
 

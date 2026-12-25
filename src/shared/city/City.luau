@@ -13,7 +13,7 @@ export type State = {
 }
 export type Need = { id: string, have: number, need: number }
 
-local MAX = 1e12
+local MAX = 1e45
 
 local City = {}
 
@@ -103,9 +103,14 @@ function City.priceCut(state: State): number
 	return sum(state, "prices")
 end
 
+-- How many times as much everything costs and pays as in the first city.
+function City.scale(state: any): number
+	return config.scale ^ math.min(state.moves or 0, config.mostMoves)
+end
+
 -- Cash to begin a city with, on top of what everybody gets.
 function City.startCash(state: State): number
-	return sum(state, "start")
+	return sum(state, "start") * City.scale(state)
 end
 
 -- What the time between two ordinary clients is multiplied by. Special bands have their own clock
@@ -122,9 +127,10 @@ end
 
 -- Moving ---------------------------------------------------------------------------
 
--- Brand Equity for leaving a city in which clients paid this much.
-function City.equityFor(revenue: number): number
-	return math.floor(math.sqrt(math.max(0, revenue) / config.revenuePerPoint))
+-- Brand Equity for leaving this city, by what clients paid in it.
+function City.equityFor(state: State): number
+	local paid = math.max(0, state.revenue) / City.scale(state)
+	return math.floor((paid / config.equity.per) ^ config.equity.power)
 end
 
 -- Where the player may move: on through the list the first time, then anywhere else.

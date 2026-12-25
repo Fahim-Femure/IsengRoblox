@@ -16,7 +16,7 @@ local quests = {
 	unlockStage = 2,
 	dailyCount = 3,
 	weeklyCount = 1,
-	-- Rewards, and the goal of "earn", grow with the player's highest studio stage.
+	-- Rewards, and the goal of "earn", grow with the player's highest studio stage, on top of economy/Scale.
 	scale = { 1, 2, 4, 8, 14 },
 
 	daily = {

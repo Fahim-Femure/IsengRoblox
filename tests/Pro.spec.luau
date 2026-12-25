@@ -53,7 +53,7 @@ end
 
 local function owner()
 	local data = Starter.furnished(ctx)
-	data.cash, data.reputation, data.city.sessions = 1e7, 1e5, 1
+	data.cash, data.reputation, data.city.sessions = 1e9, 1e5, 1
 	for _, id in { "practice_room", "band_room", "recording_studio", "pro_studio" } do
 		assert(Starter.build(data, ctx, id), id)
 	end
@@ -282,13 +282,14 @@ return function(T)
 
 		T.it("training costs Cash and the studio it takes", function()
 			local data = Starter.furnished(ctx)
-			data.cash, data.reputation, data.city.sessions = 1e7, 1e5, 1
+			data.cash, data.reputation, data.city.sessions = 1e9, 1e5, 1
 			local function train()
 				local before = data.cash
 				local cost, err = Actions.train(data, ctx, "technician")
 				T.eq(data.cash, before - (cost or 0))
 				return cost or err
 			end
+			local steps = ctx.staff.technician.upgrades
 			T.eq(select(2, Actions.train(data, ctx, "drummer")), "UNKNOWN_ITEM")
 			T.eq(train(), "NOT_OWNED")
 			assert(Starter.build(data, ctx, "practice_room"), "practice")
@@ -297,14 +298,14 @@ return function(T)
 			T.eq(train(), "NEEDS_BIGGER_STUDIO")
 			assert(Starter.build(data, ctx, "band_room"), "band")
 			assert(Starter.build(data, ctx, "recording_studio"), "recording")
-			T.eq(train(), 8000)
+			T.eq(train(), steps[1].price)
 			T.eq(Actions.workOf(data, ctx, "technician"), 4)
 			T.eq(train(), "NEEDS_BIGGER_STUDIO")
 			assert(Starter.build(data, ctx, "pro_studio"), "pro")
-			data.cash = 29999
+			data.cash = steps[2].price - 1
 			T.eq(train(), "NOT_ENOUGH_CASH")
-			data.cash = 30000
-			T.eq(train(), 30000)
+			data.cash = steps[2].price
+			T.eq(train(), steps[2].price)
 			T.eq(Actions.workOf(data, ctx, "technician"), 8)
 			T.eq(train(), "TOP_LEVEL")
 			T.eq(Schema.migrate(data).staff.technician.level, 3)

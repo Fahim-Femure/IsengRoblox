@@ -1079,3 +1079,23 @@ Daftar permintaan pemilik ada di `REVISI_1.md`. Rincian diputuskan sesi utama; p
 13. **Tambahan:** tombol interaksi "E" dan huruf papan memakai gaya game (`world/Prompts`).
 14. **Diperiksa tanpa Studio:** `tests/lib/Offline` menjalankan pembangun peta dan skrip klien dengan tipe Roblox dari Lune. `tests/Map` mencari lubang di tanah dan benda di jalur klien; `tests/Client` memuat semua skrip serta membuka HUD, daftar, dan kereta. `tools/look`, `tools/screen`, dan `tools/icons` menggambarnya.
 15. **Belum diuji:** semuanya di Studio dan di HP. Paling perlu dilihat: terbang, lari, klien duduk dengan model asli, ketukan pada tombol interaksi di layar sentuh, dan kelancaran di HP, karena jumlah bagian peta bertambah banyak.
+
+## 2026-12-25 — D54. Revisi 2: plot bebas, studio nyata, uang yang tumbuh
+
+Daftar permintaan pemilik ada di `REVISI_2.md`. Rincian diputuskan sesi utama; pemilik boleh membatalkan. Atas permintaan pemilik, **tidak ada yang dicoba di Studio**.
+
+1. **Uang** ditulis 950, 1.25K, 3.4M, 7B, 1.2T, Qa, Qi, dan seterusnya (`economy/Money`), selalu tiga angka dan tidak pernah lebih dari yang ada. Harga besar dibulatkan supaya label menyebut seluruh harganya. Dompet menghitung naik atau turun.
+2. **Angkanya memang tumbuh.** Klien di studio yang lebih besar membayar 5, 40, 600, dan 10.000 kali lipat; harga studio, alat, dan pelatihan staf mengikuti. Setiap kota berikutnya membuat semua harga dan bayaran 1.000 kali lipat, paling banyak delapan kali. Hadiah quest, alat band, paket Cash, dan ganti gaya ikut tumbuh lewat `economy/Scale`. Menurut `tools/pace` dengan staf: Practice Room menit 9, Band Room 35, Recording Studio 83, Pro Studio sekitar 129. Juta pertama sekitar menit 90, miliar di kota kedua, triliun di kota ketiga.
+3. **Brand Equity** dihitung dari bayaran kota itu tanpa kelipatan kotanya, dengan pangkat 0,22 dan bukan akar, supaya angka besar tidak membanjiri bonus. Hasilnya tetap 8 sampai 13 per kota.
+4. **Plot** 320 × 140, seluruhnya milik pemain sejak awal. Studio ditaruh, diputar, dipindah, dan dijual sendiri (`plot/Site`, `BuildService`, `BuildController`). Rinciannya di `MAP.md` §8.
+5. **Tanpa batas jumlah dan jenis.** Urutan studio dan syarat reputasinya dihapus; batasnya Cash dan luas plot. Studio kedua dari jenis yang sama lebih mahal, lalu 1,6 kali setiap kalinya. Menjual mengembalikan separuh harga studio terakhir dari jenis itu, alatnya kembali ke pemain, dan studio terakhir tidak bisa dijual. Studio yang sedang dipakai klien tidak bisa dipindah atau dijual.
+6. **Garage Booth pertama gratis** dan ditaruh sendiri oleh pemain. Itu langkah baru di tutorial, setelah memilih plot. Sesudah pindah kota berlaku hal yang sama.
+7. **Simpanan versi 6:** studio punya id sendiri (`garage_booth`, `garage_booth_2`) dan tempat. Studio dari simpanan lama berdiri di tempat lamanya.
+8. **Klien** mengitari bangunan di mana pun letaknya. Karena plot lebih lebar, perjalanan dari stasiun paling lama 20 detik.
+9. **Studio meniru tempat rekaman nyata:** garasi bata, bangunan blok rendah di tepi jalan, toko bata di sudut dengan neon, rumah kota putih, dan menara bundar. Dindingnya berperedam. Modul dinding lama (`SM_Wall_*`, `SM_Floor_*`, `SM_AcousticPanel`) dan model lahan (`SM_Parcel_*`) tidak dipakai lagi.
+10. **Tanpa kedip:** plot dibangun per bagian dan hanya yang berubah disentuh. Yang baru dirakit di layar semua orang, dari dinding sampai atap; yang dipindah atau dijual tenggelam dulu. Alat yang digeser tetap benda yang sama.
+11. **Colokan dan kabel** seperti aslinya. Mengarahkan kursor memunculkan teks melayang: nama, jenis colokan, gunanya, tersambung ke mana, dan cocok atau tidak dengan kabel di tangan. Di HP teksnya muncul saat kabel ditarik.
+12. **Aura** di pedestal menurut grade (`config/auras`): Rare satu cincin dan percikan, sampai Mythical dengan lingkaran berputar, berkas cahaya, dan warna yang bergeser. Pemain yang mematikan animasi di Roblox melihatnya diam.
+13. **Pemotret:** 3 sampai 10 warga kota datang mendahului band istimewa, berjajar di jalurnya sampai Green Room, ikut ke pintu studio, dan pulang saat musik mulai. Mereka bukan klien dan tidak mengubah peluang band (D13).
+14. **Diperiksa tanpa Studio:** aturan tempat, jalur, uang, dan simpanan punya tes sendiri; bangunan, colokan, perakitan, dan aura dijalankan dengan tipe Roblox dari Lune dan digambar dengan `tools/look`.
+15. **Belum diuji:** semuanya di Studio dan di HP. Paling perlu dilihat: menaruh studio dengan mouse dan jari, atap yang menyingkir, animasi perakitan, teks melayang, dan kelancaran di HP. Satu plot dengan kelima studio dan alatnya sekitar 2.000 bagian.

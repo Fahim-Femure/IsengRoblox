@@ -10,10 +10,15 @@ local Quote = {}
 -- `archetype` as clients/Style gives it for the studio it would go to; `city`, `perks` and `boosts` as in the
 -- player's state.
 function Quote.cash(archetype: any, economy: any, city: any, perks: Robux.Perks, boosts: Robux.Boosts): number
-	return Economy.payout(archetype.basePay, economy.thresholds.bonus, economy.satisfactionMult, {
-		prestige = City.payBonus(city),
-		pass = Robux.payShare(perks, boosts),
-	})
+	return Economy.payout(
+		archetype.basePay * City.scale(city),
+		economy.thresholds.bonus,
+		economy.satisfactionMult,
+		{
+			prestige = City.payBonus(city),
+			pass = Robux.payShare(perks, boosts),
+		}
+	)
 end
 
 return Quote

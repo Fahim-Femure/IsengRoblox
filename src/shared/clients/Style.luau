@@ -56,9 +56,9 @@ function Style.overshoot(archetype: Types.Archetype, signalScore: number): numbe
 	return math.clamp((signalScore - archetype.targetSignal) * more.perPoint, 0, more.max)
 end
 
--- Cash to give a studio of this price another style.
+-- The share of its price that another style for a studio costs (Actions.styleCost has the least it costs).
 function Style.switchCost(studioPrice: number): number
-	return math.max(styles.switchMin, math.floor(studioPrice * styles.switchShare + 0.5))
+	return math.floor(studioPrice * styles.switchShare + 0.5)
 end
 
 return Style

@@ -118,3 +118,32 @@ Revisi pemilik atas D23. Gedung 5 lantai dibatalkan karena plotnya terasa sempit
 ### 7.5 Hasil ART2D dan gerbang persetujuan
 - **R1** (disetujui pemilik): denah plot penuh, 5 tahap pertumbuhan + tampak 3/4 tahap 1, 3, 5, diagram kamera & POV. File di `art/concept/map/expand/`, halaman Figma "Plot melebar (D24)".
 - **R2** (disetujui pemilik, D25): denah server baru 984 × 200 (6 plot 260 × 88, celah 16, area bersama tetap dari D22), tampak malam, dan fasad studio per tier. Tabel §7.4, ukuran server, dan posisi area bersama dicatat di D25.
+
+## 8. Plot bebas (D54, menggantikan §7.1, §7.2, dan §7.4)
+
+Pemain menaruh studionya sendiri, sebanyak dan sejenis apa pun, selama muat. Tidak ada lagi lahan per tahap: seluruh plot milik pemain sejak awal.
+
+| Hal | Nilai |
+|---|---|
+| Plot | 320 × 140 (tadinya 260 × 88). Tengahnya di x 160 |
+| Tidak boleh dibangun | halaman depan x 124–208, z 0–44; lobi dan Green Room x 160–208, z 44–82; 4 stud pertama sepanjang trotoar |
+| Grid | 2 stud, putaran per 90 derajat |
+| Jarak | 2 antar-studio, 2 ke tepi plot, 6 bebas di depan pintu |
+| Jalan | semua pintu harus tetap bisa dicapai dari gerbang |
+| Meja gambar (membuka daftar bangun) | x 130, z 39 |
+| Lobi | muncul bersama studio kedua |
+| Stasiun klien | x −8 dan 328 |
+
+Aturannya di `src/shared/plot/Site.luau`, dipakai server dan klien; angkanya di `config/plot`. Rumput tetap berisi pohon sampai ada yang dibangun di situ, dan jalan setapak ke tiap pintu dibuat sendiri mengitari bangunan.
+
+**Bangunan studio** (`src/server/lib/Shells.luau`), masing-masing meniru jenis tempat rekaman yang nyata, tanpa nama atau logo:
+
+| Studio | Bentuk | Dalam |
+|---|---|---|
+| Garage Booth 24 × 24 | garasi bata, atap pelana, pintu gulung | busa, selimut, bass trap |
+| Practice Room 28 × 24 | bangunan blok rendah di tepi jalan, kanopi seng, papan di atap | panel kain, difuser kayu |
+| Band Room 32 × 28 | toko bata di sudut, jendela besar, papan neon tegak, lantai atas | kain merah, busa, difuser kayu |
+| Recording Studio 40 × 32 | rumah kota putih, jendela geser, tiang teras, pagar besi, cerobong | difuser sepanjang dinding belakang, lampu REC |
+| Pro Studio 48 × 36 | menara bundar bersirip dengan tiang lampu | difuser berlampu, panel gelap dan emas |
+
+§7.3 butir 2 dan 3 (tanpa atap, sisi depan rendah) tidak berlaku lagi: atap menyingkir di layar pemain yang sedang di dalam, dan sisi depan ikut memudar dalam tampilan dekat (`client/world/Roofs`).

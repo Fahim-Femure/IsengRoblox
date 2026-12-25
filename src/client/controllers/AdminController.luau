@@ -254,7 +254,10 @@ function pages.robux(state: any): { any }
 		)
 	end
 	for _, product in robuxConfig.products do
-		table.insert(rows, send("cash", product.name, product.about, "Get", "product", product.key))
+		local about = if product.cash
+			then HudView.short(product.cash * state.moneyScale) .. " Cash. " .. product.about
+			else product.about
+		table.insert(rows, send("cash", product.name, about, "Get", "product", product.key))
 	end
 	return rows
 end

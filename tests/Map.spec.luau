@@ -242,6 +242,15 @@ return function(T)
 			build()
 			T.eq(new(), "")
 			T.near((body.CFrame.Position - before).Magnitude, 1, 1e-3)
+			-- New gear is announced, also in a studio that was announced itself; what is put away does not vanish.
+			local extra = Actions.buy(data, ctx, "buy_poster_band").itemId
+			T.truthy(Actions.place(data, ctx, extra, built.studioId, 12, 23, 0))
+			build()
+			T.eq(new(), extra)
+			mark()
+			Actions.unplace(data, ctx, extra)
+			build()
+			T.truthy(world:FindFirstChild("Leaving"):FindFirstChild(extra))
 			-- A studio that moves is put up again where it stands now; the others are left alone.
 			T.truthy(Actions.relocate(data, built.studioId, { x = 100, z = 110, r = 0 }, false))
 			build()

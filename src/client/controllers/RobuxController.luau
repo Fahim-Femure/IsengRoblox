@@ -81,7 +81,9 @@ local function rowOf(entry: any, state: any): any?
 	end
 	local pass = isPass(entry)
 	local owned = pass and state.perks[entry.key] == true
-	local sub = entry.about
+	local sub = if entry.cash
+		then HudView.short(entry.cash * state.moneyScale) .. " Cash, right away. " .. entry.about
+		else entry.about
 	local left = state.boosts[entry.key]
 	if left then
 		sub = "On now, "
@@ -118,7 +120,7 @@ render = function()
 		return
 	end
 	local rows: { any } = {}
-	local pack = if missing then Robux.packFor(missing) else nil
+	local pack = if missing then Robux.packFor(missing / state.moneyScale) else nil
 	if missing and pack then
 		table.insert(rows, {
 			text = "You need " .. HudView.short(missing) .. " more Cash",
@@ -156,7 +158,7 @@ local function onBought(key: string)
 		return
 	end
 	local text = if entry.cash
-		then "Thank you! " .. HudView.short(entry.cash) .. " Cash is in your wallet."
+		then "Thank you! The Cash is in your wallet."
 		elseif entry.minutes then entry.name .. " is on! " .. entry.about
 		else entry.name .. " is yours. Thank you!"
 	HudController.showMessage(text, "success", NEWS_SECONDS)

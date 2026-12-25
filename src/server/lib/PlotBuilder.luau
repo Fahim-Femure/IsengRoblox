@@ -132,40 +132,6 @@ function PlotBuilder.studioFrame(frame: CFrame, site: any): CFrame
 		* CFrame.new(-site.w / 2, 0, -site.d / 2)
 end
 
--- Over the door, once styles are open: what the studio is known for, or that the owner can choose.
-local function buildStyleSign(sframe: CFrame, studio: any, data: any, ctx: any, folder: Instance)
-	if not Actions.stylesOpen(data, ctx) then
-		return
-	end
-	local style = Style.get(Actions.styleOf(data, studio.id))
-	local value = if style then style.id else "none"
-	local old = folder:FindFirstChild("StyleSign")
-	if old then
-		if old:GetAttribute("Style") == value then
-			return
-		end
-		old:Destroy()
-	end
-	local middle, at = studio.size[1] / 2, Shells.SIGN
-	local face = if style then hex(style.accent) else CHALK
-	local board = boxIn(
-		sframe,
-		"StyleSign",
-		middle - 4.4,
-		at.low,
-		at.front,
-		middle + 4.4,
-		at.high,
-		at.back,
-		face,
-		folder
-	)
-	board.CanCollide = false
-	board:SetAttribute("Style", value)
-	board:SetAttribute("StudioId", studio.id)
-	boardText(board, if style then string.upper(style.displayName) else "PICK A STYLE")
-end
-
 -- Just inside a studio's door, looking in. The floor there is always free (studio/Layout).
 function PlotBuilder.doorway(index: number, site: any): CFrame
 	local frame = PlotBuilder.plotFrame(index)
@@ -458,6 +424,48 @@ local function buildLawn(making: Making, sites: { any })
 	keepOnly(making, lawn, names)
 end
 
+-- Over the door, once styles are open: what the studio is known for, or that the owner can choose.
+local function buildStyleSign(
+	making: Making,
+	sframe: CFrame,
+	studio: any,
+	data: any,
+	ctx: any,
+	folder: Instance
+)
+	if not Actions.stylesOpen(data, ctx) then
+		return
+	end
+	local style = Style.get(Actions.styleOf(data, studio.id))
+	local value = if style then style.id else "none"
+	local old = folder:FindFirstChild("StyleSign")
+	if old then
+		if old:GetAttribute("Style") == value then
+			return
+		end
+		dismiss(making, old)
+	end
+	local middle, at = studio.size[1] / 2, Shells.SIGN
+	local face = if style then hex(style.accent) else CHALK
+	local board = boxIn(
+		sframe,
+		"StyleSign",
+		middle - 4.4,
+		at.low,
+		at.front,
+		middle + 4.4,
+		at.high,
+		at.back,
+		face,
+		folder
+	)
+	board.CanCollide = false
+	born(making, board)
+	board:SetAttribute("Style", value)
+	board:SetAttribute("StudioId", studio.id)
+	boardText(board, if style then string.upper(style.displayName) else "PICK A STYLE")
+end
+
 local function buildStudios(making: Making, data: any, ctx: any, sites: { any })
 	local studios = holder(making.folder, "Studios")
 	local names: { [string]: boolean } = {}
@@ -476,13 +484,15 @@ local function buildStudios(making: Making, data: any, ctx: any, sites: { any })
 				Shells.build(sframe, studio, new)
 			end
 		)
-		buildStyleSign(sframe, studio, data, ctx, folder)
+		buildStyleSign(making, sframe, studio, data, ctx, folder)
 		local placed = Inventory.placedIn(data.inventory, site.id)
 		local isNew = folder:FindFirstChild("Items") == nil -- then the gear comes with the room
 		Gear.update(sframe, studio, placed, ctx.catalog.devices, holder(folder, "Items"), function(model)
 			if not isNew then
 				born(making, model)
 			end
+		end, function(model)
+			dismiss(making, model)
 		end)
 	end
 	keepOnly(making, studios, names)

@@ -34,9 +34,9 @@ local function crewText(state: any): string
 	return table.concat(names, " and ") .. (if #names == 1 then " works" else " work") .. " from the start"
 end
 
--- What a bonus does at this level.
-function CityText.effect(bonusId: string, level: number): string
-	local state: any = { bonuses = { [bonusId] = level } }
+-- What a bonus does at this level, for somebody who has moved this often.
+function CityText.effect(bonusId: string, level: number, moves: number?): string
+	local state: any = { bonuses = { [bonusId] = level }, moves = moves or 0 }
 	if bonusId == "pay" then
 		return "Clients bring " .. percent(City.payBonus(state)) .. " more Cash and reputation"
 	elseif bonusId == "start" then

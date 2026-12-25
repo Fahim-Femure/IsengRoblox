@@ -4,7 +4,7 @@ Dikerjakan saat pemilik tidak di laptop. Aturan sama dengan `REVISI_1.md`: **tan
 
 Tandai `[x]` begitu poinnya di-commit. Kalau pekerjaan terputus, lanjutkan dari poin pertama yang belum bertanda.
 
-- [ ] 1. Uang tampil sebagai K, M, B, T, dan seterusnya, dan angkanya memang tumbuh sampai ke sana.
+- [x] 1. Uang tampil sebagai K, M, B, T, dan seterusnya, dan angkanya memang tumbuh sampai ke sana.
 - [x] 2. Plot lebih luas; pemain menempatkan dan memindahkan studionya sendiri.
 - [x] 3. Jumlah dan jenis studio tidak dibatasi; batasnya hanya luas plot.
 - [x] 4. Studio meniru studio rekaman nyata: bentuk luar, atap, peredam di dinding dalam.
@@ -12,8 +12,8 @@ Tandai `[x]` begitu poinnya di-commit. Kalau pekerjaan terputus, lanjutkan dari 
 - [x] 6. Colokan dan kabel realistis, dengan teks melayang saat kursor diarahkan.
 - [x] 7. Aura di pajangan, makin tinggi grade makin kuat.
 - [x] 8. NPC memotret band istimewa di sepanjang jalan sampai ke studio.
-- [ ] 9. Ekonomi disetel ulang dengan `tools/pace`.
-- [ ] 10. D54 di `DECISIONS.md`, HANDOFF, MAP, laporan penutup.
+- [x] 9. Ekonomi disetel ulang dengan `tools/pace`.
+- [x] 10. D54 di `DECISIONS.md`, HANDOFF, MAP, laporan penutup.
 
 ## Rancangan
 
@@ -26,3 +26,9 @@ Tandai `[x]` begitu poinnya di-commit. Kalau pekerjaan terputus, lanjutkan dari 
 **Jalan klien.** Klien berjalan mengitari studio dengan `FloorRoute`, karena letak studio tidak lagi tetap.
 
 **Tanpa kedip (5).** Plot dibangun per bagian dengan tanda tangan; hanya yang berubah dibangun ulang. Bagian baru dirakit di layar pemain (`client/world/Assemble`).
+
+## Hasil
+
+Semua poin selesai dan di-commit di `m3-prestige`, tidak di-push. Ringkasannya di `DECISIONS.md` D54. Tidak ada yang dicoba di Studio.
+
+**Rujukan bentuk studio.** Yang ditiru gayanya, tanpa nama atau logo: Abbey Road di London (rumah kota bergaya Georgia), menara Capitol di Hollywood (gedung bundar 13 lantai), Muscle Shoals Sound di Alabama (bangunan blok beton satu lantai), dan Sun Studio di Memphis (bangunan bata di sudut dengan neon). Garage Booth memakai garasi bata biasa.

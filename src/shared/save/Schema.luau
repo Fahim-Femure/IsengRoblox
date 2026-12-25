@@ -54,7 +54,7 @@ export type Data = {
 }
 
 local CURRENT_VERSION = 6
-local MAX_CASH = 1e12 -- far above any legitimate balance; a guard against corrupted values
+local MAX_CASH = 1e45 -- far above any legitimate balance; a guard against corrupted values
 
 local Schema = {}
 Schema.CURRENT_VERSION = CURRENT_VERSION

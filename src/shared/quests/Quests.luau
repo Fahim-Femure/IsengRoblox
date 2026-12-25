@@ -3,6 +3,7 @@
 -- the same player gets the same quests on every server. Days change at 00:00 UTC, weeks on Monday.
 -- Nothing is lost by staying away: what was finished and not claimed is paid when new quests come.
 local Money = require("../economy/Money")
+local Scale = require("../economy/Scale")
 local Studios = require("../studio/Studios")
 local archetypes = require("../config/archetypes")
 local config = require("../config/quests")
@@ -134,7 +135,7 @@ function Quests.refresh(
 		return false, 0
 	end
 	local state: State = data.quests
-	local scale = config.scale[math.min(stage, #config.scale)]
+	local scale = config.scale[math.min(stage, #config.scale)] * Scale.of(data)
 	local clients = {}
 	for id in servable do
 		table.insert(clients, id)

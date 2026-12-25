@@ -119,6 +119,25 @@ return function(T)
 			end
 		end)
 
+		T.it("new gear drops in, also into a studio that was new a while ago", function()
+			local Assemble, plots, save, show, rules = plotWith(function(data, ctx, Actions)
+				assert(Actions.build(data, ctx, "garage_booth", { x = 60, z = 100, r = 90 }))
+			end)
+			local studio = plots:FindFirstChild("1"):FindFirstChild("Studios"):FindFirstChild("garage_booth")
+			studio:SetAttribute("Born", 1000 - 60)
+			local ctx = rules.context()
+			save.city.sessions = 1
+			local item = rules.buy(save, ctx, "buy_mic_dynamic").itemId
+			assert(rules.place(save, ctx, item, "garage_booth", 12, 14, 0))
+			show()
+			local model = studio:FindFirstChild("Items"):FindFirstChild(item)
+			for part in homes(model) do
+				Assemble.adopt(part, plots)
+			end
+			T.truthy(Assemble.isBusy(model))
+			T.falsy(Assemble.isBusy(studio))
+		end)
+
 		T.it("does not touch what stood there before", function()
 			local Assemble, plots = plotWith(function(data, ctx, Actions)
 				assert(Actions.build(data, ctx, "garage_booth", { x = 60, z = 100, r = 90 }))

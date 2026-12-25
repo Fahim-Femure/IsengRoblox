@@ -19,7 +19,7 @@ export type Product = {
 	id: number,
 	name: string,
 	about: string,
-	cash: number?, -- a pack of Cash
+	cash: number?, -- a pack of Cash, for a new player; it grows with what they earn (Actions.packCash)
 	minutes: number?, -- a boost, for this long; only while the player plays
 	share: number?, -- as for a pass
 	gap: number?, -- the time between two clients is multiplied by this
@@ -57,9 +57,21 @@ local passes: { Pass } = {
 
 -- Bought as often as the player likes.
 local products: { Product } = {
-	{ key = "cash_small", id = 0, name = "Tip jar", about = "5,000 Cash, right away.", cash = 5000 },
-	{ key = "cash_medium", id = 0, name = "Record deal", about = "25,000 Cash, right away.", cash = 25000 },
-	{ key = "cash_large", id = 0, name = "World tour", about = "120,000 Cash, right away.", cash = 120000 },
+	{ key = "cash_small", id = 0, name = "Tip jar", about = "Packs grow with your studios.", cash = 5000 },
+	{
+		key = "cash_medium",
+		id = 0,
+		name = "Record deal",
+		about = "Packs grow with your studios.",
+		cash = 25000,
+	},
+	{
+		key = "cash_large",
+		id = 0,
+		name = "World tour",
+		about = "Packs grow with your studios.",
+		cash = 120000,
+	},
 	{
 		key = "boost",
 		id = 0,

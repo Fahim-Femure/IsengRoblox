@@ -51,6 +51,13 @@ local function count(map)
 	return n
 end
 
+-- Brand Equity for a city in which clients paid this much.
+local function paidFor(revenue, moves)
+	local state = City.new()
+	state.revenue, state.moves = revenue, moves or 0
+	return City.equityFor(state)
+end
+
 -- All levels of a bonus, paid for.
 local function full(data, id)
 	data.city.equity += 1000
@@ -141,13 +148,18 @@ return function(T)
 		T.it("leaves everything behind but the collection, the name and the memories", function()
 			local data = ready()
 			local gained = Actions.move(data, ctx, "jazz")
-			T.eq(gained, City.equityFor(200000))
+			T.eq(gained, paidFor(200000))
+			T.truthy(gained > 0)
 			T.eq(data.city.equity, gained)
 			T.eq(data.city.id, "jazz")
 			T.eq(data.city.moves, 1)
 			T.eq(data.city.sessions, 0)
 			T.eq(data.city.revenue, 0)
-			T.eq(data.cash, economy.startingCash)
+			T.eq(
+				data.cash,
+				economy.startingCash * config.scale,
+				"as much as the first city gave, for its prices"
+			)
 			T.eq(data.reputation, 0)
 			T.eq(Actions.stageOf(data, ctx), 0)
 			T.eq(count(data.studios), 0, "new land, with nothing on it")
@@ -174,9 +186,9 @@ return function(T)
 			data.quests.daily = {
 				{ id = "d_sessions", goal = 20, progress = 20, cash = 111, reputation = 3, claimed = false },
 			}
-			local before = City.equityFor(data.city.revenue)
+			local before = City.equityFor(data.city)
 			Actions.move(data, ctx, "jazz")
-			T.eq(data.cash, economy.startingCash + 111)
+			T.eq(data.cash, economy.startingCash * config.scale + 111)
 			T.eq(data.city.equity, before)
 		end)
 
@@ -205,19 +217,54 @@ return function(T)
 		end)
 
 		T.it("Brand Equity: more for more, but less and less of it", function()
-			T.eq(City.equityFor(0), 0)
+			T.eq(paidFor(0), 0)
 			local last, step = 0, math.huge
 			for i = 1, 6 do
-				local now = City.equityFor(i * 200000)
+				local now = paidFor(i * 200000)
 				T.truthy(now >= last)
 				T.truthy(now - last <= step + 1, "slower and slower")
 				last, step = now, math.max(now - last, 1)
 			end
-			T.truthy(City.equityFor(200000) >= 1 + 2, "the first move buys something to notice")
+			T.truthy(paidFor(200000) >= 1 + 2, "the first move buys something to notice")
+			T.truthy(paidFor(1e12) < 300, "however rich somebody is")
+			T.eq(
+				paidFor(2e8 * config.scale ^ 3, 3),
+				paidFor(2e8),
+				"the same work is worth the same in every city"
+			)
 		end)
 	end)
 
 	T.describe("A new city", function()
+		T.it("everything costs and pays as many times more, so it is played the same", function()
+			local first, later = Starter.furnished(ctx), Starter.furnished(ctx)
+			later.city.moves = 2
+			local times = config.scale ^ 2
+			T.eq(City.scale(later.city), times)
+			for id in ctx.shop do
+				T.near(
+					Actions.price(later, ctx, id) or 0,
+					(Actions.price(first, ctx, id) or 0) * times,
+					times * 10,
+					id
+				)
+			end
+			for _, typeId in { "garage_booth", "practice_room", "pro_studio" } do
+				T.eq(Actions.studioPrice(later, typeId), Actions.studioPrice(first, typeId) * times)
+				T.eq(
+					Actions.staffPrice(later, ctx, "technician"),
+					Actions.staffPrice(first, ctx, "technician") * times
+				)
+			end
+			local good = { signalScore = 90, items = {} }
+			local a = Actions.settle(first, ctx, archetypes[1], good, 10)
+			local b = Actions.settle(later, ctx, archetypes[1], good, 10)
+			T.near(b.pay / a.pay, times, times * 0.02)
+			later.city.moves = 1000
+			T.eq(City.scale(later.city), config.scale ^ config.mostMoves, "it ends somewhere")
+			T.truthy(Actions.studioPrice(later, "pro_studio") < 1e40, "and can still be written")
+		end)
+
 		T.it("nobody comes until a studio can take somebody, whatever gear it has", function()
 			local data = ready()
 			Actions.move(data, ctx, "jazz")
@@ -358,7 +405,7 @@ return function(T)
 			T.truthy(more > 0)
 			T.eq(data.cash, before + more)
 			Actions.move(data, ctx, "jazz")
-			T.eq(data.cash, economy.startingCash + more)
+			T.eq(data.cash, (economy.startingCash + more) * config.scale)
 		end)
 
 		T.it("crew: they work at once, and come along", function()

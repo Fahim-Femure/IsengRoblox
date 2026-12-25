@@ -33,7 +33,8 @@ local function announce(player: Player, product: any, robux: number)
 		return
 	end
 	if product.cash then
-		EconomyService.logCash(player, false, product.cash, data.cash, "IAP", product.key)
+		local cash = Actions.packCash(data, product.key)
+		EconomyService.logCash(player, false, cash, data.cash, "IAP", product.key)
 	end
 	if product.gap then
 		ClientService.hurry(player)

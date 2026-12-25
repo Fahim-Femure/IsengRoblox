@@ -139,12 +139,18 @@ local function jobOf(root: Instance, kind: string): Job
 	return job
 end
 
+-- Made a moment ago, so that it is still put together before the eyes of the player.
+local function isNew(inst: Instance): boolean
+	local born = inst:GetAttribute("Born")
+	return typeof(born) == "number" and Workspace:GetServerTimeNow() - born <= Assembly.TOO_LATE
+end
+
 -- The new thing a part belongs to, and which section of it. `top`: the folder of all plots.
 local function rootOf(part: Instance, top: Instance): (Instance?, string?)
 	local at: Instance? = part
 	local root, section, below = nil, nil, part
 	while at and at ~= top do
-		if at:GetAttribute("Born") then
+		if isNew(at) then
 			root, section = at, if below == at then nil else below.Name -- the outermost: gear comes with its room
 		end
 		below = at
@@ -161,16 +167,12 @@ local function adopt(part: Instance, plots: Instance)
 	if not root then
 		return
 	end
-	local born = root:GetAttribute("Born")
-	if typeof(born) ~= "number" or Workspace:GetServerTimeNow() - born > Assembly.TOO_LATE then
-		return
-	end
 	local parent = root.Parent
-	local kind = if root:IsA("Model")
+	local kind = if root:IsA("Model") or root:IsA("BasePart")
 		then "item"
 		elseif parent and parent.Name == "Studios" then "studio"
 		else "ground"
-	local isNew = jobs[root] == nil
+	local isFirst = jobs[root] == nil
 	local job = jobOf(root, kind)
 	local home = part.CFrame
 	-- Gear lands as one piece.
@@ -195,7 +197,7 @@ local function adopt(part: Instance, plots: Instance)
 				dust(home, part.Size, PUFFS)
 			end
 		end)
-	elseif kind == "item" and isNew then
+	elseif kind == "item" and isFirst then
 		task.delay(0.3, function()
 			if part.Parent then
 				dust(home - Vector3.new(0, home.Position.Y - 0.8, 0), Vector3.new(1, 0, 1), 4)

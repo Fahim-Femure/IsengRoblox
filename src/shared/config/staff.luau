@@ -12,25 +12,25 @@ local staff: { Types.StaffDef } = {
 		id = "technician",
 		title = "Technician",
 		job = "Plugs in every cable your clients need.",
-		price = 1800,
+		price = 9000,
 		npc = { id = "c10", name = "Omar", skin = "#A87752", top = "#6E6A74", bottom = "#6E6A74" },
 		at = { x = 186.6, z = 54 },
 		look = { x = -1, z = 0 },
 		work = { 2, 4, 8 }, -- cables plugged or unplugged per second
 		says = { "2 cables per second", "4 cables per second", "8 cables per second" },
-		upgrades = { { price = 8000, stage = 4 }, { price = 30000, stage = 5 } },
+		upgrades = { { price = 300000, stage = 4 }, { price = 40000000, stage = 5 } },
 	},
 	{
 		id = "receptionist",
 		title = "Receptionist",
 		job = "Takes clients and starts sessions in studios that are ready.",
-		price = 3000,
+		price = 15000,
 		npc = { id = "c05", name = "Clara", skin = "#7E573B", top = "#FAF6EF", bottom = "#45434A" },
 		at = { x = 176, z = 60.8 },
 		look = { x = 0, z = -1 },
 		work = { 15, 11, 9 }, -- seconds for each client, once to let them in and once to start
 		says = { "15 seconds per client", "11 seconds per client", "9 seconds per client" },
-		upgrades = { { price = 12000, stage = 4 }, { price = 45000, stage = 5 } },
+		upgrades = { { price = 450000, stage = 4 }, { price = 60000000, stage = 5 } },
 	},
 }
 

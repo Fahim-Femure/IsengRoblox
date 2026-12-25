@@ -40,6 +40,7 @@ Semua alat dan ruangan sejak Band Room masih berbentuk balok (`src/shared/ui/Sto
    - Perintah desain ART2D untuk alat gelombang C dan D. Id, colokan, dan ukurannya ada di `config/devices.luau` dan `config/deviceVisuals.luau`.
 5. **M3** di cabang `m3-prestige`: rencana disetujui (D47), gelombang A (band istimewa, D48), B (koleksi dan pajangan, D49), dan C (pindah kota, D50) selesai. Kode gelombang D (monetisasi, D51) siap, sudah diuji di Studio, dan tersembunyi selama id di `config/robux` masih 0. Berikutnya: pemilik menerbitkan game dan membuat pass serta produk dengan `PANDUAN_ROBUX.md`. Perbaikan dari pengujian masuk ke `m2-alpha`, lalu digabung ke `m3-prestige`.
    - **Revisi 1 (D53, `REVISI_1.md`) selesai dikodekan di `m3-prestige`, belum dicoba di Studio.** Untuk revisi, pemilik meminta tanpa uji coba di Studio. Berikutnya: pemilik mencoba dengan menu admin (tombol mahkota), lalu memperbaiki yang ditemukan.
+   - **Revisi 2 (D54, `REVISI_2.md`) selesai dikodekan di `m3-prestige`, belum dicoba di Studio dan belum di-push.** Plot bebas, studio meniru yang nyata, uang sampai triliunan, colokan realistis, aura, dan pemotret band. Ekonominya berubah total, jadi angka di `PLAYTEST_M2.md` tidak berlaku untuk cabang ini.
 6. Gabungkan `m2-alpha` ke `main` setelah playtest dan persetujuan pemilik.
 
 **Sesi desain ART2D** (di akun lama) mengerjakan cabang `art-2d-concepts`. Gambar drum kit dan bass menunggu persetujuan pemilik; keyboard, mixer 8ch, power strip 6, dan ruangan Band Room belum digambar. Perintahnya: `HANDOFF_ART2D_M2.md`. Alat gelombang C dan D belum punya perintah desain.
@@ -66,15 +67,17 @@ Sebelum commit: tes lulus, `stylua --check`, `selene`, dan `rojo build` bersih, 
 | `src/shared/config/` | Semua angka dan daftar: alat, klien, harga, studio, gaya, staf, quest, tata letak plot dan toko |
 | `src/shared/signal/` | Aturan kabel, skor, petunjuk (`Hints`), penyambung otomatis (`AutoPatch`) |
 | `src/shared/clients/` | Antrean, sesi, tempat berdiri, pilihan studio (`Assign`), kecocokan alat (`Fit`), gaya (`Style`), band istimewa (`Bands`) dan jadwalnya (`Encore`) |
-| `src/shared/studio/` | Penempatan bebas (`Layout`), jalan di lantai (`FloorRoute`), akustik |
+| `src/shared/studio/` | Jenis dan id studio (`Studios`), penempatan alat (`Layout`), jalan di lantai (`FloorRoute`), akustik |
+| `src/shared/plot/` | Tempat studio di plot (`Site`), dan urutan perakitan bangunan baru (`Assembly`) |
+| `src/shared/economy/` | Penulisan uang (`Money`), harga dan bayaran (`Economy`), pertumbuhannya (`Scale`) |
 | `src/shared/game/Actions.luau` | Satu-satunya tempat yang mengubah data pemain |
 | `src/shared/tutorial/` | Langkah tutorial (`Tutorial`), dan kalimat serta sasaran sorotannya (`Guide`, D52); digambar oleh `client/controllers/GuideController` dan `client/ui/GuideView` |
 | `src/shared/collection/` | Alat khas band yang dimiliki (`Collection`) dan transaksinya (`Deal`); nomor seri di `src/server/lib/SerialBook` |
 | `src/shared/city/` | Kota, syarat pindah, Brand Equity, dan bonus (`City`); kalimatnya (`CityText`); angkanya di `config/cities` |
 | `src/shared/robux/` | Pass, produk, dan booster (`Robux`), dan pembayaran struk tepat satu kali (`Receipts`); daftarnya di `config/robux`, layanannya `PassService` dan `PurchaseService` |
-| `src/shared/save/Schema.luau` | Simpanan versi 5 dan pemindahan dari versi lama |
+| `src/shared/save/Schema.luau` | Simpanan versi 6 dan pemindahan dari versi lama |
 | `src/server/services/` | Remote dan keadaan server; setiap remote divalidasi dengan `Guard` dan `RateLimit` |
-| `src/server/lib/` | Pembangun plot dan toko, NPC (`ClientFigures`, `ClientGroup`), model (`AssetLibrary`) |
+| `src/server/lib/` | Pembangun plot (`PlotBuilder`: `Yard`, `Shells`, `Gear`, `Sockets`) dan toko, NPC (`ClientFigures`, `ClientGroup`, `FanCrowd`), model (`AssetLibrary`) |
 | `src/client/controllers/`, `ui/`, `world/` | Tampilan saja; server yang memutuskan |
 
 Modul di `src/shared` adalah logika murni tanpa Instance, kecuali `ui/StoreProps`.

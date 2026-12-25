@@ -50,9 +50,10 @@ local list: { Types.StyleDef } = {
 return {
 	list = list,
 	unlockStage = 3, -- they open with this studio
-	-- The first choice is free. Another one costs a share of the studio's price, and at least this much.
+	-- The first choice is free. Another one costs a share of the studio's price, and at least this much, which grows
+	-- with the player (economy/Scale).
 	switchShare = 0.2,
-	switchMin = 500,
+	switchMin = 80,
 	-- How much likelier a client is to come if one of the studios is known for their music.
 	draw = 2,
 }

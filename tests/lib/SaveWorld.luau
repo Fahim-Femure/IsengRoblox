@@ -59,14 +59,17 @@ local fakeOs = {
 
 SaveWorld.wait = fakeTask.wait
 
--- Waits until `condition` holds, at most `seconds` of game time.
+-- Waits until `condition` holds, at most `seconds` of game time. A few seconds are over in milliseconds here, which a
+-- busy computer can sleep through in one go, so everything else gets at least ROUNDS turns before it is too late.
+local ROUNDS = 10
 function SaveWorld.waitFor(condition: () -> boolean, seconds: number): boolean
-	local stop = fakeOs.clock() + seconds
+	local stop, rounds = fakeOs.clock() + seconds, 0
 	while not condition() do
-		if fakeOs.clock() > stop then
+		if fakeOs.clock() > stop and rounds >= ROUNDS then
 			return false
 		end
 		fakeTask.wait()
+		rounds += 1
 	end
 	return true
 end

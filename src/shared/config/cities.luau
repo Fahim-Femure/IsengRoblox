@@ -123,6 +123,9 @@ return {
 	costs = { 1, 2, 3, 4, 5 }, -- Brand Equity for each level of a bonus
 	-- What it takes to move on; sessions count from the last move.
 	needs = { studios = 4, reputation = 1500, sessions = 300 },
-	-- Brand Equity = the root of the Cash clients paid in this city, divided by this.
-	revenuePerPoint = 1500,
+	-- Everything costs and pays this many times as much in every further city, `mostMoves` times at most (D54).
+	scale = 1000,
+	mostMoves = 8,
+	-- Brand Equity = (the Cash clients paid in this city, without its scale, divided by `per`) ^ `power`.
+	equity = { per = 1000, power = 0.22 },
 }

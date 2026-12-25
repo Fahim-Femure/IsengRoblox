@@ -15,9 +15,18 @@ export type Goal = {
 
 local NextStudio = {}
 
--- From the player's state (EconomyService snapshot); nil once they have one of every kind.
-function NextStudio.goal(state: { cash: number, studios: { string } }): Goal?
+-- From the player's state (EconomyService snapshot); nil once they have one of every kind. `kinds`: what the next
+-- one of each costs.
+function NextStudio.goal(state: {
+	cash: number,
+	studios: { string },
+	kinds: { { id: string, price: number } },
+}): Goal?
 	local have: { [string]: boolean } = {}
+	local prices: { [string]: number } = {}
+	for _, kind in state.kinds do
+		prices[kind.id] = kind.price
+	end
 	for _, studioId in state.studios do
 		have[Studios.typeOf(studioId)] = true
 	end
@@ -26,10 +35,10 @@ function NextStudio.goal(state: { cash: number, studios: { string } }): Goal?
 			return {
 				typeId = kind.id,
 				name = kind.displayName,
-				price = kind.price,
+				price = prices[kind.id],
 				cash = state.cash,
 				pay = kind.pay or 1,
-				ready = state.cash >= kind.price,
+				ready = state.cash >= prices[kind.id],
 			}
 		end
 	end

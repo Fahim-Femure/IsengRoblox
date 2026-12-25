@@ -142,9 +142,13 @@ function Aura.new(block: BasePart, gradeId: string, still: boolean?): Drawn?
 	lamp.Range = look.range
 	lamp.Shadows = false
 	lamp.Parent = source
-	if look.outline and block.Parent then
+	-- Round the model of the piece; a folder cannot be outlined.
+	local outlined = if look.outline and block.Parent
+		then block.Parent:FindFirstChildWhichIsA("Model")
+		else nil
+	if outlined then
 		local line = Instance.new("Highlight")
-		line.Adornee = block.Parent
+		line.Adornee = outlined
 		line.FillTransparency = 1
 		line.OutlineColor = tint:Lerp(Color3.new(1, 1, 1), 0.3)
 		line.OutlineTransparency = 0.15

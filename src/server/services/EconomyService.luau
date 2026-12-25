@@ -11,6 +11,7 @@ local City = require(Shared:WaitForChild("city"):WaitForChild("City") :: ModuleS
 local Collection =
 	require(Shared:WaitForChild("collection"):WaitForChild("Collection") :: ModuleScript) :: any
 local Quests = require(Shared:WaitForChild("quests"):WaitForChild("Quests") :: ModuleScript) :: any
+local Scale = require(Shared:WaitForChild("economy"):WaitForChild("Scale") :: ModuleScript) :: any
 local Studios = require(Shared:WaitForChild("studio"):WaitForChild("Studios") :: ModuleScript) :: any
 
 local lib = script.Parent.Parent:WaitForChild("lib")
@@ -101,14 +102,14 @@ local function snapshot(data: any, perks: { [string]: boolean }): any
 		return a.id < b.id
 	end)
 	local staff = {}
-	for staffId, person in ctx.staff do
+	for staffId in ctx.staff do
 		local step = Actions.nextLevel(data, ctx, staffId)
 		table.insert(staff, {
 			id = staffId,
 			level = Actions.levelOf(data, staffId),
 			nextPrice = if step then step.price else nil,
 			nextStage = if step then step.stage else nil,
-			price = person.price,
+			price = Actions.staffPrice(data, ctx, staffId),
 			hired = data.staff[staffId] ~= nil,
 			on = Actions.onDuty(data, staffId),
 		})
@@ -132,7 +133,9 @@ local function snapshot(data: any, perks: { [string]: boolean }): any
 		bandsMet = data.bands.met, -- times each special band came
 		collection = Collection.list(data.collection), -- gear bought from them, the rarest first
 		collectionValue = Collection.value(data.collection),
-		priceCut = City.priceCut(data.city), -- shop prices have it already; for the tags in the store
+		priceCut = City.priceCut(data.city), -- shop prices have both already; for the tags in the store
+		priceScale = City.scale(data.city),
+		moneyScale = Scale.of(data), -- what packs of Cash are multiplied by
 		canSetUp = Actions.canSetUp(data, ctx),
 		tutorialDone = data.tutorial.done, -- nothing is sold for Robux before
 		perks = perks, -- passes, by key
@@ -146,7 +149,7 @@ local function snapshot(data: any, perks: { [string]: boolean }): any
 			choices = City.choices(data.city),
 			needs = City.needs(data.city, Actions.studioCount(data, ctx), data.reputation),
 			ready = Actions.canMove(data, ctx),
-			gain = City.equityFor(data.city.revenue), -- Brand Equity for moving now
+			gain = City.equityFor(data.city), -- Brand Equity for moving now
 		},
 	}
 end

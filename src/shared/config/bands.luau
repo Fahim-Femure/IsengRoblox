@@ -61,7 +61,7 @@ local grades: { Grade } = {
 		minPay = 170,
 		price = 20000,
 		supply = 1500,
-		when = "From your 3rd studio",
+		when = "Once you have a Band Room",
 	},
 	{
 		id = "legendary",
@@ -74,7 +74,7 @@ local grades: { Grade } = {
 		minPay = 230,
 		price = 120000,
 		supply = 500,
-		when = "From your 3rd studio, one per city",
+		when = "Once you have a Band Room, one per city",
 	},
 	{
 		id = "mythical",

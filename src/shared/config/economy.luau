@@ -19,6 +19,10 @@ local economy = {
 		power_strip_4 = { 13, 22 },
 	} :: { [string]: { number } },
 
+	-- How much larger amounts are with the player's largest studio of each stage (economy/Scale): what they earn
+	-- in a minute there, against the numbers in config/quests, bands and robux. Measured with tools/pace.
+	scale = { 1, 3, 35, 600, 7000 },
+
 	-- satisfaction 0..1 maps linearly onto this payout multiplier (GDD 7.2).
 	satisfactionMult = { min = 0.5, max = 1.5 },
 

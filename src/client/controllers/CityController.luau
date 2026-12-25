@@ -115,6 +115,8 @@ local function confirm(cityId: string, sure: boolean)
 	end
 	local color = Theme.color
 	local city, here = City.get(cityId), City.get(state.city.id)
+	local there = table.clone(state.city) -- as it will be after the move
+	there.moves += 1
 	local ask: any = {
 		text = "Leave " .. here.name .. " for good?",
 		sub = "You cannot come back to these studios.",
@@ -163,10 +165,14 @@ local function confirm(cityId: string, sure: boolean)
 			sub = "For bonuses that stay for good. The more your clients paid here, the more you get.",
 		},
 		{
-			text = "You start with "
-				.. HudView.short(economy.startingCash + City.startCash(state.city))
-				.. " Cash",
-			sub = "And an empty Garage Booth. " .. city.about,
+			text = "You start with " .. HudView.short(
+				economy.startingCash * City.scale(there) + City.startCash(there)
+			) .. " Cash",
+			sub = "And new land for your first studio. "
+				.. (if City.scale(there) > City.scale(state.city)
+					then string.format("Everything costs and pays %d times as much there. ", config.scale)
+					else "")
+				.. city.about,
 		},
 	})
 end
@@ -206,10 +212,13 @@ local function bonusRow(state: any, bonus: any): any
 	local cost = City.nextCost(mine, bonus.id)
 	local lines = {}
 	if level > 0 then
-		table.insert(lines, "Now: " .. CityText.effect(bonus.id, level))
+		table.insert(lines, "Now: " .. CityText.effect(bonus.id, level, mine.moves))
 	end
 	if cost then
-		table.insert(lines, (if level > 0 then "Next: " else "") .. CityText.effect(bonus.id, level + 1))
+		table.insert(
+			lines,
+			(if level > 0 then "Next: " else "") .. CityText.effect(bonus.id, level + 1, mine.moves)
+		)
 	end
 	return {
 		text = string.format("%s %d/%d", bonus.name, level, City.MAX_LEVEL),

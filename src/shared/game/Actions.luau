@@ -15,6 +15,7 @@ local Layout = require("../studio/Layout")
 local Quests = require("../quests/Quests")
 local Robux = require("../robux/Robux")
 local Satisfaction = require("../clients/Satisfaction")
+local Scale = require("../economy/Scale")
 local Score = require("../signal/Score")
 local Site = require("../plot/Site")
 local Studios = require("../studio/Studios")
@@ -124,10 +125,11 @@ function Actions.price(data: any, ctx: Context, shopItemId: string): (number?, A
 		if data.cables[item.refId] then
 			return nil, "ALREADY_OWNED"
 		end
-		return Economy.itemCost(item.baseCost, 1, 0, City.priceCut(data.city)), nil
+		return Economy.itemCost(item.baseCost * City.scale(data.city), 1, 0, City.priceCut(data.city)), nil
 	end
 	local owned = Inventory.count(data.inventory, item.refId)
-	return Economy.itemCost(item.baseCost, item.growth, owned, City.priceCut(data.city)), nil
+	local base = item.baseCost * City.scale(data.city)
+	return Economy.itemCost(base, item.growth, owned, City.priceCut(data.city)), nil
 end
 
 -- Shop ids of the gear the first client needs and the player does not own yet. Empty once a session
@@ -158,7 +160,7 @@ local function breaksFirstGear(data: any, ctx: Context, shopItemId: string, cost
 	end
 	local total = 0
 	for shopId in needed do
-		total += Economy.itemCost(ctx.shop[shopId].baseCost, 1, 0, City.priceCut(data.city))
+		total += Actions.price(data, ctx, shopId) or 0
 	end
 	return data.cash >= total and data.cash - cost < total
 end
@@ -201,7 +203,7 @@ end
 
 -- What the player pays for the next studio of a kind.
 function Actions.studioPrice(data: any, typeId: string): number
-	return Studios.price(typeId, Studios.count(data.studios, typeId))
+	return Studios.price(typeId, Studios.count(data.studios, typeId)) * City.scale(data.city)
 end
 
 export type Built = { cost: number, studioId: string }
@@ -254,7 +256,8 @@ end
 -- What the player gets back for a studio: half of what the last one of its kind cost.
 function Actions.sellValue(data: any, studioId: string): number
 	local typeId = Studios.typeOf(studioId)
-	return math.floor(Studios.price(typeId, Studios.count(data.studios, typeId) - 1) / 2)
+	local last = Studios.price(typeId, Studios.count(data.studios, typeId) - 1)
+	return math.floor(last * City.scale(data.city) / 2)
 end
 
 -- Sells a studio. The gear in it goes back to the player. Returns the Cash for it.
@@ -279,6 +282,11 @@ end
 
 -- Staff ----------------------------------------------------------------------------
 
+-- What it costs to hire somebody.
+function Actions.staffPrice(data: any, ctx: Context, staffId: string): number
+	return ctx.staff[staffId].price * City.scale(data.city)
+end
+
 -- Hires somebody for the lobby, for good. Returns the price, or nil with the reason.
 function Actions.hire(data: any, ctx: Context, staffId: string): (number?, ActionError?)
 	local person = ctx.staff[staffId]
@@ -289,12 +297,14 @@ function Actions.hire(data: any, ctx: Context, staffId: string): (number?, Actio
 	end
 	if not Actions.hasLobby(data) then
 		return nil, "NEEDS_LOBBY"
-	elseif not Economy.canAfford(data.cash, person.price) then
+	end
+	local price = Actions.staffPrice(data, ctx, staffId)
+	if not Economy.canAfford(data.cash, price) then
 		return nil, "NOT_ENOUGH_CASH"
 	end
-	data.cash -= person.price
+	data.cash -= price
 	data.staff[staffId] = { on = true, level = 1 }
-	return person.price, nil
+	return price, nil
 end
 
 -- Sends hired staff on a break or back to work. False if they are not hired.
@@ -321,7 +331,8 @@ end
 -- The next level of somebody who is hired: its price and the studio stage it takes. Nil at the top.
 function Actions.nextLevel(data: any, ctx: Context, staffId: string): { price: number, stage: number }?
 	local level = Actions.levelOf(data, staffId)
-	return if level > 0 then ctx.staff[staffId].upgrades[level] else nil
+	local step = if level > 0 then ctx.staff[staffId].upgrades[level] else nil
+	return if step then { price = step.price * City.scale(data.city), stage = step.stage } else nil
 end
 
 -- Trains hired staff to the next level. Returns the price, or nil with the reason.
@@ -380,6 +391,12 @@ function Actions.buyBonus(data: any, bonusId: string): (number?, ActionError?)
 	return cost, nil
 end
 
+-- The Cash in a pack: it grows with what the player earns, or it would be worth nothing after a while.
+function Actions.packCash(data: any, productKey: string): number
+	local product = Robux.get(productKey)
+	return (product and product.cash or 0) * Scale.of(data)
+end
+
 -- What a product bought for Robux brings (config/robux). Once per call: robux/Receipts sees to it that a
 -- purchase calls it once. Never yields.
 function Actions.grantProduct(data: any, productKey: string): boolean
@@ -387,7 +404,7 @@ function Actions.grantProduct(data: any, productKey: string): boolean
 	if not product then
 		return false
 	end
-	data.cash += product.cash or 0
+	data.cash += Actions.packCash(data, productKey)
 	if product.minutes then
 		data.boosts[productKey] = (data.boosts[productKey] or 0) + product.minutes * 60
 	end
@@ -438,6 +455,11 @@ function Actions.moveProblem(data: any, ctx: Context, cityId: string): ActionErr
 	return nil
 end
 
+-- What somebody begins a city with.
+function Actions.startingCash(data: any, ctx: Context): number
+	return ctx.economy.startingCash * City.scale(data.city) + City.startCash(data.city)
+end
+
 -- Leaves for another city (GDD 6): studios, gear, cables, staff, Cash, reputation and quests are gone, and
 -- the player starts over with the Cash everybody starts with. Brand Equity and bonuses, the collection, who
 -- they have met and what they did in all stay. Returns the Brand Equity earned.
@@ -447,7 +469,7 @@ function Actions.move(data: any, ctx: Context, cityId: string): (number?, Action
 		return nil, problem
 	end
 	local unclaimed = Quests.close(data)
-	local gained = City.equityFor(data.city.revenue)
+	local gained = City.equityFor(data.city)
 	data.city.equity += gained
 	data.city.id = cityId
 	data.city.moves += 1
@@ -460,7 +482,7 @@ function Actions.move(data: any, ctx: Context, cityId: string): (number?, Action
 	end
 	data.staff = {}
 	data.reputation = 0
-	data.cash = ctx.economy.startingCash + City.startCash(data.city) + unclaimed
+	data.cash = Actions.startingCash(data, ctx) + unclaimed
 	gatherCrew(data)
 	return gained, nil
 end
@@ -471,7 +493,8 @@ function Actions.bandGearCost(data: any, bandId: string): number?
 	if not grade then
 		return nil
 	end
-	return if next(data.collection.items) == nil then grade.firstPrice or grade.price else grade.price
+	local price = if next(data.collection.items) == nil then grade.firstPrice or grade.price else grade.price
+	return price * Scale.of(data)
 end
 
 -- The same, or nil with the reason it cannot be bought.
@@ -522,7 +545,11 @@ end
 
 -- Cash for giving this studio a style now: nothing the first time.
 function Actions.styleCost(data: any, ctx: Context, studioId: string): number
-	return if Actions.styleOf(data, studioId) then Style.switchCost(ctx.studios[studioId].price) else 0
+	if not Actions.styleOf(data, studioId) then
+		return 0
+	end
+	local share = Style.switchCost(ctx.studios[studioId].price)
+	return math.max(share * City.scale(data.city), stylesConfig.switchMin * Scale.of(data))
 end
 
 -- Gives a studio a style. `busy`: a client is in it, who came for what it is known for now. Returns the
@@ -879,7 +906,9 @@ function Actions.settle(
 	perks: Robux.Perks?
 ): Settlement
 	local r = Satisfaction.evaluate(evaluation, archetype, comfort, ctx.economy)
-	local basePay = archetype.basePay * (1 + Style.overshoot(archetype, evaluation.signalScore))
+	local basePay = archetype.basePay
+		* (1 + Style.overshoot(archetype, evaluation.signalScore))
+		* City.scale(data.city)
 	local mods: Economy.PayoutMods = { prestige = City.payBonus(data.city) }
 	local earned = Economy.payout(basePay, r.satisfaction, ctx.economy.satisfactionMult, mods)
 	mods.pass = Robux.payShare(perks or {}, data.boosts)

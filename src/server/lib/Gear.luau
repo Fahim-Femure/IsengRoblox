@@ -111,14 +111,16 @@ local function build(sframe: CFrame, studio: any, placed: any, def: any, folder:
 end
 
 -- Puts up the gear of a studio in `folder`. Only what changed is touched: new pieces are built, what is gone goes,
--- and what was moved moves, with its cables. `born`: called with every new piece.
+-- and what was moved moves, with its cables. `born`: called with every new piece, `gone`: with every one that is no
+-- longer there.
 function Gear.update(
 	sframe: CFrame,
 	studio: any,
 	placedItems: { any },
 	devices: { [string]: any },
 	folder: Instance,
-	born: (model: Model) -> ()
+	born: (model: Model) -> (),
+	gone: (model: Instance) -> ()
 )
 	local wanted: { [string]: any } = {}
 	for _, placed in placedItems do
@@ -126,7 +128,7 @@ function Gear.update(
 	end
 	for _, model in folder:GetChildren() do
 		if not wanted[model.Name] then
-			model:Destroy()
+			gone(model)
 		end
 	end
 	for _, placed in placedItems do

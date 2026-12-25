@@ -108,12 +108,13 @@ return function(T)
 
 	T.describe("Pay by studio", function()
 		T.it("the big studios pay more, on top of the style", function()
-			local pop = byId.pop_group
+			local pop, pay = byId.pop_group, ctx.studios.pro_studio.pay
 			T.eq(Style.apply(pop, nil, "garage_booth"), pop)
-			T.eq(Style.apply(pop, nil, "pro_studio").basePay, math.floor(pop.basePay * 1.5 + 0.5))
+			T.eq(Style.apply(pop, nil, "pro_studio_4").basePay, pop.basePay * pay, "in every one of them")
+			T.eq(Style.apply(pop, nil, "pro_studio").basePay, math.floor(pop.basePay * pay + 0.5))
 			T.eq(
 				Style.apply(pop, "electronic", "pro_studio").basePay,
-				math.floor(pop.basePay * 1.5 * 1.4 + 0.5)
+				math.floor(pop.basePay * pay * 1.4 + 0.5)
 			)
 			T.eq(
 				Style.apply(pop, "rock", "pro_studio").targetSignal,
@@ -141,13 +142,14 @@ return function(T)
 			assert(Starter.build(data, ctx, "band_room"), "band")
 			T.eq(set("garage_booth", "acoustic"), 0)
 			T.eq(set("garage_booth", "acoustic"), "SAME_STYLE")
-			T.eq(set("garage_booth", "podcast"), 500, "the least a change costs")
+			T.eq(set("garage_booth", "podcast"), 80 * economy.scale[3], "the least a change costs")
 			T.eq(set("band_room", "rock"), 0)
 			T.eq(set("band_room", "acoustic", true), "BUSY")
-			T.eq(set("band_room", "acoustic"), 1200, "a share of its price")
+			local share = ctx.studios.band_room.price / 5
+			T.eq(set("band_room", "acoustic"), share, "a share of its price")
 			T.eq(set("band_room", "disco"), "UNKNOWN_ITEM")
 			T.eq(set("nowhere", "rock"), "STUDIO_LOCKED")
-			data.cash = 1199
+			data.cash = share - 1
 			T.eq(set("band_room", "rock"), "NOT_ENOUGH_CASH")
 			T.eq(Actions.styleOf(data, "band_room"), "acoustic", "a refused change changes nothing")
 		end)

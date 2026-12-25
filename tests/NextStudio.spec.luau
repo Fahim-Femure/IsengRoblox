@@ -2,6 +2,7 @@
 local Actions = require("../src/shared/game/Actions")
 local NextStudio = require("../src/shared/studio/NextStudio")
 local Starter = require("./lib/Starter")
+local Studios = require("../src/shared/studio/Studios")
 
 local ctx = Actions.context()
 
@@ -10,7 +11,17 @@ local function stateOf(data)
 	for id in data.studios do
 		table.insert(studios, id)
 	end
-	return { cash = data.cash, studios = studios }
+	local kinds = {}
+	for _, kind in Studios.types do
+		table.insert(kinds, { id = kind.id, price = Actions.studioPrice(data, kind.id) })
+	end
+	return { cash = data.cash, studios = studios, kinds = kinds }
+end
+
+-- What the first of each costs in the first city.
+local KINDS = {}
+for _, kind in Studios.types do
+	table.insert(KINDS, { id = kind.id, price = kind.price })
 end
 
 return function(T)
@@ -38,10 +49,10 @@ return function(T)
 		end)
 
 		T.it("begins with a free one, and says what is missing", function()
-			local goal = NextStudio.goal({ cash = 0, studios = {} })
+			local goal = NextStudio.goal({ cash = 0, studios = {}, kinds = KINDS })
 			T.eq(goal.typeId, "garage_booth")
 			T.truthy(goal.ready and goal.price == 0)
-			goal = NextStudio.goal({ cash = 150, studios = { "garage_booth" } })
+			goal = NextStudio.goal({ cash = 150, studios = { "garage_booth" }, kinds = KINDS })
 			T.eq(NextStudio.missing(goal), "The Practice Room needs 250 more Cash.")
 		end)
 
@@ -49,6 +60,7 @@ return function(T)
 			T.eq(
 				NextStudio.goal({
 					cash = 1,
+					kinds = KINDS,
 					studios = {
 						"garage_booth",
 						"practice_room",

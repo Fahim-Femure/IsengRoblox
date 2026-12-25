@@ -9,6 +9,7 @@
 --   away          the same, and leaves the keyboard at the end of the route: what the staff earns alone
 --   nobands       without the special bands, to compare
 --   collect       buys the gear of every special band as soon as the Cash is there, before anything else
+--   more          after the route four more Pro Studios with their gear
 --   stage3        stops the route at the studio of this stage, and plays on
 --   cities        moves to the next city as soon as that is allowed, and spends the Brand Equity on the
 --                 cheapest bonus; "cities=pay" on one bonus only, "cities=none" on nothing
@@ -42,7 +43,9 @@ local bandConfig = require("../src/shared/config/bands")
 local cityConfig = require("../src/shared/config/cities")
 local economy = require("../src/shared/config/economy")
 local plot = require("../src/shared/config/plot")
-local studios = require("../src/shared/config/studios")
+local Money = require("../src/shared/economy/Money")
+local Site = require("../src/shared/plot/Site")
+local Studios = require("../src/shared/studio/Studios")
 local styles = require("../src/shared/config/styles")
 
 local HANDS = {
@@ -53,6 +56,7 @@ local HANDS = {
 	trip = 25, -- to the Music Store and back
 	item = 8, -- buy one thing and place it
 	cable = 5, -- one cable
+	build = 12, -- find a place for a studio and see it go up
 }
 local SEEDS = if (tonumber(process.args[1]) or 60) > 150 then 4 else 8 -- long runs even out by themselves
 for _, word in process.args do
@@ -63,6 +67,7 @@ local PLOT_INDEX = 1 -- an ordinary plot, with a station on both sides
 
 -- What the player buys, in this order. `for_`: the client the studio is wired for afterwards.
 local ROUTE = {
+	{ name = "Garage Booth", studio = "garage_booth", buy = { "garage_booth" } },
 	{
 		name = "Garage Booth: first gear",
 		studio = "garage_booth",
@@ -214,6 +219,19 @@ local ROUTE = {
 	},
 }
 
+-- Four more of the largest, each with the gear of the first ("more").
+local MORE = {}
+for i = 2, 5 do
+	local id = "pro_studio_" .. i
+	table.insert(MORE, { name = "Pro Studio " .. i, studio = id, buy = { id } })
+	for _, step in ROUTE do
+		if step.studio == "pro_studio" and step.for_ then
+			local name = string.gsub(step.name, "Pro Studio", "Pro Studio " .. i)
+			table.insert(MORE, { name = name, studio = id, for_ = step.for_, buy = step.buy })
+		end
+	end
+end
+
 -- With staff: each of these before the first step of ROUTE that starts with `before`.
 local HIRE = {
 	{ name = "Technician", hire = "technician", before = "Recording Studio" },
@@ -238,9 +256,16 @@ local function seconds(points): number
 	return Walk.new(list).length / plot.visitors.speed
 end
 
+-- How long a client walks, on the usual plot: the studios are where they are offered first.
+local USUAL = {}
+for _, kind in Studios.types do
+	table.insert(USUAL, Site.of(kind.id, (plot.usual :: any)[kind.id]))
+end
+local BLOCKS = Site.blocks(USUAL)
+
 local function walkToQueue(side: number, place: number): number
 	local way = Route.approach(PLOT_INDEX, side)
-	local points = Route.toQueue(way[1], place, way)
+	local points = Route.toQueue(way[1], place, way, BLOCKS)
 	table.insert(points, 1, way[1])
 	return seconds(points)
 end
@@ -248,7 +273,7 @@ end
 local function walkToStudio(studio): number
 	local way = Route.approach(PLOT_INDEX, 1)
 	local here = Route.queue(1)
-	local points = Route.toStudio(here, studio.id, studio.size[1], {}, way)
+	local points = Route.toStudio(here, Site.find(USUAL, studio.typeId) :: any, {}, way, BLOCKS)
 	table.insert(points, 1, here)
 	return seconds(points) + 1
 end
@@ -300,7 +325,7 @@ end
 
 local function costOf(data, step): (number, boolean)
 	if step.hire then
-		return ctx.staff[step.hire].price, true
+		return Actions.staffPrice(data, ctx, step.hire), true
 	elseif step.train then
 		return (Actions.nextLevel(data, ctx, step.train) :: any).price, true
 	end
@@ -310,6 +335,9 @@ local function costOf(data, step): (number, boolean)
 	copy.inventory = { items = table.clone(data.inventory.items), nextId = data.inventory.nextId }
 	local total = 0
 	for i, refId in buy do
+		if Studios.def(refId) then
+			return Actions.studioPrice(data, Studios.typeOf(refId)), true
+		end
 		local price = Actions.price(copy, ctx, shopFor[refId])
 		if not price then
 			return math.huge, false
@@ -332,6 +360,13 @@ local function follow(data, step): number
 	local studio = ctx.studios[step.studio]
 	local time = 0
 	for _, refId in step.buy do
+		if Studios.def(refId) then
+			local typeId = Studios.typeOf(refId)
+			local wish = (plot.usual :: any)[typeId]
+			local spot = assert(Site.nearest(typeId, wish, Site.list(data.studios)), "the plot is full")
+			assert(Actions.build(data, ctx, typeId, spot))
+			return HANDS.build
+		end
 		local bought = assert(Actions.buy(data, ctx, shopFor[refId]))
 		if bought.itemId then
 			placeSomewhere(data, bought.itemId, studio)
@@ -341,7 +376,7 @@ local function follow(data, step): number
 	if step.for_ then
 		time += wire(data, step.studio, archetypeById[step.for_]) * HANDS.cable
 	end
-	return time + (if ctx.studios[step.buy[1]] then 0 else HANDS.trip)
+	return time + HANDS.trip
 end
 
 -- Somebody who came along from the last city needs no hiring.
@@ -431,15 +466,11 @@ local function play(seed: number, minutes: number, words, route)
 		while route[nextStep] and isDone(data, route[nextStep]) do
 			nextStep += 1
 		end
-		local owned = {}
-		for _, studio in studios do
-			local s = data.studios[studio.id]
-			if s and s.unlocked then
-				table.insert(owned, studio)
-				opened[studio.stage] = opened[studio.stage] or now - arrivedAt
-			end
+		local owned = Studios.owned(data.studios)
+		for _, studio in owned do
+			opened[studio.stage] = opened[studio.stage] or now - arrivedAt
 		end
-		if nextStep == 1 then
+		if nextStep <= 2 then
 			queue.nextArrival = now + economy.queue.firstArrivalSeconds -- nobody comes before the first gear
 		end
 		local force = if data.city.sessions == 0 then "solo_acoustic" else nil
@@ -689,6 +720,9 @@ for _, step in ROUTE do
 		table.insert(route, step)
 	end
 end
+for _, step in if words.more then MORE else {} do
+	table.insert(route, step)
+end
 for _, step in HIRE do -- whoever the route did not get to
 	local stage = if step.train
 		then ctx.staff[step.train].upgrades[tonumber(string.match(step.name, "%d")) - 1].stage
@@ -731,13 +765,13 @@ for _, run in runs do
 	cash += run.data.stats.revenue
 	declined += run.declined
 end
-print(string.format("  last %d minutes: %.0f Cash per minute", window, last / SEEDS / window))
+print(string.format("  last %d minutes: %s Cash per minute", window, Money.short(last / SEEDS / window)))
 print(
 	string.format(
-		"  %.0f sessions, %.0f sent away, %.0f Cash earned, reputation %d in the first run",
+		"  %.0f sessions, %.0f sent away, %s Cash earned, reputation %d in the first run",
 		sessions / SEEDS,
 		declined / SEEDS,
-		cash / SEEDS,
+		Money.short(cash / SEEDS),
 		runs[1].data.reputation
 	)
 )
@@ -758,19 +792,19 @@ for index = 1, if words.cities then 12 else 0 do
 	end
 	if n > 0 then
 		local steps = {}
-		for stage = 2, #studios do
+		for stage = 2, #Studios.types do
 			table.insert(steps, if opened[stage] then string.format("%.0f", opened[stage] / n / 60) else "-")
 		end
 		print(
 			string.format(
-				"  city %d: left after %.0f min (%d of %d runs), %.0f sessions, %.0f Cash earned, %.0f in hand, %.1f Brand Equity, %.0f of %d steps, studios 2-5 at minute %s",
+				"  city %d: left after %.0f min (%d of %d runs), %.0f sessions, %s Cash earned, %s in hand, %.1f Brand Equity, %.0f of %d steps, studios 2-5 at minute %s",
 				index,
 				sum.seconds / n / 60,
 				n,
 				SEEDS,
 				sum.sessions / n,
-				sum.revenue / n,
-				sum.cash / n,
+				Money.short(sum.revenue / n),
+				Money.short(sum.cash / n),
 				sum.equity / n,
 				sum.step / n - 1,
 				#route,
@@ -792,7 +826,13 @@ local times = {}
 for _, d in done do
 	table.insert(times, string.format("%.0f (%d of %d runs)", d.total / d.n / 60, d.n, SEEDS))
 end
-print(string.format("  quests: %.0f Cash, done at minute %s", quested / SEEDS, table.concat(times, ", ")))
+print(
+	string.format(
+		"  quests: %s Cash, done at minute %s",
+		Money.short(quested / SEEDS),
+		table.concat(times, ", ")
+	)
+)
 if not words.nobands then
 	local parts, played, earned, first = {}, 0, 0, 0
 	for _, grade in bandConfig.grades do
@@ -814,21 +854,24 @@ if not words.nobands then
 		end
 	end
 	for _, run in runs do
-		table.insert(purses, run.bands.purse)
+		table.insert(purses, run.bands.purse or 0)
 		played += run.bands.played
 		earned += run.bands.cash
 		first += (run.bands.first or 0) / 60
 	end
 	print(
 		string.format(
-			"  special bands: %s; %.1f played for %.0f Cash, the first at minute %.0f",
+			"  special bands: %s; %.1f played for %s Cash, the first at minute %.0f",
 			table.concat(parts, ", "),
 			played / SEEDS,
-			earned / SEEDS,
+			Money.short(earned / SEEDS),
 			first / SEEDS
 		)
 	)
 	print("  Cash for their gear was there: " .. table.concat(buys, ", ") .. " (all runs together)")
 	table.sort(purses)
+	for i, purse in purses do
+		purses[i] = Money.short(purse)
+	end
 	print("  Cash in hand after the first band played, in each run: " .. table.concat(purses, " "))
 end

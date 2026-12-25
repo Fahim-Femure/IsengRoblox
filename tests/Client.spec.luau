@@ -23,6 +23,7 @@ local STATE = {
 		{ id = "recording_studio", price = 25000 },
 		{ id = "pro_studio", price = 90000 },
 	},
+	moneyScale = 3,
 	styles = {},
 	stage = 2,
 	shop = {},
@@ -496,7 +497,10 @@ return function(T)
 		end)
 
 		T.it("a new player finds the first studio in their hand; somebody else does not", function()
-			local fresh = stateWith({ studios = {}, sites = {}, tutorialDone = false, cash = 400 })
+			local kinds = table.clone(STATE.kinds)
+			kinds[1] = { id = "garage_booth", price = 0 }
+			local fresh =
+				stateWith({ studios = {}, sites = {}, kinds = kinds, tutorialDone = false, cash = 400 })
 			local Build, on = builder(fresh)
 			T.truthy(Build.isBuilding())
 			T.eq(on.hud.placing.label, "Garage Booth")

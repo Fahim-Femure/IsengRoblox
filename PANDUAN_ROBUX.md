@@ -30,9 +30,9 @@ Pass dan produk hanya bisa dibuat untuk game yang sudah diterbitkan. Game baru h
 
 | Kunci di config | Nama | Deskripsi | Saran harga |
 |---|---|---|---|
-| `cash_small` | Tip jar | 5,000 Cash, right away. | 49 |
-| `cash_medium` | Record deal | 25,000 Cash, right away. | 149 |
-| `cash_large` | World tour | 120,000 Cash, right away. | 399 |
+| `cash_small` | Tip jar | A pack of Cash, right away. It grows with your studios. | 49 |
+| `cash_medium` | Record deal | A pack of Cash, right away. It grows with your studios. | 149 |
+| `cash_large` | World tour | A pack of Cash, right away. It grows with your studios. | 399 |
 | `boost` | Hit song | Clients pay 50% more for 30 minutes of play. | 59 |
 | `rush` | Rush hour | Clients come twice as fast for 15 minutes of play. | 29 |
 

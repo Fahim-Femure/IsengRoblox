@@ -12,6 +12,8 @@ local collection = Shared:WaitForChild("collection")
 local Collection = require(collection:WaitForChild("Collection") :: ModuleScript) :: any
 local Deal = require(collection:WaitForChild("Deal") :: ModuleScript) :: any
 
+local Scale = require(Shared:WaitForChild("economy"):WaitForChild("Scale") :: ModuleScript) :: any
+
 local lib = script.Parent.Parent:WaitForChild("lib")
 local Guard = require(lib:WaitForChild("Guard") :: ModuleScript) :: any
 local Net = require(lib:WaitForChild("Net") :: ModuleScript) :: any
@@ -40,7 +42,7 @@ local function push(player: Player)
 	Net.remote("BandOffer"):FireClient(player, {
 		bandId = deal.bandId,
 		price = Actions.bandGearCost(data, deal.bandId),
-		usual = grade.price, -- the first piece costs less
+		usual = grade.price * Scale.of(data), -- the first piece costs less
 		supply = grade.supply,
 		left = left[deal.bandId], -- nil until it is known
 		seconds = Deal.secondsLeft(deal, os.clock()), -- nil while the band is here
