@@ -74,3 +74,5 @@ Aturan `VideoFrame` (create.roblox.com/docs/ui/video-frames, dibaca 25 Des 2026)
 | 70 | Ringfall | 154 | Eclipse |
 
 Nama alat sengaja tidak tertulis di gambar, karena masih nama kerja (D56) dan game menulisnya sendiri di atas video.
+
+Pemutarnya di game sudah ada (D65): `src/client/ui/CaseFilm.luau`. Urutan, panjang film, dan nomor videonya di `src/shared/config/caseFilms.luau`; `tests/CaseFilms.spec` gagal kalau urutannya tidak lagi sama dengan `timeline.py` dan `film.py`.

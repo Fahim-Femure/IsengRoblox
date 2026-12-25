@@ -1262,3 +1262,17 @@ Permintaan pemilik: satu animasi untuk setiap kotak yang dibuka, se-epik dan se-
 6. **Batas kilatan cahaya:** paling banyak tiga per detik di lebih dari seperempat layar (ITU-R BT.1702), karena pemainnya anak-anak. Diukur `check.py` di setiap frame, dan batas ini juga berlaku untuk perubahan berikutnya.
 7. **Suara** disintesis dari nol (`sound.py`). Belum ada yang mendengarnya selain lewat pengukuran.
 8. **Belum dipasang di game.** Mengunggah video ke Roblox berbayar 2.000 Robux per berkas dan hanya bisa dilakukan pemilik, jadi semua film juga ada dalam satu berkas gabungan. Selama belum diunggah, game tetap memakai animasi lama di `client/ui/CaseView`.
+
+## 2026-12-25 — D65. Film buka kotak di dalam game (Revisi 7)
+
+Permintaan pemilik: terapkan animasi buka kotak (D64) ke dalam game. Rancangan di `REVISI_7.md`. Cabang `case-openings`, di atas `m3-gedung-studio`. **Tidak ada yang dicoba di Studio**, dan pemutarnya memang belum bisa dicoba sebelum videonya diunggah.
+
+1. **Satu video, dua belas film** (`config/caseFilms`, `cases/Films`). Isi kotak tetap ditentukan server; layar pemain hanya memilih film yang sesuai dan melompat ke sana dengan `TimePosition`.
+2. **Selama `id` masih 0, tidak ada yang berubah.** Kotak terbuka dengan animasi lama. Mengunggah videonya berharga 2.000 Robux dan hanya bisa dilakukan pemilik (`PANDUAN_ROBUX.md` bagian 7).
+3. **Tidak ada bocoran:** layar hitam dan tanpa suara sampai posisi video benar-benar berada di dalam film yang tepat, dan video dihentikan sebelum film berikutnya. Kalau komputer pemain macet dan video kebablasan, layarnya ditutup hitam.
+4. **Pemain yang sudah membayar selalu melihat isinya.** Kalau video tidak termuat dalam 4 detik, tidak bergerak, atau macet di tengah, animasi lama atau alatnya langsung yang tampil. Dokumentasi Roblox tidak menjelaskan berapa lama lompatan berlangsung, atau apakah video dimuat selagi tidak terlihat; pemutarnya dibuat tahan terhadap keduanya, dan semuanya diuji dengan `VideoFrame` tiruan.
+5. **Hanya tombol Skip yang melewatkan film.** Di animasi lama ketukan di mana saja mempercepatnya; film yang dibayar tidak boleh hilang karena tersentuh.
+6. **Menunggu jendela Roblox hilang** (`PromptProductPurchaseFinished`), paling lama 6 detik: jendela "berhasil" milik Roblox menutupi segalanya. Dokumentasinya tidak mengatakan apakah peristiwa itu sampai ke sisi pemain, jadi ada batas waktunya. Ini juga berlaku untuk animasi lama.
+7. **Memori:** video dimuat sejak tab Cases terbuka, dan dilepas 30 detik setelah pemain berhenti melihat kotak.
+8. Pemain dengan pengaturan "kurangi gerakan" mendapat animasi lama.
+9. **Belum diuji:** semuanya di Studio dan di HP. Yang paling tidak pasti: berapa lama lompatan ke film yang jauh di belakang (Eclipse, detik 154), dan suaranya di HP.
