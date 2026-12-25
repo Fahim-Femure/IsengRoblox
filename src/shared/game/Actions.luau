@@ -3,6 +3,7 @@
 -- a studio's signal graph from what is placed. Pure: no Instances, no remotes. Server services call
 -- these after validating the request; they are the only code that changes a player's data.
 local Acoustics = require("../studio/Acoustics")
+local Arrange = require("../studio/Arrange")
 local Bands = require("../clients/Bands")
 local Catalog = require("../signal/Catalog")
 local Fame = require("../clients/Fame")
@@ -20,6 +21,7 @@ local Satisfaction = require("../clients/Satisfaction")
 local Scale = require("../economy/Scale")
 local Score = require("../signal/Score")
 local Site = require("../plot/Site")
+local Stock = require("../studio/Stock")
 local Studios = require("../studio/Studios")
 local Rent = require("../clients/Rent")
 local Style = require("../clients/Style")
@@ -63,6 +65,8 @@ export type ActionError =
 	| "BAD_STATE"
 	| "NOT_ENOUGH_EQUITY"
 	| "NOT_READY_TO_MOVE"
+	| "NOTHING_LOOSE"
+	| "NO_ROOM"
 	| Collection.ShowError
 	| Layout.LayoutError
 	| Site.SiteError
@@ -715,6 +719,55 @@ function Actions.setUp(data: any, ctx: Context): (number?, ActionError?)
 		return nil, "BAD_STATE"
 	end
 	return count, nil
+end
+
+export type PlacedAll = { placed: number, left: number } -- left: found no room
+
+-- Puts everything from the inventory into a studio (studio/Arrange), or only what is in one section of it
+-- (config/gearSections). What stands there stays where it is.
+function Actions.placeAll(
+	data: any,
+	ctx: Context,
+	studioId: string,
+	sectionId: string?
+): (PlacedAll?, ActionError?)
+	local studio = ctx.studios[studioId]
+	if not studio or not studioUnlocked(data, studioId) then
+		return nil, "STUDIO_LOCKED"
+	end
+	local placed = 0
+	-- The first gear has spots of its own, where its cables are short.
+	if not sectionId and Studios.owned(data.studios)[1].id == studioId and Actions.canSetUp(data, ctx) then
+		placed = Actions.setUp(data, ctx) or 0
+	end
+	local loose: { string } = {}
+	for itemId, item in data.inventory.items do
+		local known = ctx.catalog.devices[item.defId] or ctx.decor[item.defId]
+		if known and not item.spot and (sectionId == nil or Stock.sectionOf(item.defId) == sectionId) then
+			table.insert(loose, itemId)
+		end
+	end
+	if #loose == 0 and placed == 0 then
+		return nil, "NOTHING_LOOSE"
+	end
+	table.sort(loose, function(a, b)
+		return Inventory.numberOf(a) < Inventory.numberOf(b)
+	end)
+	local defIds = {}
+	for i = 1, math.min(#loose, ctx.economy.placeMost) do
+		defIds[i] = data.inventory.items[loose[i]].defId
+	end
+	local left = #loose
+	for i, spot in Arrange.spots(studio, defIds, gearIn(data, studioId, nil)) do
+		if Actions.place(data, ctx, loose[i], studioId, spot.x, spot.z, spot.r) then
+			placed += 1
+			left -= 1
+		end
+	end
+	if placed == 0 then
+		return nil, "NO_ROOM"
+	end
+	return { placed = placed, left = left }, nil
 end
 
 -- Take an item back into the player's gear, unplugging its cables. Returns the studio it stood in.

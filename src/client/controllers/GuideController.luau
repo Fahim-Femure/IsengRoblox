@@ -16,6 +16,7 @@ local ClientPanelController =
 	require(script.Parent:WaitForChild("ClientPanelController") :: ModuleScript) :: any
 local GuideView = require(ui:WaitForChild("GuideView") :: ModuleScript) :: any
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
+local InventoryController = require(script.Parent:WaitForChild("InventoryController") :: ModuleScript) :: any
 local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
 local PlacementController = require(script.Parent:WaitForChild("PlacementController") :: ModuleScript) :: any
 local StoreController = require(script.Parent:WaitForChild("StoreController") :: ModuleScript) :: any
@@ -43,14 +44,14 @@ local PLACES: { [string]: (of: string?) -> GuiObject? } = {
 	PanelBuild = function()
 		return Panel.find("PanelBuild")
 	end,
-	PanelSetUp = function()
-		return Panel.find("PanelSetUp")
+	PlaceAll = function()
+		return InventoryController.find("PlaceAll")
 	end,
 	PanelAccept = function()
 		return Panel.find("PanelAccept")
 	end,
 	PanelClose = function()
-		return Panel.find("PanelClose")
+		return Panel.find("PanelClose") or InventoryController.find("Close")
 	end,
 	GoStore = function()
 		return TravelController.find("store")
@@ -110,7 +111,6 @@ end
 local function factsNow(): any
 	local build, travel = HudController.find("Build"), HudController.find("Travel")
 	local open = StoreController.open()
-	local gear, clients = PlacementController.isListOpen(), ClientPanelController.isListOpen()
 	return {
 		inStore = HudController.isInStore(),
 		travel = TravelController.isOpen(),
@@ -119,11 +119,11 @@ local function factsNow(): any
 		placing = PlacementController.isPlacing(),
 		building = BuildController.isBuilding(),
 		canBuild = build ~= nil and build.Visible,
-		panel = if gear
-			then "gear"
-			elseif clients then "clients"
+		panel = if ClientPanelController.isListOpen()
+			then "clients"
 			elseif BuildController.isListOpen() then "build"
 			elseif Panel.isOpen() then "other"
+			elseif InventoryController.isOpen() then "gear"
 			else "none",
 		section = open.section,
 		covered = open.section ~= nil and not (travel and isShown(travel)),

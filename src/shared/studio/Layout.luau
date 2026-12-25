@@ -119,8 +119,17 @@ local function shadow(points: { Point }, ax: number, az: number): (number, numbe
 	return low, high
 end
 
+local function radius(box: Box): number
+	local deep = math.max(box.front, box.back)
+	return math.sqrt(box.half * box.half + deep * deep)
+end
+
 -- Two turned rectangles share floor (separating axes; touching does not count).
 function Layout.overlaps(a: Box, b: Box): boolean
+	local dx, dz, reach = a.x - b.x, a.z - b.z, radius(a) + radius(b)
+	if dx * dx + dz * dz > reach * reach then
+		return false -- far apart, as most are
+	end
 	local pa, pb = Layout.corners(a), Layout.corners(b)
 	for _, r in { a.r, b.r } do
 		local fx, fz, sx, sz = axes(r)

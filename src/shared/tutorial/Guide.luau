@@ -140,7 +140,7 @@ function steps.place_gear(f: Facts): Guide
 	elseif f.placing then
 		return ui("Move it where you like it, then tap Place.", "Place")
 	elseif f.panel == "gear" then
-		return ui("Tap Set up to have it all placed, or Place to choose the spot yourself.", "PanelSetUp")
+		return ui("Tap Place all and it is set up, or tap a piece to choose its spot yourself.", "PlaceAll")
 	end
 	return ui("Your gear is still in its boxes. Tap Set up and we put it in your studio.", "SetUp")
 end
@@ -158,6 +158,8 @@ function steps.wire_up(f: Facts): Guide
 	local hint = f.hint
 	if f.inStore then
 		return go(f, "Your client waits for you.", "Home")
+	elseif f.panel == "gear" and hint and not (hint.from and hint.to) then
+		return ui("Tap Place all, or tap the piece your client needs.", "PlaceAll")
 	elseif not f.closeUp then
 		return ui("The gear is silent until cables connect it. Tap Wire to see the sockets.", "View")
 	elseif not hint then
@@ -165,7 +167,7 @@ function steps.wire_up(f: Facts): Guide
 	end
 	local from, to = hint.from, hint.to
 	if not (from and to) then
-		return ui("Something your client needs is not in the studio. Tap Gear and place it.", "Gear")
+		return ui("Something your client needs is not in the studio. Tap Inventory and place it.", "Gear")
 	end
 	local fromName, toName = hint.fromName or "", hint.toName or ""
 	if f.holding then
@@ -201,7 +203,10 @@ local WANTS: { [string]: string } = { build_studio = "build", place_gear = "gear
 function Guide.next(step: Step, f: Facts): Guide
 	local tell = steps[step.id]
 	local guide = if tell then tell(f) else say("Follow the steps to open your studio.")
-	if f.panel ~= "none" and f.panel ~= WANTS[step.id] and guide.target then
+	local goal = guide.target
+	-- The shelf of the inventory leaves the room free, with the sockets in it.
+	local onShelf = f.panel == "gear" and goal and (goal.kind ~= "ui" or goal.name == "PlaceAll")
+	if f.panel ~= "none" and f.panel ~= WANTS[step.id] and goal and not onShelf then
 		guide = ui("Close this list to go on.", "PanelClose")
 	end
 	local target = guide.target

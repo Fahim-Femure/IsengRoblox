@@ -2,6 +2,7 @@
 -- The admin tools (D53): who may use them, and what each does to a player's data. Pure, like game/Actions, and
 -- the only other code that changes data. AdminService asks `allowed` before every single request.
 local Actions = require("../game/Actions")
+local Arrange = require("../studio/Arrange")
 local Bands = require("../clients/Bands")
 local City = require("../city/City")
 local Collection = require("../collection/Collection")
@@ -159,24 +160,6 @@ local function recipe(ctx: any, archetype: any): { string }?
 	return nil
 end
 
--- Where things go in a room, as shares of its width and depth: players side by side, amps behind them, the desk
--- on the left at the front and the speaker on the right.
-local SPOTS: { [string]: { { number } } } = {
-	source = {
-		{ 0.5, 0.55 },
-		{ 0.24, 0.6 },
-		{ 0.76, 0.6 },
-		{ 0.38, 0.74 },
-		{ 0.62, 0.74 },
-		{ 0.14, 0.76 },
-		{ 0.86, 0.76 },
-	},
-	processor = { { 0.24, 0.86 }, { 0.76, 0.86 }, { 0.5, 0.9 } },
-	mixer = { { 0.24, 0.2 } },
-	output = { { 0.8, 0.2 } },
-	power = { { 0.5, 0.86 }, { 0.12, 0.45 }, { 0.88, 0.45 } },
-}
-
 -- Fills every open room with what its usual client needs (config/studios `guide`), with some decor. What stands
 -- there already stays and counts. Returns the rooms that are fit for that client now.
 function Admin.furnish(data: any, ctx: any): number
@@ -194,7 +177,7 @@ function Admin.furnish(data: any, ctx: any): number
 			local kind = ctx.catalog.devices[defId].kind
 			used[kind] = (used[kind] or 0) + 1
 			if count(Actions.placedDefs(data, studio.id), defId) < wanted[defId] then
-				local spots = SPOTS[kind]
+				local spots = Arrange.SPOTS[kind]
 				local at = spots[(used[kind] - 1) % #spots + 1]
 				put(data, ctx, studio, defId, { w * at[1], d * at[2] })
 			end

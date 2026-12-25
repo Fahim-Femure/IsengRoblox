@@ -409,7 +409,7 @@ local function askToSell(studioId: string, value: number)
 	Panel.open("Sell the " .. name .. "?", {
 		{
 			text = "Sell it",
-			sub = "Its gear goes back to your Gear. The studio is gone for good.",
+			sub = "Its gear goes back to your Inventory. The studio is gone for good.",
 			model = UiModels.studio(Studios.typeOf(studioId)),
 			cash = value,
 			button = "Sell",

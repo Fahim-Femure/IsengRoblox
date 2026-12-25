@@ -128,7 +128,7 @@ return function(T)
 		T.it("placing: back from the store, Set up, or the piece in hand", function()
 			ui(T, "place_gear", { inStore = true }, "Travel")
 			ui(T, "place_gear", {}, "SetUp")
-			ui(T, "place_gear", { panel = "gear" }, "PanelSetUp")
+			ui(T, "place_gear", { panel = "gear" }, "PlaceAll")
 			ui(T, "place_gear", { placing = true }, "Place")
 		end)
 
@@ -192,6 +192,12 @@ return function(T)
 		T.it("a list that is in the way: how to close it", function()
 			ui(T, "buy_gear", { panel = "other" }, "PanelClose")
 			ui(T, "wire_up", { panel = "clients", hint = CONNECT }, "PanelClose")
+			-- The shelf of the inventory: what is missing lies on it, and the sockets can be reached beside it.
+			local shelf = { panel = "gear", closeUp = true, hint = { kind = "ADD_DEVICE" } }
+			ui(T, "wire_up", shelf, "PlaceAll")
+			shelf.hint = CONNECT
+			T.eq(Guide.next(step("wire_up"), facts(shelf)).target.kind, "cable")
+			ui(T, "accept_client", { panel = "gear", waiting = true }, "PanelClose")
 			ui(T, "first_session", { panel = "gear", client = "here" }, "PanelClose")
 			ui(T, "accept_client", { panel = "gear", waiting = true }, "PanelClose")
 			T.eq(

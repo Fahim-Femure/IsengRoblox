@@ -21,8 +21,8 @@ local MAX_ROOM = 100 -- studs; larger than any studio
 
 local ShopService = {}
 
-local function reply(player: Player, action: string, ok: boolean, err: string?)
-	Net.remote("ActionResult"):FireClient(player, action, ok, err)
+local function reply(player: Player, action: string, ok: boolean, err: string?, detail: any?)
+	Net.remote("ActionResult"):FireClient(player, action, ok, err, detail)
 end
 
 local function onBuy(player: Player, shopItem: unknown, count: unknown)
@@ -85,6 +85,29 @@ local function onUnplace(player: Player, item: unknown)
 	reply(player, "unplace", studioId ~= nil, if studioId then nil else "NOT_PLACED")
 end
 
+-- "Place all" in the inventory. `section`: only this one.
+local function onPlaceAll(player: Player, studio: unknown, section: unknown)
+	if not RateLimit.allow(player, "RequestPlaceAll", 1, 2) then
+		return
+	end
+	local data = SaveService.get(player)
+	local s, only = Guard.id(studio), Guard.id(section)
+	if not (data and s) or (section ~= nil and not only) then
+		return
+	end
+	local ctx = EconomyService.context()
+	local isFirst = Actions.canSetUp(data, ctx)
+	local result, err = Actions.placeAll(data, ctx, s, only)
+	if result then
+		if isFirst then
+			TelemetryService.note(player, "setUp")
+		end
+		PlotService.rebuild(player)
+		EconomyService.push(player)
+	end
+	reply(player, "placeAll", result ~= nil, err, result)
+end
+
 -- "Set up" in the opening: places the first gear for the player.
 local function onSetUp(player: Player)
 	if not RateLimit.allow(player, "RequestSetUp", 1, 2) then
@@ -107,6 +130,7 @@ function ShopService.start()
 	Net.remote("RequestBuy").OnServerEvent:Connect(onBuy)
 	Net.remote("RequestPlace").OnServerEvent:Connect(onPlace)
 	Net.remote("RequestUnplace").OnServerEvent:Connect(onUnplace)
+	Net.remote("RequestPlaceAll").OnServerEvent:Connect(onPlaceAll)
 	Net.remote("RequestSetUp").OnServerEvent:Connect(onSetUp)
 end
 

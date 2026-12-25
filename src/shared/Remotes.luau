@@ -10,6 +10,7 @@
 --   RequestTravel(where)              "store", "cases", "home" or the id of an own studio
 --   RequestPlace(itemId, studioId, x, z, turn)   also moves an item that is placed already
 --   RequestUnplace(itemId)
+--   RequestPlaceAll(studioId, sectionId?)   everything from the inventory, or one section of it (config/gearSections)
 --   RequestAccept(clientId, studioId on screen), RequestDecline(clientId), RequestStartSession(studioId)
 --   RequestSetUp()                    places the first gear, before the first session
 --   RequestClaimPlot(plotIndex)       0-based; only while the player has no plot
@@ -31,7 +32,8 @@
 --                                     prices, staff, quests, city and bonuses, passes and boosts
 --   ActionResult(action, ok, errorCode?, detail?)   detail: of "build" the new studio, of "sell" the Cash;
 --                                     "bandGear" sends the key of the piece as the last one, "move"
---                                     the Brand Equity earned; "robux" and "boostOver" the key of a pass
+--                                     the Brand Equity earned; "placeAll" how many were placed and how many found
+--                                     no room ({ placed, left }); "robux" and "boostOver" the key of a pass
 --                                     or product (config/robux); "case" what was in an Encore case; "admin"
 --                                     the command that was done
 --   ClientState(state)                waiting clients + the one in each studio (active, a list)
@@ -46,6 +48,7 @@ export type RemoteName =
 	| "RequestBuy"
 	| "RequestPlace"
 	| "RequestUnplace"
+	| "RequestPlaceAll"
 	| "SignalState"
 	| "HintResult"
 	| "PlayerState"
@@ -84,6 +87,7 @@ local NAMES: { RemoteName } = {
 	"RequestBuy",
 	"RequestPlace",
 	"RequestUnplace",
+	"RequestPlaceAll",
 	"SignalState",
 	"HintResult",
 	"PlayerState",

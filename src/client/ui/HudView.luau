@@ -280,7 +280,7 @@ function HudView.keys(parent: Instance, state: KeysState, room: number, press: (
 		return keys, result
 	end
 
-	local gearKey = tile(keys, "Gear", "Gear", 2 * step, tileH, "gear", press)
+	local gearKey = tile(keys, "Gear", "Inventory", 2 * step, tileH, "gear", press)
 	result.setGear = badge(gearKey)
 	result.setGear(state.gear)
 	local b, face = Theme.key(keys, "View", color.panel, color.well, 14)

@@ -563,10 +563,17 @@ local function lookFromBehind(character: Model)
 	end
 end
 
+local viewListeners: { (on: boolean) -> () } = {}
+
 local function setCloseUp(on: boolean): boolean
 	local before = closeUp
 	closeUp = on
 	applyView()
+	if before ~= on then
+		for _, callback in viewListeners do
+			callback(on)
+		end
+	end
 	if before and not on then
 		-- Back behind the character, or the follow camera would go on looking down from above.
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -1208,6 +1215,25 @@ end
 -- The player has a cable in hand.
 function WiringController.isHolding(): boolean
 	return selected ~= nil
+end
+
+-- Opens the close-up of the active studio. Returns whether it was open before; nil without a studio to look into.
+function WiringController.openCloseUp(): boolean?
+	if not studioFloor(activeStudio) or Modes.building then
+		return nil
+	end
+	deselect()
+	return setCloseUp(true)
+end
+
+-- Runs when the close-up opens or closes.
+function WiringController.onCloseUp(callback: (on: boolean) -> ())
+	table.insert(viewListeners, callback)
+end
+
+-- The studio the player is in, or was in last.
+function WiringController.studio(): string
+	return activeStudio
 end
 
 function WiringController.leaveCloseUp()

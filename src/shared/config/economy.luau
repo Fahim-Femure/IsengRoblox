@@ -12,6 +12,8 @@ local economy = {
 
 	-- How many of one thing the Music Store sells at once.
 	buyMost = 20,
+	-- How many things "Place all" in the inventory puts in a studio at once.
+	placeMost = 60,
 
 	-- Where "Set up" puts that gear (x, z in the studio, see studio/Layout), or as near as there is room.
 	firstSpots = {

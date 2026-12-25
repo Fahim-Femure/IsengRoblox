@@ -708,6 +708,56 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 			100
 		)
 	end)
+	for _, tab in { "all", "speakers" } do
+		screen("inventory" .. tab .. "_" .. tag, w, h, scale, function(env, playerGui)
+			local gui = roblox.Instance.new("ScreenGui")
+			gui.AbsoluteSize = Offline.screen
+			gui.Parent = playerGui
+			local Stock = env.require("shared/studio/Stock")
+			local Rent = env.require("shared/clients/Rent")
+			local list, items =
+				{ "drum_kit", "guitar_hall", "mixer_8ch", "speaker_small", "power_strip_4" }, {}
+			for _, defId in
+				{ "mic_dynamic", "mic_dynamic", "mic_dynamic", "keys_stage", "rug_round", "bass_trap" }
+			do
+				table.insert(list, defId)
+			end
+			for i, defId in list do
+				items[i] = { id = "i" .. i, defId = defId }
+			end
+			local tabs = { { id = "all", name = "All", icon = "gear", accent = "#F2A33A", count = #items } }
+			local tiles, count = {}, {}
+			for _, pile in Stock.loose(items) do
+				count[pile.section] = (count[pile.section] or 0) + #pile.ids
+				if tab == "all" or tab == pile.section then
+					table.insert(tiles, {
+						key = pile.defId,
+						name = pile.name,
+						count = #pile.ids,
+						gain = Rent.text(pile.defId),
+						section = pile.section,
+					})
+				end
+			end
+			for _, section in env.require("shared/config/gearSections") do
+				local entry = table.clone(section)
+				entry.count = count[section.id] or 0
+				table.insert(tabs, entry)
+			end
+			table.insert(
+				tabs,
+				{ id = "here", name = "In room", icon = "home", accent = "#7FCB8B", count = 6 }
+			)
+			local none = function() end
+			local room = (w - 12 * scale - 104 * scale) / scale
+			local shelf =
+				{ tabs = tabs, tab = tab, tiles = tiles, grouped = tab == "all", empty = "", placeAll = true }
+			local calls = { open = none, pick = none, placeAll = none, close = none }
+			local frame = env.require("client/ui/InventoryView").draw(gui, shelf, math.min(1000, room), calls)
+			frame.AnchorPoint = Vector2.new(0, 1)
+			frame.Position = roblox.UDim2.new(0, 12 * scale, 1, -12 * scale)
+		end)
+	end
 	screen("storecard_" .. tag, w, h, scale, function(env, playerGui)
 		local StoreView = env.require("client/ui/StoreView")
 		local gui = roblox.Instance.new("ScreenGui")

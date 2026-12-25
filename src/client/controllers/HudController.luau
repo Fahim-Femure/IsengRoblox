@@ -34,6 +34,7 @@ local THUMB_ROOM = 110 -- the same at the left, for the thumbstick
 local MIN_WIDTH = 660 -- keys, banner and wallet side by side
 local MESSAGE_SECONDS = 4
 local MAX_BANNERS = 0.4 -- of the screen height; the close-up keeps at least the rest
+local ROOM_OVER_SHELF = 120 -- the least the close-up keeps while the shelf of the inventory is open
 
 export type MessageKind = "info" | "warn" | "error" | "success"
 
@@ -71,6 +72,7 @@ local hud: any = {
 	admin = false, -- the admin tools are there (AdminController)
 	picker = nil, -- HudView.PickerState while the player chooses a plot
 	placing = nil, -- HudView.PlacerState while the player places an item
+	shelf = nil, -- how high the shelf of the inventory is while it is open, in design pixels
 	message = nil, -- { value, kind, untilTime } while a message is up
 }
 
@@ -332,6 +334,8 @@ local function build()
 		bar.Position = UDim2.new(0, barX, 1, -margin)
 		p.setPlacing(hud.placing)
 		bottom += bar.Size.Y.Offset + gap
+	elseif hud.shelf then
+		bottom += px(hud.shelf) + gap -- InventoryController draws it there
 	elseif not p.compact and not hud.inStore then
 		local bar: Frame
 		bar, p.setPremium = HudView.wiringBar(root, hud.premiumOwned, function(premium: boolean)
@@ -679,6 +683,23 @@ function HudController.setPlacing(state: any)
 	end
 end
 
+-- The shelf of the inventory stands in the place of the wiring bar; nil brings that back.
+function HudController.setShelf(height: number?)
+	if hud.shelf ~= height then
+		hud.shelf = height
+		queueBuild()
+	end
+end
+
+-- Where it may stand, in screen pixels: from the left edge to the keys on the right, and this far from the bottom.
+function HudController.shelfRoom(): (number, number)
+	return px(MARGIN), gui.AbsoluteSize.X - px(MARGIN) - px(HudView.TILE_W) - px(GAP)
+end
+
+function HudController.margin(): number
+	return px(MARGIN)
+end
+
 -- True while something is open that needs the mouse (CursorController).
 function HudController.needsCursor(): boolean
 	return hud.picker ~= nil
@@ -764,11 +785,15 @@ function HudController.freeArea(): { left: number, top: number, right: number, b
 		end
 		top = math.max(top, parts.bannersY + px(WALLET_H) + gap) -- below the wallet and Roblox's buttons
 	end
+	local under = size.Y - margin - px(hud.shelf or HudView.BAR_H) - gap
+	if hud.shelf then -- on a phone little is left between the banners and the shelf: the room goes behind the banners
+		top = math.min(top, under - px(ROOM_OVER_SHELF))
+	end
 	return {
 		left = corner.X + left,
 		top = corner.Y + math.min(top, size.Y * MAX_BANNERS),
 		right = corner.X + size.X - margin - px(HudView.TILE_W) - gap,
-		bottom = corner.Y + size.Y - margin - px(HudView.BAR_H) - gap,
+		bottom = corner.Y + under,
 	}
 end
 

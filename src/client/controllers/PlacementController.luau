@@ -1,6 +1,7 @@
 --!strict
--- The player's gear (D36): the list of what is not placed yet, and putting items anywhere in a studio,
--- moving and turning them. The preview follows shared/studio/Layout, the same rules the server checks.
+-- A piece of gear in the player's hand (D36): putting it anywhere in a studio, moving and turning it. The preview
+-- follows shared/studio/Layout, the same rules the server checks. What there is to place is on the shelf of
+-- InventoryController.
 --
 -- WiringController owns the pointer and the close-up view; it passes presses on while an item is being
 -- placed, and gives this module what it needs through `setHost`.
@@ -11,12 +12,10 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Catalog = require(Shared:WaitForChild("signal"):WaitForChild("Catalog") :: ModuleScript) :: any
-local Rent = require(Shared:WaitForChild("clients"):WaitForChild("Rent") :: ModuleScript) :: any
 local Layout = require(Shared:WaitForChild("studio"):WaitForChild("Layout") :: ModuleScript) :: any
+local Stock = require(Shared:WaitForChild("studio"):WaitForChild("Stock") :: ModuleScript) :: any
 local Studios = require(Shared:WaitForChild("studio"):WaitForChild("Studios") :: ModuleScript) :: any
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
-local decorList = require(Shared:WaitForChild("config"):WaitForChild("decor") :: ModuleScript) :: any
 
 local world = script.Parent.Parent:WaitForChild("world")
 local GearPreview = require(world:WaitForChild("GearPreview") :: ModuleScript) :: any
@@ -46,6 +45,8 @@ local MESSAGES: { [string]: string } = {
 	TOP_LEVEL = "Nobody is better at it already.",
 	NEEDS_BIGGER_STUDIO = "Build a bigger studio first.",
 	NOT_PLACED = "That item isn't placed.",
+	NOTHING_LOOSE = "Everything here is placed already.",
+	NO_ROOM = "There is no room left in this studio.",
 	CABLE_LOCKED = "Buy that cable in the Music Store first.",
 	NOT_IN_STORE = "Go to the Music Store to buy that.",
 	BUSY = "Finish the current client first.",
@@ -87,10 +88,10 @@ local OTHER: { [string]: string } = {
 -- StoreController, BandGearController, CityController, RobuxController and AdminController say these themselves.
 -- What went well, if it cannot be seen anyway.
 local DONE: { [string]: string } = {
-	sell = "Sold! Its gear is back in your Gear.",
+	sell = "Sold! Its gear is back in your Inventory.",
 	questsPaid = "Finished quests you had not claimed were paid out.",
 	bonus = "That bonus is yours for good!",
-	setUp = "All set up! Tap Gear any time to move things.",
+	setUp = "All set up! Tap a piece in the Wire view to move it.",
 }
 
 -- Next to the buttons while placing.
@@ -104,7 +105,6 @@ local SHORT: { [string]: string } = {
 local TURN_DELAY, TURN_EVERY = 0.35, 0.07 -- seconds: holding the turn key keeps turning
 local GRAB = 1.6 -- studs around an item where a finger still picks it up
 local ANSWER_SECONDS = 3 -- for the server to answer
-local GEAR_TITLE = "Your gear"
 
 export type Host = {
 	studio: () -> string, -- the studio the player is in, or was in last
@@ -124,7 +124,7 @@ type Placing = {
 	problem: string?, -- Layout error, nil = fits
 	preview: any,
 	closeUpBefore: boolean,
-	fromList: boolean,
+	wasLoose: boolean, -- it comes from the inventory
 	waiting: number?, -- asked the server at this time
 	hold: Vector2?, -- finger to item centre, in studs
 	turning: number?, -- when the held turn key turns next
@@ -133,20 +133,16 @@ type Placing = {
 local PlacementController = {}
 
 local player = Players.LocalPlayer
-local catalog: any
-local decor: { [string]: any } = {}
 local host: Host
 local placing: Placing? = nil
-local setUp: (() -> ())? = nil -- places the first gear for the player, while that is on offer
+-- How it ended: "placed", "back" (the player thought better of it) or "stopped" (something else took the screen).
+local done: { (how: string, itemId: string, defId: string, wasLoose: boolean, spot: any) -> () } = {}
 
 local function remote(name: string): RemoteEvent
 	return ReplicatedStorage:WaitForChild("Remotes"):WaitForChild(name) :: RemoteEvent
 end
 
-local function nameOf(defId: string): string
-	local d = catalog.devices[defId] or decor[defId]
-	return if d then d.displayName else defId
-end
+local nameOf = Stock.nameOf
 
 local function itemById(itemId: string): any?
 	local state = StateController.get()
@@ -185,19 +181,22 @@ end
 
 -- Placing ------------------------------------------------------------------------
 
-function PlacementController.isListOpen(): boolean
-	return Panel.isOpen(GEAR_TITLE)
-end
-
 function PlacementController.isPlacing(): boolean
 	return placing ~= nil
 end
 
 local function showState(p: Placing)
-	HudController.setPlacing({
-		label = if p.problem then SHORT[p.problem] or "Not here" else nameOf(p.defId),
-		ok = p.problem == nil,
-	})
+	local label = nameOf(p.defId)
+	if p.problem then
+		label = SHORT[p.problem] or "Not here"
+	elseif p.wasLoose then
+		local more = -1 -- without the one in the hand
+		for _, item in PlacementController.unplaced() do
+			more += if item.defId == p.defId then 1 else 0
+		end
+		label = if more > 0 then string.format("%s, %d more", label, more) else label
+	end
+	HudController.setPlacing({ label = label, ok = p.problem == nil })
 end
 
 local function setSpot(p: Placing, wish: any)
@@ -213,29 +212,29 @@ local function setSpot(p: Placing, wish: any)
 	showState(p)
 end
 
-local function finish(placed: boolean)
+local function finish(how: string)
 	local p = placing
 	if not p then
 		return
 	end
-	p.preview.remove(placed)
+	p.preview.remove(how == "placed")
 	placing = nil
 	HudController.setPlacing(nil)
 	host.moved()
-	if placed and p.fromList and #PlacementController.unplaced() > 0 then
-		PlacementController.openList(p.closeUpBefore) -- on to the next piece
-	else
-		host.setCloseUp(p.closeUpBefore)
+	host.setCloseUp(p.closeUpBefore)
+	for _, callback in done do
+		callback(how, p.itemId, p.defId, p.wasLoose, p.spot)
 	end
 end
 
+-- Something else takes the screen.
 function PlacementController.cancel()
-	finish(false)
+	finish("stopped")
 end
 
--- Starts placing (or moving) an item in its studio, or in the one the player is in. `closeUpBefore`:
--- the view to go back to, if this follows on from placing something else.
-local function begin(itemId: string, fromList: boolean, closeUpBefore: boolean?)
+-- Starts placing (or moving) an item in its studio, or in the one the player is in. `near`: a spot to begin beside,
+-- and the way to face.
+function PlacementController.begin(itemId: string, near: any?)
 	local item = itemById(itemId)
 	if placing or not item then
 		return
@@ -251,15 +250,17 @@ local function begin(itemId: string, fromList: boolean, closeUpBefore: boolean?)
 		-- Start where the player stands, or in the middle of the room.
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
-		local at = { x = studio.size[1] / 2, z = studio.size[2] / 2 }
-		if root and root:IsA("BasePart") then
+		local at = { x = studio.size[1] / 2, z = studio.size[2] / 2, r = 0 }
+		if near then
+			at = near
+		elseif root and root:IsA("BasePart") then
 			local p = Room.toRoom(floor, root.Position)
 			if p.x > 0 and p.x < studio.size[1] and p.z > 0 and p.z < studio.size[2] then
-				at = p
+				at = { x = p.x, z = p.z, r = 0 }
 			end
 		end
 		local others = PlacementController.gearIn(studioId, itemId)
-		spot = Layout.nearest(studio, item.defId, { x = at.x, z = at.z, r = 0 }, others)
+		spot = Layout.nearest(studio, item.defId, { x = at.x, z = at.z, r = at.r }, others)
 		if not spot then
 			HudController.showMessage("There is no room left in the " .. studio.displayName .. ".", "error")
 			return
@@ -277,14 +278,13 @@ local function begin(itemId: string, fromList: boolean, closeUpBefore: boolean?)
 		problem = nil,
 		preview = GearPreview.new(floor, item.defId, start, standing),
 		closeUpBefore = false,
-		fromList = fromList,
+		wasLoose = item.spot == nil,
 		waiting = nil,
 		hold = nil,
 		turning = nil,
 	}
 	placing = p
-	local before = host.setCloseUp(true)
-	p.closeUpBefore = if closeUpBefore ~= nil then closeUpBefore else before
+	p.closeUpBefore = host.setCloseUp(true)
 	showState(p)
 	HudController.hint(
 		"place",
@@ -365,7 +365,7 @@ local function step(dt: number)
 		return
 	end
 	if not p.floor:IsDescendantOf(Workspace) or not p.preview.alive() then
-		finish(false) -- the room or the item was rebuilt meanwhile
+		finish("back") -- the room or the item was rebuilt meanwhile
 		return
 	end
 	local now = os.clock()
@@ -381,93 +381,7 @@ local function step(dt: number)
 	end
 end
 
--- Lists --------------------------------------------------------------------------
-
--- What the player owns: first what is not placed yet, one row per kind, then what stands in the studio
--- the player is in, to move it without having to hit it on a small screen.
-function PlacementController.openList(closeUpBefore: boolean?)
-	local first: { [string]: string } = {}
-	local count: { [string]: number } = {}
-	local order = {}
-	for _, item in PlacementController.unplaced() do
-		if not first[item.defId] then
-			first[item.defId] = item.id
-			table.insert(order, item.defId)
-		end
-		count[item.defId] = (count[item.defId] or 0) + 1
-	end
-	table.sort(order, function(a, b)
-		return nameOf(a) < nameOf(b)
-	end)
-	local rows = {}
-	local placeAll = setUp
-	if placeAll and #order > 0 then
-		table.insert(rows, {
-			text = "Set up everything",
-			sub = "You can move it later",
-			button = "Set up",
-			mark = "PanelSetUp",
-			enabled = true,
-			onClick = function()
-				Panel.close()
-				if closeUpBefore ~= nil then
-					host.setCloseUp(closeUpBefore)
-				end
-				placeAll()
-			end,
-		})
-	end
-	for _, defId in order do
-		table.insert(rows, {
-			text = nameOf(defId) .. (if count[defId] > 1 then " ×" .. count[defId] else ""),
-			gain = Rent.text(defId),
-			sub = "Not placed yet",
-			model = UiModels.device(defId),
-			button = "Place",
-			enabled = true,
-			onClick = function()
-				Panel.close()
-				begin(first[defId], true, closeUpBefore)
-			end,
-		})
-	end
-	local state = StateController.get()
-	local here = host.studio()
-	local placed = {}
-	for _, item in if state then state.items else {} do
-		if item.spot and item.spot.studio == here then
-			table.insert(placed, item)
-		end
-	end
-	table.sort(placed, function(a, b)
-		local na, nb = nameOf(a.defId), nameOf(b.defId)
-		return if na ~= nb then na < nb else a.id < b.id
-	end)
-	for _, item in placed do
-		table.insert(rows, {
-			text = nameOf(item.defId),
-			gain = Rent.text(item.defId),
-			sub = "In the " .. Studios.def(here).displayName,
-			model = UiModels.device(item.defId),
-			button = "Move",
-			buttonIcon = "move",
-			enabled = true,
-			onClick = function()
-				Panel.close()
-				begin(item.id, false, closeUpBefore)
-			end,
-		})
-	end
-	Panel.open(GEAR_TITLE, rows, function()
-		if closeUpBefore ~= nil then
-			host.setCloseUp(closeUpBefore)
-		end
-	end)
-	if #rows == 0 then
-		HudController.showMessage("You have no gear yet. Buy some in the Music Store.", "info")
-	end
-end
-
+-- A piece that stands in the room was tapped, there or on the shelf.
 function PlacementController.onItemTapped(itemId: string)
 	local item = itemById(itemId)
 	if not item then
@@ -483,13 +397,13 @@ function PlacementController.onItemTapped(itemId: string)
 			enabled = true,
 			onClick = function()
 				Panel.close()
-				begin(itemId, false)
+				PlacementController.begin(itemId)
 			end,
 		},
 		{
 			text = "Put away",
 			icon = "gear",
-			sub = "Back to your gear, cables unplugged",
+			sub = "Back to your inventory, cables unplugged",
 			button = "Remove",
 			enabled = true,
 			onClick = function()
@@ -500,35 +414,28 @@ function PlacementController.onItemTapped(itemId: string)
 	})
 end
 
--- `fn`: asks for the first gear to be placed; nil once that is no longer possible.
-function PlacementController.offerSetUp(fn: (() -> ())?)
-	setUp = fn
+function PlacementController.onDone(callback: (
+	how: string,
+	itemId: string,
+	defId: string,
+	wasLoose: boolean,
+	spot: any
+) -> ())
+	table.insert(done, callback)
 end
 
 function PlacementController.setHost(value: Host)
 	host = value
 end
 
-function PlacementController.init()
-	catalog = Catalog.default()
-	for _, d in decorList do
-		decor[d.id] = d
-	end
-end
-
 function PlacementController.start()
-	HudController.onGear(function()
-		if not placing then
-			PlacementController.openList()
-		end
-	end)
 	HudController.onPlacer(function(action: string)
 		if not placing then
 			return
 		elseif action == "Place" then
 			PlacementController.confirm()
 		elseif action == "Cancel" then
-			PlacementController.cancel()
+			finish("back")
 		elseif action == "TurnStart" then
 			holdTurn(true)
 		elseif action == "TurnStop" then
@@ -542,7 +449,7 @@ function PlacementController.start()
 		if input.KeyCode == Enum.KeyCode.R then
 			holdTurn(true)
 		elseif input.KeyCode == Enum.KeyCode.X then
-			PlacementController.cancel()
+			finish("back")
 		end
 	end)
 	UserInputService.InputEnded:Connect(function(input)
@@ -558,13 +465,10 @@ function PlacementController.start()
 	remote("ActionResult").OnClientEvent:Connect(function(action, ok, err, defId)
 		if action == "place" and placing then
 			if ok then
-				finish(true)
+				finish("placed")
 			else
 				placing.waiting = nil
 			end
-		end
-		if ok and action == "setUp" and Panel.isOpen(GEAR_TITLE) then
-			Panel.close() -- it was asked for from the banner; the list still offers what is placed now
 		end
 		if ok then
 			if DONE[action] then

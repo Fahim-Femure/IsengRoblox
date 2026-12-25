@@ -53,13 +53,25 @@ local STATE = {
 local function client(fakes)
 	local gui = roblox.Instance.new("Folder")
 	local sent = {}
+	local listening = {}
 	local function remote(name)
 		return {
 			FireServer = function(_, ...)
 				table.insert(sent, { name, ... })
 			end,
-			OnClientEvent = { Connect = function() end },
+			OnClientEvent = {
+				Connect = function(_, callback)
+					listening[name] = listening[name] or {}
+					table.insert(listening[name], callback)
+				end,
+			},
 		}
+	end
+	-- What the server says.
+	local function tell(name, ...)
+		for _, callback in listening[name] or {} do
+			callback(...)
+		end
 	end
 	local services = {
 		Players = {
@@ -107,7 +119,7 @@ local function client(fakes)
 		},
 	}
 	local env = Offline.new(fakes, services, remote)
-	return env, gui, sent
+	return env, gui, sent, tell
 end
 
 -- HudController without a HUD: what the lists need from it.
@@ -845,6 +857,332 @@ return function(T)
 			end
 			T.truthy(pages >= 6, pages .. " pages")
 			T.eq(#sent, 0, "looking changes nothing")
+		end)
+	end)
+
+	T.describe("The inventory", function()
+		-- The shelf and the piece in the hand are real; the HUD, the close-up and the world are stand-ins.
+		local function setup(things, size)
+			Offline.screen = size or roblox.Vector2.new(1280, 720)
+			local fakes = {}
+			local env, gui, sent, tell = client(fakes)
+			local state = table.clone(STATE)
+			state.items = {}
+			for i, thing in things do
+				local entry = if type(thing) == "table" then thing else { defId = thing }
+				state.items[i] = { id = "i" .. i, defId = entry.defId, spot = entry.spot }
+			end
+			local changed, placers, views = {}, {}, {}
+			local seen = { closeUp = false, shelf = nil, studio = "garage_booth" }
+			fakes.StateController = {
+				get = function()
+					return state
+				end,
+				onChanged = function(callback)
+					table.insert(changed, callback)
+				end,
+			}
+			local screen = hud(gui)
+			screen.setShelf = function(height)
+				seen.shelf = height
+			end
+			screen.setPlacing = function(what)
+				seen.placing = what
+			end
+			screen.shelfRoom = function()
+				return 12, Offline.screen.X - 104
+			end
+			screen.margin = function()
+				return 12
+			end
+			screen.onPlacer = function(callback)
+				table.insert(placers, callback)
+			end
+			fakes.HudController = screen
+			fakes.ModelThumb = { new = function() end, show = function() end }
+			fakes.GearPreview = {
+				new = function()
+					local none = function() end
+					return { setSpot = none, update = none, alive = none, remove = none }
+				end,
+			}
+			local floor = roblox.Instance.new("Part")
+			floor.Size = roblox.Vector3.new(36, 0.25, 32)
+			local function look(on)
+				local before = seen.closeUp
+				seen.closeUp = on
+				if before ~= on then
+					for _, callback in views do
+						callback(on)
+					end
+				end
+				return before
+			end
+			fakes.WiringController = {
+				studio = function()
+					return seen.studio
+				end,
+				openCloseUp = function()
+					return look(true)
+				end,
+				leaveCloseUp = function()
+					look(false)
+				end,
+				onCloseUp = function(callback)
+					table.insert(views, callback)
+				end,
+			}
+			local Placement = env.require("client/controllers/PlacementController")
+			local Inventory = env.require("client/controllers/InventoryController")
+			Inventory.init()
+			Placement.setHost({
+				studio = function()
+					return seen.studio
+				end,
+				floor = function()
+					return floor
+				end,
+				itemModel = function() end,
+				setCloseUp = look,
+				moved = function() end,
+			})
+			Placement.start()
+			Inventory.start()
+			local here = {
+				Inventory = Inventory,
+				Placement = Placement,
+				state = state,
+				sent = sent,
+				seen = seen,
+				said = screen.said,
+				tell = tell,
+				look = look,
+				gui = gui:FindFirstChild("Inventory"),
+				panels = screen.gui(),
+			}
+			function here.shelf()
+				return here.gui:FindFirstChild("Shelf")
+			end
+			function here.tiles()
+				local names = {}
+				local list = here.shelf():FindFirstChild("Tiles")
+				for _, tile in if list then list:GetChildren() else {} do
+					if tile:IsA("TextButton") then
+						table.insert(names, tile.Name)
+					end
+				end
+				return table.concat(names, " ")
+			end
+			function here.tap(...)
+				local at = here.shelf()
+				for _, name in { ... } do
+					at = at:FindFirstChild(name)
+					assert(at, name)
+				end
+				Offline.tap(at)
+			end
+			function here.changed()
+				for _, callback in changed do
+					callback(state)
+				end
+			end
+			function here.press(action)
+				for _, callback in placers do
+					callback(action)
+				end
+			end
+			-- The server put down what the client asked for last.
+			function here.putDown()
+				local ask = sent[#sent]
+				T.eq(ask[1], "RequestPlace")
+				for _, item in state.items do
+					if item.id == ask[2] then
+						item.spot = { studio = ask[3], x = ask[4], z = ask[5], r = ask[6] }
+					end
+				end
+				here.changed()
+				tell("ActionResult", "place", true)
+				return ask
+			end
+			return here
+		end
+
+		T.it("the key opens the close-up with everything that stands nowhere, by section", function()
+			local h = setup({ "speaker_small", "mic_dynamic", "guitar_hall", "mic_dynamic", "rug_round" })
+			h.Inventory.toggle()
+			T.truthy(h.seen.closeUp and h.Inventory.isOpen())
+			T.truthy(h.seen.shelf > 100, "the HUD knows how high it is")
+			T.eq(h.tiles(), "guitar_hall mic_dynamic speaker_small rug_round")
+			local tiles = h.shelf():FindFirstChild("Tiles")
+			T.contains(texts(tiles:FindFirstChild("mic_dynamic")), "x2")
+			T.contains(texts(tiles:FindFirstChild("guitar_hall")), "+20% Cash")
+			T.eq(
+				tiles:FindFirstChild("speaker_small"):FindFirstChild("Count", true),
+				nil,
+				"only one of those"
+			)
+			h.tap("Tabs", "microphones")
+			T.eq(h.tiles(), "mic_dynamic")
+			h.tap("Tabs", "power")
+			T.eq(h.tiles(), "")
+			T.truthy(h.shelf():FindFirstChild("Empty"))
+			T.eq(h.shelf():FindFirstChild("PlaceAll").Interactable, false)
+			h.tap("Close")
+			T.falsy(h.Inventory.isOpen())
+			T.falsy(h.seen.closeUp, "back to walking")
+			T.eq(h.seen.shelf, nil)
+		end)
+
+		T.it(
+			"one tap takes a piece in the hand, and the next of its kind follows until none is left",
+			function()
+				local h = setup({ "mic_dynamic", "speaker_small", "mic_dynamic", "mic_dynamic" })
+				h.Inventory.toggle()
+				h.tap("Tiles", "mic_dynamic")
+				T.truthy(h.Placement.isPlacing())
+				T.falsy(h.Inventory.isOpen(), "the shelf makes way")
+				T.eq(h.seen.shelf, nil)
+				T.eq(h.seen.placing.label, "Dynamic Mic, 2 more")
+				h.press("Place")
+				local first = h.putDown()
+				T.eq(first[2], "i1", "the oldest")
+				T.truthy(h.Placement.isPlacing(), "the second one")
+				T.eq(h.seen.placing.label, "Dynamic Mic, 1 more")
+				h.press("Place")
+				local second = h.putDown()
+				T.eq(second[2], "i3")
+				local away = math.sqrt((second[4] - first[4]) ^ 2 + (second[5] - first[5]) ^ 2)
+				T.truthy(away > 0.5 and away < 6, "beside the first: " .. away)
+				h.press("Place")
+				T.eq(h.putDown()[2], "i4")
+				T.falsy(h.Placement.isPlacing())
+				T.truthy(h.Inventory.isOpen(), "the shelf is back")
+				T.eq(h.tiles(), "speaker_small")
+				T.truthy(h.seen.closeUp)
+			end
+		)
+
+		T.it("Cancel goes back to the shelf; walking off or something else on the screen ends it", function()
+			local h = setup({ "mic_dynamic", "speaker_small" })
+			h.Inventory.toggle()
+			h.tap("Tiles", "speaker_small")
+			h.press("Cancel")
+			T.falsy(h.Placement.isPlacing())
+			T.truthy(h.Inventory.isOpen())
+			h.look(false) -- walked off
+			T.falsy(h.Inventory.isOpen())
+			h.Inventory.toggle()
+			h.tap("Tiles", "speaker_small")
+			h.Placement.cancel() -- the player goes into the store
+			T.falsy(h.Placement.isPlacing())
+			T.falsy(h.Inventory.isOpen())
+			h.look(false)
+			h.look(true) -- the player looked at the cables before
+			h.Inventory.toggle()
+			h.tap("Close")
+			T.truthy(h.seen.closeUp, "and does so again")
+		end)
+
+		T.it("a state that arrives late never puts the same piece in the hand twice", function()
+			local h = setup({ "mic_dynamic", "mic_dynamic" })
+			h.Inventory.toggle()
+			h.tap("Tiles", "mic_dynamic")
+			h.press("Place")
+			h.tell("ActionResult", "place", true) -- the answer is here before the new state
+			h.press("Place")
+			T.eq(h.sent[1][2], "i1")
+			T.eq(h.sent[2][2], "i2")
+		end)
+
+		T.it("Place all asks for the open section, once, and says how it went", function()
+			local h = setup({ "mic_dynamic", "speaker_small" })
+			h.Inventory.toggle()
+			h.tap("PlaceAll")
+			h.tap("PlaceAll")
+			T.eq(#h.sent, 1, "not twice before the answer")
+			T.eq(h.sent[1][1], "RequestPlaceAll")
+			T.eq(h.sent[1][2], "garage_booth")
+			T.eq(h.sent[1][3], nil)
+			h.tell("ActionResult", "placeAll", true, nil, { placed = 2, left = 0 })
+			T.truthy(string.find(h.said[#h.said][1], "2 placed in the Garage Booth", 1, true))
+			h.tap("Tabs", "speakers")
+			h.tap("PlaceAll")
+			T.eq(h.sent[2][3], "speakers")
+			h.tell("ActionResult", "placeAll", true, nil, { placed = 1, left = 3 })
+			T.truthy(string.find(h.said[#h.said][1], "no room for 3 more", 1, true))
+			h.tap("PlaceAll")
+			h.tell("ActionResult", "placeAll", false, "NO_ROOM")
+			T.truthy(string.find(h.said[#h.said][1], "no room left", 1, true))
+		end)
+
+		T.it("the last tab has what stands in this room, to move it or put it away", function()
+			local at = { studio = "garage_booth", x = 10, z = 20, r = 0 }
+			local away = { studio = "practice_room", x = 10, z = 20, r = 0 }
+			local h = setup({
+				{ defId = "speaker_small", spot = at },
+				{ defId = "bass", spot = away },
+				"mic_dynamic",
+			})
+			h.Inventory.toggle()
+			h.tap("Tabs", "here")
+			T.eq(h.tiles(), "i1")
+			T.eq(h.shelf():FindFirstChild("PlaceAll"), nil)
+			h.tap("Tiles", "i1")
+			local panel = h.panels:FindFirstChild("Panel")
+			T.contains(texts(panel), "Move or turn")
+			T.contains(texts(panel), "Put away")
+			Offline.tap(panel:FindFirstChild("Button", true))
+			T.truthy(h.Placement.isPlacing())
+			h.press("Place")
+			h.putDown()
+			T.falsy(h.Placement.isPlacing(), "a moved piece brings no other with it")
+			T.truthy(h.Inventory.isOpen())
+			T.eq(h.tiles(), "i1", "still on the same tab")
+		end)
+
+		T.it("without a studio it only says what to do", function()
+			local h = setup({ "mic_dynamic" })
+			h.state.studios = {}
+			h.Inventory.toggle()
+			T.falsy(h.Inventory.isOpen() or h.seen.closeUp)
+			T.eq(#h.said, 1)
+		end)
+
+		T.it("fits every screen, with keys large enough for a thumb", function()
+			local all = {}
+			local env = client()
+			for defId in env.require("shared/signal/Catalog").default().devices do
+				table.insert(all, defId)
+				table.insert(all, defId)
+			end
+			table.sort(all)
+			for _, size in { { 1280, 720 }, { 844, 390 }, { 667, 375 }, { 568, 320 } } do
+				for _, things in { all, { "mic_dynamic" }, {} } do
+					local h = setup(things, roblox.Vector2.new(size[1], size[2]))
+					h.Inventory.toggle()
+					local shelf = h.shelf()
+					local sx, sy, sw, sh = Offline.place(shelf)
+					local words = size[1] .. " x " .. size[2]
+					T.truthy(sx >= 11 and sx + sw <= size[1] - 104 + 1, words)
+					T.truthy(sy > size[2] * 0.4 and sy + sh <= size[2], words .. ": the room stays in view")
+					local tx, _, tw = Offline.place(shelf:FindFirstChild("Tabs"))
+					local px, _, pw, ph = Offline.place(shelf:FindFirstChild("PlaceAll"))
+					local cx, _, cw, ch = Offline.place(shelf:FindFirstChild("Close"))
+					T.truthy(
+						tx + tw <= px and px + pw <= cx and cx + cw <= sx + sw,
+						words .. ": side by side"
+					)
+					T.truthy(tw >= 150, words .. ": room for the tabs")
+					T.truthy(math.min(pw, ph, cw, ch) >= 44, words)
+					for _, tab in shelf:FindFirstChild("Tabs"):GetChildren() do
+						T.truthy(
+							tab.Size.X.Offset >= 44 and tab.Size.Y.Offset >= 44,
+							words .. " " .. tab.Name
+						)
+					end
+				end
+			end
+			Offline.screen = roblox.Vector2.new(1280, 720)
 		end)
 	end)
 
