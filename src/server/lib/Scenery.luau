@@ -550,7 +550,7 @@ local function buildSky()
 	Lighting.GeographicLatitude = 28
 	Lighting.Brightness = 2.6
 	Lighting.OutdoorAmbient = hex("#8C8A96")
-	Lighting.Ambient = hex("#6E6A74")
+	Lighting.Ambient = hex("#8A868F") -- the first city (config/cities)
 	Lighting.EnvironmentDiffuseScale = 0.6
 	Lighting.EnvironmentSpecularScale = 0.5
 	local air = ensure("Atmosphere", Lighting)

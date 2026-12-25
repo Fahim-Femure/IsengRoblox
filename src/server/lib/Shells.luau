@@ -30,6 +30,7 @@ local LINED = 0.35 -- how thick a wall is with its lining; the treatment on it h
 local CREAM, WHITE, INK = hex("#F3E7D1"), hex("#FAF6EF"), hex("#1B1A1D")
 local STEEL, GLASS = hex("#AEB4BE"), hex("#A9D3DC")
 local WALNUT, OAK, GOLD, LIT = hex("#6F4429"), hex("#B9844F"), hex("#F2A33A"), hex("#FFE3B0")
+local LAMP = hex("#FFF1DC") -- the light itself: warm, but whiter than the strip it comes from
 local TOMATO, TEAL, RED = hex("#DE5A3E"), hex("#2E8C86"), hex("#E0453A")
 local SLATE, STONE, IRON = hex("#4B4E59"), hex("#C9C2B4"), hex("#222125")
 
@@ -214,8 +215,10 @@ local function recordingLight(m: Make, z: number, opening: number)
 	m.inside.box(m.w / 2, 6.3, z - 0.17, 2.2, 0.5, 0.05, RED, M.Neon)
 end
 
--- The ceiling, with clouds that keep the sound from bouncing, and lamps.
-local function ceiling(m: Make, color: Color3, cloud: Color3, rows: number)
+-- The ceiling, with clouds that keep the sound from bouncing, and lamps down both sides, so that every corner has light
+-- (tests/Map). `more`: for rooms whose walls are dark.
+local LIGHT = 4.2 -- of all lamps of a room together
+local function ceiling(m: Make, color: Color3, cloud: Color3, rows: number, more: number?)
 	local k, w, d, T = m.roof, m.w, m.d, m.t
 	k.box(w / 2, T, d / 2, w, 0.3, d, color)
 	for i = 1, rows do
@@ -223,14 +226,12 @@ local function ceiling(m: Make, color: Color3, cloud: Color3, rows: number)
 		k.box(w / 2, T - 0.9, z, w * 0.55, 0.35, d / rows * 0.55, cloud, M.Fabric)
 		for _, side in { -1, 1 } do
 			local strip = k.box(w / 2 + side * w * 0.36, T - 0.12, z, 0.5, 0.12, d / rows * 0.6, LIT, M.Neon)
-			if side == 1 then
-				local light = Instance.new("PointLight")
-				light.Color = LIT
-				light.Range = math.min(40, math.max(w * 0.7, T * 1.8))
-				light.Brightness = 0.9
-				light.Shadows = false
-				light.Parent = strip
-			end
+			local light = Instance.new("PointLight")
+			light.Color = LAMP
+			light.Range = math.clamp(w, 42, 60) -- 60 is the most there is
+			light.Brightness = LIGHT / (2 * rows) * (more or 1)
+			light.Shadows = false
+			light.Parent = strip
 		end
 	end
 end
@@ -458,7 +459,7 @@ function kinds.band_room(m: Make)
 		end)
 	end
 	traps(m, hex("#2F2529"))
-	ceiling(m, hex("#3B3138"), hex("#A83F3A"), 3)
+	ceiling(m, hex("#3B3138"), hex("#A83F3A"), 3, 1.25)
 end
 
 -- A white town house: steps, pillars, sash windows in rows, a slate roof with chimneys behind the cornice.
@@ -637,7 +638,7 @@ function kinds.pro_studio(m: Make)
 	end
 	traps(m, hex("#28242C"))
 	recordingLight(m, 18.25, 18)
-	ceiling(m, hex("#2F2B34"), hex("#6A6272"), 4)
+	ceiling(m, hex("#2F2B34"), hex("#6A6272"), 4, 1.35)
 end
 
 -- The partition of a control room (D44): low walls with glass over them, open in the middle. The camera
