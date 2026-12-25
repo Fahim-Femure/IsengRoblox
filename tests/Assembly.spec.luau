@@ -59,9 +59,15 @@ return function(T)
 	end)
 
 	T.describe("Assemble", function()
+		-- The clock of that client stands still: with the real one a slow computer is so late with the last parts that they
+		-- can be seen already.
+		local NOW = 100
 		-- A plot with a studio that has just been built, on a client.
 		local function plotWith(build)
 			local env = Offline.new()
+			env.clock = function()
+				return NOW
+			end
 			local world = roblox.Instance.new("Folder")
 			env.services.Workspace = world
 			local Actions = env.require("shared/game/Actions")
@@ -105,13 +111,13 @@ return function(T)
 			T.truthy(n > 60)
 			T.eq(off, n, "none is seen on its place before it has come there")
 			T.truthy(Assemble.isBusy(studio))
-			Assemble.step(os.clock() + 1.2)
+			Assemble.step(NOW + 1.2)
 			local moving = 0
 			for part, home in before do
 				moving += if (part.CFrame.Position - home.Position).Magnitude > 0.5 then 1 else 0
 			end
 			T.truthy(moving > 10, "half-way through some are on their way")
-			Assemble.step(os.clock() + 10)
+			Assemble.step(NOW + 10)
 			T.falsy(Assemble.isBusy(studio))
 			for part, home in before do
 				T.truthy((part.CFrame.Position - home.Position).Magnitude < 1e-3, part.Name .. " is home")
