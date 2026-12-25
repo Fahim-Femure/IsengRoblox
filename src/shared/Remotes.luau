@@ -10,7 +10,7 @@
 --   RequestTravel(where)              "store", "home" or the id of an own studio
 --   RequestPlace(itemId, studioId, x, z, turn)   also moves an item that is placed already
 --   RequestUnplace(itemId)
---   RequestAccept(clientId, studioId), RequestDecline(clientId), RequestStartSession(studioId)
+--   RequestAccept(clientId, studioId on screen), RequestDecline(clientId), RequestStartSession(studioId)
 --   RequestSetUp()                    places the first gear, before the first session
 --   RequestClaimPlot(plotIndex)       0-based; only while the player has no plot
 --   RequestHire(staffId), RequestTrain(staffId), RequestDuty(staffId, on)   the people in the lobby

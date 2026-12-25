@@ -331,4 +331,5 @@ return {
 	firstSeconds = 600, -- the first one, a rare one, comes for certain this long after the second studio
 	offerSeconds = 120, -- how long they still sell their gear after they played
 	patienceSeconds = 300, -- in the line; others wait economy.queue.patienceSeconds
+	holdSeconds = 90, -- so long the best studio is kept for them (clients/Assign), counted from when they sit
 }

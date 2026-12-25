@@ -48,6 +48,7 @@ local MESSAGES: { [string]: string } = {
 	CABLE_LOCKED = "Buy that cable in the Music Store first.",
 	NOT_IN_STORE = "Go to the Music Store to buy that.",
 	BUSY = "Finish the current client first.",
+	KEPT = "That studio is kept for a special band.",
 	NOT_SERVABLE = "This studio is missing gear for that client. Try the Music Store.",
 	NO_INPUT = "No free input here takes the %s. Try another mixer.",
 	NO_SPEAKER = "This studio needs a speaker for its mixer.",

@@ -1,9 +1,12 @@
 -- Several studios at once (M2 K2): one visit per studio, every visit paid once, and where a client goes.
 local Assign = require("../src/shared/clients/Assign")
+local Bands = require("../src/shared/clients/Bands")
+local Fit = require("../src/shared/clients/Fit")
 local Queue = require("../src/shared/clients/Queue")
 local Session = require("../src/shared/clients/Session")
 local Sessions = require("../src/shared/clients/Sessions")
 local archetypes = require("../src/shared/config/archetypes")
+local bandConfig = require("../src/shared/config/bands")
 local economy = require("../src/shared/config/economy")
 
 local function visit(id, studioId)
@@ -60,6 +63,115 @@ return function(T)
 			T.falsy(Sessions.isPlaying(list), "walking in is not playing")
 			Sessions.open(list, playing(2, "practice_room", 0, 20))
 			T.truthy(Sessions.isPlaying(list))
+		end)
+	end)
+
+	-- The higher the client, the better the studio (D55).
+	T.describe("Assign.plan", function()
+		local byId = Bands.directory
+		local EVERYTHING = {}
+		for _, defId in
+			{
+				"drum_kit",
+				"mic_dynamic",
+				"mic_dynamic",
+				"mic_dynamic",
+				"keyboard",
+				"bass",
+				"guitar_basic",
+				"guitar_basic",
+				"guitar_acoustic",
+				"amp_basic",
+				"amp_basic",
+				"mixer_16ch",
+				"speaker_small",
+				"power_strip_6",
+				"power_strip_6",
+			}
+		do
+			table.insert(EVERYTHING, defId)
+		end
+		local function room(id, defIds, busy)
+			return { id = id, defIds = defIds or EVERYTHING, busy = busy == true }
+		end
+		-- "id>studio" for everybody, with the verdict if it is not OK.
+		local function plan(line, rooms, current)
+			local words = {}
+			local places = Assign.plan(line, rooms, byId, current)
+			for _, w in line do
+				local place = places[w.id]
+				local verdict = if place.verdict == "OK" then "" else " " .. place.verdict
+				table.insert(words, w.id .. ">" .. tostring(place.studioId) .. verdict)
+			end
+			return table.concat(words, ", ")
+		end
+		local function guest(id, archetypeId, holds)
+			return { id = id, archetypeId = archetypeId, special = holds ~= nil, holds = holds }
+		end
+		local band = Bands.list[1].id
+		for _, archetype in Bands.list do -- one that plays with what is in EVERYTHING
+			if Fit.check(EVERYTHING, archetype) == "OK" and Bands.gradeOf(archetype.id).id == "epic" then
+				band = archetype.id
+			end
+		end
+
+		T.it("the test rooms are fit for everybody in it", function()
+			for _, id in { "solo_acoustic", "garage_duo", "punk_trio", "cover_band", band } do
+				T.eq(Fit.check(EVERYTHING, byId[id]), "OK", id)
+			end
+		end)
+
+		T.it("who ranks higher gets the better studio, whoever came first", function()
+			local rooms = { room("garage_booth"), room("practice_room"), room("band_room") }
+			local line = { guest(1, "solo_acoustic"), guest(2, "cover_band"), guest(3, "garage_duo") }
+			T.eq(plan(line, rooms), "1>garage_booth, 2>band_room, 3>practice_room")
+			T.eq(plan(line, rooms, "band_room"), "1>garage_booth, 2>band_room, 3>practice_room")
+		end)
+
+		T.it("a special band goes before everybody, and its studio is kept", function()
+			local rooms = { room("garage_booth"), room("band_room") }
+			local line = { guest(1, "cover_band"), guest(2, "punk_trio"), guest(3, band, true) }
+			T.eq(plan(line, rooms), "1>garage_booth, 2>garage_booth, 3>band_room")
+			T.eq(plan(line, { room("band_room") }), "1>band_room BUSY, 2>band_room BUSY, 3>band_room")
+		end)
+
+		T.it("it waits for the best studio while somebody is still in it, but not forever", function()
+			local rooms = { room("garage_booth"), room("band_room", nil, true) }
+			T.eq(
+				plan({ guest(1, band, true), guest(2, "solo_acoustic") }, rooms),
+				"1>band_room BUSY, 2>garage_booth"
+			)
+			T.eq(plan({ guest(1, band, false) }, rooms), "1>garage_booth")
+			T.eq(Assign.holds(true, 100, 100 + bandConfig.holdSeconds - 1), true)
+			T.eq(Assign.holds(true, 100, 100 + bandConfig.holdSeconds), false)
+			T.eq(Assign.holds(nil, 100, 100), false, "nobody else")
+		end)
+
+		T.it("the player may let anybody in, who then leaves the best studio to the others", function()
+			local rooms = { room("garage_booth"), room("practice_room") }
+			local line = { guest(1, "cover_band"), guest(2, "punk_trio"), guest(3, "solo_acoustic") }
+			T.eq(plan(line, rooms), "1>practice_room, 2>garage_booth, 3>garage_booth")
+		end)
+
+		T.it("a better studio without the gear is named, not given", function()
+			local rooms = { room("garage_booth"), room("band_room", SOLO_GEAR) }
+			T.eq(plan({ guest(1, "cover_band") }, rooms), "1>garage_booth")
+			T.eq(Assign.better(rooms, byId.cover_band, "garage_booth"), "band_room")
+			T.eq(Assign.better(rooms, byId.solo_acoustic, "garage_booth"), nil, "it is fit for them")
+			T.eq(plan({ guest(1, "cover_band") }, { room("band_room", SOLO_GEAR) }), "1>band_room UNFIT")
+		end)
+
+		T.it("the receptionist lets in who is here, and leaves the bands to the player", function()
+			local rooms = { room("garage_booth"), room("band_room") }
+			local line = { guest(1, "solo_acoustic"), guest(2, "cover_band") }
+			local w, studioId = Assign.best(line, rooms, byId)
+			T.eq(w.id .. studioId, "2band_room")
+			w, studioId = Assign.best(line, rooms, byId, function(one)
+				return one.id == 1
+			end)
+			T.eq(w.id .. studioId, "1garage_booth", "the better one is for who is still on the way")
+			w, studioId = Assign.best({ guest(1, "solo_acoustic"), guest(2, band, true) }, rooms, byId)
+			T.eq(w.id .. studioId, "1garage_booth")
 		end)
 	end)
 

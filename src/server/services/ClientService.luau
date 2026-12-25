@@ -73,6 +73,7 @@ type PlayerClients = {
 	active: { [string]: Active }, -- by studio
 	deskFree: number, -- when the receptionist has time again
 	crowd: any?, -- people who follow the special band that is here (lib/FanCrowd)
+	holding: number, -- how many special bands keep a studio for themselves (clients/Assign)
 }
 
 -- A special band is on its way to the line, has played, or went home without playing.
@@ -142,6 +143,31 @@ local function occupied(st: PlayerClients): { string }
 	return Studios.sorted(ids)
 end
 
+-- The studios of a player as clients/Assign sees them.
+local function roomsOf(st: PlayerClients, data: any): { any }
+	local rooms = {}
+	for _, studio in Studios.owned(data.studios) do
+		table.insert(rooms, {
+			id = studio.id,
+			defIds = Actions.placedDefs(data, studio.id),
+			busy = st.active[studio.id] ~= nil,
+			style = Actions.styleOf(data, studio.id),
+		})
+	end
+	return rooms
+end
+
+-- Everybody who waits, also who is still on the way, as clients/Assign sees them.
+local function lineOf(st: PlayerClients, now: number): { any }
+	local line = {}
+	for _, w in st.queue.waiting do
+		local entry = table.clone(w)
+		entry.holds = Assign.holds(w.special, w.arrivedAt, now)
+		table.insert(line, entry)
+	end
+	return line
+end
+
 local function push(player: Player)
 	local st = states[player]
 	if not st then
@@ -161,6 +187,7 @@ local function push(player: Player)
 				(w.patience or economy.queue.patienceSeconds) - math.max(0, now - w.arrivedAt)
 			),
 			special = w.special == true,
+			holds = Assign.holds(w.special, w.arrivedAt, now),
 		})
 	end
 	local active = {}
@@ -469,7 +496,6 @@ local function receptionist(
 	if now < st.deskFree then
 		return false
 	end
-	local rooms = {}
 	for _, studio in Studios.owned(data.studios) do
 		local active = st.active[studio.id]
 		if active and active.session.state == "seated" then
@@ -485,20 +511,10 @@ local function receptionist(
 				return true
 			end
 		end
-		table.insert(rooms, {
-			id = studio.id,
-			defIds = Actions.placedDefs(data, studio.id),
-			busy = active ~= nil,
-			style = Actions.styleOf(data, studio.id),
-		})
 	end
-	local line = {}
-	for _, w in st.queue.waiting do
-		if now >= w.arrivedAt then
-			table.insert(line, w)
-		end
-	end
-	local waiting, studioId = Assign.best(line, rooms, archetypes)
+	local waiting, studioId = Assign.best(lineOf(st, now), roomsOf(st, data), archetypes, function(w)
+		return now >= w.arrivedAt
+	end)
 	if waiting and accept(player, st, data, waiting.id, studioId) then
 		st.deskFree = now + Actions.workOf(data, EconomyService.context(), "receptionist")
 		StudioService.push(player, studioId, nil)
@@ -617,6 +633,12 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 	for _, a in Sessions.finished(st.active, now) do
 		settle(player, data, a)
 	end
+	local holding = 0
+	for _, w in lineOf(st, now) do
+		holding += if w.holds then 1 else 0
+	end
+	changed = changed or holding ~= st.holding -- a studio is not kept any longer
+	st.holding = holding
 	local speed = Actions.wiringSpeed(data, EconomyService.context(), perks)
 	if speed then
 		technician(player, st, data, speed)
@@ -629,27 +651,36 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 	end
 end
 
-local function onAccept(player: Player, clientId: unknown, studio: unknown)
+-- `seen`: the studio on the player's screen; it only decides between studios that are equally good. Which one
+-- the client gets, clients/Assign says.
+local function onAccept(player: Player, clientId: unknown, seen: unknown)
 	if not RateLimit.allow(player, "RequestAccept", 2, 4) then
 		return
 	end
 	local st = states[player]
 	local data = SaveService.get(player)
 	local id = Guard.int(clientId, 1, 1e9)
-	local studioId = Guard.id(studio)
-	if not (st and data and id and studioId) then
+	local current = Guard.id(seen)
+	if not (st and data and id) then
 		return
 	end
 	local arrivedAt = nil
 	for _, w in st.queue.waiting do
 		arrivedAt = if w.id == id then w.arrivedAt else arrivedAt
 	end
-	local ok, err, defId = accept(player, st, data, id, studioId)
+	local place = Assign.plan(lineOf(st, os.clock()), roomsOf(st, data), archetypes, current)[id]
+	local studioId = if place then place.studioId else nil
+	local ok, err, defId = false, "GONE", nil
+	if place and place.verdict == "BUSY" then
+		err = if studioId and st.active[studioId] then "BUSY" else "KEPT"
+	elseif studioId then
+		ok, err, defId = accept(player, st, data, id, studioId)
+	end
 	Net.remote("ActionResult"):FireClient(player, "accept", ok, err, defId)
 	if not ok then
 		TelemetryService.note(player, "refused", err)
 	end
-	if ok then
+	if ok and studioId then
 		local kind = st.active[studioId].archetype.id
 		TelemetryService.note(player, "accepted", kind, os.clock() - (arrivedAt or os.clock()))
 		push(player)
@@ -816,6 +847,7 @@ function ClientService.init()
 			active = Sessions.new(),
 			deskFree = 0,
 			crowd = nil,
+			holding = 0,
 		}
 		push(player)
 	end)

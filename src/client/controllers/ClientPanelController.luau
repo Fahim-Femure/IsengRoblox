@@ -104,8 +104,8 @@ local function styleOf(studioId: string?): string?
 	return if known then known.style else nil
 end
 
--- The studio to offer a client, as Assign sees it (the server checks again), and what is wrong with it.
-local function studioFor(archetype: any): (string?, string, string)
+-- The player's studios as clients/Assign sees them, and what stands in each.
+local function ownRooms(): ({ any }, { [string]: { string } })
 	local rooms = {}
 	local gear: { [string]: { string } } = {}
 	for _, studio in ownStudios() do
@@ -123,13 +123,31 @@ local function studioFor(archetype: any): (string?, string, string)
 			style = styleOf(studio.id),
 		})
 	end
-	local studioId, verdict = Assign.choose(rooms, archetype, HudController.currentStudio())
-	return studioId, verdict, if verdict == "UNFIT" then whyNot(gear[studioId] or {}, archetype) else ""
+	return rooms, gear
 end
 
 local function shortName(studioId: string): string
 	local def = Studios.def(studioId)
 	return if def then def.short else studioId
+end
+
+-- Which studio a client goes to, or waits for, and what a better one lacks for them.
+local function whereText(
+	place: any,
+	holds: boolean,
+	rooms: { any },
+	gear: { [string]: { string } },
+	archetype: any
+): string
+	local name = shortName(place.studioId)
+	if place.verdict == "BUSY" then
+		return if holds or not clientIn(place.studioId) then "Waits for " .. name else name .. " is taken"
+	end
+	local better = Assign.better(rooms, archetype, place.studioId)
+	if better then
+		return string.format("To %s. %s: %s", name, shortName(better), whyNot(gear[better], archetype))
+	end
+	return "To " .. name
 end
 
 local function clock(seconds: number): string
@@ -192,6 +210,15 @@ local function render()
 	table.sort(waiting, function(a, b) -- a special band first, then as they stand in line
 		return if a.special ~= b.special then a.special else a.id < b.id
 	end)
+	-- The same plan the server makes (clients/Assign): the higher a client ranks, the better the studio.
+	local rooms, gear = ownRooms()
+	local line = {}
+	for _, w in waiting do
+		if archetypes[w.archetypeId] then
+			table.insert(line, w)
+		end
+	end
+	local places = Assign.plan(line, rooms, archetypes, HudController.currentStudio())
 	local offer = BandGearController.offer()
 	if offer and not (waiting[1] and waiting[1].special) then -- they play now, or have just played
 		table.insert(rows, {
@@ -210,8 +237,15 @@ local function render()
 	for _, w in waiting do
 		local archetype = archetypes[w.archetypeId]
 		if archetype then
-			local studioId, verdict, why = studioFor(archetype)
+			local place = places[w.id]
+			local studioId, verdict = place.studioId, place.verdict
 			local offered = if verdict == "OK" then studioId else nil
+			local where = ""
+			if verdict == "UNFIT" then
+				where = "\n" .. whyNot(gear[studioId] or {}, archetype)
+			elseif several then
+				where = "\n" .. whereText(place, w.holds == true, rooms, gear, archetype)
+			end
 			local style = styleOf(offered)
 			local there = Style.apply(archetype, style, offered)
 			local match = if Style.isLiked(style, archetype.id)
@@ -231,10 +265,7 @@ local function render()
 					then "on the way"
 					else string.format("leaves in %d:%02d", leaves // 60, leaves % 60),
 				hurry = not w.walking and leaves <= HURRY_SECONDS,
-				sub = needsText(archetype) .. (if verdict == "UNFIT"
-					then "\n" .. why
-					elseif verdict == "OK" and several then "\nTo " .. shortName(studioId) .. match
-					else ""),
+				sub = needsText(archetype) .. where .. (if verdict == "OK" and several then match else ""),
 				model = UiModels.npc(w.name, w.archetypeId),
 				button = if verdict == "BUSY" then "Busy" else "Accept",
 				mark = if verdict == "OK" then "PanelAccept" else nil,
@@ -242,7 +273,7 @@ local function render()
 				onClick = function()
 					Panel.close()
 					panelOpen = false
-					remote("RequestAccept"):FireServer(w.id, studioId)
+					remote("RequestAccept"):FireServer(w.id, HudController.currentStudio())
 				end,
 				-- Too easy to hit by mistake for somebody who may not come back; they leave by themselves.
 				-- Instead there is what they sell.

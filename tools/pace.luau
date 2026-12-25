@@ -590,7 +590,21 @@ local function play(seed: number, minutes: number, words, route)
 				archetype = archetype,
 				seatAt = if helped then math.max(there, techFree) else there,
 			})
+			for _, room in rooms do
+				room.busy = room.busy or room.id == studioId
+			end
 			return if helped then 0 else cables * HANDS.cable
+		end
+
+		-- Everybody who waits, as clients/Assign sees them.
+		local function lineAt(at: number): { any }
+			local line = {}
+			for _, w in queue.waiting do
+				local entry = table.clone(w)
+				entry.holds = Assign.holds(w.special, w.arrivedAt, at)
+				table.insert(line, entry)
+			end
+			return line
 		end
 
 		if Actions.onDuty(data, "receptionist") and now >= deskFree then
@@ -602,13 +616,9 @@ local function play(seed: number, minutes: number, words, route)
 				Session.start(seated.session, now, seated.archetype.sessionSeconds)
 				deskFree = now + Actions.workOf(data, ctx, "receptionist")
 			else
-				local line = {}
-				for _, w in queue.waiting do
-					if now >= w.arrivedAt then
-						table.insert(line, w)
-					end
-				end
-				local w, studioId = Assign.best(line, rooms, archetypeById)
+				local w, studioId = Assign.best(lineAt(now), rooms, archetypeById, function(one)
+					return now >= one.arrivedAt
+				end)
 				if w then
 					admit(w, studioId, now)
 					deskFree = now + Actions.workOf(data, ctx, "receptionist")
@@ -643,9 +653,10 @@ local function play(seed: number, minutes: number, words, route)
 			elseif not single or Sessions.count(active) == 0 then
 				local best, bestStudio, bestPay = nil, nil, 0
 				local hopeless = nil
+				local places = Assign.plan(lineAt(now), rooms, archetypeById, nil)
 				for _, w in queue.waiting do
 					local archetype = archetypeById[w.archetypeId]
-					local id, verdict = Assign.choose(rooms, archetype, nil)
+					local id, verdict = places[w.id].studioId, places[w.id].verdict
 					local pay = if id then Assign.payIn(rooms, archetype, id) else 0
 					if id and verdict == "OK" then
 						-- Worth the work: Cash per second the client keeps the player busy.

@@ -247,6 +247,12 @@ function Offline.new(fakes, services, remote)
 			end,
 		},
 		Random = Random,
+		-- `env.clock`: a spec may set the time.
+		os = setmetatable({
+			clock = function()
+				return if env.clock then env.clock() else os.clock()
+			end,
+		}, { __index = os }),
 		task = env.task,
 		warn = function() end,
 		TweenInfo = {
