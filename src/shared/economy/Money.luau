@@ -1,9 +1,36 @@
 --!strict
 -- How Cash is written (D54): 950, 1.25K, 34.5M, 7B, 1.2T and on. Three digits are enough to tell two amounts apart,
 -- and stay readable on a phone however large they get.
-local SUFFIXES = { "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" }
+-- From 1e36 on: UDc, DDc and so on, up to where a save ends (Money.MOST).
+local SUFFIXES = {
+	"K",
+	"M",
+	"B",
+	"T",
+	"Qa",
+	"Qi",
+	"Sx",
+	"Sp",
+	"Oc",
+	"No",
+	"Dc",
+	"UDc",
+	"DDc",
+	"TDc",
+	"QaDc",
+	"QiDc",
+	"SxDc",
+	"SpDc",
+	"ODc",
+	"NDc",
+	"Vg",
+}
 
 local Money = {}
+
+-- As much as a wallet can hold. Nothing in the game costs near that: the largest studio in the last city is about
+-- 1e35. An admin with unlimited Cash has this much.
+Money.MOST = 1e63
 
 -- 10 ^ `digits` as a whole number, without the errors of the power operator.
 local function tens(digits: number): number
@@ -20,8 +47,8 @@ function Money.short(n: number): string
 		return "0"
 	elseif n < 0 then
 		return "-" .. Money.short(-n)
-	elseif n == math.huge then
-		return "endless"
+	elseif n >= Money.MOST then
+		return "Endless"
 	end
 	local whole = math.floor(n)
 	if whole < 1000 then

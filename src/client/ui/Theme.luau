@@ -19,7 +19,7 @@ Theme.color = {
 	face = rgb("#F3E7D1"),
 	faceShade = rgb("#E3D3B6"),
 	faceLine = rgb("#C9B48F"),
-	tape = rgb("#E8DCC0"),
+	banner = rgb("#F3E7D1"), -- behind the name of a place
 	text = rgb("#FAF6EF"),
 	textMuted = rgb("#C4BEB6"),
 	ink = rgb("#2B2A2E"),
@@ -38,41 +38,38 @@ Theme.size = {
 	small = 12,
 	body = 13,
 	item = 15,
-	tape = 17,
+	title = 18,
 	number = 18,
 	big = 30,
 	badge = 11,
 	note = 11.5,
 	name = 13.5,
-	banner = 34, -- on tape
+	banner = 34,
 }
 
 local UI_FAMILY = "rbxasset://fonts/families/TitilliumWeb.json"
-local TAPE_FAMILY = "rbxasset://fonts/families/PermanentMarker.json"
 Theme.font = {
 	semibold = Font.new(UI_FAMILY, Enum.FontWeight.SemiBold),
 	bold = Font.new(UI_FAMILY, Enum.FontWeight.Bold),
-	tape = Font.new(TAPE_FAMILY),
 }
 
 -- TextSize is a line height, not the font size design tools use, and the ratio differs per font.
 -- Measure a known string once: its width at 100 px in Figma is EM_WIDTH.
 local SAMPLE = "Acoustic Guitar"
-local EM_WIDTH = { ui = 634, tape = 781 }
-local ratios: { [string]: number } = {}
+local EM_WIDTH = 634
+local FONT = Enum.Font.TitilliumWeb
+local known: number? = nil
 
-local function ratioOf(kind: string): number
-	local known = ratios[kind]
+local function ratioOf(): number
 	if known then
 		return known
 	end
-	local font = if kind == "tape" then Enum.Font.PermanentMarker else Enum.Font.TitilliumWeb
-	local width = TextService:GetTextSize(SAMPLE, 100, font, Vector2.new(10000, 1000)).X
+	local width = TextService:GetTextSize(SAMPLE, 100, FONT, Vector2.new(10000, 1000)).X
 	if width <= 0 then
 		return 1.5 -- font not ready yet: use the typical ratio and measure again next time
 	end
-	local ratio = math.clamp((EM_WIDTH :: any)[kind] / width, 1, 1.8)
-	ratios[kind] = ratio
+	local ratio = math.clamp(EM_WIDTH / width, 1, 1.8)
+	known = ratio
 	return ratio
 end
 
@@ -133,29 +130,21 @@ function Theme.box(
 	return f
 end
 
-type TextStyle = "small" | "body" | "item" | "tape" | "number" | "big" | "badge" | "note" | "name" | "banner"
+type TextStyle = "small" | "body" | "item" | "title" | "number" | "big" | "badge" | "note" | "name" | "banner"
 
-local ON_TAPE = { tape = true, banner = true }
 local LIGHT = { small = true, body = true, note = true }
 
-local function kindOf(style: TextStyle): string
-	return if (ON_TAPE :: any)[style] then "tape" else "ui"
-end
-
 function Theme.textSize(style: TextStyle): number
-	local kind = kindOf(style)
-	return math.floor((Theme.size :: any)[style] * scale * ratioOf(kind) + 0.5)
+	return math.floor((Theme.size :: any)[style] * scale * ratioOf() + 0.5)
 end
 
 -- Width of a text in screen pixels. Measured in the regular weight; the bold faces are a few percent
 -- wider (measured in Figma), which WIDER covers.
-local WIDER = { ui = 1.05, tape = 1 }
+local WIDER = 1.05
 
 function Theme.textWidth(value: string, style: TextStyle): number
-	local kind = kindOf(style)
-	local font = if kind == "tape" then Enum.Font.PermanentMarker else Enum.Font.TitilliumWeb
-	local width = TextService:GetTextSize(value, Theme.textSize(style), font, Vector2.new(10000, 1000)).X
-	return math.ceil(width * (WIDER :: any)[kind]) + 2
+	local width = TextService:GetTextSize(value, Theme.textSize(style), FONT, Vector2.new(10000, 1000)).X
+	return math.ceil(width * WIDER) + 2
 end
 
 function Theme.text(parent: Instance?, value: string, style: TextStyle, color: Color3): TextLabel
@@ -163,10 +152,7 @@ function Theme.text(parent: Instance?, value: string, style: TextStyle, color: C
 	t.Name = "Text"
 	t.BackgroundTransparency = 1
 	t.Size = UDim2.fromScale(1, 1)
-	t.FontFace = if (ON_TAPE :: any)[style]
-		then Theme.font.tape
-		elseif (LIGHT :: any)[style] then Theme.font.semibold
-		else Theme.font.bold
+	t.FontFace = if (LIGHT :: any)[style] then Theme.font.semibold else Theme.font.bold
 	t.TextSize = Theme.textSize(style)
 	t.TextColor3 = color
 	t.TextXAlignment = Enum.TextXAlignment.Left
@@ -202,22 +188,13 @@ function Theme.fit(label: TextLabel, style: TextStyle, w: number)
 	end
 end
 
--- A name in marker on a strip of tape, like the labels on a mixer. Returns how wide it is.
-local TEETH = { 3, 1, 4, 2, 4, 1 }
-
-function Theme.tape(parent: Instance, value: string, x: number, y: number, maxW: number): number
-	local w = math.min(Theme.textWidth(value, "tape") / scale + 6, maxW - 8)
-	local strip = Theme.box(parent, "Tape", x + 4, y, w, 24, Theme.color.tape)
-	strip.Rotation = -1.5
-	for i, out in TEETH do
-		Theme.box(strip, "TornLeft", -out, (i - 1) * 4, out + 1, 4, Theme.color.tape)
-		Theme.box(strip, "TornRight", w - 1, (i - 1) * 4, TEETH[7 - i] + 1, 4, Theme.color.tape)
-	end
-	local label = Theme.text(strip, value, "tape", Theme.color.ink)
-	label.TextXAlignment = Enum.TextXAlignment.Center
-	label.ZIndex = 2
-	Theme.fit(label, "tape", w - 4)
-	return w + 8
+-- The title of a window: clean letters behind a bar in the accent colour. Returns how wide it is.
+function Theme.title(parent: Instance, value: string, x: number, y: number, maxW: number): number
+	Theme.box(parent, "TitleBar", x, y + 2, 4, 20, Theme.color.accent, 2)
+	local w = math.min(Theme.textWidth(value, "title") / scale + 4, maxW - 12)
+	local label = Theme.textAt(parent, value, "title", Theme.color.text, x + 12, y - 1, w, 26)
+	Theme.fit(label, "title", w)
+	return w + 12
 end
 
 -- A hardware-style key: a face on a darker lip. The face sinks while it is held.

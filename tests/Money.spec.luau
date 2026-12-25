@@ -21,6 +21,9 @@ return function(T)
 					[9.99e15] = "9.99Qa",
 					[4e18] = "4Qi",
 					[7e33] = "7Dc",
+					[1.25e36] = "1.25UDc",
+					[3e45] = "3QaDc",
+					[9.99e62] = "999NDc",
 				}
 			do
 				T.eq(Money.short(n), text)
@@ -37,14 +40,14 @@ return function(T)
 		T.it("copes with what is no amount", function()
 			T.eq(Money.short(0 / 0), "0")
 			T.eq(Money.short(-1500), "-1.5K")
-			T.eq(Money.short(math.huge), "endless")
-			T.eq(Money.short(1e40), "1.00e+40")
+			T.eq(Money.short(math.huge), "Endless")
+			T.eq(Money.short(Money.MOST), "Endless", "unlimited Cash of an admin")
 		end)
 
 		T.it("is short enough for a price tag, whatever the number", function()
 			local n = 1
-			for _ = 1, 110 do
-				T.truthy(#Money.short(n) <= 6, n .. " is " .. Money.short(n))
+			for _ = 1, 200 do
+				T.truthy(#Money.short(n) <= 8, n .. " is " .. Money.short(n))
 				n *= 2.03
 			end
 		end)

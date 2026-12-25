@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local plotConfig = require(Shared:WaitForChild("config"):WaitForChild("plot") :: ModuleScript) :: any
 
+local Blocks = require(script.Parent:WaitForChild("Blocks") :: ModuleScript) :: any
 local Trees = require(script.Parent:WaitForChild("Trees") :: ModuleScript) :: any
 
 local hex = Color3.fromHex
@@ -137,7 +138,7 @@ local function sign(wall: Part, value: string)
 	text.BackgroundTransparency = 1
 	text.Size = UDim2.fromScale(0.94, 0.86)
 	text.Position = UDim2.fromScale(0.03, 0.07)
-	text.Font = Enum.Font.PermanentMarker
+	text.FontFace = Blocks.SIGN_FONT
 	text.TextScaled = true
 	text.TextColor3 = LIT
 	text.Text = value

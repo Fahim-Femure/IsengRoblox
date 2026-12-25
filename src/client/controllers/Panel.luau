@@ -1,5 +1,5 @@
 --!strict
--- A simple modal list panel in the look of the HUD (ui/Theme): its title on a strip of tape, rows with a picture,
+-- A simple modal list panel in the look of the HUD (ui/Theme): its title at the top, rows with a picture,
 -- what they bring in, and one or two keys. Used by the clients, gear, quest, staff, city and shop lists. Touch
 -- targets stay >= 44 px (GDD 3.5).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -259,7 +259,7 @@ function Panel.open(title: string, rows: { Row }, onClosed: (() -> ())?)
 	scale.Scale = if refresh then 1 else 0.85
 	scale.Parent = frame
 
-	Theme.tape(frame, title, 14, 18, MIN_W - 90)
+	Theme.title(frame, title, 14, 18, MIN_W - 90)
 	local close, closeFace = Theme.key(frame, "PanelClose", color.raised, color.well, 10)
 	close.AnchorPoint = Vector2.new(1, 0)
 	close.Position = UDim2.new(1, -px(10), 0, px(8))

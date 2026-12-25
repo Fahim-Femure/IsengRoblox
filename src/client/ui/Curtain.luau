@@ -219,14 +219,13 @@ function Curtain.close(from: string, to: string)
 	sign.AnchorPoint = Vector2.new(0.5, 0.5)
 	sign.Position = UDim2.new(0.5, 0, 0, leftGlass.Position.Y.Offset + leftGlass.Size.Y.Offset / 2)
 	sign.ZIndex = 4
-	local tape = Theme.box(sign, "Tape", 0, 28, signW, 54, color.tape, 2)
-	tape.Rotation = -2
+	local plate = Theme.box(sign, "Plate", 0, 28, signW, 54, color.banner, 10)
 	local above = Theme.textWidth("Next stop", "small") / Theme.scale() + 22
 	local tag = Theme.box(sign, "NextStop", (signW - above) / 2, 0, above, 24, color.panel, 12)
 	tag.ZIndex = 2
 	local next_ = Theme.text(tag, "Next stop", "small", color.text)
 	next_.TextXAlignment = Enum.TextXAlignment.Center
-	local label = Theme.text(tape, to, "banner", color.ink)
+	local label = Theme.text(plate, to, "banner", color.ink)
 	label.TextXAlignment = Enum.TextXAlignment.Center
 	local grow = Instance.new("UIScale")
 	grow.Scale = 0

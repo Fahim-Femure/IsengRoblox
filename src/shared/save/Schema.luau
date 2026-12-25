@@ -8,6 +8,7 @@ local Collection = require("../collection/Collection")
 local Encore = require("../clients/Encore")
 local Inventory = require("../studio/Inventory")
 local Layout = require("../studio/Layout")
+local Money = require("../economy/Money")
 local Quests = require("../quests/Quests")
 local Receipts = require("../robux/Receipts")
 local Robux = require("../robux/Robux")
@@ -56,7 +57,7 @@ export type Data = {
 }
 
 local CURRENT_VERSION = 7
-local MAX_CASH = 1e45 -- far above any legitimate balance; a guard against corrupted values
+local MAX_CASH = Money.MOST -- far above any legitimate balance; a guard against corrupted values
 
 local Schema = {}
 Schema.CURRENT_VERSION = CURRENT_VERSION

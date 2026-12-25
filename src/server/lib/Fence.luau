@@ -1,6 +1,8 @@
 --!strict
 -- The edge of the town (D53): a fence like a staff, five rails with a tune on them, all the way round, and a tunnel
 -- where the street leaves. What really holds players is an invisible wall behind it, too high to jump.
+local Blocks = require(script.Parent:WaitForChild("Blocks") :: ModuleScript) :: any
+
 local hex = Color3.fromHex
 local M = Enum.Material
 
@@ -134,7 +136,7 @@ local function tunnel(x: number)
 	text.Size = UDim2.fromScale(0.94, 0.86)
 	text.Position = UDim2.fromScale(0.03, 0.07)
 	text.BackgroundTransparency = 1
-	text.Font = Enum.Font.PermanentMarker
+	text.FontFace = Blocks.SIGN_FONT
 	text.TextScaled = true
 	text.TextColor3 = CREAM
 	text.Text = "SEE YOU ON TOUR"

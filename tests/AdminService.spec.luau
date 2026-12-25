@@ -1,6 +1,7 @@
 -- The real AdminService on the real save service: who gets through, and what is left in the save afterwards.
 local Actions = require("../src/shared/game/Actions")
 local Admin = require("../src/shared/admin/Admin")
+local Money = require("../src/shared/economy/Money")
 local Robux = require("../src/shared/robux/Robux")
 local SaveWorld = require("./lib/SaveWorld")
 local config = require("../src/shared/config/admin")
@@ -45,6 +46,7 @@ local function start(world)
 	server.service("AdminService", {
 		Actions = Actions,
 		Admin = Admin,
+		Money = Money,
 		Robux = Robux,
 		admin = config,
 		robux = robuxConfig,
@@ -137,11 +139,11 @@ return function(T)
 			local data = server.load(owner, 20)
 			data.cash = 321
 			T.truthy(ask(owner, "unlimited")[3])
-			T.eq(data.cash, config.wallet)
+			T.eq(data.cash, Money.MOST)
 			T.truthy(log.states[OWNER].admin.unlimited)
 			data.cash -= 90000
 			economy.push(owner)
-			T.eq(data.cash, config.wallet)
+			T.eq(data.cash, Money.MOST)
 			ask(owner, "cash", 1000)
 			ask(owner, "unlimited")
 			T.eq(data.cash, 1321, "what was added is kept")

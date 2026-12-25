@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Actions = require(Shared:WaitForChild("game"):WaitForChild("Actions") :: ModuleScript) :: any
 local Admin = require(Shared:WaitForChild("admin"):WaitForChild("Admin") :: ModuleScript) :: any
+local Money = require(Shared:WaitForChild("economy"):WaitForChild("Money") :: ModuleScript) :: any
 local Robux = require(Shared:WaitForChild("robux"):WaitForChild("Robux") :: ModuleScript) :: any
 local config = require(Shared:WaitForChild("config"):WaitForChild("admin") :: ModuleScript) :: any
 local robuxConfig = require(Shared:WaitForChild("config"):WaitForChild("robux") :: ModuleScript) :: any
@@ -278,7 +279,7 @@ function AdminService.init()
 			return nil
 		end
 		if wallets[player] then
-			data.cash = config.wallet
+			data.cash = Money.MOST
 		end
 		local lent = {}
 		for _, pass in robuxConfig.passes do

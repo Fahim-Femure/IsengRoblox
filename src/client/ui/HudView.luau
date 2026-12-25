@@ -611,7 +611,13 @@ function HudView.card(
 		local last = card.lines[#card.lines]
 		ModelThumb.new(portrait, last and UiModels.device(last.defId))
 	end
-	Theme.tape(frame, if client then client.title or client.name else card.archetypeName, 61, 11, CARD_W - 67)
+	Theme.title(
+		frame,
+		if client then client.title or client.name else card.archetypeName,
+		61,
+		11,
+		CARD_W - 67
+	)
 	local sub = if client
 		then client.sub or card.archetypeName
 		elseif card.styleName then card.styleName .. " studio"

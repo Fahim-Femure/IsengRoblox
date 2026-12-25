@@ -13,7 +13,7 @@ export type State = {
 }
 export type Need = { id: string, have: number, need: number }
 
-local MAX = 1e45
+local MAX = 1e63
 
 local City = {}
 

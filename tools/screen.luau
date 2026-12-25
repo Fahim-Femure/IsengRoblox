@@ -12,13 +12,12 @@ local Offline = require("../tests/lib/Offline")
 local Vector2 = roblox.Vector2
 local out = process.args[1] or "."
 
--- Roughly what Roblox measures: Titillium Web and Permanent Marker, by the letter.
-local function textWidth(text, size, marker)
+-- Roughly what Roblox measures: Titillium Web, by the letter.
+local function textWidth(text, size)
 	local w = 0
 	for c in string.gmatch(text, ".") do
-		w += if marker
-			then 0.62
-			elseif string.match(c, "[%s%.,:;!|iIlj]") then 0.24
+		w += if string.match(c, "[%s%.,:;!|iIlj]")
+			then 0.24
 			elseif string.match(c, "[MWmw]") then 0.72
 			elseif string.match(c, "%u") then 0.56
 			else 0.47
@@ -28,10 +27,9 @@ end
 
 local services = {
 	TextService = {
-		GetTextSize = function(_, text, size, font)
+		GetTextSize = function(_, text, size)
 			-- A TextSize is a line height: these fonts are smaller in it than in a browser.
-			local marker = tostring(font) == "Enum.Font.PermanentMarker"
-			return Vector2.new(textWidth(text, size * 0.68, marker), size)
+			return Vector2.new(textWidth(text, size * 0.68), size)
 		end,
 	},
 	UserInputService = {
@@ -169,8 +167,6 @@ local function draw(inst, html, scale)
 				)
 			end
 			if (child:IsA("TextLabel") or child:IsA("TextButton")) and child.Text ~= "" then
-				local face = child.FontFace.Family
-				local marker = string.find(face, "Marker") ~= nil
 				local size = child.TextSize * 0.68
 				local limit = has(child, "UITextSizeConstraint")
 				if child.TextScaled then
@@ -178,9 +174,9 @@ local function draw(inst, html, scale)
 					while size > 6 do
 						local widest, count = 0, 0
 						for line in string.gmatch(child.Text .. "\n", "(.-)\n") do
-							widest = math.max(widest, textWidth(line, size, marker))
+							widest = math.max(widest, textWidth(line, size))
 							count += if child.TextWrapped
-								then math.max(1, math.ceil(textWidth(line, size, marker) / w))
+								then math.max(1, math.ceil(textWidth(line, size) / w))
 								else 1
 						end
 						if
@@ -202,12 +198,9 @@ local function draw(inst, html, scale)
 						down,
 						string.lower(child.TextXAlignment.Name),
 						css(child.TextColor3),
-						if marker
-							then 400
-							elseif string.find(child.FontFace.Weight.Name, "Semi") then 600
-							else 700,
+						if string.find(child.FontFace.Weight.Name, "Semi") then 600 else 700,
 						size,
-						if marker then "'Permanent Marker'" else "'Titillium Web'",
+						"'Titillium Web'",
 						if child.TextWrapped then "normal" else "nowrap",
 						"<span>" .. escape(child.Text) .. "</span>"
 					)
@@ -220,7 +213,7 @@ local function draw(inst, html, scale)
 end
 
 local PAGE =
-	[[<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Titillium+Web:wght@600;700&display=block"><style>
+	[[<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@600;700&display=block"><style>
 body{margin:0;width:%dpx;height:%dpx;overflow:hidden;position:relative;background:linear-gradient(#A9C3DE 45%%,#7FB06F 45%%)}
 div{position:absolute;box-sizing:border-box}</style>%s]]
 

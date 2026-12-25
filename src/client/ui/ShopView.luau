@@ -214,7 +214,7 @@ function ShopView.open(gui: ScreenGui, shop: Shop): Frame
 	frame:SetAttribute("Tab", shop.tab .. (shop.page or ""))
 	Theme.stroke(frame, color.line)
 
-	Theme.tape(frame, "Shop", 14, 17, 160)
+	Theme.title(frame, "Shop", 14, 17, 160)
 	local close, closeFace = Theme.key(frame, "PanelClose", color.raised, color.well, 10)
 	close.Position = UDim2.fromOffset(px(w - 58), px(7))
 	close.Size = UDim2.fromOffset(px(48), px(46))

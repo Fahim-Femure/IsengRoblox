@@ -32,6 +32,8 @@ local Assemble = require(world:WaitForChild("Assemble") :: ModuleScript) :: any
 local CableMesh = require(world:WaitForChild("CableMesh") :: ModuleScript) :: any
 local CameraAim = require(world:WaitForChild("CameraAim") :: ModuleScript) :: any
 local Modes = require(world:WaitForChild("Modes") :: ModuleScript) :: any
+local RightClick =
+	require(script.Parent.Parent:WaitForChild("world"):WaitForChild("RightClick") :: ModuleScript) :: any
 local Room = require(world:WaitForChild("Room") :: ModuleScript) :: any
 local Roofs = require(world:WaitForChild("Roofs") :: ModuleScript) :: any
 local SocketTip = require(world:WaitForChild("SocketTip") :: ModuleScript) :: any
@@ -753,7 +755,12 @@ end
 
 -- The cable stays in hand when a tap or drop hits nothing, so a near miss costs nothing.
 local function missed()
-	HudController.hint("missed", "Tap a green socket to connect, or the orange one to let go.")
+	HudController.hint(
+		"missed",
+		if UserInputService.TouchEnabled
+			then "Tap a green socket to connect, or the orange one to let go."
+			else "Click a green socket to connect. Right click lets go of the cable."
+	)
 end
 
 local function plug(studioId: string, from: PortRef, to: PortRef)
@@ -847,8 +854,27 @@ local function zoomAt(factor: number, pos: Vector2)
 	WireCamera.zoom(factor, at.X, at.Y)
 end
 
+-- A right click lets go of the cable; a drag with the right button still turns the view.
+local right = RightClick.new()
+
+local function letGo()
+	if selected then
+		if press and press.drag == "cable" then
+			press = nil
+		end
+		deselect()
+	end
+end
+
 local function onPressed(input: InputObject, processed: boolean)
 	local t = input.UserInputType
+	if t == Enum.UserInputType.MouseButton2 and not processed then
+		right.press(os.clock())
+		if press and press.drag == "cable" then -- while the left button holds it
+			letGo()
+			return
+		end
+	end
 	local isTouch = t == Enum.UserInputType.Touch
 	local turnsView = t == Enum.UserInputType.MouseButton2 and WireCamera.isOpen()
 	if
@@ -895,6 +921,9 @@ local function onMoved(input: InputObject, processed: boolean)
 	if not (isMouse or (current and current.input == input)) then
 		return
 	end
+	if isMouse then
+		right.move(input.Delta.Magnitude)
+	end
 	local pos = Vector2.new(input.Position.X, input.Position.Y)
 	pointer = pos
 	if not current then
@@ -925,6 +954,9 @@ local function onMoved(input: InputObject, processed: boolean)
 end
 
 local function onReleased(input: InputObject)
+	if input.UserInputType == Enum.UserInputType.MouseButton2 and right.release(os.clock()) then
+		letGo()
+	end
 	local current = press
 	if not current or current.input ~= input then
 		return

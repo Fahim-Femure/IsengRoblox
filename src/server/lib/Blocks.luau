@@ -14,6 +14,9 @@ local Blocks = {}
 Blocks.GROUND = 0.4 -- top of the plot's land
 Blocks.FLOOR_TOP = 0.65 -- top of a studio floor
 
+-- Everything that is written on a wall or a board.
+Blocks.SIGN_FONT = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Bold)
+
 function Blocks.rgb(c: { number }): Color3
 	return Color3.fromRGB(c[1], c[2], c[3])
 end
@@ -147,7 +150,7 @@ function Blocks.boardText(board: BasePart, value: string, tint: Color3?): Surfac
 	text.BackgroundTransparency = 1
 	text.Size = UDim2.fromScale(0.94, 0.9)
 	text.Position = UDim2.fromScale(0.03, 0.05)
-	text.Font = Enum.Font.PermanentMarker
+	text.FontFace = Blocks.SIGN_FONT
 	text.TextScaled = true
 	text.TextColor3 = tint or CHARCOAL
 	text.Text = value
