@@ -456,6 +456,46 @@ return function(T)
 			T.eq(data.stats.revenue, 60)
 		end)
 
+		T.it(
+			"big bands bring more reputation, special ones by their grade, and a bad session costs the same",
+			function()
+				local Bands = require("../src/shared/clients/Bands")
+				local Fame = require("../src/shared/clients/Fame")
+				local bands = require("../src/shared/config/bands")
+				local usual = economy.reputation.bonus
+				T.eq(Fame.of(Bands.directory.garage_duo, "bonus", economy), usual, "two are not a big band")
+				local before = usual + economy.bigBand.more
+				for _, id in { "punk_trio", "cover_band", "metal_four", "jazz_quartet", "pop_group" } do
+					T.eq(Fame.of(Bands.directory[id], "bonus", economy), before, id)
+					T.eq(Fame.of(Bands.directory[id], "poor", economy), economy.reputation.poor, id)
+				end
+				for _, grade in bands.grades do
+					for _, band in Bands.list do
+						if Bands.gradeOf(band.id) == grade then
+							local great, good =
+								Fame.of(band, "bonus", economy), Fame.of(band, "normal", economy)
+							T.eq(great, usual + grade.reputation, band.id)
+							T.truthy(
+								great >= before and good >= economy.reputation.normal and good < great,
+								band.id
+							)
+							T.eq(Fame.of(band, "poor", economy), economy.reputation.poor, band.id)
+						end
+					end
+					T.truthy(
+						usual + grade.reputation > before,
+						grade.id .. " brings more than the grade below"
+					)
+					before = usual + grade.reputation
+				end
+				local data = fresh()
+				local s =
+					Actions.settle(data, ctx, Bands.directory.willow_bench, evaluation(100, true, true), 10)
+				T.eq(s.tier, "bonus")
+				T.eq(data.reputation, Fame.of(Bands.directory.willow_bench, "bonus", economy))
+			end
+		)
+
 		T.it("a poor session pays less and never drops reputation below 0", function()
 			local data = fresh()
 			local s = Actions.settle(data, ctx, SOLO, evaluation(0, false, false), 0)

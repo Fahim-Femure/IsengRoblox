@@ -257,12 +257,13 @@ local function rows(env)
 			{
 				tag = rare,
 				text = "Tin Basilisk",
-				cash = 1250,
-				aside = "leaves in 1:48",
-				sub = "Drum kit, 2x Mic, Bass, Electric Guitar\nTo Band",
+				cash = 1250000,
+				reputation = 5,
+				aside = "1:48",
+				sub = "Drum kit, 2x Mic, Bass, Electric Guitar\nWaits for Pro Studio",
 				model = "x",
-				button = "Accept",
-				enabled = true,
+				button = "Busy",
+				enabled = false,
 				onClick = noop,
 				secondButton = "Offer",
 				secondCalm = true,
@@ -273,7 +274,7 @@ local function rows(env)
 				cash = 54,
 				aside = "leaves in 0:12",
 				hurry = true,
-				sub = "Dynamic Mic, Acoustic Guitar\nTo Garage",
+				sub = "Dynamic Mic, Acoustic Guitar\nTo Garage. Practice: missing gear",
 				model = "x",
 				button = "Accept",
 				enabled = true,
@@ -454,6 +455,10 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 				else "It fits. Let go to plug it in.",
 			good = tag ~= "phone",
 		})
+	end)
+	screen("pay_" .. tag, 260, 92, 1, function(env)
+		local reputation = if tag == "phone" then -2 else 4
+		env.require("client/world/PayText").show(roblox.Instance.new("Part"), 1250000, reputation)
 	end)
 	screen("prompt_" .. tag, 200, 54, 1, function(env, playerGui)
 		local Prompts = env.require("client/world/Prompts")

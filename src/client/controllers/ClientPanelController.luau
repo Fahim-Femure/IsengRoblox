@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catalog = require(Shared:WaitForChild("signal"):WaitForChild("Catalog") :: ModuleScript) :: any
+local Fame = require(Shared:WaitForChild("clients"):WaitForChild("Fame") :: ModuleScript) :: any
 local Fit = require(Shared:WaitForChild("clients"):WaitForChild("Fit") :: ModuleScript) :: any
 local Assign = require(Shared:WaitForChild("clients"):WaitForChild("Assign") :: ModuleScript) :: any
 local Bands = require(Shared:WaitForChild("clients"):WaitForChild("Bands") :: ModuleScript) :: any
@@ -257,9 +258,17 @@ local function render()
 				cash = if state
 					then Quote.cash(there, economy, state.city, state.perks, state.boosts)
 					else there.basePay,
+				-- Said only where it is more than usual.
+				reputation = if Fame.more(archetype, economy) > 0
+					then Fame.of(archetype, "bonus", economy)
+					else nil,
 				aside = if w.walking
 					then "on the way"
-					else string.format("leaves in %d:%02d", leaves // 60, leaves % 60),
+					else string.format(
+						if Fame.more(archetype, economy) > 0 then "%d:%02d" else "leaves in %d:%02d", -- less room
+						leaves // 60,
+						leaves % 60
+					),
 				hurry = not w.walking and leaves <= HURRY_SECONDS,
 				sub = needsText(archetype) .. where .. (if verdict == "OK" and several then match else ""),
 				model = UiModels.npc(w.name, w.archetypeId),

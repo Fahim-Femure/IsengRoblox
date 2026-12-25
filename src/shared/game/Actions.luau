@@ -5,6 +5,7 @@
 local Acoustics = require("../studio/Acoustics")
 local Bands = require("../clients/Bands")
 local Catalog = require("../signal/Catalog")
+local Fame = require("../clients/Fame")
 local City = require("../city/City")
 local Collection = require("../collection/Collection")
 local Economy = require("../economy/Economy")
@@ -915,7 +916,7 @@ function Actions.settle(
 	local pay = Economy.payout(basePay, r.satisfaction, ctx.economy.satisfactionMult, mods)
 	local before = data.reputation
 	data.cash += pay
-	local change = ctx.economy.reputation[r.tier] or 0
+	local change = Fame.of(archetype, r.tier, ctx.economy)
 	if change > 0 then
 		change += City.moreReputation(data.city, change)
 	end

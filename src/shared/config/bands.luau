@@ -14,6 +14,7 @@ export type Grade = {
 	stage: number, -- from this studio on
 	pay: number, -- times what their kind of client pays ...
 	minPay: number, -- ... who counts as paying this much at least
+	reputation: number, -- on top of what a great session brings (clients/Fame)
 	prestiged: boolean?, -- only after the first move to another city
 	price: number, -- Cash for a piece of their gear (collection/Collection)
 	-- What the very first piece of a player costs instead. The first band comes for certain, around minute
@@ -45,6 +46,7 @@ local grades: { Grade } = {
 		stage = 2,
 		pay = 3,
 		minPay = 70,
+		reputation = 2,
 		price = 3000,
 		firstPrice = 750,
 		supply = 5000,
@@ -59,6 +61,7 @@ local grades: { Grade } = {
 		stage = 3,
 		pay = 5,
 		minPay = 170,
+		reputation = 3,
 		price = 20000,
 		supply = 1500,
 		when = "Once you have a Band Room",
@@ -72,6 +75,7 @@ local grades: { Grade } = {
 		stage = 3,
 		pay = 8,
 		minPay = 230,
+		reputation = 5,
 		price = 120000,
 		supply = 500,
 		when = "Once you have a Band Room, one per city",
@@ -85,6 +89,7 @@ local grades: { Grade } = {
 		stage = 2,
 		pay = 15,
 		minPay = 350,
+		reputation = 8,
 		prestiged = true,
 		price = 500000,
 		supply = 50,

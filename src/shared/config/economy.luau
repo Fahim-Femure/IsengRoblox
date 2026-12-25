@@ -34,6 +34,9 @@ local economy = {
 
 	-- reputation change per finished session, by tier
 	reputation = { bonus = 3, normal = 1, poor = -2 },
+	-- A band of `from` people or more brings that much on top (clients/Fame); special bands have their own number
+	-- in config/bands.
+	bigBand = { from = 3, more = 1 },
 
 	queue = {
 		maxSize = 3,
