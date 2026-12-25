@@ -1225,3 +1225,14 @@ Pemilik melihatnya di Studio: muka gedung putih menyala dan sakit di mata. Mengu
 5. **Pendar layar (`BloomEffect`)** diatur di `Scenery`: Intensity 0,2 dan Size 12. Berlaku untuk seluruh kota.
 6. **Dijaga tes:** `tests/RoomLight` (lampu mati saat tidak ada orang; di dalam rata, tidak gelap dan tidak silau) dan `tests/Houses` (tidak ada Neon besar di muka gedung).
 7. **Belum diuji di Studio.** Hitungan cahayanya perkiraan: berkurang lurus dengan jarak.
+
+## 2026-12-25 — D62. Terang di dalam studio secukupnya
+
+Pemilik melihatnya di Studio setelah D61: bagian dalam silau, dan saat masuk rasanya seperti kecerahan layar tiba-tiba dinaikkan. Mengubah D61 poin 3.
+
+1. **Kekuatan lampu** satu ruangan turun dari 2,8 menjadi 1,1. Di tengah ruangan cahaya lampunya sekitar 0,45. Sebelum Revisi 5 angkanya sekitar 0,5 dan tidak pernah dikeluhkan silau. Bedanya dengan dulu: sudut ruangan sekarang juga dapat cahaya (0,29 ke atas, dulu 0).
+2. **Tidak melonjak:** lampu datang dalam sekitar dua detik, tadinya setengah detik.
+3. **Saat atap disingkirkan** supaya kamera bisa melihat ke dalam, lampu hanya setengah, dan atap tetap diberi bayangan supaya matahari tidak ikut masuk. Dokumentasi Roblox tidak menyebut apakah Part yang tidak terlihat tetap membayangi, jadi bagian ini harus dilihat di Studio.
+4. **Strip lampu Neon** di plafon dan dinding lebih gelap: `#D6B98A`, tadinya `#FFE3B0`.
+5. **Dijaga tes** (`tests/RoomLight`): batas bawah dan batas atas terang, waktu lampu datang, dan terang strip.
+6. **Yang tetap:** warna bayangan kota dari D59. Kalau masih terlalu terang, turunkan `LIGHT` di `server/lib/Shells` dulu, baru `ambient` di `config/cities`.

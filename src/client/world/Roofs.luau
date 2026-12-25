@@ -57,6 +57,7 @@ function Roofs.isAt(side: string, at: Vector3, size: Vector3, reach: number): bo
 	return (if side == "+X" then at.X else -at.X) > size.X / 2 - reach
 end
 
+-- `touch`: for all but the roof.
 local function show(house: House, part: BasePart, clear: number, touch: boolean)
 	local before = house.before[part]
 	if clear > 0 and not before then
@@ -70,8 +71,9 @@ local function show(house: House, part: BasePart, clear: number, touch: boolean)
 		end
 	end
 	if before then
-		part.CastShadow = before.shadow and clear < 0.5
+		-- The roof keeps its shadow: the sun must not come on over a player who walks in.
 		if touch then -- what is seen through is reached through: sockets lie behind the front
+			part.CastShadow = before.shadow and clear < 0.5
 			part.CanCollide = before.solid and clear < 0.5
 			part.CanQuery = before.query and clear < 0.5
 		end
@@ -125,6 +127,12 @@ end
 function Roofs.lookInto(studio: Instance?)
 	closeUp = studio
 	lastLook = 0
+end
+
+-- Whether the roof of this studio is out of the way, or about to be.
+function Roofs.isOpen(studio: Instance): boolean
+	local house = houses[studio]
+	return house ~= nil and house.wantRoof > 0
 end
 
 local function look()

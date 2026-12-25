@@ -27,7 +27,8 @@ local SILL = 1.2 -- under the ceiling, the end of what hangs on the walls
 local LINED = 0.35 -- how thick a wall is with its lining; the treatment on it has 0.25 more
 
 local CREAM, INK, GLASS = hex("#F3E7D1"), hex("#1B1A1D"), hex("#A9D3DC")
-local WALNUT, OAK, GOLD, LIT = hex("#6F4429"), hex("#B9844F"), hex("#F2A33A"), hex("#FFE3B0")
+local WALNUT, OAK, GOLD = hex("#6F4429"), hex("#B9844F"), hex("#F2A33A")
+local LIT = hex("#D6B98A") -- glowing strips; lighter than this they glare (tests/RoomLight)
 local LAMP = hex("#FFF1DC") -- the light itself: warm, but whiter than the strip it comes from
 local RED, IRON = hex("#E0453A"), hex("#222125")
 
@@ -143,7 +144,7 @@ end
 -- The ceiling, with clouds that keep the sound from bouncing, and lamps down both sides, so that every corner has light
 -- (tests/RoomLight). Off here: their light goes through walls, so each screen switches on only those of the studio its
 -- player is in (client/world/RoomLight). `more`: for a room whose lamps are far apart.
-local LIGHT = 2.8 -- of all lamps of a room together: with the ambient light less than the sun gives outside
+local LIGHT = 1.1 -- of all lamps of a room together: they only fill the corners, the ambient light does the rest
 local function ceiling(m: Make, color: Color3, cloud: Color3, rows: number, more: number?)
 	local k, w, d, T = m.roof, m.w, m.d, m.t
 	k.box(w / 2, T, d / 2, w, 0.3, d, color)

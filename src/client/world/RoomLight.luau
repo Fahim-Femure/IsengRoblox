@@ -1,13 +1,16 @@
 --!strict
 -- The lamps in the studios (lib/Shells). Light from a lamp goes through walls: with all of them on, the houses and the
 -- lawns around them were white. So they are off, and only those of the studio the player is in, or looks into in the
--- close-up, come on. On this screen only.
+-- close-up, come on. On this screen only. They come so slowly that it does not look as if the screen itself got brighter.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Roofs = require(script.Parent:WaitForChild("Roofs") :: ModuleScript) :: any
+
 local LOOK_SECONDS = 0.15 -- how often the player's place is looked at
-local FADE = 5 -- how quickly the light comes and goes
+local FADE = 1.5 -- how quickly the light comes and goes: half of it in half a second, all of it in two
+local OPEN = 0.5 -- of the light while the roof is out of the way (world/Roofs), when the sun may shine in as well
 local DOORSTEP = 3 -- studs in front of a studio where its light comes on already
 
 local RoomLight = {}
@@ -15,6 +18,7 @@ local RoomLight = {}
 type Lamp = { full: number, share: number }
 local lamps: { [Light]: Lamp } = {} -- those that are on, or going out
 local lit: Instance? = nil
+local goal = 1 -- share of the light in `lit`
 local closeUp: Instance? = nil
 local lastLook = 0
 
@@ -27,8 +31,10 @@ function RoomLight.isIn(at: Vector3, size: Vector3, ceiling: number): boolean
 end
 
 -- Lights the studio (its folder), and lets the others go out. Also finds lamps that have streamed in since.
-function RoomLight.light(studio: Instance?)
+-- `open`: its roof is out of the way.
+function RoomLight.light(studio: Instance?, open: boolean?)
 	lit = studio
+	goal = if open then OPEN else 1
 	local roof = studio and studio:FindFirstChild("Roof")
 	for _, inst in if roof then roof:GetDescendants() else {} do
 		if inst:IsA("PointLight") and not lamps[inst] then
@@ -46,7 +52,7 @@ function RoomLight.step(dt: number)
 			lamps[light] = nil
 			continue
 		end
-		local want = if lit and light:IsDescendantOf(lit) then 1 else 0
+		local want = if lit and light:IsDescendantOf(lit) then goal else 0
 		if lamp.share ~= want then
 			local share = lamp.share + (want - lamp.share) * change
 			lamp.share = if math.abs(want - share) < 0.02 then want else share
@@ -94,7 +100,8 @@ function RoomLight.start()
 		local now = os.clock()
 		if now - lastLook > LOOK_SECONDS then
 			lastLook = now
-			RoomLight.light(closeUp or around())
+			local studio = closeUp or around()
+			RoomLight.light(studio, studio ~= nil and Roofs.isOpen(studio))
 		end
 		RoomLight.step(dt)
 	end)
