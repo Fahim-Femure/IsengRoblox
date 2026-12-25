@@ -152,7 +152,7 @@ end
 local function usual(frame: Frame, card: Card, w: number, h: number)
 	local gainH = if card.gain then Gain.height("normal") + 5 else 0
 	local high = h - 122 - gainH -- the text and the key need the rest
-	local size = math.min(high - 26, 124)
+	local size = math.min(high - 12, 132)
 	local plate = Theme.box(frame, "Picture", 0, 0, w, high, card.face, 12)
 	local shade = Instance.new("UIGradient")
 	shade.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150))
@@ -265,7 +265,7 @@ function ShopView.open(gui: ScreenGui, shop: Shop): Frame
 		b.Position = UDim2.fromOffset(px(x), px(9))
 		b.Size = UDim2.fromOffset(px(each), px(TABS))
 		local tint = if here then color.ink else color.text
-		local size = 20
+		local size = 32
 		local wide = math.min(Theme.textWidth(tab.name, "item") / Theme.scale(), each - size - 18)
 		local at = (each - size - 6 - wide) / 2
 		Icons.draw(

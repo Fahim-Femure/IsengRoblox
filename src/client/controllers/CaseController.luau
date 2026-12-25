@@ -35,8 +35,8 @@ local ERRORS = {
 
 local WINDOW = "Encore"
 local TABS = {
-	{ id = "cases", name = "Cases", icon = "shop" },
-	{ id = "stage", name = "My stage", icon = "mic" },
+	{ id = "cases", name = "Cases", icon = "cases" },
+	{ id = "stage", name = "My stage", icon = "stage" },
 }
 local STAGE_REACH = 14 -- studs from the middle of the own stage
 

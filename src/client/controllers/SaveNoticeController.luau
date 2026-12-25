@@ -14,7 +14,7 @@ function SaveNoticeController.start()
 	remote.OnClientEvent:Connect(function(kind)
 		local notice = messages.save[kind]
 		if notice then
-			HudController.showMessage(notice.text, notice.kind, notice.seconds)
+			HudController.showMessage(notice.text, notice.kind, notice.seconds, nil, "save")
 		end
 	end)
 end

@@ -1,15 +1,9 @@
 --!strict
 -- Draws the list of the Teleport key (D57): a card with a picture for every place. Keeps no state and decides nothing
 -- (TravelController). Sizes are design pixels (ui/Theme).
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Art = require(Shared:WaitForChild("cases"):WaitForChild("Art") :: ModuleScript) :: any
-local StoreProps = require(Shared:WaitForChild("ui"):WaitForChild("StoreProps") :: ModuleScript) :: any
-
 local Icons = require(script.Parent:WaitForChild("Icons") :: ModuleScript) :: any
-local ModelThumb = require(script.Parent:WaitForChild("ModelThumb") :: ModuleScript) :: any
 local Theme = require(script.Parent:WaitForChild("Theme") :: ModuleScript) :: any
 
 local color, px = Theme.color, Theme.px
@@ -23,13 +17,6 @@ export type Card = { id: string, name: string, about: string, here: boolean }
 local TravelView = {}
 
 local FACE = { home = "#E9C9A0", cases = "#7A2A4A", store = "#BFD3D8" }
-
-local function picture(plate: Frame, id: string)
-	local model = if id == "cases" then Art.model("case_guitar", "closed") else StoreProps.build(id)
-	local view = ModelThumb.show(plate, model, false)
-	-- For tools/screen.
-	view:SetAttribute("Shows", if id == "cases" then "case_guitar_closed" else "prop_" .. id)
-end
 
 function TravelView.close(gui: Instance)
 	local old = gui:FindFirstChild(NAME)
@@ -80,10 +67,9 @@ function TravelView.open(gui: ScreenGui, cards: { Card }, go: (id: string) -> ()
 		)
 		one.ClipsDescendants = true
 		local high = cardH - KEY_H - 64
-		picture(
-			Theme.box(one, "PictureBox", 0, 0, cardW, high, Color3.fromHex((FACE :: any)[card.id]), 12),
-			card.id
-		)
+		local plate =
+			Theme.box(one, "PictureBox", 0, 0, cardW, high, Color3.fromHex((FACE :: any)[card.id]), 12)
+		Icons.draw(plate, card.id, (cardW - high + 8) / 2, 4, high - 8, nil, plate.BackgroundColor3)
 		local name = Theme.textAt(one, card.name, "number", color.text, 10, high + 6, cardW - 20, 24)
 		Theme.fit(name, "number", cardW - 20)
 		local about = Theme.textAt(one, card.about, "small", color.textMuted, 10, high + 30, cardW - 20, 20)

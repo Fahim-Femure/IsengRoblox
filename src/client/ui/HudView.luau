@@ -156,13 +156,13 @@ function HudView.wallet(frame: Frame, cash: number, reputation: number)
 		Theme.textAt(frame, value, "number", color.text, x, 0, w, 44)
 		x += w
 	end
-	Icons.draw(frame, "cash", x - 1, 12, 20)
+	Icons.draw(frame, "cash", x - 5, 8, 28)
 	x += 26
 	number(HudView.short(cash))
 	x += 8
 	Theme.box(frame, "Divider", x, 11, 1, 22, color.line)
 	x += 9
-	Icons.draw(frame, "reputation", x - 1, 12, 20)
+	Icons.draw(frame, "reputation", x - 5, 8, 28)
 	x += 26
 	number(HudView.short(reputation))
 	frame.Size = UDim2.fromOffset(px(x + 14), px(44))
@@ -190,14 +190,14 @@ export type Keys = {
 	setHot: (boolean) -> (),
 }
 
--- A key with a picture: above the name, or beside it when there is little height.
+-- A key with its sticker: above the name, or beside it when there is little height.
 local function tile(
 	parent: Instance,
 	name: string,
 	text: string,
 	y: number,
 	h: number,
-	draw: (picture: Frame) -> (),
+	icon: string,
 	press: (string) -> ()
 ): TextButton
 	local b, face = Theme.key(parent, name, color.panel, color.well, 14)
@@ -205,37 +205,25 @@ local function tile(
 	b.Size = UDim2.fromOffset(px(TILE_W), px(h))
 	Theme.stroke(b, color.line)
 	if h >= TILE_MIN_H then
-		draw(Theme.box(face, "PictureBox", GAP, 7, TILE_W - 2 * GAP, h - 34, color.faceShade, 8))
+		local size = h - 29
+		Icons.draw(face, icon, (TILE_W - size) / 2, 3, size)
 		local label = Theme.textAt(face, text, "item", color.text, 0, h - 26, TILE_W, 21)
 		label.TextXAlignment = Enum.TextXAlignment.Center
 		Theme.fit(label, "item", TILE_W - 6)
 	else
-		local side = h - 17
-		draw(Theme.box(face, "PictureBox", 6, 7, side, side, color.faceShade, 7))
-		local label = Theme.textAt(face, text, "small", color.text, side + 9, 0, TILE_W - side - 11, h - 3)
+		local side = math.min(h - 14, 31)
+		Icons.draw(face, icon, 3, (h - 3 - side) / 2, side)
+		local label = Theme.textAt(face, text, "small", color.text, side + 7, 0, TILE_W - side - 9, h - 3)
 		label.TextWrapped = true
 		label.LineHeight = 0.8
 		label.FontFace = Theme.font.bold
+		Theme.fit(label, "small", TILE_W - side - 9)
 	end
 	b.Activated:Connect(function()
 		Theme.pop(b)
 		press(name)
 	end)
 	return b
-end
-
-local function photo(modelName: string?): (Frame) -> ()
-	return function(picture: Frame)
-		ModelThumb.new(picture, modelName)
-	end
-end
-
--- The train of the City Station, which brings everybody everywhere.
-local function travelPicture(picture: Frame)
-	picture.BackgroundColor3 = Color3.fromHex("#BFD3D8")
-	local w, h = picture.Size.X.Offset / Theme.scale(), picture.Size.Y.Offset / Theme.scale()
-	local size = math.min(w, h) - 2
-	Icons.draw(picture, "train", (w - size) / 2, (h - size) / 2, size, nil, picture.BackgroundColor3)
 end
 
 -- A number on the corner of a key; 0 hides it.
@@ -255,7 +243,7 @@ function HudView.questKey(parent: Instance, press: () -> ()): (TextButton, (numb
 	local b, face = Theme.key(parent, "Quests", color.panel, color.well, 14)
 	b.Size = UDim2.fromOffset(px(KEY_H), px(KEY_H))
 	Theme.stroke(b, color.line)
-	Icons.draw(face, "quest", 9, 6, 30)
+	Icons.draw(face, "quest", 5, 3, 38)
 	local mark = Theme.box(b, "Badge", KEY_H - 17, -5, 22, 22, color.accent, 11)
 	mark.ZIndex = 5
 	local count = centered(mark, "", "item", color.ink)
@@ -276,7 +264,7 @@ function HudView.buildKey(parent: Instance, press: () -> ()): TextButton
 	local b, face = Theme.key(parent, "Studios", color.panel, color.well, 14)
 	b.Size = UDim2.fromOffset(px(w), px(h))
 	Theme.stroke(b, color.line)
-	Icons.draw(face, "build", (w - 32) / 2, 5, 32)
+	Icons.draw(face, "build", (w - 38) / 2, 2, 38)
 	local label = Theme.textAt(face, "Build", "item", color.text, 0, 37, w, 20)
 	label.TextXAlignment = Enum.TextXAlignment.Center
 	b.Activated:Connect(function()
@@ -291,7 +279,7 @@ function HudView.shopKey(parent: Instance, press: () -> ()): TextButton
 	local b, face = Theme.key(parent, "Shop", color.panel, color.well, 14)
 	b.Size = UDim2.fromOffset(px(KEY_H), px(KEY_H))
 	Theme.stroke(b, color.line)
-	Icons.draw(face, "shop", 9, 6, 30)
+	Icons.draw(face, "shop", 5, 3, 38)
 	b.Activated:Connect(function()
 		Theme.pop(b)
 		press()
@@ -304,7 +292,7 @@ function HudView.adminKey(parent: Instance, press: () -> ()): TextButton
 	local b, face = Theme.key(parent, "Admin", color.panel, color.well, 14)
 	b.Size = UDim2.fromOffset(px(KEY_H), px(KEY_H))
 	Theme.stroke(b, color.line)
-	Icons.draw(face, "crown", 9, 6, 30)
+	Icons.draw(face, "admin", 5, 3, 38)
 	b.Activated:Connect(function()
 		Theme.pop(b)
 		press()
@@ -324,9 +312,8 @@ function HudView.keys(parent: Instance, state: KeysState, room: number, press: (
 	local keyH = math.min(KEY_H, tileH)
 	local keys =
 		Theme.box(parent, "Keys", 0, 0, TILE_W, if state.inStore then step + tileH else 3 * step + keyH)
-	local clients =
-		tile(keys, "Clients", "Clients", 0, tileH, photo(UiModels.npc("Owen", "podcast_duo")), press)
-	local travel = tile(keys, "Travel", "Teleport", step, tileH, travelPicture, press)
+	local clients = tile(keys, "Clients", "Clients", 0, tileH, "clients", press)
+	local travel = tile(keys, "Travel", "Teleport", step, tileH, "city", press)
 	local rim = travel:FindFirstChildOfClass("UIStroke") :: UIStroke
 	local function setHot(hot: boolean)
 		rim.Color = if hot then color.accent else color.line
@@ -345,7 +332,7 @@ function HudView.keys(parent: Instance, state: KeysState, room: number, press: (
 		return keys, result
 	end
 
-	local gearKey = tile(keys, "Gear", "Gear", 2 * step, tileH, photo(UiModels.device("mixer_2ch")), press)
+	local gearKey = tile(keys, "Gear", "Gear", 2 * step, tileH, "gear", press)
 	result.setGear = badge(gearKey)
 	result.setGear(state.gear)
 	local b, face = Theme.key(keys, "View", color.panel, color.well, 14)
@@ -354,7 +341,7 @@ function HudView.keys(parent: Instance, state: KeysState, room: number, press: (
 	Theme.stroke(b, color.line)
 	local pictures: { [string]: Frame } = {}
 	for name, icon in { Wire = "wire", Walk = "walk" } do
-		pictures[name] = Icons.draw(face, icon, 9, (keyH - 27) / 2, 24)
+		pictures[name] = Icons.draw(face, icon, 5, (keyH - 35) / 2, 32)
 	end
 	local viewLabel = Theme.textAt(face, state.view, "item", color.text, 37, 0, TILE_W - 39, keyH - 3)
 	b.Activated:Connect(function()
@@ -381,7 +368,7 @@ function HudView.wiringBar(
 ): (Frame, (premium: boolean) -> ())
 	local bar = Theme.box(parent, "WiringBar", 0, 0, BAR_W, HudView.BAR_H, color.panel, 14)
 	Theme.stroke(bar, color.line)
-	Icons.draw(bar, "wire", 9, 16, 27)
+	Icons.draw(bar, "wire", 5, 11, 36)
 
 	local well = Theme.box(bar, "CableQuality", 43, 6, 182, KEY_H, color.well, 10)
 	local labels: { [boolean]: TextLabel } = {}
@@ -414,7 +401,7 @@ function HudView.wiringBar(
 	suggest.Position = UDim2.fromOffset(px(233), px(6))
 	suggest.Size = UDim2.fromOffset(px(BAR_W - 239), px(KEY_H))
 	Theme.stroke(suggest, color.line)
-	Icons.draw(face, "bulb", 11, 10, 24)
+	Icons.draw(face, "suggest", 6, 4, 34)
 	Theme.textAt(face, "Suggest", "item", color.text, 39, 0, 74, KEY_H - 3)
 	suggest.Activated:Connect(function()
 		Theme.pop(suggest)
@@ -448,17 +435,21 @@ function HudView.pickerBar(parent: Instance, press: (action: string) -> ()): (Fr
 		)
 		b.Position = UDim2.fromOffset(px(x), px(6))
 		b.Size = UDim2.fromOffset(px(w), px(KEY_H))
-		centered(face, text, if main then "item" else "number", if main then color.ink else color.text)
+		if main then
+			centered(face, text, "item", color.ink)
+		else
+			Icons.draw(face, text, (w - 22) / 2, (KEY_H - 25) / 2, 22, color.text, color.raised)
+		end
 		b.Activated:Connect(function()
 			Theme.pop(b)
 			press(name)
 		end)
 		return b
 	end
-	key("Previous", "<", 6, 48, false)
+	key("Previous", "arrow_left", 6, 48, false)
 	local label = Theme.textAt(bar, "", "item", color.text, 58, 6, 122, KEY_H)
 	label.TextXAlignment = Enum.TextXAlignment.Center
-	key("Next", ">", 184, 48, false)
+	key("Next", "arrow_right", 184, 48, false)
 	local build = key("Build", "Build here", 240, BAR_W - 246, true)
 	return bar, function(state: PickerState)
 		label.Text = state.label
@@ -865,28 +856,31 @@ end
 -- For news that should not be missed: the whole message in this colour.
 export type Paint = { face: Color3, ink: Color3 }
 
--- As high as its text needs. Returns a function that fills it in; `tint` is the colour of its dot.
+-- As high as its text needs. Returns a function that fills it in; `tint` is the colour of its symbol.
 function HudView.message(
 	parent: Instance,
 	w: number
-): (Frame, (value: string, tint: Color3, paint: Paint?) -> ())
+): (Frame, (value: string, tint: Color3, paint: Paint?, icon: string) -> ())
 	local frame = Theme.box(parent, "Message", 0, 0, w, 44, color.panel, 10)
 	frame.Visible = false
 	frame.ZIndex = 10
 	Theme.stroke(frame, color.line)
-	local dot = Theme.box(frame, "Dot", 14, 18, 8, 8, color.accent, 4)
-	local label = Theme.textAt(frame, "", "body", color.text, 32, 2, w - 44, 40)
+	local mark: Frame? = nil
+	local label = Theme.textAt(frame, "", "body", color.text, 38, 2, w - 50, 40)
 	return frame,
-		function(value: string, tint: Color3, paint: Paint?)
-			local lines = lineCount(value, "body", w - 44)
+		function(value: string, tint: Color3, paint: Paint?, icon: string)
+			local lines = lineCount(value, "body", w - 50)
 			local h = math.max(44, lines * 17 + 10)
 			frame.Size = UDim2.fromOffset(px(w), px(h))
-			dot.Position = UDim2.fromOffset(px(14), px((h - 8) / 2))
-			dot.BackgroundColor3 = if paint then paint.ink else tint
+			if mark then
+				mark:Destroy()
+			end
+			local ground = if paint then paint.face else color.panel
+			mark = Icons.draw(frame, icon, 10, (h - 20) / 2, 20, if paint then paint.ink else tint, ground)
 			frame.BackgroundColor3 = if paint then paint.face else color.panel
 			label.TextColor3 = if paint then paint.ink else color.text
-			label.Position = UDim2.fromOffset(px(32), px(2))
-			label.Size = UDim2.fromOffset(px(w - 44), px(h - 4))
+			label.Position = UDim2.fromOffset(px(38), px(2))
+			label.Size = UDim2.fromOffset(px(w - 50), px(h - 4))
 			wrap(label, lines)
 			label.Text = value
 		end

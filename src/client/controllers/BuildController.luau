@@ -462,6 +462,8 @@ function BuildController.openList()
 			sub = "Everything in it moves along",
 			model = UiModels.studio(Studios.typeOf(studioId)),
 			button = "Move",
+			buttonIcon = "move",
+			secondIcon = "sell",
 			enabled = true,
 			onClick = function()
 				relocate(studioId)

@@ -23,6 +23,7 @@ export type Piece = {
 }
 
 local SHARP = math.cos(math.rad(28)) -- a corner that turns more than this gets a disc
+local TIP, THIN = math.cos(math.rad(50)), 1.6 -- corners sharper than this get two more outlines, this wide
 local LAYER = 12 -- the widest a shape may be, middle to edge, for two outlines
 local OVERLAP = 0.66 -- outlines lie closer than their width, so no gap shows in a sharp corner either
 
@@ -141,19 +142,46 @@ local function depthOf(points: { number }): number
 end
 
 -- How wide the outlines are, and how far inside the edge each one runs.
-local function layers(depth: number): (number, { number })
+local function layers(depth: number, overlap: number): (number, { number })
 	local count = if depth > LAYER then 3 else 2
-	local weight = depth / (1 + OVERLAP * (count - 1)) * 1.02
+	local weight = depth / (1 + overlap * (count - 1)) * 1.02
 	local at = {}
 	for i = 1, count do
 		-- The last one stays a little off the very middle, where nothing would be left of it.
-		table.insert(at, math.min(weight / 2 + (i - 1) * weight * OVERLAP, depth * 0.96))
+		table.insert(at, math.min(weight / 2 + (i - 1) * weight * overlap, depth * 0.96))
 	end
 	return weight, at
 end
 
+-- Whether a corner is so sharp that wide outlines do not get into it.
+local function hasTip(points: { number }): boolean
+	local n = #points / 2
+	for i = 1, n do
+		local before, after = (i - 2) % n + 1, i % n + 1
+		local x, y = points[2 * i - 1], points[2 * i]
+		local ax, ay = points[2 * before - 1] - x, points[2 * before] - y
+		local bx, by = points[2 * after - 1] - x, points[2 * after] - y
+		local long = math.sqrt((ax * ax + ay * ay) * (bx * bx + by * by))
+		if long > 0 and (ax * bx + ay * by) / long > TIP then
+			return true
+		end
+	end
+	return false
+end
+
 local function fillConvex(out: { Piece }, points: { number }, color: string)
-	local weight, at = layers(depthOf(points))
+	local depth = depthOf(points)
+	local tip = hasTip(points)
+	-- In a sharp corner wide outlines only meet if each begins where the one before has its middle.
+	local weight, at = layers(depth, if tip then 0.5 else OVERLAP)
+	if tip and weight > 2 * THIN then
+		for _, by in { THIN / 2, 1.3 * THIN } do
+			local ring = IconShapes.inset(points, by)
+			if ring then
+				stroke(out, ring, THIN, color, true)
+			end
+		end
+	end
 	for _, by in at do
 		local ring = IconShapes.inset(points, by)
 		if ring then
@@ -171,7 +199,7 @@ local function fillStar(out: { Piece }, points: { number }, color: string)
 	end
 	local dx, dy = points[3] - points[1], points[4] - points[2]
 	local depth = math.abs((cx - points[1]) * dy - (cy - points[2]) * dx) / math.sqrt(dx * dx + dy * dy)
-	local weight, at = layers(depth)
+	local weight, at = layers(depth, OVERLAP)
 	for _, by in at do
 		local s = 1 - by / depth
 		local ring = {}

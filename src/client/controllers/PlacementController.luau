@@ -450,6 +450,7 @@ function PlacementController.openList(closeUpBefore: boolean?)
 			sub = "In the " .. Studios.def(here).displayName,
 			model = UiModels.device(item.defId),
 			button = "Move",
+			buttonIcon = "move",
 			enabled = true,
 			onClick = function()
 				Panel.close()
@@ -478,6 +479,7 @@ function PlacementController.onItemTapped(itemId: string)
 			sub = "Its cables stay plugged in",
 			model = UiModels.device(item.defId),
 			button = "Move",
+			buttonIcon = "move",
 			enabled = true,
 			onClick = function()
 				Panel.close()
@@ -486,6 +488,7 @@ function PlacementController.onItemTapped(itemId: string)
 		},
 		{
 			text = "Put away",
+			icon = "gear",
 			sub = "Back to your gear, cables unplugged",
 			button = "Remove",
 			enabled = true,

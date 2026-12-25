@@ -119,7 +119,7 @@ local pages: { [string]: (state: any) -> { any } } = {}
 function pages.main(state: any): { any }
 	return {
 		row(
-			"walk",
+			"fly",
 			"Fly",
 			"Through walls too. " .. (if UserInputService.KeyboardEnabled then "F does the same." else ""),
 			if Flight.isOn() then "Land" else "Fly",
@@ -175,7 +175,7 @@ function pages.money(): { any }
 		amounts("cash", "Cash", "Into your wallet", "cash", config.cash),
 		amounts("reputation", "Reputation", "Opens gear, rooms and clients", "reputation", config.reputation),
 		send(
-			"crown",
+			"brand",
 			"Brand Equity",
 			"Pays for bonuses that stay",
 			"+" .. config.equity,
@@ -189,21 +189,21 @@ function pages.rooms(): { any }
 	return {
 		send("home", "Next room", "Opens one more studio", "Open", "room"),
 		send("home", "All rooms", "Opens all five studios", "Open", "rooms"),
-		send("guitar", "Fill the rooms", "Places the gear every open room needs", "Fill", "furnish"),
+		send("gear", "Fill the rooms", "Places the gear every open room needs", "Fill", "furnish"),
 		send("wire", "All cables", "Basic and premium, of every kind", "Get", "cables"),
-		send("mixer", "Whole staff", "Hired and at the top level", "Hire", "crew"),
+		send("bonus_crew", "Whole staff", "Hired and at the top level", "Hire", "crew"),
 	}
 end
 
 function pages.clients(): { any }
 	local rows = {
-		send("mic", "Next client", "Comes at once if the line has room", "Call", "client"),
+		send("clients", "Next client", "Comes at once if the line has room", "Call", "client"),
 		send("wire", "Wire everything", "For every client who waits in a studio", "Wire", "wire"),
 		send("clock", "End sessions", "Whoever plays is done and pays", "End", "finish"),
 		send("close", "Send everybody home", "Without paying", "Send", "home"),
 	}
 	for _, grade in bandConfig.grades do
-		local r = send("reputation", "Special band", grade.when, "Call", "band", grade.id)
+		local r = send("band", "Special band", grade.when, "Call", "band", grade.id)
 		r.tag = Panel.gradeTag(grade)
 		table.insert(rows, r)
 	end
@@ -214,7 +214,13 @@ function pages.progress(state: any): { any }
 	local rows = {
 		send("quest", "Finish all quests", "Then claim them under Quests", "Finish", "quests"),
 		send("quest", "New quests", "Hands out others", "Deal", "newQuests"),
-		send("guitar", "Band gear", "One piece of each of the " .. #Bands.list .. " bands", "Get", "collect"),
+		send(
+			"style_rock",
+			"Band gear",
+			"One piece of each of the " .. #Bands.list .. " bands",
+			"Get",
+			"collect"
+		),
 		send(
 			"check",
 			"Ready to move",
@@ -228,7 +234,7 @@ function pages.progress(state: any): { any }
 			table.insert(
 				rows,
 				row(
-					"home",
+					"city",
 					"Move to " .. city.name,
 					"Now. You start over there, as every move does.",
 					"Move",
@@ -250,14 +256,24 @@ function pages.robux(state: any): { any }
 		local on = state.admin.passes[pass.key]
 		table.insert(
 			rows,
-			send("shop", pass.name, pass.about, if on then "Turn off" else "Turn on", "pass", pass.key)
+			send(pass.art, pass.name, pass.about, if on then "Turn off" else "Turn on", "pass", pass.key)
 		)
 	end
 	for _, product in robuxConfig.products do
 		local about = if product.cash
 			then HudView.short(product.cash * state.moneyScale) .. " Cash. " .. product.about
 			else product.about
-		table.insert(rows, send("cash", product.name, about, "Get", "product", product.key))
+		table.insert(
+			rows,
+			send(
+				if product.case then "cases" else product.art,
+				product.name,
+				about,
+				"Get",
+				"product",
+				product.key
+			)
+		)
 	end
 	return rows
 end

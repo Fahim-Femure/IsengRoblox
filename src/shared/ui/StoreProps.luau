@@ -426,41 +426,7 @@ local function store(): Model
 	return m
 end
 
--- A studio in miniature: brick, a gable, and a record over the door.
-local function home(): Model
-	local m = model("Home")
-	local slate, wood = hex("#45434B"), hex("#B9844F")
-	box(m, "Ground", hex("#6F9A4F"), -3.2, -0.1, -3.2, 3.2, 0, 2.6)
-	box(m, "Path", hex("#CFC8BD"), -0.6, 0, -3.2, 0.6, 0.04, -1.9)
-	box(m, "Walls", BRICK, -2.5, 0, -1.8, 2.5, 1.7, 2)
-	box(m, "Trim", CREAM, -2.56, 1.6, -1.88, 2.56, 1.76, 2.06)
-	for i = 0, 5 do -- the gable
-		local half = 2.5 - i * 0.42
-		box(m, "Gable", BRICK, -half, 1.7 + i * 0.25, -1.8, half, 1.95 + i * 0.25, 2)
-	end
-	for _, side in { -1, 1 } do
-		local a, b = Vector3.new(side * 2.85, 1.62, 0.1), Vector3.new(0, 3.32, 0.1)
-		local long = (b - a).Magnitude
-		part(
-			m,
-			"Roof",
-			Vector3.new(long, 0.16, 4.3),
-			CFrame.new((a + b) / 2) * CFrame.Angles(0, 0, side * -math.atan2(1.7, 2.85)),
-			slate
-		)
-	end
-	box(m, "Door", wood, -0.5, 0, -1.88, 0.5, 1.15, -1.8)
-	for _, x in { -1.6, 1.6 } do
-		box(m, "Frame", CREAM, x - 0.62, 0.4, -1.86, x + 0.62, 1.3, -1.8)
-		box(m, "Window", GLASS, x - 0.52, 0.5, -1.9, x + 0.52, 1.2, -1.84)
-	end
-	drum(m, "Record", CHARCOAL, Vector3.new(0, 2.15, -1.8), Vector3.new(0, 0, -0.1), 0.42)
-	drum(m, "Label", AMBER, Vector3.new(0, 2.15, -1.9), Vector3.new(0, 0, -0.04), 0.16)
-	return m
-end
-
 local BUILD: { [string]: () -> Model } = {
-	home = home,
 	case = case,
 	coil = coil,
 	drums = drums,

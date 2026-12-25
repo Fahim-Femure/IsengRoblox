@@ -56,9 +56,16 @@ local function node(path)
 				return string.match(path, "[^/]+$")
 			elseif key == "Parent" then
 				return node(string.match(path, "^(.*)/[^/]+$") or "")
-			elseif key == "WaitForChild" or key == "FindFirstChild" then
+			elseif key == "WaitForChild" then
 				return function(_, child)
 					return node(path .. "/" .. child)
+				end
+			elseif key == "FindFirstChild" then
+				return function(_, child)
+					local at = "src/" .. path .. "/" .. child
+					return if fs.isFile(at .. ".luau") or fs.isDir(at)
+						then node(path .. "/" .. child)
+						else nil
 				end
 			end
 			return node(path .. "/" .. key)

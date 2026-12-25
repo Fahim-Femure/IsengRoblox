@@ -20,9 +20,9 @@ local StateController = require(script.Parent:WaitForChild("StateController") ::
 
 local NEWS_SECONDS = 7
 local TABS = {
-	{ id = "passes", name = "Passes", icon = "crown" },
+	{ id = "passes", name = "Passes", icon = "passes" },
 	{ id = "cash", name = "Cash", icon = "cash" },
-	{ id = "boosts", name = "Boosts", icon = "hit" },
+	{ id = "boosts", name = "Boosts", icon = "boosts" },
 }
 local ADMIN_NOTE = "You are an admin: this is a free try. The prices are the ones planned for Roblox."
 

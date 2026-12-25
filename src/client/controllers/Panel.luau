@@ -31,6 +31,8 @@ export type Row = {
 	hurry: boolean?, -- in red
 	progress: number?, -- 0..1, a bar along the bottom
 	button: string?, -- without one the row only tells something
+	buttonIcon: string?, -- a symbol before the word
+	secondIcon: string?,
 	cost: number?, -- a price under the word on the button
 	enabled: boolean?,
 	onClick: (() -> ())?,
@@ -148,6 +150,15 @@ local function rowKey(
 		Icons.draw(face, "cash", at, 23, 16, nil, look.face)
 		local label = Theme.textAt(face, price, "item", look.ink, at + 19, 21, priceW, 20)
 		Theme.fit(label, "item", priceW)
+	elseif look.icon then
+		local wide = math.min(Theme.textWidth(value, "item") / Theme.scale(), w - 36)
+		local at = (w - wide - 21) / 2
+		Icons.draw(face, look.icon, at, (BUTTON_H - 19) / 2, 16, look.ink, look.face)
+		Theme.fit(
+			Theme.textAt(face, value, "item", look.ink, at + 21, 0, wide + 3, BUTTON_H - 3),
+			"item",
+			wide
+		)
 	else
 		Theme.fit(word(face, value, look.ink, 0, BUTTON_H - 3), "item", w - 12)
 	end
@@ -168,7 +179,8 @@ local function addRow(list: ScrollingFrame, index: number, row: Row, wide: numbe
 		if row.model then
 			ModelThumb.new(picture, row.model, row.dark)
 		else
-			Icons.draw(picture, row.icon, 8, 8, size - 16, color.ink, color.faceShade)
+			local room = if Icons.isSticker(row.icon) then 2 else 8
+			Icons.draw(picture, row.icon, room, room, size - 2 * room, color.ink, color.faceShade)
 		end
 		left = size + 17
 	end
@@ -222,6 +234,7 @@ local function addRow(list: ScrollingFrame, index: number, row: Row, wide: numbe
 		lip = if on then color.accentShade else color.well,
 		ink = if on then color.ink else color.textMuted,
 		cost = row.cost,
+		icon = row.buttonIcon,
 	})
 	local onClick = row.onClick
 	if on and onClick then
@@ -240,6 +253,7 @@ local function addRow(list: ScrollingFrame, index: number, row: Row, wide: numbe
 			lip = color.well,
 			ink = if row.secondCalm then color.accent else color.bad,
 			stroke = color.line,
+			icon = row.secondIcon,
 		})
 		b2.Activated:Connect(function()
 			Theme.pop(b2)

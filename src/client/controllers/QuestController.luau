@@ -31,6 +31,8 @@ local function timeLeft(seconds: number): string
 	return math.max(1, math.floor(seconds / 60)) .. " min"
 end
 
+local ICONS = { sessions = "session", great = "great", earn = "cash", client = "clients" } -- by kind of quest
+
 local function render()
 	local state = StateController.get()
 	if not state then
@@ -41,6 +43,7 @@ local function render()
 		local done = isDone(quest)
 		table.insert(rows, {
 			text = quest.text,
+			icon = ICONS[quest.kind],
 			cash = quest.cash,
 			reputation = quest.reputation,
 			sub = string.format("%s, new in %s", (SPAN :: any)[quest.span], timeLeft(quest.endsIn)),

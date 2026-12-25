@@ -1,17 +1,35 @@
 --!strict
--- Draws the game's own icons (shared/ui/IconArt) with Frames and Path2D, so the HUD needs no uploaded images.
--- Everything is placed by Scale, so an icon always fills its frame. `lune run tools/icons` shows them all.
+-- Draws the game's own icons, so the HUD needs no uploaded images (Figma, page "Ikon Game", D57). There are two families.
+-- Stickers for keys, money and the shop: little models with a paper edge (shared/ui/Stickers) in a ViewportFrame. Symbols
+-- in one colour: Frames and Path2D (shared/ui/IconArt), placed by Scale, so they always fill their frame. Where a sticker
+-- would be too small to make out, its flat drawing from IconArt stands in. `lune run tools/icons` shows those.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local shared_ui = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ui")
 local IconArt = require(shared_ui:WaitForChild("IconArt") :: ModuleScript) :: any
 local IconShapes = require(shared_ui:WaitForChild("IconShapes") :: ModuleScript) :: any
+local Stickers = require(shared_ui:WaitForChild("Stickers") :: ModuleScript) :: any
 local Theme = require(script.Parent:WaitForChild("Theme") :: ModuleScript) :: any
 
 local GRID = IconShapes.GRID
 local INK = Theme.color.ink
 local BRIGHT = 0.5
 local TINY = 2.2 -- pixels; round ends smaller than this cannot be seen
+
+local STICKER_FROM = 25 -- pixels; smaller than this it is only a few specks
+local LINE_FROM = 56 -- pixels from which the dark line round the paper is drawn on dark ground too
+-- The flat drawing of a sticker that has another name there.
+local FLAT: { [string]: string } = {
+	admin = "crown",
+	vip = "crown",
+	autopatch = "robot",
+	city = "train",
+	suggest = "bulb",
+	cases = "guitar",
+	stage = "mic",
+	passes = "crown",
+	boosts = "hit",
+}
 
 type Look = { main: Color3, ground: Color3, edge: Color3 }
 
@@ -111,6 +129,33 @@ local function groundFor(main: Color3): Color3
 	return if brightness(main) > BRIGHT then Theme.color.panel else Theme.color.face
 end
 
+local models: { [string]: Model } = {} -- made once, then copied: the HUD draws its keys again and again
+
+local function sticker(f: Frame, name: string, line: boolean)
+	local key = name .. (if line then "+" else "")
+	models[key] = models[key] or Stickers.model(name, line)
+	local view = Instance.new("ViewportFrame")
+	view.Name = "Sticker"
+	view.BackgroundTransparency = 1
+	view.Size = UDim2.fromScale(1, 1)
+	view.Ambient = Color3.fromRGB(196, 190, 184)
+	view.LightColor = Color3.fromRGB(255, 248, 236)
+	view.LightDirection = Vector3.new(-4, -7, 6)
+	view:SetAttribute("Shows", "icon_" .. name) -- for tools/screen
+	models[key]:Clone().Parent = view
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = Stickers.FOV
+	camera.CFrame = Stickers.CAMERA
+	camera.Parent = view
+	view.CurrentCamera = camera
+	view.Parent = f
+end
+
+-- Whether this one is a sticker, which needs less room round it than a symbol.
+function Icons.isSticker(name: string): boolean
+	return Stickers.has(name)
+end
+
 -- Position and size in design pixels. `main` colours the icons that have one colour; the others bring their own.
 -- `ground`: the colour behind the icon. It shows through the holes, and on a light one a full-colour icon gets
 -- a dark edge.
@@ -126,8 +171,13 @@ function Icons.draw(
 	local f = Theme.box(parent, "Icon_" .. name, x, y, size, size)
 	local ink = main or Theme.color.text
 	local behind = ground or groundFor(ink)
+	local pixels = size * Theme.scale()
+	if Stickers.has(name) and (pixels >= STICKER_FROM or not (IconArt[name] or FLAT[name])) then
+		sticker(f, name, pixels >= LINE_FROM or brightness(behind) > BRIGHT)
+		return f
+	end
 	local look = { main = ink, ground = behind, edge = INK }
-	paint(f, IconArt[name], look, size * Theme.scale(), brightness(behind) > BRIGHT)
+	paint(f, IconArt[name] or IconArt[FLAT[name]], look, pixels, brightness(behind) > BRIGHT)
 	return f
 end
 

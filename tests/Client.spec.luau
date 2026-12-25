@@ -184,7 +184,7 @@ return function(T)
 				for _, size in { 12, 24, 60 } do
 					local icon = Icons.draw(gui, name, 0, 0, size)
 					T.truthy(#icon:GetChildren() > 0, name)
-					T.truthy(#icon:GetChildren() < 60, name .. ": " .. #icon:GetChildren())
+					T.truthy(#icon:GetChildren() < 80, name .. ": " .. #icon:GetChildren())
 				end
 				local frame = roblox.Instance.new("Frame")
 				Icons.fill(frame, name, roblox.Color3.new(1, 1, 1), 90)
@@ -194,6 +194,29 @@ return function(T)
 			for _, style in styles do
 				Icons.port(gui, style, 0, 0, 15)
 			end
+		end)
+
+		T.it("a sticker is a picture where it is large enough, and a flat drawing where it is not", function()
+			local env, gui = client()
+			local Icons = env.require("client/ui/Icons")
+			local n = 0
+			for _, file in fs.readDir("src/shared/ui/stickers") do
+				local name = string.gsub(file, "%.luau$", "")
+				n += 1
+				T.truthy(Icons.isSticker(name), name)
+				local view = Icons.draw(gui, name, 0, 0, 40):FindFirstChildOfClass("ViewportFrame")
+				T.truthy(view, name)
+				local parts = view:FindFirstChildOfClass("Model"):GetChildren()
+				T.truthy(#parts > 20 and #parts < 260, name .. ": " .. #parts .. " parts")
+				T.truthy(view:FindFirstChildOfClass("Camera"), name)
+			end
+			T.eq(n, 40)
+			for _, name in
+				{ "cash", "reputation", "cases", "stage", "passes", "boosts", "city", "admin", "vip" }
+			do
+				T.eq(Icons.draw(gui, name, 0, 0, 16):FindFirstChildOfClass("ViewportFrame"), nil, name)
+			end
+			T.falsy(Icons.isSticker("check"))
 		end)
 	end)
 

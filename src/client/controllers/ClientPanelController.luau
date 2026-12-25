@@ -316,6 +316,7 @@ local function render()
 	if several then -- the bands come from the second studio on
 		table.insert(rows, {
 			text = BANDS_TITLE,
+			icon = "band",
 			sub = "Rare visitors who pay more",
 			button = "Info",
 			enabled = true,

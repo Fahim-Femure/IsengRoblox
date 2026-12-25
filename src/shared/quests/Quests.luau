@@ -222,6 +222,7 @@ function Quests.view(data: any, unix: number): { any }
 				span = span,
 				index = index,
 				text = Quests.textOf(quest),
+				kind = if templates[quest.id] then templates[quest.id].kind else nil,
 				progress = quest.progress,
 				goal = quest.goal,
 				cash = quest.cash,

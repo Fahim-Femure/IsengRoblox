@@ -6,8 +6,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local config = Shared:WaitForChild("config")
 local Studios = require(Shared:WaitForChild("studio"):WaitForChild("Studios") :: ModuleScript) :: any
-local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
-local archetypes = require(config:WaitForChild("archetypes") :: ModuleScript) :: any
 local styles = require(config:WaitForChild("styles") :: ModuleScript) :: any
 
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
@@ -34,17 +32,6 @@ local function titleOf(studioId: string): string
 	return if def then "Style: " .. def.displayName else "Style"
 end
 
--- A picture for a style: whoever speaks for the best paying client who likes it.
-local function faceOf(style: any): string?
-	local best = nil
-	for _, archetype in archetypes do
-		if table.find(style.likes, archetype.id) and (best == nil or archetype.basePay > best.basePay) then
-			best = archetype
-		end
-	end
-	return if best then UiModels.speaker(best.id) else nil
-end
-
 local function render(studioId: string)
 	local state, now = StateController.get(), StateController.styleOf(studioId)
 	if not (state and now) then
@@ -58,7 +45,7 @@ local function render(studioId: string)
 			text = style.displayName,
 			gain = string.format("+%d%% Cash", math.round((style.pay - 1) * 100)),
 			sub = table.concat(style.text, "\n"),
-			model = faceOf(style),
+			icon = "style_" .. style.id,
 			button = if current
 				then "Yours"
 				elseif now.cost > 0 then "Switch " .. HudView.short(now.cost)

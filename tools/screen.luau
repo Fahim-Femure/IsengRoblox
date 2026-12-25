@@ -336,6 +336,7 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 		Panel.open("Quests", {
 			{
 				text = "Finish 5 sessions",
+				icon = "session",
 				cash = 150,
 				reputation = 5,
 				sub = "Today, new in 5 h",
@@ -344,6 +345,7 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 			},
 			{
 				text = "Earn 1,000 Cash",
+				icon = "cash",
 				cash = 400,
 				reputation = 8,
 				sub = "This week, new in 3 days",
@@ -360,14 +362,14 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 				enabled = true,
 			},
 			{
-				icon = "walk",
+				icon = "fly",
 				text = "Fly",
 				sub = "Through walls too. F does the same.",
 				button = "Fly",
 				enabled = true,
 			},
 			{
-				icon = "crown",
+				icon = "brand",
 				text = "Brand Equity",
 				sub = "Pays for bonuses that stay",
 				button = "+25",
@@ -435,8 +437,10 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 			sub = "Everything in it moves along",
 			model = "x",
 			button = "Move",
+			buttonIcon = "move",
 			enabled = true,
 			secondButton = "Sell",
+			secondIcon = "sell",
 		})
 		Panel.open("Build a studio", list)
 	end)
@@ -543,9 +547,9 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 			end
 			env.require("client/ui/ShopView").open(gui, {
 				tabs = {
-					{ id = "passes", name = "Passes", icon = "crown" },
+					{ id = "passes", name = "Passes", icon = "passes" },
 					{ id = "cash", name = "Cash", icon = "cash" },
-					{ id = "boosts", name = "Boosts", icon = "hit" },
+					{ id = "boosts", name = "Boosts", icon = "boosts" },
 				},
 				tab = id,
 				note = "You are an admin: this is a free try. The prices are the ones planned for Roblox.",
@@ -567,8 +571,8 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 		end
 		local owned = { forgefire = true, ringfall = true, goldenhour = true, eclipse = true }
 		local tabs = {
-			{ id = "cases", name = "Cases", icon = "shop" },
-			{ id = "stage", name = "My stage", icon = "mic" },
+			{ id = "cases", name = "Cases", icon = "cases" },
+			{ id = "stage", name = "My stage", icon = "stage" },
 		}
 		local function noop() end
 		local function pages(env, id)

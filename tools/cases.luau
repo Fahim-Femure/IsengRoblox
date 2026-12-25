@@ -113,9 +113,29 @@ for _, section in env.require("shared/config/store").sections do -- the cards of
 		end
 	end
 end
-for _, name in { "home", "store" } do -- the places of the Teleport key
-	thumb("prop", name, StoreProps.build(name))
+-- The colour icons, each far from the others, seen by their own camera.
+local Stickers = env.require("shared/ui/Stickers")
+local names = {}
+for _, file in fs.readDir("src/shared/ui/stickers") do
+	table.insert(names, (string.gsub(file, "%.luau$", "")))
 end
+table.sort(names)
+local icons, looks = roblox.Instance.new("Folder"), {}
+for i, key in names do
+	local at = roblox.Vector3.new(i * 60, 0, 0)
+	local model = Stickers.model(key, true)
+	for _, p in model:GetChildren() do
+		p.CFrame += at
+	end
+	model.Parent = icons
+	local eye = Stickers.CAMERA.Position + at
+	table.insert(
+		looks,
+		string.format("model_icon_%s.png %.3f %.3f %.3f %.3f 0 0 95 200 200", key, eye.X, eye.Y, eye.Z, at.X)
+	)
+end
+save("icons", icons)
+fs.writeFile(out .. "/icons.txt", table.concat(looks, " + "))
 save("thumbs", thumbs)
 fs.writeFile(out .. "/thumbs.txt", table.concat(shots, " + "))
 save("cases", cases)

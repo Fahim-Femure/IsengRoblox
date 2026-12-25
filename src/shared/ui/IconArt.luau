@@ -14,6 +14,8 @@ export type Shape =
 	| { kind: "line", points: { number }, weight: number, color: string }
 export type Art = { outline: number?, shapes: { Shape } } -- outline: a dark edge around everything
 
+local IconGlyphs = require("./IconGlyphs")
+
 local INK, CREAM, GOLD, GOLD_DARK, GOLD_LIGHT = "#2B2A2E", "#FAF6EF", "#F2A33A", "#8A4F12", "#FFC865"
 local TEAL, TEAL_LIGHT, TOMATO, TOMATO_DARK, WOOD = "#2E8C86", "#5CC4BA", "#DE5A3E", "#A83A24", "#B9844F"
 
@@ -79,25 +81,6 @@ local function star(x: number, y: number, outer: number, inner: number, color: s
 		table.insert(points, y + r * math.sin(a))
 	end
 	return { kind = "star", points = points, color = color }
-end
-
--- Part of a circle as a line, angles in degrees, 0 to the right and 90 down.
-local function arc(
-	x: number,
-	y: number,
-	r: number,
-	from: number,
-	to: number,
-	weight: number,
-	color: string
-): Shape
-	local points = {}
-	for i = 0, 14 do
-		local a = math.rad(from + (to - from) * i / 14)
-		table.insert(points, x + r * math.cos(a))
-		table.insert(points, y + r * math.sin(a))
-	end
-	return line(points, weight, color)
 end
 
 -- A guitar pick around 24, 21.
@@ -420,134 +403,6 @@ local art: { [string]: Art } = {
 	},
 
 	-- One colour, as asked for ---------------------------------------------------------
-	pick = { shapes = { pick(1, 0, "main") } },
-	triangle = { outline = 3, shapes = { blob({ 24, 7, 43, 40, 5, 40 }, "main") } }, -- the marker of a TS socket
-	check = { shapes = { line({ 8.6, 25.4, 19, 35.6, 39.4, 12.4 }, 7.2, "main") } },
-	close = {
-		shapes = {
-			line({ 11.4, 11.4, 36.6, 36.6 }, 6.6, "main"),
-			line({ 36.6, 11.4, 11.4, 36.6 }, 6.6, "main"),
-		},
-	},
-	lock = { -- the padlock of a flight case
-		shapes = {
-			curve(
-				{ 14.8, 22, 14.8, 15.4, 17.6, 9.8, 24, 7.2, 30.4, 9.8, 33.2, 15.4, 33.2, 22 },
-				5,
-				"main",
-				4
-			),
-			rect(8.4, 19.6, 31.2, 23.6, 5.4, "main"),
-			circle(24, 29, 3.7, "hole"),
-			rect(22.3, 29.6, 3.4, 8, 1.6, "hole"),
-		},
-	},
-	clock = { -- a metronome
-		shapes = {
-			blob({ 17.6, 4.6, 30.4, 4.6, 39.4, 43, 8.6, 43 }, "main"),
-			blob({ 20.6, 11, 27.4, 11, 32.2, 33, 15.8, 33 }, "hole"),
-			line({ 24, 32, 32.6, 8.6 }, 3, "main"),
-			circle(29.6, 17.4, 3.5, "main"),
-		},
-	},
-	alert = {
-		shapes = {
-			circle(24, 24, 20.4, "main"),
-			rect(21.3, 11, 5.4, 16.6, 2.6, "hole"),
-			circle(24, 34, 3.3, "hole"),
-		},
-	},
-	turn = {
-		shapes = {
-			arc(24, 25.4, 14.4, -46, 214, 5.4, "main"),
-			blob({ 29.4, 4.4, 41.6, 12.6, 28, 19.4 }, "main"),
-		},
-	},
-	cable = {
-		shapes = {
-			curve({
-				10.4,
-				32,
-				10.2,
-				39.4,
-				15.6,
-				43.4,
-				21.6,
-				40,
-				23,
-				31,
-				20.8,
-				21,
-				22.8,
-				12.4,
-				28.6,
-				9.4,
-				34,
-				11.6,
-			}, 4.2, "main", 4),
-			bar(11.4, 27, 9.4, 12.6, 2.8, "main", 8),
-			rect(9.6, 14.6, 4.8, 8, 1.4, "shade", 8),
-			bar(38, 13.8, 12.6, 9.4, 2.8, "main", 24),
-		},
-	},
-	guitar = {
-		shapes = {
-			line({ 25, 23, 38, 10 }, 5.4, "main"),
-			bar(40, 8, 10, 7.6, 2, "shade", -45),
-			circle(16.4, 32.6, 11.4, "main"),
-			circle(24.4, 24.4, 8.2, "main"),
-			circle(18.8, 30.2, 4, "hole"),
-			bar(12, 37, 9, 3, 1.4, "hole", 45),
-		},
-	},
-	mic = {
-		shapes = {
-			blob({ 21.6, 28, 29, 20.6, 43, 36.6, 37.6, 42 }, "main"),
-			bar(24.4, 23.6, 4.2, 15.4, 2, "shade", -45),
-			circle(16.4, 15.6, 11.4, "main"),
-			line({ 9.6, 13.4, 18.8, 22.6 }, 2, "hole"),
-			line({ 13, 8.4, 23.6, 19 }, 2, "hole"),
-			line({ 9.4, 19.6, 20.4, 8.6 }, 2, "hole"),
-		},
-	},
-	mixer = {
-		shapes = {
-			rect(5, 7, 38, 34, 5, "main"),
-			line({ 14.6, 13.6, 14.6, 34.4 }, 3, "hole"),
-			line({ 24, 13.6, 24, 34.4 }, 3, "hole"),
-			line({ 33.4, 13.6, 33.4, 34.4 }, 3, "hole"),
-			rect(9.8, 17, 9.6, 6.6, 2.2, "shade"),
-			rect(19.2, 26, 9.6, 6.6, 2.2, "shade"),
-			rect(28.6, 14.4, 9.6, 6.6, 2.2, "shade"),
-		},
-	},
-	speaker = {
-		shapes = {
-			rect(10, 3.6, 28, 40.8, 5, "main"),
-			circle(24, 30, 9.4, "hole"),
-			circle(24, 30, 5.8, "shade"),
-			circle(24, 30, 2.3, "hole"),
-			circle(24, 12.8, 4.6, "hole"),
-			circle(24, 12.8, 1.9, "shade"),
-		},
-	},
-	plug = {
-		shapes = {
-			rect(16, 5, 4.6, 13, 2, "shade"),
-			rect(27.4, 5, 4.6, 13, 2, "shade"),
-			line({ 24, 32, 24, 43 }, 5, "main"),
-			rect(11, 15.4, 26, 18.6, 6, "main"),
-			line({ 26, 18.6, 21.4, 25, 26.4, 25, 22, 31 }, 2.4, "hole"),
-		},
-	},
-	lamp = {
-		shapes = {
-			rect(22, 22, 4, 18, 1.6, "shade"),
-			rect(13, 38.4, 22, 5, 2.4, "main"),
-			blob({ 16.6, 5, 31.4, 5, 39, 24, 9, 24 }, "main"),
-			line({ 14.6, 20, 18.8, 9.4 }, 2, "light"),
-		},
-	},
 	keys = {
 		shapes = {
 			rect(4, 9, 40, 30, 4, "main"),
@@ -586,28 +441,15 @@ local art: { [string]: Art } = {
 			line({ 38, 10, 38, 42 }, 2.2, "shade"),
 		},
 	},
-	drums = {
-		shapes = {
-			line({ 9.6, 4.6, 22, 14 }, 3.6, "shade"),
-			line({ 38.4, 4.6, 26, 14 }, 3.6, "shade"),
-			rect(7.4, 19, 33.2, 23, 4.6, "main"),
-			line({ 10.4, 38.4, 17, 27, 24, 38.4, 31, 27, 37.6, 38.4 }, 2.2, "hole"),
-			rect(4.8, 14, 38.4, 8.8, 4.2, "light"),
-		},
-	},
-	amp = {
-		shapes = {
-			rect(17, 4.4, 14, 7, 2.6, "shade"),
-			rect(5, 8, 38, 34.6, 5, "main"),
-			circle(12.6, 14.6, 2.1, "hole"),
-			circle(19.4, 14.6, 2.1, "hole"),
-			circle(26.2, 14.6, 2.1, "hole"),
-			rect(32, 12.8, 6.4, 3.6, 1.6, "hole"),
-			rect(9.6, 20.4, 28.8, 17.6, 2.8, "hole"),
-			circle(24, 29.2, 6.6, "shade"),
-			circle(24, 29.2, 2.6, "hole"),
-		},
-	},
 }
+
+-- The symbols in one colour, cut straight like tape (Figma, page "Ikon Game").
+for name, pieces in IconGlyphs :: any do
+	local shapes: { Shape } = {}
+	for _, piece in pieces do
+		table.insert(shapes, blob(piece[2], if piece[1] then "main" else "hole"))
+	end
+	art[name] = { shapes = shapes, outline = if name == "triangle" then 3 else nil } -- the marker of a TS socket
+end
 
 return art

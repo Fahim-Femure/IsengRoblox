@@ -36,6 +36,7 @@ local MAX_BANNERS = 0.4 -- of the screen height; the close-up keeps at least the
 
 export type MessageKind = "info" | "warn" | "error" | "success"
 
+local MESSAGE_ICON: { [MessageKind]: string } = { info = "info", success = "check", error = "alert" }
 local MESSAGE_COLOR: { [MessageKind]: Color3 } = {
 	info = color.accent,
 	warn = color.warn,
@@ -407,7 +408,7 @@ local function build()
 	-- A message that is up survives the rebuild.
 	local message = hud.message
 	if message and os.clock() < message.untilTime then
-		p.setMessage(message.value, MESSAGE_COLOR[message.kind :: MessageKind], message.paint)
+		p.setMessage(message.value, MESSAGE_COLOR[message.kind :: MessageKind], message.paint, message.icon)
 		p.message.Visible = true
 	end
 
@@ -840,8 +841,14 @@ function HudController.hint(key: string, value: string)
 	end
 end
 
--- `paint` (HudView.Paint): for news that should not be missed.
-function HudController.showMessage(value: string, kind: MessageKind, seconds: number?, paint: any?)
+-- `paint` (HudView.Paint): for news that should not be missed. `icon`: instead of the one for its kind.
+function HudController.showMessage(
+	value: string,
+	kind: MessageKind,
+	seconds: number?,
+	paint: any?,
+	icon: string?
+)
 	if not parts then
 		return
 	end
@@ -853,8 +860,10 @@ function HudController.showMessage(value: string, kind: MessageKind, seconds: nu
 	messageToken += 1
 	local token = messageToken
 	local shownFor = seconds or MESSAGE_SECONDS
-	hud.message = { value = value, kind = kind, untilTime = os.clock() + shownFor, paint = paint }
-	parts.setMessage(value, MESSAGE_COLOR[kind], paint)
+	local symbol = icon or MESSAGE_ICON[kind]
+	hud.message =
+		{ value = value, kind = kind, untilTime = os.clock() + shownFor, paint = paint, icon = symbol }
+	parts.setMessage(value, MESSAGE_COLOR[kind], paint, symbol)
 	local function show(visible: boolean)
 		parts.message.Visible = visible
 		parts.tutorialHolder.Visible = parts.hasTutorial and not messageCovers()

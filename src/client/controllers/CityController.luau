@@ -186,6 +186,7 @@ local function moveRows(state: any): { any }
 		local only = if #mine.choices == 1 then City.get(mine.choices[1]) else nil
 		return {
 			{
+				icon = "city",
 				text = "Next: " .. (if only then only.name else "any city you like"),
 				sub = "To move you need:\n" .. CityText.progress(mine.needs),
 			},
@@ -195,6 +196,7 @@ local function moveRows(state: any): { any }
 		local city = City.get(cityId)
 		table.insert(rows, {
 			text = "Move to " .. city.name,
+			icon = "city",
 			sub = "You earn " .. points(mine.gain) .. ".\n" .. city.about,
 			button = "Look",
 			enabled = true,
@@ -222,6 +224,7 @@ local function bonusRow(state: any, bonus: any): any
 	end
 	return {
 		text = string.format("%s %d/%d", bonus.name, level, City.MAX_LEVEL),
+		icon = "bonus_" .. bonus.id,
 		gain = CityText.gain(bonus.id, math.min(level + 1, City.MAX_LEVEL), mine.moves),
 		sub = table.concat(lines, "\n"),
 		button = if cost then cost .. " Equity" else nil,
@@ -246,6 +249,7 @@ render = function()
 	local rows: { any } = {
 		{
 			text = points(mine.equity),
+			icon = "brand",
 			sub = if mine.moves == 0 and mine.equity == 0
 				then "You earn it by moving to another city. It buys the bonuses below."
 				else "It buys bonuses. They count at once and stay with you in every city.",

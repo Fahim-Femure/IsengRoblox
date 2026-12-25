@@ -98,7 +98,10 @@ return function(T)
 					for name in
 						string.gmatch(fs.readFile(folder .. "/" .. file), 'Icons%.draw%([%w_]+, "(%w+)"')
 					do
-						T.truthy(art[name], file .. " draws " .. name)
+						T.truthy(
+							art[name] or fs.isFile("src/shared/ui/stickers/" .. name .. ".luau"),
+							file .. " draws " .. name
+						)
 					end
 				end
 			end
