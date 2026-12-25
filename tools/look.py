@@ -7,6 +7,7 @@ Several pictures from one file: separate them with "+": picture2.png x y z x y z
 """
 import json
 import math
+import os
 import sys
 
 import bpy
@@ -146,14 +147,17 @@ for (color, kind, clear), (v, f) in groups.items():
     scene.collection.objects.link(bpy.data.objects.new(kind, mesh))
 
 # Nothing lies under the parts: a hole in the ground shows the sky.
+sky = os.environ.get("LOOK_SKY")  # how bright a grey sky is, instead of the blue one
 sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
 sun.data.energy = 3.2
 sun.data.angle = 0.03
 sun.rotation_euler = (math.radians(48), math.radians(12), math.radians(35))
+if sky:  # a light from the front, as in a studio
+    sun.rotation_euler = (math.radians(52), 0, math.radians(205))
 scene.collection.objects.link(sun)
 world = bpy.data.worlds.new("sky")
 world.use_nodes = True
-world.node_tree.nodes["Background"].inputs[0].default_value = (0.5, 0.68, 0.9, 1)
+world.node_tree.nodes["Background"].inputs[0].default_value = (*(3 * [float(sky)]), 1) if sky else (0.5, 0.68, 0.9, 1)
 world.node_tree.nodes["Background"].inputs[1].default_value = 0.8
 scene.world = world
 
@@ -168,6 +172,9 @@ scene.eevee.gtao_distance = 6
 scene.eevee.shadow_cascade_size = "2048"
 scene.view_settings.view_transform = "Standard"
 
+scene.render.film_transparent = "LOOK_CUT" in os.environ  # nothing behind the parts
+if scene.render.film_transparent:
+    scene.render.image_settings.color_mode = "RGBA"
 for shot in shots:
     n = [float(a) for a in shot[1:]]
     eye = TURN @ Vector((n[0], n[1], n[2]))
