@@ -295,9 +295,11 @@ function Panel.open(title: string, rows: { Row }, onClosed: (() -> ())?)
 		addRow(list, index, row)
 	end
 
-	local offer = HudController.gui():FindFirstChild("Offer") -- the card of BandGearController
-	if offer then
-		offer:Destroy()
+	for _, name in { "Offer", "Shop" } do -- the card of BandGearController, and ui/ShopView
+		local other = HudController.gui():FindFirstChild(name)
+		if other then
+			other:Destroy()
+		end
 	end
 	frame.Parent = HudController.gui()
 	if refresh then

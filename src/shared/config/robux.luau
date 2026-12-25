@@ -1,5 +1,7 @@
 --!strict
--- What is for sale for Robux (GDD 8, M3 K9, D51). The price is set in Roblox's Creator Hub, not here.
+-- What is for sale for Robux (GDD 8, M3 K9, D51). The price is set in Roblox's Creator Hub; `price` here is what it is
+-- meant to be (PANDUAN_ROBUX.md), and only admins see it, until there is an id. After that the shop shows the price
+-- Roblox tells the player.
 --
 -- `id`: the number Roblox gave it. 0 = not made yet: it is not shown, and without any id there is no shop.
 -- PANDUAN_ROBUX.md says how to get them. The ids are public, they are no secret.
@@ -11,6 +13,10 @@ export type Pass = {
 	id: number,
 	name: string,
 	about: string,
+	price: number,
+	art: string, -- its picture (shared/ui/IconArt) ...
+	face: string, -- ... and the colour behind it
+	badge: string?, -- a few letters on the picture
 	share: number?, -- clients pay this much more, as a share
 	places: number?, -- more places in the waiting line
 }
@@ -19,6 +25,10 @@ export type Product = {
 	id: number,
 	name: string,
 	about: string,
+	price: number,
+	art: string, -- its picture (shared/ui/IconArt) ...
+	face: string, -- ... and the colour behind it
+	badge: string?, -- a few letters on the picture
 	cash: number?, -- a pack of Cash, for a new player; it grows with what they earn (Actions.packCash)
 	minutes: number?, -- a boost, for this long; only while the player plays
 	share: number?, -- as for a pass
@@ -31,6 +41,10 @@ local passes: { Pass } = {
 		key = "cash2x",
 		id = 0,
 		name = "2x Cash",
+		price = 249,
+		art = "double",
+		face = "#6B4A1B",
+		badge = "2x",
 		about = "Every client pays double, in every city.",
 		share = 1,
 	},
@@ -38,12 +52,20 @@ local passes: { Pass } = {
 		key = "autopatch",
 		id = 0,
 		name = "Auto-Patch",
+		price = 149,
+		art = "robot",
+		face = "#245E5A",
+		badge = "Auto",
 		about = "All cables are plugged in for you, 8 per second. Works after your first session.",
 	},
 	{
 		key = "slot",
 		id = 0,
 		name = "Extra Client Spot",
+		price = 79,
+		art = "sofa",
+		face = "#3F3A5C",
+		badge = "+1",
 		about = "One more client can wait, on a sofa of their own.",
 		places = 1,
 	},
@@ -51,31 +73,54 @@ local passes: { Pass } = {
 		key = "vip",
 		id = 0,
 		name = "VIP Studio",
+		price = 99,
+		art = "crown",
+		face = "#5A2440",
+		badge = "VIP",
 		about = "Gold trim on your plot and a VIP sign over your head. Looks only.",
 	},
 }
 
 -- Bought as often as the player likes.
 local products: { Product } = {
-	{ key = "cash_small", id = 0, name = "Tip jar", about = "Packs grow with your studios.", cash = 5000 },
+	{
+		key = "cash_small",
+		id = 0,
+		name = "Tip jar",
+		price = 49,
+		art = "jar",
+		face = "#2F5E58",
+		about = "Cash, right away. Packs grow with your studios.",
+		cash = 5000,
+	},
 	{
 		key = "cash_medium",
 		id = 0,
 		name = "Record deal",
-		about = "Packs grow with your studios.",
+		price = 149,
+		art = "deal",
+		face = "#7A3A2A",
+		about = "Cash, right away. Packs grow with your studios.",
 		cash = 25000,
 	},
 	{
 		key = "cash_large",
 		id = 0,
 		name = "World tour",
-		about = "Packs grow with your studios.",
+		price = 399,
+		art = "tour",
+		face = "#5B4420",
+		about = "Cash, right away. Packs grow with your studios.",
 		cash = 120000,
 	},
 	{
 		key = "boost",
 		id = 0,
 		name = "Hit song",
+		price = 59,
+		art = "hit",
+		face = "#3E4F7A",
+		badge = "30 min",
 		about = "Clients pay 50% more for 30 minutes. The clock stops while you are away.",
 		minutes = 30,
 		share = 0.5,
@@ -84,6 +129,10 @@ local products: { Product } = {
 		key = "rush",
 		id = 0,
 		name = "Rush hour",
+		price = 29,
+		art = "rush",
+		face = "#5F3F6E",
+		badge = "15 min",
 		about = "Clients come twice as fast for 15 minutes. The clock stops while you are away.",
 		minutes = 15,
 		gap = 0.5,

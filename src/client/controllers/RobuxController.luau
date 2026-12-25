@@ -1,7 +1,7 @@
 --!strict
--- The shop for Robux (GDD 8, M3 wave D): a key on the HUD, the list, and Roblox's own purchase window. Without
--- ids in config/robux there is no key and no list. Display only: Roblox takes the money and the server hands
--- out what was bought (PurchaseService, PassService).
+-- The shop for Robux (GDD 8, M3 wave D, D55): a key on the HUD, the shop (ui/ShopView), and Roblox's own purchase
+-- window. Without ids in config/robux there is no key and no shop, but for admins. Display only: Roblox takes the
+-- money and the server hands out what was bought (PurchaseService, PassService).
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,17 +14,24 @@ local ui = script.Parent.Parent:WaitForChild("ui")
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 local HudView = require(ui:WaitForChild("HudView") :: ModuleScript) :: any
 local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
+local ShopView = require(ui:WaitForChild("ShopView") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
 
-local TITLE = "Shop"
 local NEWS_SECONDS = 7
+local TABS = {
+	{ id = "passes", name = "Passes", icon = "crown" },
+	{ id = "cash", name = "Cash", icon = "cash" },
+	{ id = "boosts", name = "Boosts", icon = "hit" },
+}
+local ADMIN_NOTE = "You are an admin: this is a free try. The prices are the ones planned for Roblox."
 
 local RobuxController = {}
 
 type Info = { price: number?, forSale: boolean }
 local infos: { [string]: Info } = {} -- by key, as Roblox told this player: prices can differ from one to another
 local asking: { [string]: boolean } = {}
-local missing: number? = nil -- the list was opened because this much Cash is missing
+local missing: number? = nil -- the shop was opened because this much Cash is missing
+local tab = "passes"
 local stateAt = 0 -- when the last state came, for the time left of a boost
 
 local function byKey(key: string): any?
@@ -44,6 +51,10 @@ local function isPass(entry: any): boolean
 	return table.find(config.passes, entry) ~= nil
 end
 
+local function isOpen(): boolean
+	return ShopView.isOpen(HudController.gui())
+end
+
 -- Asks Roblox for prices that are not known yet.
 local function askPrices()
 	for _, list in { config.passes, config.products } do
@@ -60,7 +71,7 @@ local function askPrices()
 				asking[entry.key] = nil
 				if ok and typeof(info) == "table" then
 					infos[entry.key] = { price = info.PriceInRobux, forSale = info.IsForSale ~= false }
-					if Panel.isOpen(TITLE) then
+					if isOpen() then
 						render()
 					end
 				end
@@ -74,44 +85,63 @@ local function clock(seconds: number): string
 	return string.format("%d:%02d", whole // 60, whole % 60)
 end
 
-local function rowOf(entry: any, state: any): any?
+local function buy(entry: any)
+	if entry.id == 0 then
+		local remotes = ReplicatedStorage:WaitForChild("Remotes")
+		local ask = remotes:WaitForChild("RequestAdmin") :: RemoteEvent
+		ask:FireServer(if isPass(entry) then "pass" else "product", entry.key)
+	elseif isPass(entry) then
+		MarketplaceService:PromptGamePassPurchase(Players.LocalPlayer, entry.id)
+	else
+		MarketplaceService:PromptProductPurchase(Players.LocalPlayer, entry.id)
+	end
+end
+
+-- What stands on the key: the price Roblox told, or for an admin the planned one.
+local function priceOf(entry: any, owned: boolean): any
+	local info = infos[entry.key]
+	local robux = if entry.id == 0 then entry.price elseif info then info.price else nil
+	return {
+		robux = if owned then nil else robux,
+		text = if owned then "Yours" else "Buy", -- Roblox shows the price in any case
+		enabled = not owned,
+		onClick = function()
+			buy(entry)
+		end,
+	}
+end
+
+local function cardOf(entry: any, state: any): any?
 	local info = infos[entry.key]
 	if info and not info.forSale then
 		return nil
 	end
-	local pass = isPass(entry)
-	local owned = pass and state.perks[entry.key] == true
-	local sub = if entry.cash
-		then HudView.short(entry.cash * state.moneyScale) .. " Cash, right away. " .. entry.about
-		else entry.about
 	local left = state.boosts[entry.key]
-	if left then
-		sub = "On now, "
-			.. clock(left - (os.clock() - stateAt))
-			.. " left. Another one adds its time.\n"
-			.. sub
-	end
 	return {
-		text = entry.name,
-		sub = sub,
-		button = if owned
-			then "Yours"
-			elseif entry.id == 0 then "Try it" -- an admin, before it exists on Roblox
-			elseif info and info.price then HudView.withCommas(info.price) .. " Robux"
-			else "Buy", -- Roblox shows the price in any case
-		enabled = not owned,
-		onClick = function()
-			if entry.id == 0 then
-				local remotes = ReplicatedStorage:WaitForChild("Remotes")
-				local ask = remotes:WaitForChild("RequestAdmin") :: RemoteEvent
-				ask:FireServer(if pass then "pass" else "product", entry.key)
-			elseif pass then
-				MarketplaceService:PromptGamePassPurchase(Players.LocalPlayer, entry.id)
-			else
-				MarketplaceService:PromptProductPurchase(Players.LocalPlayer, entry.id)
-			end
-		end,
+		key = entry.key,
+		name = entry.name,
+		about = entry.about,
+		news = if left
+			then "On now, " .. clock(left - (os.clock() - stateAt)) .. " left. Another one adds its time."
+			else nil,
+		face = Color3.fromHex(entry.face),
+		art = entry.art,
+		badge = if entry.cash then HudView.short(entry.cash * state.moneyScale) else entry.badge,
+		price = priceOf(entry, isPass(entry) and state.perks[entry.key] == true),
 	}
+end
+
+local function cardsOf(id: string, state: any): { any }
+	local cards = {}
+	for _, entry in Robux.onSale(if id == "passes" then config.passes else config.products) do
+		if id == "passes" or (entry.cash ~= nil) == (id == "cash") then
+			local card = cardOf(entry, state)
+			if card then
+				table.insert(cards, card)
+			end
+		end
+	end
+	return cards
 end
 
 render = function()
@@ -119,23 +149,49 @@ render = function()
 	if not state then
 		return
 	end
-	local rows: { any } = {}
-	local pack = if missing then Robux.packFor(missing / state.moneyScale) else nil
-	if missing and pack then
-		table.insert(rows, {
-			text = "You need " .. HudView.short(missing) .. " more Cash",
-			sub = "Clients bring it in time. A pack brings it now.",
-		})
-		table.insert(rows, rowOf(pack, state))
-	end
-	for _, list in { config.passes, config.products } do
-		for _, entry in Robux.onSale(list) do
-			if entry ~= pack then
-				table.insert(rows, rowOf(entry, state))
+	local tabs, cards = {}, {}
+	for _, one in TABS do
+		local list = cardsOf(one.id, state)
+		if #list > 0 then
+			table.insert(tabs, one)
+			if one.id == tab then
+				cards = list
 			end
 		end
 	end
-	Panel.open(TITLE, rows)
+	if #cards == 0 and tabs[1] then
+		tab = tabs[1].id
+		cards = cardsOf(tab, state)
+	end
+	local note = nil
+	if missing and tab == "cash" then
+		note = "You need "
+			.. HudView.short(missing)
+			.. " more Cash. Clients bring it in time, a pack brings it now."
+		local pack = Robux.packFor(missing / state.moneyScale)
+		for i, card in cards do
+			if pack and card.key == pack.key then -- the one that covers it comes first
+				table.insert(cards, 1, table.remove(cards, i) :: any)
+				break
+			end
+		end
+	elseif state.admin then
+		note = ADMIN_NOTE
+	end
+	Panel.close()
+	ShopView.open(HudController.gui(), {
+		tabs = tabs,
+		tab = tab,
+		note = note,
+		cards = cards,
+		onTab = function(id: string)
+			tab, missing = id, nil
+			render()
+		end,
+		onClose = function()
+			ShopView.close(HudController.gui())
+		end,
+	})
 end
 
 -- Whether there is a pack of Cash to buy.
@@ -143,10 +199,11 @@ function RobuxController.hasCash(): boolean
 	return Robux.packFor(1) ~= nil
 end
 
--- Opens the list. `need`: this much Cash is missing, so the pack that covers it comes first.
+-- Opens the shop. `need`: this much Cash is missing.
 function RobuxController.open(need: number?)
 	if Robux.isOpen() then
 		missing = need
+		tab = if need then "cash" else tab
 		askPrices()
 		render()
 	end
@@ -172,7 +229,7 @@ function RobuxController.start()
 		Robux.setPreview(state.admin ~= nil)
 		HudController.setShop(Robux.isOpen() and state.tutorialDone)
 		stateAt = os.clock()
-		if Panel.isOpen(TITLE) then
+		if isOpen() then
 			render()
 		end
 	end)

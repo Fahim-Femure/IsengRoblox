@@ -151,6 +151,23 @@ local function draw(inst, html, scale)
 				)
 			end
 			table.insert(html, '<div style="' .. table.concat(style, ";") .. '">')
+			if child:IsA("ImageLabel") then -- only Roblox's own picture of a Robux so far
+				table.insert(
+					html,
+					string.format(
+						'<svg width="100%%" height="100%%" viewBox="0 0 24 24" fill="none" stroke="%s"><path d="M12 2 21 7v10l-9 5-9-5V7z" stroke-width="2.6"/><path d="M9 9h6v6H9z" stroke-width="2.4"/></svg>',
+						css(child.ImageColor3)
+					)
+				)
+			elseif child:IsA("ViewportFrame") and child:GetAttribute("Shows") then
+				-- A picture of the model, if there is one beside the page (tools/look).
+				table.insert(
+					html,
+					'<img style="width:100%;height:100%;object-fit:contain" src="model_'
+						.. child:GetAttribute("Shows")
+						.. '.png">'
+				)
+			end
 			if (child:IsA("TextLabel") or child:IsA("TextButton")) and child.Text ~= "" then
 				local face = child.FontFace.Family
 				local marker = string.find(face, "Marker") ~= nil
@@ -456,6 +473,43 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 			good = tag ~= "phone",
 		})
 	end)
+	for _, id in { "passes", "cash" } do
+		screen("shop" .. id .. "_" .. tag, w, h, scale, function(env, playerGui)
+			local config = env.require("shared/config/robux")
+			local gui = roblox.Instance.new("ScreenGui")
+			gui.AbsoluteSize = Offline.screen
+			gui.Parent = playerGui
+			local cards = {}
+			for _, entry in if id == "passes" then config.passes else config.products do
+				table.insert(cards, {
+					key = entry.key,
+					name = entry.name,
+					about = entry.about,
+					face = roblox.Color3.fromHex(entry.face),
+					art = entry.art,
+					badge = if entry.cash then "1.2M" else entry.badge,
+					price = {
+						robux = if entry.key == "vip" then nil else entry.price,
+						text = "Yours",
+						enabled = entry.key ~= "vip",
+					},
+				})
+			end
+			env.require("client/ui/ShopView").open(gui, {
+				tabs = {
+					{ id = "cases", name = "Cases", icon = "shop" },
+					{ id = "passes", name = "Passes", icon = "crown" },
+					{ id = "cash", name = "Cash", icon = "cash" },
+					{ id = "boosts", name = "Boosts", icon = "hit" },
+				},
+				tab = id,
+				note = "You are an admin: this is a free try. The prices are the ones planned for Roblox.",
+				cards = cards,
+				onTab = function() end,
+				onClose = function() end,
+			})
+		end)
+	end
 	screen("pay_" .. tag, 260, 92, 1, function(env)
 		local reputation = if tag == "phone" then -2 else 4
 		env.require("client/world/PayText").show(roblox.Instance.new("Part"), 1250000, reputation)

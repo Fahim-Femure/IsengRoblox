@@ -301,6 +301,65 @@ return function(T)
 			T.falsy(Panel.isOpen())
 		end)
 
+		T.it("the shop shows a picture and the price of everything, by tab", function()
+			local fakes = {}
+			local env, gui, sent = client(fakes)
+			local fake, panels = hud(gui)
+			local openShop, onState
+			fake.onShop = function(callback)
+				openShop = callback
+			end
+			fakes.HudController = fake
+			local state = table.clone(STATE)
+			state.admin, state.perks, state.boosts, state.moneyScale = {}, { vip = true }, { boost = 60 }, 35
+			fakes.StateController = {
+				get = function()
+					return state
+				end,
+				onChanged = function(callback)
+					onState = callback
+				end,
+			}
+			local ShopView = env.require("client/ui/ShopView")
+			local shown
+			local open = ShopView.open
+			ShopView.open = function(...)
+				shown = select(2, ...)
+				return open(...)
+			end
+			env.require("client/controllers/RobuxController").start()
+			onState(state)
+			openShop()
+			local config = env.require("shared/config/robux")
+			local seen = {}
+			for _, tab in table.clone(shown.tabs) do
+				if shown.tab ~= tab.id then
+					shown.onTab(tab.id)
+				end
+				T.eq(shown.tab, tab.id)
+				for _, card in shown.cards do
+					seen[card.key] = card
+					local frame = panels:FindFirstChild("Card_" .. card.key, true)
+					T.truthy(frame:FindFirstChild("Icon_" .. card.art), "a picture of " .. card.key)
+					T.eq(frame:FindFirstChild("Robux", true) ~= nil, card.price.robux ~= nil)
+				end
+			end
+			for _, list in { config.passes, config.products } do
+				for _, entry in list do
+					local card = seen[entry.key]
+					T.truthy(card, entry.key .. " is nowhere")
+					T.eq(card.price.robux, if entry.key == "vip" then nil else entry.price)
+				end
+			end
+			T.truthy(string.find(seen.boost.news, "1:00"), seen.boost.news)
+			T.eq(seen.cash_small.badge, "175K", "as much as it is for this player")
+			T.eq(#sent, 0)
+			seen.cash_small.price.onClick()
+			T.eq(#sent, 1)
+			shown.onClose()
+			T.falsy(ShopView.isOpen(panels))
+		end)
+
 		T.it("every page of the admin tools opens, and asks only when it is told to", function()
 			local fakes = {}
 			local env, gui, sent = client(fakes)
