@@ -15,15 +15,18 @@ local Gain = require(script.Parent:WaitForChild("Gain") :: ModuleScript) :: any
 local Icons = require(script.Parent:WaitForChild("Icons") :: ModuleScript) :: any
 local ModelThumb = require(script.Parent:WaitForChild("ModelThumb") :: ModuleScript) :: any
 local Theme = require(script.Parent:WaitForChild("Theme") :: ModuleScript) :: any
+local economy = require(Shared:WaitForChild("config"):WaitForChild("economy") :: ModuleScript) :: any
 
 local color = Theme.color
 local px = Theme.px
 
 local GOOD_FACE, GOOD_LIP = Color3.fromHex("#2F4A36"), Color3.fromHex("#243A2A")
 local KEY_H = 44
-local WIDE_CARD, TALL_CARD = Vector2.new(470, 148), Vector2.new(272, 404)
+local WIDE_CARD, TALL_CARD = Vector2.new(470, 168), Vector2.new(272, 404)
+local STEPPER_W = 122
 
-export type Look = { state: string, player: any } -- Store.ItemState and Store.Player
+-- Store.ItemState and Store.Player; how many the player wants (1).
+export type Look = { state: string, player: any, count: number? }
 
 local StoreView = {}
 
@@ -124,19 +127,70 @@ local function badge(parent: Instance, x: number, y: number, state: string)
 	Theme.textAt(frame, b.text, "badge", b.tint, 22, 0, w - 24, 19)
 end
 
--- The button of a card: buys, or says why not.
-local function action(parent: Instance, x: number, y: number, w: number, item: any, look: Look, buy: () -> ())
+-- "- 3 +": how many to buy at once.
+local function stepper(parent: Instance, x: number, y: number, count: number, set: (count: number) -> ())
+	local holder = Theme.box(parent, "Amount", x, y, STEPPER_W, KEY_H, color.well, 8)
+	Theme.stroke(holder, color.line)
+	local function key(name: string, at: number, to: number)
+		local on = to >= 1 and to <= economy.buyMost
+		local b, face = Theme.key(holder, name, if on then color.raised else color.well, color.well, 8)
+		b.Position = UDim2.fromOffset(px(at), 0)
+		b.Size = UDim2.fromOffset(px(KEY_H), px(KEY_H))
+		local tint = if on then color.text else color.line
+		Theme.box(face, "Across", 14.5, 19, 15, 3, tint, 1.5)
+		if name == "More" then
+			Theme.box(face, "Up", 20.5, 13, 3, 15, tint, 1.5)
+		end
+		if on then
+			b.Activated:Connect(function()
+				set(to)
+			end)
+		else
+			b.Interactable = false
+		end
+	end
+	key("Less", 0, count - 1)
+	key("More", STEPPER_W - KEY_H, count + 1)
+	local label =
+		Theme.textAt(holder, tostring(count), "number", color.text, KEY_H, 0, STEPPER_W - 2 * KEY_H, KEY_H)
+	label.Name = "Count"
+	label.TextXAlignment = Enum.TextXAlignment.Center
+end
+
+-- Whether it makes sense to ask how many: not for a cable, nor for what cannot be bought yet.
+local function sellsMany(item: any, look: Look): boolean
+	local state = look.state
+	return Store.amount(item, 2) > 1 and state ~= "locked" and state ~= "soon"
+end
+
+-- The button of a card: buys, or says why not. `tells`: how many it buys, if that does not stand beside it.
+local function action(
+	parent: Instance,
+	x: number,
+	y: number,
+	w: number,
+	item: any,
+	look: Look,
+	buy: () -> (),
+	tells: boolean
+)
 	local state, player = look.state, look.player
+	local count = Store.amount(item, look.count)
 	if state == "buy" or state == "needed" then
 		local b, face = Theme.key(parent, "Buy", color.accent, color.accentShade, 8)
 		b.Position = UDim2.fromOffset(px(x), px(y))
 		b.Size = UDim2.fromOffset(px(w), px(KEY_H))
-		local price = Money.short(Store.price(item, player))
-		local wordW, priceW = widthOf("Buy", "item"), widthOf(price, "item")
-		local at = (w - wordW - priceW - 27) / 2
-		Theme.textAt(face, "Buy", "item", color.ink, at, 0, wordW, KEY_H - 3)
+		local price = Money.short(Store.price(item, player, count))
+		local word = if tells and count > 1 then "Buy " .. count else "Buy"
+		local style = "item"
+		if widthOf(word, style) + widthOf(price, style) + 27 > w - 6 then
+			style = "small"
+		end
+		local wordW, priceW = widthOf(word, style), widthOf(price, style)
+		local at = math.max(3, (w - wordW - priceW - 27) / 2)
+		Theme.textAt(face, word, style, color.ink, at, 0, wordW, KEY_H - 3)
 		Icons.draw(face, "cash", at + wordW + 5, 11, 19, nil, color.accent)
-		Theme.textAt(face, price, "item", color.ink, at + wordW + 26, 0, priceW, KEY_H - 3)
+		Theme.textAt(face, price, style, color.ink, at + wordW + 26, 0, priceW, KEY_H - 3)
 		b.Activated:Connect(function()
 			Theme.pop(b)
 			buy()
@@ -146,7 +200,7 @@ local function action(parent: Instance, x: number, y: number, w: number, item: a
 	local good = state == "owned" or state == "bought"
 	local text, icon = "Coming soon", "clock"
 	if state == "short" then
-		text = string.format("Need %s more", Money.short(Store.price(item, player) - player.cash))
+		text = string.format("Need %s more", Money.short(Store.price(item, player, count) - player.cash))
 		icon = "alert"
 	elseif state == "locked" then
 		text = string.format("Reputation %d/%d", player.reputation, Store.minReputation(item))
@@ -171,7 +225,7 @@ local NOTE_COLOR: { [string]: Color3 } = { needed = color.accent, short = color.
 -- The line under the description. Left out where it would have to shrink too far to be read; the badge
 -- and the button tell the most important part of it.
 local function note(parent: Instance, item: any, look: Look, style: string, x: number, y: number, w: number)
-	local text = Store.note(item, look.player, look.state)
+	local text = Store.note(item, look.player, look.state, look.count)
 	if widthOf(text, style) * SMALLEST > w then
 		return
 	end
@@ -188,7 +242,8 @@ local function closeKey(parent: Instance, x: number, y: number, close: () -> ())
 	b.Activated:Connect(close)
 end
 
--- One item, big: lying on a phone, standing on larger screens. `room`: the width there is, at most.
+-- One item, big: lying on a phone, standing on larger screens. `room`: the width there is, at most. `setCount`: the
+-- player wants another number of them.
 function StoreView.card(
 	parent: Instance,
 	item: any,
@@ -196,14 +251,24 @@ function StoreView.card(
 	short: boolean,
 	room: number,
 	buy: () -> (),
-	close: () -> ()
+	close: () -> (),
+	setCount: (count: number) -> ()
 ): Frame
+	-- The key along the bottom, and in front of it how many.
+	local function bottom(frame: Frame, x: number, y: number, w: number)
+		local before = 0
+		if sellsMany(item, look) then
+			stepper(frame, x, y, Store.amount(item, look.count), setCount)
+			before = STEPPER_W + 6
+		end
+		action(frame, x + before, y, w - before, item, look, buy, false)
+	end
 	if short then
 		local w, h = math.min(WIDE_CARD.X, room), WIDE_CARD.Y
 		local pictureW = if w < 420 then 104 else 138
 		local frame = Theme.box(parent, "ItemCard", 0, 0, w, h, color.panel, 12)
 		Theme.stroke(frame, color.line)
-		picture(frame, item, 8, 8, pictureW, h - 16, true)
+		picture(frame, item, 8, 8, pictureW, h - 68, true)
 		badge(frame, 13, 13, look.state)
 		local x = pictureW + 20
 		local level = levelOf(item)
@@ -218,12 +283,9 @@ function StoreView.card(
 			Gain.plate(frame, gain, x, 34, "normal", w - x - 58)
 		end
 		paragraph(frame, item.use, "small", color.textMuted, x, 65, w - x - 10, 28)
-		-- On the narrowest phones the price needs less room than a reason not to sell.
-		local sells = look.state == "buy" or look.state == "needed"
-		local actionW = if sells and w < 360 then 116 else 150
-		note(frame, item, look, "body", x, h - 41, w - x - actionW - 14)
+		note(frame, item, look, "body", x, 93, w - x - 10)
 		closeKey(frame, w - 50, 6, close)
-		action(frame, w - actionW - 8, h - 52, actionW, item, look, buy)
+		bottom(frame, 8, h - 52, w - 16)
 		return frame
 	end
 	local w, h = TALL_CARD.X, TALL_CARD.Y
@@ -245,7 +307,7 @@ function StoreView.card(
 	end
 	paragraph(frame, item.use, "body", color.textMuted, 14, 266, w - 28, 42)
 	note(frame, item, look, "body", 14, 314, w - 28)
-	action(frame, 10, h - 54, w - 20, item, look, buy)
+	bottom(frame, 10, h - 54, w - 20)
 	return frame
 end
 
@@ -289,7 +351,7 @@ local function gridCard(
 	else
 		note(frame, item, look, "note", 8, at + 41, w - 16)
 	end
-	action(frame, 6, h - 50, w - 12, item, look, buy)
+	action(frame, 6, h - 50, w - 12, item, look, buy, true)
 	return function()
 		picture(frame, item, 6, 6, w - 12, pictureH, tall, aside)
 	end
@@ -299,6 +361,8 @@ export type PanelCalls = {
 	open: (sectionId: string) -> (),
 	buy: (item: any) -> (),
 	close: () -> (),
+	count: number, -- how many of a thing one tap on Buy brings
+	setCount: (count: number) -> (),
 }
 
 -- Where every item of a section goes in a grid: each kind begins a row of its own.
@@ -423,6 +487,15 @@ local function tab(
 	b.Activated:Connect(open)
 end
 
+-- The line under the cards: how many one tap on Buy brings.
+local FOOT_H = 50
+local function foot(parent: Instance, calls: PanelCalls, x: number, y: number, w: number)
+	local text = "How many each time you tap Buy"
+	local label = Theme.textAt(parent, text, "body", color.text, x + 4, y, w - STEPPER_W - 14, KEY_H)
+	Theme.fit(label, "body", w - STEPPER_W - 16)
+	stepper(parent, x + w - STEPPER_W, y, calls.count, calls.setCount)
+end
+
 -- A whole section. `sections`: the tabs (Store.tabs); `size`: the screen in design pixels. Returns the frame, placed on
 -- the screen.
 function StoreView.panel(
@@ -472,7 +545,8 @@ function StoreView.panel(
 		Icons.draw(wallet, "reputation", 31 + cashW + 7, 12, 20)
 		Theme.textAt(wallet, reputation, "item", color.text, 31 + cashW + 30, 0, repW, 44)
 		Theme.fit(title, "number", w - 60 - cashW - repW - 74 - 70)
-		grid(frame, section, lookOf, calls, 60, 58, w - 60 - 4, h - 58 - 6, 3, 176)
+		grid(frame, section, lookOf, calls, 60, 58, w - 60 - 4, h - 58 - FOOT_H - 2, 3, 176)
+		foot(frame, calls, 60, h - FOOT_H, w - 60 - 10)
 		return frame
 	end
 
@@ -502,7 +576,8 @@ function StoreView.panel(
 	end
 	local w = math.min(room, math.max(760, tabsW + 44 + pad, columns * 158))
 	columns = math.clamp(columns, 4, math.max(4, math.floor((w - 20) / 146)))
-	local h = math.min(size.Y - 24, 2 * pad + 44 + 292 * math.min(2, rowsOf(section, columns)) + 6)
+	local rows = math.min(2, rowsOf(section, columns))
+	local h = math.min(size.Y - 24, 2 * pad + 44 + 292 * rows + FOOT_H + 4)
 	local x = math.max(8, (size.X - 116 - w) / 2 + 8)
 	local frame = Theme.box(parent, "Panel", x, math.max(8, (size.Y - h) / 2 + 8), w, h, color.panel, 12)
 	Theme.stroke(frame, color.line)
@@ -512,7 +587,19 @@ function StoreView.panel(
 		end)
 	end
 	closeKey(frame, w - pad - 44, pad, calls.close)
-	grid(frame, section, lookOf, calls, pad, 2 * pad + 44, w - pad - 3, h - 2 * pad - 44 - 4, columns, 284)
+	grid(
+		frame,
+		section,
+		lookOf,
+		calls,
+		pad,
+		2 * pad + 44,
+		w - pad - 3,
+		h - 2 * pad - 44 - FOOT_H - 2,
+		columns,
+		284
+	)
+	foot(frame, calls, pad, h - FOOT_H, w - 2 * pad)
 	return frame
 end
 

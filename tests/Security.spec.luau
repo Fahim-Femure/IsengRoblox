@@ -108,6 +108,16 @@ return function(T)
 			return data
 		end
 
+		T.it("several of what the first client needs do not eat the Cash for the rest", function()
+			local data = Schema.template()
+			Actions.claim(data, ctx, 0)
+			local before = data.cash
+			T.eq(select(2, Actions.buy(data, ctx, "buy_mic_dynamic", 3)), "SAVE_FOR_FIRST_CLIENT")
+			T.eq(data.cash, before, "nothing was paid")
+			T.eq(next(data.inventory.items), nil, "and nothing was handed out")
+			T.truthy(Actions.buy(data, ctx, "buy_mic_dynamic", 1))
+		end)
+
 		T.it("purchases that would leave too little for the first gear are refused", function()
 			local data = claimed()
 			T.truthy(Actions.buy(data, ctx, "buy_mic_dynamic"))

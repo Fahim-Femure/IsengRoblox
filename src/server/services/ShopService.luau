@@ -25,21 +25,21 @@ local function reply(player: Player, action: string, ok: boolean, err: string?)
 	Net.remote("ActionResult"):FireClient(player, action, ok, err)
 end
 
-local function onBuy(player: Player, shopItem: unknown)
+local function onBuy(player: Player, shopItem: unknown, count: unknown)
 	if not RateLimit.allow(player, "RequestBuy", 3, 6) then
 		return
 	end
 	local data = SaveService.get(player)
-	local id = Guard.id(shopItem)
-	if not (data and id) then
+	local ctx = EconomyService.context()
+	local id, amount = Guard.id(shopItem), Guard.int(count, 1, ctx.economy.buyMost)
+	if not (data and id and amount) then
 		return
 	end
-	local ctx = EconomyService.context()
 	if ctx.shop[id] and not StoreService.isInside(player) then
 		reply(player, "buy", false, "NOT_IN_STORE")
 		return
 	end
-	local result, err = Actions.buy(data, ctx, id)
+	local result, err = Actions.buy(data, ctx, id, amount)
 	if not result then
 		reply(player, "buy", false, err)
 		return

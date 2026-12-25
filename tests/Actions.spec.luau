@@ -49,6 +49,41 @@ return function(T)
 			T.eq(Inventory.count(data.inventory, "guitar_acoustic"), 0)
 		end)
 
+		T.it("several at once: all of them or none, for what they cost one by one", function()
+			local one, many = Schema.template(), Schema.template()
+			for _, data in { one, many } do
+				data.cash, data.city.sessions = 1000, 1
+			end
+			local sum = 0
+			for _ = 1, 4 do
+				sum += assert(Actions.buy(one, ctx, "buy_mic_dynamic")).cost
+			end
+			local r = assert(Actions.buy(many, ctx, "buy_mic_dynamic", 4))
+			T.eq(r.cost, sum)
+			T.eq(many.cash, one.cash)
+			T.eq(Inventory.count(many.inventory, "mic_dynamic"), 4)
+			T.eq(many.stats.purchases, 4)
+			T.eq(Actions.price(many, ctx, "buy_mic_dynamic", 1), Actions.price(one, ctx, "buy_mic_dynamic"))
+			many.cash = Actions.price(many, ctx, "buy_mic_dynamic", 3) - 1
+			T.eq(select(2, Actions.buy(many, ctx, "buy_mic_dynamic", 3)), "NOT_ENOUGH_CASH")
+			T.eq(Inventory.count(many.inventory, "mic_dynamic"), 4, "not some of them")
+		end)
+
+		T.it("a cable is bought once, however many were asked for", function()
+			local data = Schema.template()
+			data.cash, data.reputation, data.city.sessions = 5000, 100, 1
+			local price = Actions.price(data, ctx, "unlock_xlr_premium")
+			T.eq(assert(Actions.buy(data, ctx, "unlock_xlr_premium", 5)).cost, price)
+			T.eq(data.stats.purchases, 1)
+		end)
+
+		T.it("never more at once than the store hands over the counter", function()
+			local data = Schema.template()
+			data.cash, data.city.sessions = 1e12, 1
+			assert(Actions.buy(data, ctx, "buy_mic_dynamic", 5000))
+			T.eq(Inventory.count(data.inventory, "mic_dynamic"), ctx.economy.buyMost)
+		end)
+
 		T.it("unknown item and reputation lock", function()
 			local data = fresh()
 			data.cash = 10000

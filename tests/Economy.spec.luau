@@ -13,6 +13,8 @@ return function(T)
 			T.eq(Economy.itemCost(50, 1.25, 2), 78) -- 78.125
 		end)
 		T.it("growth 1 keeps the price flat", function()
+			T.eq(Economy.itemsCost(50, 1.25, 0, 3), 50 + 63 + 78, "several cost what they cost one by one")
+			T.eq(Economy.itemsCost(50, 1.25, 2, 1), 78)
 			T.eq(Economy.itemCost(80, 1, 7), 80)
 		end)
 		T.it("never returns NaN or a negative price for bad input", function()

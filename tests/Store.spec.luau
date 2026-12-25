@@ -211,6 +211,30 @@ return function(T)
 			end
 		end)
 
+		T.it(
+			"the price of several is what the server asks for, and so is whether they can be paid",
+			function()
+				local data = Schema.template()
+				data.cash, data.reputation, data.city.sessions = 100000, 200, 1
+				for _, section in store.sections do
+					for _, item in section.items do
+						for _, count in { 1, 2, 7 } do
+							local price = Actions.price(data, ctx, item.shop or "", count)
+							if price then
+								local player = playerOf(data)
+								T.eq(Store.price(item, player, count), price, item.id .. " x" .. count)
+								T.eq(
+									Store.stateOf(item, player, nil, count),
+									if price > data.cash then "short" else "buy",
+									item.id .. " x" .. count
+								)
+							end
+						end
+					end
+				end
+			end
+		)
+
 		T.it("the first gear is marked until it is bought", function()
 			local data = Schema.template()
 			Actions.claim(data, ctx, 0)
@@ -227,6 +251,8 @@ return function(T)
 			local data = Starter.furnished(ctx)
 			data.cash, data.reputation, data.city.sessions = 500, 5, 1
 			local cable = find("xlr_premium")
+			T.eq(Store.amount(cable, 6), 1, "a cable is bought once")
+			T.eq(Store.price(cable, playerOf(data), 6), Store.price(cable, playerOf(data)))
 			T.eq(Store.stateOf(cable, playerOf(data)), "buy")
 			T.eq(Store.note(cable, playerOf(data), "buy"), "You own 0")
 			Actions.buy(data, ctx, cable.shop)

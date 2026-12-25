@@ -4,7 +4,7 @@
 --   RequestConnect(studioId, aDevice, aPort, bDevice, bPort, cableId)
 --   RequestDisconnect(studioId, device, port)
 --   RequestHint(studioId)
---   RequestBuy(shopItemId)            in the Music Store
+--   RequestBuy(shopItemId, count)     in the Music Store; at most economy.buyMost at once
 --   RequestBuild(typeId, x, z, turn)  buys a studio and puts it on the plot (plot/Site)
 --   RequestRelocate(studioId, x, z, turn), RequestSell(studioId)
 --   RequestTravel(where)              "store", "cases", "home" or the id of an own studio

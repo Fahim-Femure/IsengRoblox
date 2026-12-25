@@ -527,7 +527,7 @@ return function(T)
 					return { state = Store.stateOf(item, player), player = player }
 				end
 				local none = function() end
-				local calls = { open = none, buy = none, close = none }
+				local calls = { open = none, buy = none, close = none, count = 1, setCount = none }
 				for _, size in { roblox.Vector2.new(1280, 720), roblox.Vector2.new(844, 390) } do
 					Offline.screen = size
 					local short = size.Y < 500
@@ -590,7 +590,7 @@ return function(T)
 						for _, item in section.items do
 							if item.id == id then
 								local frame =
-									StoreView.card(panels, item, lookOf(item), short, 460, none, none)
+									StoreView.card(panels, item, lookOf(item), short, 460, none, none, none)
 								T.contains(texts(frame), Store.gain(item))
 								frame:Destroy()
 							end
@@ -600,6 +600,129 @@ return function(T)
 				Offline.screen = roblox.Vector2.new(1280, 720)
 			end
 		)
+
+		T.it("the store sells several at once: the number goes up and down, and the price with it", function()
+			local env, gui = client({})
+			local _, panels = hud(gui)
+			local StoreView = env.require("client/ui/StoreView")
+			local Store = env.require("shared/store/Store")
+			local Money = env.require("shared/economy/Money")
+			local most = env.require("shared/config/economy").buyMost
+			local player = { cash = 1e9, reputation = 500, items = {}, cables = {}, shop = {}, priceCut = 0 }
+			local function find(id)
+				for _, item in Store.sectionOf(id).items do
+					if item.id == id then
+						return item
+					end
+				end
+				return nil
+			end
+			local mic = find("mic_dynamic")
+			local function look(item, count)
+				return { state = Store.stateOf(item, player, nil, count), player = player, count = count }
+			end
+			local none = function() end
+			for _, short in { true, false } do
+				for _, room in { 330, 470 } do
+					for _, count in { 1, 7, most } do
+						local set
+						local frame = StoreView.card(
+							panels,
+							mic,
+							look(mic, count),
+							short,
+							room,
+							none,
+							none,
+							function(to)
+								set = to
+							end
+						)
+						local amount = frame:FindFirstChild("Amount")
+						T.eq(amount:FindFirstChild("Count").Text, tostring(count))
+						T.contains(
+							texts(frame:FindFirstChild("Buy")),
+							Money.short(Store.price(mic, player, count))
+						)
+						T.eq(amount:FindFirstChild("Less").Interactable, count > 1, "never none")
+						T.eq(amount:FindFirstChild("More").Interactable, count < most)
+						if count == 7 then
+							Offline.tap(amount:FindFirstChild("Less"))
+							T.eq(set, 6)
+							Offline.tap(amount:FindFirstChild("More"))
+							T.eq(set, 8)
+						end
+						-- Side by side, inside the card.
+						local ax, _, aw = Offline.place(amount)
+						local bx, _, bw = Offline.place(frame:FindFirstChild("Buy"))
+						local fx, _, fw = Offline.place(frame)
+						T.truthy(
+							ax + aw < bx and bx + bw < fx + fw and bw > 100,
+							short and "phone" or "desktop"
+						)
+						frame:Destroy()
+					end
+				end
+			end
+			-- Nobody needs seven of the same cable, nor of what is still locked.
+			local cable = find("xlr_premium")
+			for _, item in { cable } do
+				local frame = StoreView.card(panels, item, look(item, 7), true, 470, none, none, none)
+				T.eq(frame:FindFirstChild("Amount"), nil)
+				T.contains(texts(frame:FindFirstChild("Buy")), Money.short(Store.price(item, player)))
+				frame:Destroy()
+			end
+			player.reputation = 0
+			local locked = find("mixer_8ch")
+			local frame = StoreView.card(panels, locked, look(locked, 7), true, 470, none, none, none)
+			T.eq(frame:FindFirstChild("Amount"), nil)
+			frame:Destroy()
+
+			-- In a list one number counts for every card, and each says it.
+			player.reputation = 500
+			for _, size in { roblox.Vector2.new(1280, 720), roblox.Vector2.new(844, 390) } do
+				Offline.screen = size
+				local bought, set
+				local section = Store.sectionOf("mic_dynamic")
+				local panel = StoreView.panel(
+					panels,
+					section,
+					Store.tabs(false),
+					function(item)
+						return look(item, 3)
+					end,
+					player,
+					size.Y < 500,
+					size,
+					{
+						open = none,
+						buy = function(item)
+							bought = item
+						end,
+						close = none,
+						count = 3,
+						setCount = function(to)
+							set = to
+						end,
+					},
+					60,
+					100
+				)
+				local card = panel:FindFirstChild("Cards"):FindFirstChild("mic_dynamic")
+				T.contains(texts(card), "Buy 3")
+				Offline.tap(card:FindFirstChild("Buy"))
+				T.eq(bought, mic)
+				Offline.tap(panel:FindFirstChild("Amount"):FindFirstChild("More"))
+				T.eq(set, 4)
+				-- The cards end above the line with the number.
+				local _, cy, _, ch = Offline.place(panel:FindFirstChild("Cards"))
+				local _, ay, _, ah = Offline.place(panel:FindFirstChild("Amount"))
+				local _, py, _, ph = Offline.place(panel)
+				T.truthy(cy + ch <= ay and ay + ah <= py + ph)
+				panel:Destroy()
+			end
+			Offline.screen = roblox.Vector2.new(1280, 720)
+		end)
 
 		T.it("a case shows every chance before it is bought, and opens on the whole screen", function()
 			local fakes = {}

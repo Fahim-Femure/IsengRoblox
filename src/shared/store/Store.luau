@@ -6,6 +6,7 @@ local Economy = require("../economy/Economy")
 local Money = require("../economy/Money")
 local Rent = require("../clients/Rent")
 local Types = require("../types")
+local economy = require("../config/economy")
 local plot = require("../config/plot")
 local shopList = require("../config/shop")
 local store = require("../config/store")
@@ -131,14 +132,24 @@ function Store.owned(item: Item, player: Player): number
 	return n
 end
 
--- Price of the next one, also while it is still locked; 0 for what is not for sale.
-function Store.price(item: Item, player: Player): number
+-- How many are sold when `count` are asked for: a cable is bought once, and the store has a limit.
+function Store.amount(item: Item, count: number?): number
+	local entry = shop[item.shop or ""]
+	if not entry or entry.kind == "cable" then
+		return 1
+	end
+	return math.clamp(math.floor(count or 1), 1, economy.buyMost)
+end
+
+-- Price of the next `count` (1) together, also while it is still locked; 0 for what is not for sale.
+function Store.price(item: Item, player: Player, count: number?): number
 	local entry = shop[item.shop or ""]
 	if not entry then
 		return 0
 	end
 	local owned = if entry.kind == "cable" then 0 else Store.owned(item, player)
-	return Economy.itemCost(entry.baseCost * (player.priceScale or 1), entry.growth, owned, player.priceCut)
+	local base = entry.baseCost * (player.priceScale or 1)
+	return Economy.itemsCost(base, entry.growth, owned, Store.amount(item, count), player.priceCut)
 end
 
 function Store.minReputation(item: Item): number
@@ -146,8 +157,8 @@ function Store.minReputation(item: Item): number
 	return if entry then entry.minReputation else 0
 end
 
--- `justBought`: the item to show as bought for a moment.
-function Store.stateOf(item: Item, player: Player, justBought: string?): ItemState
+-- `justBought`: the item to show as bought for a moment. `count`: how many the player wants (1).
+function Store.stateOf(item: Item, player: Player, justBought: string?, count: number?): ItemState
 	local entry = shop[item.shop or ""]
 	if not entry then
 		return "soon"
@@ -157,7 +168,7 @@ function Store.stateOf(item: Item, player: Player, justBought: string?): ItemSta
 		return "owned"
 	elseif player.reputation < entry.minReputation then
 		return "locked"
-	elseif player.cash < Store.price(item, player) then
+	elseif player.cash < Store.price(item, player, count) then
 		return "short"
 	end
 	for _, known in player.shop do
@@ -174,13 +185,15 @@ function Store.gain(item: Item): string?
 end
 
 -- The small line on a card.
-function Store.note(item: Item, player: Player, state: ItemState): string
+function Store.note(item: Item, player: Player, state: ItemState, count: number?): string
 	local entry = shop[item.shop or ""]
 	if state == "soon" then
 		return "In a later update"
 	elseif state == "needed" then
 		return "For your first client"
-	elseif state == "short" or state == "locked" then
+	elseif state == "short" then
+		return "Price " .. Money.short(Store.price(item, player, count))
+	elseif state == "locked" then
 		return "Price " .. Money.short(Store.price(item, player))
 	elseif entry and entry.kind == "cable" and state ~= "buy" then
 		return "Used on every cable"

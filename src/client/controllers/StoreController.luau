@@ -41,11 +41,12 @@ local byTap = false -- the card was asked for, so distance alone does not change
 local dismissed: string? = nil -- item whose card was closed while standing at it
 local section: any = nil
 local cashier = false -- the panel was opened at the counter: it has a tab with everything
+local count = 1 -- how many one tap on Buy brings
 local here: any = nil -- section the player stands in
 local inside = false
 local travelling = false
 local justBought: string? = nil
-local asked: { item: any, at: number, needed: boolean }? = nil
+local asked: { item: any, at: number, needed: boolean, count: number }? = nil
 
 local cardFrame: Frame? = nil
 local panelFrame: Frame? = nil
@@ -69,18 +70,26 @@ end
 
 local function lookOf(which: any): any
 	local state = me()
-	return { state = Store.stateOf(which, state, justBought), player = state }
+	return { state = Store.stateOf(which, state, justBought, count), player = state, count = count }
 end
 
 local function buy(which: any)
 	if asked and os.clock() - asked.at < ANSWER_SECONDS then
 		return
 	end
-	asked = { item = which, at = os.clock(), needed = lookOf(which).state == "needed" }
-	remote("RequestBuy"):FireServer(which.shop)
+	local amount = Store.amount(which, count)
+	asked = { item = which, at = os.clock(), needed = lookOf(which).state == "needed", count = amount }
+	remote("RequestBuy"):FireServer(which.shop, amount)
 end
 
 -- Drawing --------------------------------------------------------------------------
+
+local redraw: () -> ()
+
+local function setCount(to: number)
+	count = to
+	redraw()
+end
 
 local function clear(target: Instance?)
 	if target then
@@ -119,7 +128,8 @@ local function drawCard()
 			function()
 				dismissed = which.id
 				StoreController.show(nil)
-			end
+			end,
+			setCount
 		)
 		if short then
 			-- Between the thumbstick and the jump button.
@@ -159,6 +169,8 @@ local function drawPanel()
 			close = function()
 				StoreController.browse(nil)
 			end,
+			count = count,
+			setCount = setCount,
 		}, left, right)
 		local cards = (panelFrame :: Frame):FindFirstChild("Cards") :: ScrollingFrame
 		cards.CanvasPosition = scroll
@@ -166,7 +178,7 @@ local function drawPanel()
 	HudController.setStorePanel(panelFrame)
 end
 
-local function redraw()
+function redraw()
 	drawPanel()
 	drawCard()
 end
@@ -175,6 +187,7 @@ end
 function StoreController.show(which: any?)
 	if item ~= which then
 		item = which
+		count = 1
 		drawCard()
 		if cardFrame then
 			Theme.pop(cardFrame)
@@ -191,6 +204,9 @@ function StoreController.browse(sectionId: string?)
 		if s.id == sectionId then
 			section = s
 		end
+	end
+	if was == nil or section == nil then
+		count = 1
 	end
 	if was == nil and section then
 		Panel.close()
@@ -407,12 +423,20 @@ function StoreController.start()
 		end
 		local which = request.item
 		justBought = which.id
+		if not section then
+			count = 1 -- from the card of one item; in a list the player goes on with the next one
+		end
 		redraw()
 		HudController.hint(
 			if which.prop == "coil" then "boughtCable" else "bought",
 			if which.prop == "coil"
 				then which.name .. " bought. All your cables of that kind can use it."
-				else which.name .. " bought. Place it in your studio."
+				elseif request.count > 1 then string.format(
+					"%dx %s bought. They wait in your Inventory.",
+					request.count,
+					which.name
+				)
+				else which.name .. " bought. It waits in your Inventory."
 		)
 		task.delay(BOUGHT_SECONDS, function()
 			if justBought == which.id then

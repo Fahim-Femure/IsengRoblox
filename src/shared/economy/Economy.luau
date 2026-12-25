@@ -36,6 +36,21 @@ function Economy.itemCost(baseCost: number, growth: number, owned: number, cut: 
 	return if cost then Money.round(cost) else math.huge
 end
 
+-- Price of the next `count` copies together: each costs what it would cost bought on its own.
+function Economy.itemsCost(
+	baseCost: number,
+	growth: number,
+	owned: number,
+	count: number,
+	cut: number?
+): number
+	local sum = 0
+	for i = 0, math.floor(nonNegative(count, 1)) - 1 do
+		sum += Economy.itemCost(baseCost, growth, owned + i, cut)
+	end
+	return sum
+end
+
 -- satisfaction 0..1 -> payout multiplier min..max (linear, clamped).
 function Economy.satisfactionMult(satisfaction: number, range: { min: number, max: number }): number
 	local s = math.clamp(nonNegative(satisfaction, 0), 0, 1)

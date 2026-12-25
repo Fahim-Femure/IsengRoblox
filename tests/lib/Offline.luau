@@ -73,6 +73,40 @@ local function node(path)
 	})
 end
 
+-- What was connected to the keys on the screens, by a number the key carries.
+local pressed = {}
+local keys = 0
+local function keySignal(name)
+	return function(inst)
+		return setmetatable({
+			Connect = function(_, callback)
+				local id = inst:GetAttribute("OfflineKey")
+				if not id then
+					keys += 1
+					id = keys
+					inst:SetAttribute("OfflineKey", id)
+				end
+				pressed[id] = pressed[id] or {}
+				pressed[id][name] = pressed[id][name] or {}
+				table.insert(pressed[id][name], callback)
+				return { Disconnect = function() end }
+			end,
+		}, { __index = yes(name) })
+	end
+end
+
+-- A tap on a key. Fails if there is none, or if it takes no taps.
+function Offline.tap(key)
+	assert(key and key:IsA("GuiButton"), "no key to tap")
+	assert(key.Interactable, key.Name .. " takes no taps")
+	local id = key:GetAttribute("OfflineKey")
+	local callbacks = id and pressed[id] and pressed[id].Activated
+	assert(callbacks, key.Name .. " does nothing")
+	for _, callback in callbacks do
+		callback()
+	end
+end
+
 local extended = false
 local function extend()
 	if extended then
@@ -132,9 +166,7 @@ local function extend()
 		end)
 	end)
 	for _, signal in { "Activated", "MouseButton1Down", "MouseButton1Up", "MouseEnter", "MouseLeave" } do
-		roblox.implementProperty("GuiObject", signal, function()
-			return yes(signal)
-		end)
+		roblox.implementProperty("GuiObject", signal, keySignal(signal))
 	end
 	for _, signal in { "DescendantAdded", "ChildAdded", "ChildRemoved", "AncestryChanged", "Changed" } do
 		roblox.implementProperty("Instance", signal, function()
@@ -209,6 +241,7 @@ end
 -- the stand-in for a remote event.
 function Offline.new(fakes, services, remote)
 	extend()
+	pressed = {}
 	local env = {}
 	-- Nothing runs later or beside the caller, unless a spec sets a function here before it loads a module.
 	env.task = {

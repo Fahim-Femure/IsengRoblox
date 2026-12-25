@@ -10,6 +10,9 @@ local economy = {
 	-- no way to earn (Actions.buy).
 	firstGear = { "mic_dynamic", "guitar_acoustic", "mixer_2ch", "speaker_small", "power_strip_4" },
 
+	-- How many of one thing the Music Store sells at once.
+	buyMost = 20,
+
 	-- Where "Set up" puts that gear (x, z in the studio, see studio/Layout), or as near as there is room.
 	firstSpots = {
 		mic_dynamic = { 11, 19 },

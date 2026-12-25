@@ -664,7 +664,14 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 			end
 			return { state = states[(n - 1) % #states + 1], player = player }
 		end
-		local calls = { open = function() end, buy = function() end, close = function() end }
+		local none = function() end
+		local calls = {
+			open = none,
+			buy = none,
+			close = none,
+			count = if tag == "phone" then 3 else 1,
+			setCount = none,
+		}
 		local room = Vector2.new(w / scale, h / scale)
 		local tabs = env.require("shared/store/Store").tabs(false)
 		StoreView.panel(gui, store.sections[1], tabs, lookOf, player, h < 500, room, calls, 60, 100)
@@ -677,9 +684,16 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 		gui.Parent = playerGui
 		local player = { cash = 900, reputation = 20, items = {}, cables = {}, shop = {}, priceCut = 0 }
 		local function lookOf(item)
-			return { state = Store.stateOf(item, player), player = player }
+			return { state = Store.stateOf(item, player, nil, 3), player = player, count = 3 }
 		end
-		local calls = { open = function() end, buy = function() end, close = function() end }
+		local none = function() end
+		local calls = {
+			open = none,
+			buy = none,
+			close = none,
+			count = if tag == "phone" then 3 else 1,
+			setCount = none,
+		}
 		local tabs = Store.tabs(true)
 		StoreView.panel(
 			gui,
@@ -707,9 +721,10 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 					item = if one.id == id then one else item
 				end
 			end
-			local look = { state = if i == 1 then "buy" else "short", player = player }
+			local look = { state = if i == 1 then "buy" else "short", player = player, count = i }
 			local none = function() end
-			local frame = StoreView.card(gui, item, look, h < 500, 460, none, none)
+			local frame =
+				StoreView.card(gui, item, look, h < 500, if i == 1 then 460 else 330, none, none, none)
 			frame.Position = roblox.UDim2.fromOffset(
 				(if h < 500 then 60 else 30 + 300 * (i - 1)) * scale,
 				(if h < 500 then 20 + 170 * (i - 1) else 60) * scale

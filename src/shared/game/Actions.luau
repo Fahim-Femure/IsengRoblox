@@ -115,8 +115,13 @@ function Actions.hasLobby(data: any): boolean
 	return Studios.stage(data.studios) >= 2
 end
 
--- Price of the next purchase of this shop item, or nil with the reason it can't be bought.
-function Actions.price(data: any, ctx: Context, shopItemId: string): (number?, ActionError?)
+-- How many of something are sold in one go when `count` were asked for: a cable is bought once.
+local function amountOf(ctx: Context, item: Types.ShopItem, count: number?): number
+	return if item.kind == "cable" then 1 else math.clamp(math.floor(count or 1), 1, ctx.economy.buyMost)
+end
+
+-- Price of the next `count` (1) of this shop item together, or nil with the reason it can't be bought.
+function Actions.price(data: any, ctx: Context, shopItemId: string, count: number?): (number?, ActionError?)
 	local item = ctx.shop[shopItemId]
 	if not item then
 		return nil, "UNKNOWN_ITEM"
@@ -132,7 +137,8 @@ function Actions.price(data: any, ctx: Context, shopItemId: string): (number?, A
 	end
 	local owned = Inventory.count(data.inventory, item.refId)
 	local base = item.baseCost * City.scale(data.city)
-	return Economy.itemCost(base, item.growth, owned, City.priceCut(data.city)), nil
+	return Economy.itemsCost(base, item.growth, owned, amountOf(ctx, item, count), City.priceCut(data.city)),
+		nil
 end
 
 -- Shop ids of the gear the first client needs and the player does not own yet. Empty once a session
@@ -157,15 +163,16 @@ end
 -- True if spending `cost` on something else would leave too little for the first gear. Nothing earns
 -- Cash before the first session, so allowing it would leave the player stuck for good.
 local function breaksFirstGear(data: any, ctx: Context, shopItemId: string, cost: number): boolean
-	local needed = Actions.neededGear(data, ctx)
-	if needed[shopItemId] then
-		return false
+	local first, rest = 0, 0 -- the first of this one is needed as well, more of it are not
+	for shopId in Actions.neededGear(data, ctx) do
+		local price = Actions.price(data, ctx, shopId) or 0
+		if shopId == shopItemId then
+			first = price
+		else
+			rest += price
+		end
 	end
-	local total = 0
-	for shopId in needed do
-		total += Actions.price(data, ctx, shopId) or 0
-	end
-	return data.cash >= total and data.cash - cost < total
+	return data.cash - first >= rest and data.cash - cost < rest
 end
 
 -- The player takes a plot. The first time this also hands out the starting Cash (returned).
@@ -179,10 +186,11 @@ function Actions.claim(data: any, ctx: Context, plotIndex: number): number
 	return ctx.economy.startingCash
 end
 
-export type BuyResult = { cost: number, itemId: string? }
+export type BuyResult = { cost: number, itemId: string? } -- itemId: the first of them
 
-function Actions.buy(data: any, ctx: Context, shopItemId: string): (BuyResult?, ActionError?)
-	local cost, err = Actions.price(data, ctx, shopItemId)
+-- Buys `count` (1) of something, all or none.
+function Actions.buy(data: any, ctx: Context, shopItemId: string, count: number?): (BuyResult?, ActionError?)
+	local cost, err = Actions.price(data, ctx, shopItemId, count)
 	if cost == nil then
 		return nil, err
 	end
@@ -193,13 +201,18 @@ function Actions.buy(data: any, ctx: Context, shopItemId: string): (BuyResult?, 
 		return nil, "SAVE_FOR_FIRST_CLIENT"
 	end
 	local item = ctx.shop[shopItemId]
+	local amount = amountOf(ctx, item, count)
 	data.cash -= cost
-	data.stats.purchases += 1
+	data.stats.purchases += amount
 	if item.kind == "cable" then
 		data.cables[item.refId] = true
 		return { cost = cost, itemId = nil }, nil
 	end
-	return { cost = cost, itemId = Inventory.add(data.inventory, item.refId) }, nil
+	local first = Inventory.add(data.inventory, item.refId)
+	for _ = 2, amount do
+		Inventory.add(data.inventory, item.refId)
+	end
+	return { cost = cost, itemId = first }, nil
 end
 
 -- Studios (D54) --------------------------------------------------------------------
