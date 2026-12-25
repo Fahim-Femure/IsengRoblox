@@ -123,6 +123,19 @@ local function extend()
 			return yes(signal)
 		end)
 	end
+	-- For a Workspace that is a real folder.
+	roblox.implementMethod("Instance", "GetServerTimeNow", function()
+		return 1000
+	end)
+	roblox.implementMethod("ParticleEmitter", "Emit", function() end)
+	roblox.implementMethod("Sound", "Play", function() end)
+	-- Not kept in place files, so Lune does not know it.
+	local seenThrough = setmetatable({}, { __mode = "k" })
+	roblox.implementProperty("BasePart", "LocalTransparencyModifier", function(part)
+		return seenThrough[part] or 0
+	end, function(part, value)
+		seenThrough[part] = value
+	end)
 	roblox.implementMethod("Instance", "GetPropertyChangedSignal", function()
 		return yes("Changed")
 	end)

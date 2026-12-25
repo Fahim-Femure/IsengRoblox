@@ -1,0 +1,153 @@
+-- New things on a plot are put together instead of just being there, and end up exactly where they belong (D54).
+local roblox = require("@lune/roblox")
+
+local Assembly = require("../src/shared/plot/Assembly")
+local Offline = require("./lib/Offline")
+
+local SECTIONS = { "StudioFloor", "Walls", "Front", "Inside", "Roof", "Items", "StyleSign" }
+
+return function(T)
+	T.describe("Assembly", function()
+		T.it("every piece starts out of sight and ends on its place, for good", function()
+			for _, kind in { "studio", "item", "ground" } do
+				for _, section in SECTIONS do
+					local step = Assembly.step(kind, section)
+					for turn = 0, 0.99, 0.33 do
+						local _, clear, there = Assembly.pose(step, turn, 0)
+						T.eq(clear, 1, kind .. " " .. section .. " cannot be seen at first")
+						T.falsy(there)
+						local up, last, done = Assembly.pose(step, turn, Assembly.length(kind))
+						T.eq(up .. " " .. last, "0 0", section)
+						T.truthy(done, section .. " has landed when it is all over")
+					end
+				end
+			end
+		end)
+
+		T.it("nothing jumps: from one picture to the next a piece moves a little", function()
+			for _, kind in { "studio", "item", "ground", "leave" } do
+				for _, section in SECTIONS do
+					local step = Assembly.step(kind, section)
+					local before, clear = Assembly.pose(step, 0.5, 0)
+					for t = 1 / 60, Assembly.length(kind) + 0.1, 1 / 60 do
+						local up, now = Assembly.pose(step, 0.5, t)
+						T.truthy(math.abs(up - before) <= step.reach * 0.15, section .. " jumps")
+						T.truthy(math.abs(now - clear) < 0.2, section .. " blinks")
+						before, clear = up, now
+					end
+				end
+			end
+		end)
+
+		T.it("a studio goes up in the order one is built, in a few seconds", function()
+			local last = -1
+			for _, section in { "StudioFloor", "Walls", "Front", "Inside", "Roof", "Items" } do
+				local start = Assembly.step("studio", section).start
+				T.truthy(start > last or start == 0, section)
+				last = start
+			end
+			T.truthy(Assembly.length("studio") > 2 and Assembly.length("studio") < 4)
+			T.truthy(Assembly.length("item") < 1, "gear is there quickly")
+		end)
+
+		T.it("what goes sinks, and is gone before the server throws it away", function()
+			local up, clear = Assembly.pose(Assembly.step("leave"), 1, Assembly.LEAVE_SECONDS)
+			T.truthy(up < -10)
+			T.eq(clear, 1)
+			T.truthy(Assembly.pose(Assembly.step("leave"), 0, 0.5) < -1)
+		end)
+	end)
+
+	T.describe("Assemble", function()
+		-- A plot with a studio that has just been built, on a client.
+		local function plotWith(build)
+			local env = Offline.new()
+			local world = roblox.Instance.new("Folder")
+			env.services.Workspace = world
+			local Actions = env.require("shared/game/Actions")
+			local PlotBuilder = env.require("server/lib/PlotBuilder")
+			local plots = roblox.Instance.new("Folder")
+			plots.Name = "Plots"
+			plots.Parent = world
+			local data, ctx = env.require("shared/save/Schema").template(), Actions.context()
+			Actions.claim(data, ctx, 1)
+			local owner = { Name = "Owner", DisplayName = "Owner", UserId = 1 }
+			local function show()
+				PlotBuilder.build(owner, 1, data, ctx, plots, {})
+			end
+			show()
+			build(data, ctx, Actions)
+			show()
+			return env.require("client/world/Assemble"), plots, data, show, Actions
+		end
+		local function homes(root)
+			local list = {}
+			for _, part in root:GetDescendants() do
+				if part:IsA("BasePart") then
+					list[part] = part.CFrame
+				end
+			end
+			return list
+		end
+
+		T.it("moves every part of a new studio, and leaves all of them where the server has them", function()
+			local Assemble, plots = plotWith(function(data, ctx, Actions)
+				assert(Actions.build(data, ctx, "garage_booth", { x = 60, z = 100, r = 90 }))
+			end)
+			local studio = plots:FindFirstChild("1"):FindFirstChild("Studios"):FindFirstChild("garage_booth")
+			local before = homes(studio)
+			local n, off = 0, 0
+			for part in before do
+				Assemble.adopt(part, plots)
+				n += 1
+				off += if part.LocalTransparencyModifier > 0.9 then 1 else 0
+			end
+			T.truthy(n > 60)
+			T.eq(off, n, "none is seen on its place before it has come there")
+			T.truthy(Assemble.isBusy(studio))
+			Assemble.step(os.clock() + 1.2)
+			local moving = 0
+			for part, home in before do
+				moving += if (part.CFrame.Position - home.Position).Magnitude > 0.5 then 1 else 0
+			end
+			T.truthy(moving > 10, "half-way through some are on their way")
+			Assemble.step(os.clock() + 10)
+			T.falsy(Assemble.isBusy(studio))
+			for part, home in before do
+				T.truthy((part.CFrame.Position - home.Position).Magnitude < 1e-3, part.Name .. " is home")
+				T.eq(part.LocalTransparencyModifier, 0)
+			end
+		end)
+
+		T.it("does not touch what stood there before", function()
+			local Assemble, plots = plotWith(function(data, ctx, Actions)
+				assert(Actions.build(data, ctx, "garage_booth", { x = 60, z = 100, r = 90 }))
+			end)
+			local room = plots:FindFirstChild("1"):FindFirstChild("Studios"):FindFirstChild("garage_booth")
+			for _, inst in plots:GetDescendants() do
+				inst:SetAttribute("Born", nil)
+			end
+			for part in homes(room) do
+				Assemble.adopt(part, plots)
+			end
+			T.falsy(Assemble.isBusy(room))
+		end)
+	end)
+
+	T.describe("Roofs", function()
+		local env = Offline.new()
+		local Roofs = env.require("client/world/Roofs")
+		local size = roblox.Vector3.new(24, 0.25, 24)
+		local function at(x, y, z)
+			return roblox.Vector3.new(x, y, z)
+		end
+
+		T.it("steps aside for a camera above the room, only for who is in it", function()
+			T.truthy(Roofs.isInTheWay(at(0, 3, 0), at(0, 13, 10), size), "looking in from above")
+			T.truthy(Roofs.isInTheWay(at(0, 3, -8), at(0, 8, -20), size), "through the front")
+			T.falsy(Roofs.isInTheWay(at(0, 3, 0), at(0, 5, 8), size), "at eye level there is a ceiling")
+			T.falsy(Roofs.isInTheWay(at(0, 3, -20), at(0, 13, -30), size), "from the street it is a house")
+			T.falsy(Roofs.isInTheWay(at(0, 30, 0), at(0, 40, 0), size), "nor for somebody on top of it")
+		end)
+	end)
+end

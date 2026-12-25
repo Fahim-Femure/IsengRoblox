@@ -12,6 +12,7 @@
 -- screen (client/world/Assemble).
 -- Attributes for the client: ports carry StudioId/DeviceId/PortId, placed items StudioId/ItemId; the
 -- plot folder carries OwnerUserId.
+local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -21,6 +22,7 @@ local plotConfig = require(config:WaitForChild("plot") :: ModuleScript) :: any
 local economy = require(config:WaitForChild("economy") :: ModuleScript) :: any
 local studioFolder = Shared:WaitForChild("studio")
 local Actions = require(Shared:WaitForChild("game"):WaitForChild("Actions") :: ModuleScript) :: any
+local Assembly = require(Shared:WaitForChild("plot"):WaitForChild("Assembly") :: ModuleScript) :: any
 local Bands = require(Shared:WaitForChild("clients"):WaitForChild("Bands") :: ModuleScript) :: any
 local City = require(Shared:WaitForChild("city"):WaitForChild("City") :: ModuleScript) :: any
 local Collection =
@@ -144,9 +146,21 @@ local function buildStyleSign(sframe: CFrame, studio: any, data: any, ctx: any, 
 		end
 		old:Destroy()
 	end
-	local middle, top = studio.size[1] / 2, Shells.TOP
+	local middle, at = studio.size[1] / 2, Shells.SIGN
 	local face = if style then hex(style.accent) else CHALK
-	local board = boxIn(sframe, "StyleSign", middle - 4.4, top, 0, middle + 4.4, top + 2, 0.3, face, folder)
+	local board = boxIn(
+		sframe,
+		"StyleSign",
+		middle - 4.4,
+		at.low,
+		at.front,
+		middle + 4.4,
+		at.high,
+		at.back,
+		face,
+		folder
+	)
+	board.CanCollide = false
 	board:SetAttribute("Style", value)
 	board:SetAttribute("StudioId", studio.id)
 	boardText(board, if style then string.upper(style.displayName) else "PICK A STYLE")
@@ -291,12 +305,43 @@ end
 
 -- The plot, section by section -----------------------------------------------------
 
-type Making = { folder: Folder, isNew: boolean, frame: CFrame }
+-- `quiet`: it all comes at once with its owner, so nothing is new. `parent`: the folder of all plots.
+type Making = { folder: Folder, quiet: boolean, frame: CFrame, parent: Instance }
 
 -- What is put up on a plot that stands already is new to everybody who sees it.
 local function born(making: Making, inst: Instance)
-	if not making.isNew then
+	if not making.quiet then
 		inst:SetAttribute("Born", Workspace:GetServerTimeNow())
+	end
+end
+
+-- Where things go that are taken away: every screen lets them sink into the ground (client/world/Assemble).
+function PlotBuilder.leaving(parent: Instance): Instance
+	local folder = parent:FindFirstChild("Leaving")
+	if not folder then
+		local created = Instance.new("Folder")
+		created.Name = "Leaving"
+		created.Parent = parent
+		return created
+	end
+	return folder
+end
+
+function PlotBuilder.dismiss(inst: Instance, parent: Instance)
+	inst.Parent = PlotBuilder.leaving(parent)
+	Debris:AddItem(inst, Assembly.LEAVE_SECONDS)
+end
+
+-- Takes a section down. The gear of a studio does not go with it: it stands somewhere else, or is put away.
+local function dismiss(making: Making, inst: Instance)
+	local items = inst:FindFirstChild("Items")
+	if items then
+		items:Destroy()
+	end
+	if making.quiet then
+		inst:Destroy()
+	else
+		PlotBuilder.dismiss(inst, making.parent)
 	end
 end
 
@@ -312,7 +357,7 @@ local function section(
 	if old and old:GetAttribute("Sign") == sign then
 		return old :: Folder
 	elseif old then
-		old:Destroy()
+		dismiss(making, old)
 	end
 	local folder = Instance.new("Folder")
 	folder.Name = name
@@ -324,10 +369,10 @@ local function section(
 end
 
 -- Takes down the children of `parent` that are not in `names`.
-local function keepOnly(parent: Instance, names: { [string]: boolean })
+local function keepOnly(making: Making, parent: Instance, names: { [string]: boolean })
 	for _, child in parent:GetChildren() do
 		if not names[child.Name] then
-			child:Destroy()
+			dismiss(making, child)
 		end
 	end
 end
@@ -376,7 +421,7 @@ local function buildYard(making: Making, owner: Player, data: any, perks: { [str
 	put("GreenRoom", look .. " " .. places, function(folder)
 		Lounge.build(frame, GROUND, places, accent, vip, folder)
 	end)
-	keepOnly(plot, names)
+	keepOnly(making, plot, names)
 end
 
 -- The paths to the studios, and the trees where there is room.
@@ -405,7 +450,7 @@ local function buildLawn(making: Making, sites: { any })
 			end)
 		end
 	end
-	keepOnly(lawn, names)
+	keepOnly(making, lawn, names)
 end
 
 local function buildStudios(making: Making, data: any, ctx: any, sites: { any })
@@ -435,7 +480,7 @@ local function buildStudios(making: Making, data: any, ctx: any, sites: { any })
 			end
 		end)
 	end
-	keepOnly(studios, names)
+	keepOnly(making, studios, names)
 end
 
 export type Built = {
@@ -466,8 +511,14 @@ function PlotBuilder.build(
 		created:SetAttribute("PlotIndex", index)
 		plot = created
 	end
-	local making: Making = { folder = plot :: Folder, isNew = isNew, frame = frame }
 	local sites = Site.list(data.studios)
+	-- Somebody who takes their first plot sees it grow; whoever comes back finds everything as they left it.
+	local making: Making = {
+		folder = plot :: Folder,
+		quiet = isNew and #sites > 0,
+		frame = frame,
+		parent = parent,
+	}
 	buildYard(making, owner, data, perks)
 	buildLawn(making, sites)
 	buildStudios(making, data, ctx, sites)

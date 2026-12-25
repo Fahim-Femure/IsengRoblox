@@ -1,6 +1,7 @@
 -- Writes what the server builds as a list of parts, to look at it without Roblox Studio:
 --
 --   lune run tools/look town.json            the town, the store, and one plot with every room open
+--   lune run tools/look rooms.json rooms     only that plot, with the roofs and the fronts taken away
 --
 -- A picture of it (Blender 3.6 or later):
 --   blender -b -P tools/look.py -- town.json picture.png  x y z  x y z     (camera, then what it looks at)
@@ -14,8 +15,11 @@ local Offline = require("../tests/lib/Offline")
 local env = Offline.new()
 local world = roblox.Instance.new("Folder")
 world.Name = "World"
-env.require("server/lib/Scenery").build(world)
-env.require("server/lib/StoreBuilder").build(world)
+local onlyRooms = process.args[2] == "rooms"
+if not onlyRooms then
+	env.require("server/lib/Scenery").build(world)
+	env.require("server/lib/StoreBuilder").build(world)
+end
 
 local Actions = env.require("shared/game/Actions")
 local Admin = env.require("shared/admin/Admin")
@@ -23,7 +27,7 @@ local Schema = env.require("shared/save/Schema")
 local Site = env.require("shared/plot/Site")
 local PlotBuilder = env.require("server/lib/PlotBuilder")
 local ctx = Actions.context()
-for index = 0, 5 do
+for index = if onlyRooms then 1 else 0, if onlyRooms then 1 else 5 do
 	local data = Schema.template()
 	Actions.claim(data, ctx, index)
 	local perks = {}
@@ -109,7 +113,7 @@ local function dummy(at, seated, phase, shirt)
 		p.Parent = world
 	end
 end
-for _, index in { 1, 4 } do
+for _, index in if onlyRooms then {} else { 1, 4 } do
 	local frame = PlotBuilder.plotFrame(index)
 	for place = 1, if index == 4 then 5 else 4 do
 		for member = 1, if place % 2 == 1 then 4 else 1 do
@@ -121,6 +125,14 @@ for _, index in { 1, 4 } do
 	end
 end
 
+local OFF = { Roof = true, Front = true, StyleSign = true }
+for _, studio in if onlyRooms then world:GetChildren()[1]:FindFirstChild("Studios"):GetChildren() else {} do
+	for _, inst in studio:GetChildren() do
+		if OFF[inst.Name] then
+			inst:Destroy()
+		end
+	end
+end
 local parts = Offline.parts(world)
 for _, t in env.terrain do
 	if t.material ~= "Air" then

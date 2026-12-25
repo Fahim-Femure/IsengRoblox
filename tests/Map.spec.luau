@@ -14,7 +14,8 @@ local Site = env.require("shared/plot/Site")
 local plot = env.require("shared/config/plot")
 local ctx = Actions.context()
 
-local PLOT_PARTS = 1500 -- a plot with all five rooms full of gear, without imported models
+local PLOT_PARTS = 1700 -- a plot with all five kinds of studio full of gear, without imported models
+local SHELL_PARTS = 190 -- one studio, without gear
 
 local function folder()
 	return roblox.Instance.new("Folder")
@@ -120,6 +121,84 @@ return function(T)
 			end
 		end)
 
+		T.it(
+			"every kind of studio is a house: walls that hold, a way in, and nothing in the way of gear",
+			function()
+				local Shells = env.require("server/lib/Shells")
+				local Studios = env.require("shared/studio/Studios")
+				for _, kind in Studios.types do
+					local w, d = kind.size[1], kind.size[2]
+					local root = folder()
+					Shells.build(roblox.CFrame.new(-w, 0, 0), Studios.def(kind.id), root)
+					local parts = Offline.parts(root)
+					T.truthy(#parts > 60 and #parts < SHELL_PARTS, kind.id .. ": " .. #parts .. " parts")
+					for _, name in { "Walls", "Front", "Roof", "Inside" } do
+						T.truthy(#root:FindFirstChild(name):GetChildren() > 0, kind.id .. " " .. name)
+					end
+					T.truthy(root:FindFirstChild("StudioFloor").Size.X == w)
+					-- Every point of the floor where gear may stand, and the door, at the height of a player.
+					local blocked = {}
+					for _, p in parts do
+						local cf = roblox.CFrame.new(table.unpack(p.at))
+						local half = roblox.Vector3.new(p.size[1] / 2, p.size[2] / 2, p.size[3] / 2)
+						local reach = half.Magnitude
+						for x = 0.65, w - 0.65, 1.5 do
+							for z = 0.65, d - 0.65, 1.5 do
+								for _, y in { 1.2, 3.2, 5.2 } do
+									local at = roblox.Vector3.new(x - w, y, z)
+									-- The bass traps hang in the corners, over everything that stands there.
+									local corner = y > 4 and z > d - 2 and math.abs(x - w / 2) > w / 2 - 2
+									if
+										(at - cf.Position).Magnitude < reach
+										and p.name ~= "ControlGlass"
+										and not corner
+									then
+										local on = cf:PointToObjectSpace(at)
+										if
+											math.abs(on.X) < half.X
+											and math.abs(on.Y) < half.Y
+											and math.abs(on.Z) < half.Z
+										then
+											blocked[p.name] = string.format("%.1f %.1f %.1f", x, y, z)
+										end
+									end
+								end
+							end
+						end
+					end
+					blocked.ControlWall, blocked.ControlSill, blocked.ControlPost = nil, nil, nil
+					T.eq(next(blocked), nil, kind.id .. ": something stands in the room")
+					-- Nobody walks through a wall, and everybody through the door.
+					local function isSolid(x, z)
+						for _, p in parts do
+							local on = roblox.CFrame
+								.new(table.unpack(p.at))
+								:PointToObjectSpace(roblox.Vector3.new(x - w, 2, z))
+							if
+								p.solid
+								and math.abs(on.X) <= p.size[1] / 2
+								and math.abs(on.Y) <= p.size[2] / 2
+								and math.abs(on.Z) <= p.size[3] / 2
+							then
+								return true
+							end
+						end
+						return false
+					end
+					for x = 0.3, w - 0.3, 0.7 do
+						T.truthy(isSolid(x, d - 0.1), kind.id .. ": a hole at the back")
+						local off = math.abs(x - w / 2)
+						if off < 3.4 or off > 4.2 then
+							T.eq(isSolid(x, 0.32), off > 4.2, kind.id .. " front at " .. x)
+						end
+					end
+					for z = 0.3, d - 0.3, 0.7 do
+						T.truthy(isSolid(0.1, z) and isSolid(w - 0.1, z), kind.id .. ": a hole at the side")
+					end
+				end
+			end
+		)
+
 		T.it("only builds again what has changed, and says what is new", function()
 			local _, world, data, owner = plotWith(2)
 			local plotFolder = world:FindFirstChild("1")
@@ -172,6 +251,22 @@ return function(T)
 			build()
 			T.eq(studios:FindFirstChild(built.studioId), nil)
 			T.eq(plotFolder:FindFirstChild("Lawn"):FindFirstChild("Path_" .. built.studioId), nil)
+			-- What was taken down is not just gone: every screen sees it go, without its gear.
+			local leaving = world:FindFirstChild("Leaving")
+			local gone = leaving:FindFirstChild(built.studioId)
+			T.truthy(gone:FindFirstChild("Walls"))
+			T.eq(gone:FindFirstChild("Items"), nil)
+		end)
+
+		T.it("whoever comes back finds the plot as it was; a new player sees it grow", function()
+			local function sections(rooms)
+				local _, world = plotWith(rooms)
+				return world:FindFirstChild("1")
+			end
+			for _, inst in sections(2):GetDescendants() do
+				T.eq(inst:GetAttribute("Born"), nil, inst.Name)
+			end
+			T.truthy(sections(0):FindFirstChild("GreenRoom"):GetAttribute("Born"))
 		end)
 
 		T.it("a free plot has its sign", function()

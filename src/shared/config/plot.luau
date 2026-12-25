@@ -54,51 +54,14 @@ local plot = {
 		recording_studio = { x = MIDDLE + 102, z = 60, r = 0 },
 		pro_studio = { x = MIDDLE - 96, z = 62, r = 0 },
 	},
-	-- What the rooms are made of (D10, D25). `panels` = acoustic panels on the back wall.
+	-- Colours of the floor, the partition of a control room and the mat at the door; the houses themselves are in
+	-- lib/Shells.
 	studios = {
-		garage_booth = {
-			wall = "#A55642",
-			trim = "#6E6A74",
-			floor = "#9A948C",
-			wallAsset = "SM_Wall_Garage",
-			floorAsset = "SM_Floor_Garage",
-			panels = 2,
-		},
-		practice_room = {
-			wall = "#F3E7D1",
-			trim = "#2E8C86",
-			floor = "#B9844F",
-			wallAsset = "SM_Wall_Practice",
-			floorAsset = "SM_Floor_Practice",
-			panels = 3,
-		},
-		band_room = {
-			wall = "#9A948C",
-			trim = "#45434A",
-			floor = "#B9844F",
-			ribs = "#F3E7D1", -- metal ribs, until the wall modules are imported
-			wallAsset = "SM_Wall_Band",
-			floorAsset = "SM_Floor_Band",
-			panels = 5,
-		},
-		recording_studio = {
-			wall = "#D8C09C",
-			trim = "#6F4429",
-			floor = "#B9844F",
-			ribs = "#B9844F",
-			wallAsset = "SM_Wall_Recording",
-			floorAsset = "SM_Floor_Recording",
-			panels = 6,
-		},
-		pro_studio = {
-			wall = "#F3E7D1",
-			trim = "#2B2A2E",
-			floor = "#6F4429",
-			ribs = "#F2A33A",
-			wallAsset = "SM_Wall_Pro",
-			floorAsset = "SM_Floor_Pro",
-			panels = 7,
-		},
+		garage_booth = { wall = "#A55642", trim = "#6E6A74", floor = "#9A948C", material = "Concrete" },
+		practice_room = { wall = "#F3E7D1", trim = "#2E8C86", floor = "#B9844F", material = "WoodPlanks" },
+		band_room = { wall = "#9A948C", trim = "#45434A", floor = "#A06F43", material = "WoodPlanks" },
+		recording_studio = { wall = "#D8C09C", trim = "#6F4429", floor = "#C08D56", material = "WoodPlanks" },
+		pro_studio = { wall = "#F3E7D1", trim = "#2B2A2E", floor = "#6F4429", material = "WoodPlanks" },
 	},
 	-- Clients on foot (D36, clients/Route), in plot coordinates; the street has z below 0. They come out
 	-- of a station in the gap on either side of the plot and go back there.

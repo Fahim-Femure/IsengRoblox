@@ -156,7 +156,7 @@ local function claim(player: Player, index: number)
 	used[index] = player
 	indexOf[player] = index
 	if vacant[index] then
-		vacant[index]:Destroy()
+		PlotBuilder.dismiss(vacant[index], plotsFolder)
 		vacant[index] = nil
 	end
 	local granted = Actions.claim(data, EconomyService.context(), index)
@@ -227,6 +227,7 @@ function PlotService.init()
 	plotsFolder = Instance.new("Folder")
 	plotsFolder.Name = "Plots"
 	plotsFolder.Parent = Workspace
+	PlotBuilder.leaving(plotsFolder) -- the client waits for it
 	PlotBuilder.hideSpawnPlate()
 	Scenery.build(Workspace)
 	for index = 0, plotConfig.plotsPerServer - 1 do

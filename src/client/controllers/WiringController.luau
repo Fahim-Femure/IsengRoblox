@@ -27,10 +27,12 @@ local messages = require(config:WaitForChild("messages") :: ModuleScript) :: any
 local portStyles = require(config:WaitForChild("portStyles") :: ModuleScript) :: any
 
 local world = script.Parent.Parent:WaitForChild("world")
+local Assemble = require(world:WaitForChild("Assemble") :: ModuleScript) :: any
 local CableMesh = require(world:WaitForChild("CableMesh") :: ModuleScript) :: any
 local CameraAim = require(world:WaitForChild("CameraAim") :: ModuleScript) :: any
 local Modes = require(world:WaitForChild("Modes") :: ModuleScript) :: any
 local Room = require(world:WaitForChild("Room") :: ModuleScript) :: any
+local Roofs = require(world:WaitForChild("Roofs") :: ModuleScript) :: any
 local WireCamera = require(world:WaitForChild("WireCamera") :: ModuleScript) :: any
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 local Layout = require(Shared:WaitForChild("studio"):WaitForChild("Layout") :: ModuleScript) :: any
@@ -527,32 +529,6 @@ local function setCharacterGhost(ghost: boolean)
 	end
 end
 
--- The bars of the studio's open front and the sign over its door, see-through in the close-up: they cross the view from above.
-local FRONT_BARS = { TopRail = true, Mullion = true, DoorPost = true, StyleSign = true, ControlPost = true }
-local clearedBars: { BasePart } = {}
-
-local function setClear(bar: BasePart, clear: boolean)
-	bar.LocalTransparencyModifier = if clear then 0.8 else 0
-	local writing = bar:FindFirstChildOfClass("SurfaceGui")
-	if writing then
-		writing.Enabled = not clear
-	end
-end
-
-local function clearFront(floor: BasePart?)
-	for _, bar in clearedBars do
-		setClear(bar, false)
-	end
-	table.clear(clearedBars)
-	local studio = floor and floor.Parent
-	for _, inst in if studio then studio:GetChildren() else {} do
-		if inst:IsA("BasePart") and (FRONT_BARS :: any)[inst.Name] then
-			setClear(inst, true)
-			table.insert(clearedBars, inst)
-		end
-	end
-end
-
 function studioFloor(studioId: string): BasePart?
 	local studios = plotFolder and plotFolder:FindFirstChild("Studios")
 	local folder = studios and studios:FindFirstChild(studioId)
@@ -601,7 +577,7 @@ local function applyView()
 	end
 	ProximityPromptService.Enabled = not on -- they would cover the ports
 	setCharacterGhost(on)
-	clearFront(if on then floor else nil)
+	Roofs.lookInto(if on and floor then floor.Parent else nil)
 	HudController.setRackControls(on)
 	HudController.setView(if closeUp then "Walk" else "Wire") -- the button says what it does
 end
@@ -1274,6 +1250,7 @@ function WiringController.start()
 			redrawCables()
 		end)
 	end
+	Assemble.onLanded(redrawCables)
 	-- The plot appears once the player has claimed it, and again whenever the server rebuilds it (a new
 	-- studio): index the new one.
 	local plots = Workspace:WaitForChild("Plots")

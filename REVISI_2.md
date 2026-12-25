@@ -7,8 +7,8 @@ Tandai `[x]` begitu poinnya di-commit. Kalau pekerjaan terputus, lanjutkan dari 
 - [ ] 1. Uang tampil sebagai K, M, B, T, dan seterusnya, dan angkanya memang tumbuh sampai ke sana.
 - [x] 2. Plot lebih luas; pemain menempatkan dan memindahkan studionya sendiri.
 - [x] 3. Jumlah dan jenis studio tidak dibatasi; batasnya hanya luas plot.
-- [ ] 4. Studio meniru studio rekaman nyata: bentuk luar, atap, peredam di dinding dalam.
-- [ ] 5. Upgrade tidak lagi muncul tiba-tiba: ada proses pembangunan, tanpa kedip.
+- [x] 4. Studio meniru studio rekaman nyata: bentuk luar, atap, peredam di dinding dalam.
+- [x] 5. Upgrade tidak lagi muncul tiba-tiba: ada proses pembangunan, tanpa kedip.
 - [ ] 6. Colokan dan kabel realistis, dengan teks melayang saat kursor diarahkan.
 - [ ] 7. Aura di pajangan, makin tinggi grade makin kuat.
 - [ ] 8. NPC memotret band istimewa di sepanjang jalan sampai ke studio.
