@@ -40,7 +40,7 @@ local WHEEL_STEP = 1.18
 local ANSWER_SECONDS = 4 -- for the server to answer
 local WATCH_SECONDS = 3 -- the camera stays to see the studio being put up
 local FIRST_DELAY = 1.6 -- a new player sees their land first
-local HEIGHT = 14 -- studs over the lawn that the picture shows as well
+local HEIGHT = 20 -- studs over the lawn that the picture shows as well
 
 -- Next to the buttons while a studio is in hand.
 local SHORT: { [string]: string } = {

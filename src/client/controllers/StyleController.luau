@@ -20,7 +20,7 @@ local Prompts =
 local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
 
-local REACH = 9
+local REACH = 14 -- the sign hangs high over the door
 local NEWS_DELAY = 5 -- after the message about the new room
 local NEWS_SECONDS = 9
 

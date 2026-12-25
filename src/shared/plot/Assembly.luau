@@ -15,8 +15,8 @@ Assembly.LEAVE_SECONDS = 1.1 -- what is taken away is gone after this
 -- studs it comes from.
 local STUDIO: { [string]: Step } = {
 	StudioFloor = { motion = "appear", start = 0, spread = 0, length = 0.25, reach = 0 },
-	Walls = { motion = "rise", start = 0.15, spread = 0.45, length = 0.6, reach = 11 },
-	Front = { motion = "rise", start = 0.7, spread = 0.5, length = 0.5, reach = 9 },
+	Walls = { motion = "rise", start = 0.15, spread = 0.45, length = 0.6, reach = 21 },
+	Front = { motion = "rise", start = 0.7, spread = 0.5, length = 0.5, reach = 21 },
 	Inside = { motion = "drop", start = 1.1, spread = 0.6, length = 0.35, reach = 5 },
 	Roof = { motion = "drop", start = 1.6, spread = 0.7, length = 0.6, reach = 16 },
 	Items = { motion = "drop", start = 2.5, spread = 0.3, length = 0.45, reach = 6 },
@@ -24,7 +24,7 @@ local STUDIO: { [string]: Step } = {
 }
 local ITEM: Step = { motion = "drop", start = 0, spread = 0, length = 0.45, reach = 5 }
 local GROUND: Step = { motion = "rise", start = 0, spread = 0.5, length = 0.6, reach = 7 }
-local LEAVE: Step = { motion = "sink", start = 0, spread = 0.35, length = 0.7, reach = 14 }
+local LEAVE: Step = { motion = "sink", start = 0, spread = 0.35, length = 0.7, reach = 24 }
 
 -- `kind`: "studio", "item", "ground" or "leave"; `section`: of a studio.
 function Assembly.step(kind: string, section: string?): Step

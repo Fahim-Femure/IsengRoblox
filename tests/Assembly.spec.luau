@@ -212,11 +212,25 @@ return function(T)
 		end
 
 		T.it("steps aside for a camera above the room, only for who is in it", function()
-			T.truthy(Roofs.isInTheWay(at(0, 3, 0), at(0, 13, 10), size), "looking in from above")
-			T.truthy(Roofs.isInTheWay(at(0, 3, -8), at(0, 8, -20), size), "through the front")
-			T.falsy(Roofs.isInTheWay(at(0, 3, 0), at(0, 5, 8), size), "at eye level there is a ceiling")
-			T.falsy(Roofs.isInTheWay(at(0, 3, -20), at(0, 13, -30), size), "from the street it is a house")
-			T.falsy(Roofs.isInTheWay(at(0, 30, 0), at(0, 40, 0), size), "nor for somebody on top of it")
+			T.truthy(Roofs.isInTheWay(at(0, 3, 0), at(0, 18, 10), size, 15), "looking in from above")
+			T.truthy(Roofs.isInTheWay(at(0, 3, -8), at(0, 8, -20), size, 15), "through the front")
+			T.falsy(Roofs.isInTheWay(at(0, 3, 0), at(0, 5, 8), size, 15), "at eye level there is a ceiling")
+			T.falsy(Roofs.isInTheWay(at(0, 3, 0), at(0, 14, 8), size, 15), "a high one")
+			T.falsy(
+				Roofs.isInTheWay(at(0, 3, -20), at(0, 13, -30), size, 15),
+				"from the street it is a house"
+			)
+			T.falsy(Roofs.isInTheWay(at(0, 30, 0), at(0, 40, 0), size, 15), "nor for somebody on top of it")
+		end)
+
+		T.it("in the close-up the walls the camera looks over step aside, the others stay", function()
+			local eye = at(18, 20, -4)
+			T.truthy(Roofs.isAt("+X", eye, size, 0))
+			T.falsy(Roofs.isAt("-X", eye, size, 0))
+			T.falsy(Roofs.isAt("+Z", eye, size, 0))
+			T.truthy(Roofs.isAt("+X", at(11.6, 5, 3), size, 1.6), "a panel on that wall")
+			T.falsy(Roofs.isAt("+X", at(9, 5, 3), size, 1.6), "gear in front of it")
+			T.truthy(Roofs.isAt("+Z", at(0, 5, 11.8), size, 1.6))
 		end)
 	end)
 end
