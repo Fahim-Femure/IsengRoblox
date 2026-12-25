@@ -35,6 +35,8 @@ export type Figure = {
 	look: { x: number, z: number }, -- the way it looks when it has arrived
 	sits: boolean, -- and whether it sits down there
 	pathId: number,
+	id: number,
+	watches: number?, -- the figure it takes pictures of (its id)
 	gone: boolean,
 	playing: boolean,
 }
@@ -219,6 +221,37 @@ local function go(f: Figure, way: { any }, look: any, delay: number?, sits: bool
 	send(f)
 end
 
+-- The phone in the hand of somebody who takes pictures; it goes with the hand (client/world/Pose).
+local function givePhone(figure: Model)
+	local hand = figure:FindFirstChild(figure.Name .. "_RightHand")
+	if not (hand and hand:IsA("BasePart")) then
+		return
+	end
+	local tag = figure:FindFirstChild("NameTag", true)
+	if tag then
+		tag:Destroy()
+	end
+	local phone = Instance.new("Part")
+	phone.Name = figure.Name .. "_Phone"
+	phone.Size = Vector3.new(0.95, 0.52, 0.09)
+	-- It lies slanted in the hand, so that it stands upright once the arm is lifted.
+	phone.CFrame = figure:GetPivot() * CFrame.new(0.75, 1.7, 0) * CFrame.Angles(0.64, 0, 0)
+	phone.Color = Color3.fromHex("#1B1A1D")
+	phone.Material = Enum.Material.SmoothPlastic
+	phone.Anchored = true
+	phone.CanCollide = false
+	phone.CanQuery = false
+	phone.CanTouch = false
+	phone.CastShadow = false
+	phone.Parent = figure
+end
+
+local lastId = 0
+local function nextId(): number
+	lastId += 1
+	return lastId
+end
+
 -- Builds the model and puts it in the world, unless the figure is gone by then.
 local function appear(f: Figure, npc: any, plays: string?, show: Show?, leads: boolean?)
 	task.spawn(function()
@@ -229,6 +262,11 @@ local function appear(f: Figure, npc: any, plays: string?, show: Show?, leads: b
 		if show then
 			decorate(model, show, leads == true)
 		end
+		if f.watches then
+			givePhone(model)
+			model:SetAttribute("Watches", f.watches)
+		end
+		model:SetAttribute("FigureId", f.id)
 		model:SetAttribute("Plays", plays)
 		model:SetAttribute("Playing", f.playing)
 		if f.gone then
@@ -264,10 +302,34 @@ function ClientFigures.new(
 		sits = false,
 		look = { x = 0, z = -1 },
 		pathId = 0,
+		id = nextId(),
+		watches = nil,
 		gone = false,
 		playing = false,
 	}
 	appear(f, npc, plays, show, leads)
+	return f
+end
+
+-- Somebody who came to see `star` (a figure) and takes pictures of them. Walks like a client.
+function ClientFigures.fan(plotIndex: number, npc: any, side: number, star: Figure): Figure
+	local way = Route.approach(plotIndex, side)
+	local f: Figure = {
+		model = nil,
+		frame = PlotBuilder.plotFrame(plotIndex),
+		way = way,
+		walk = Walk.new({ withHeight(way[1], false) }),
+		startedAt = now(),
+		site = nil,
+		sits = false,
+		look = { x = 0, z = -1 },
+		pathId = 0,
+		id = nextId(),
+		watches = star.id,
+		gone = false,
+		playing = false,
+	}
+	appear(f, npc)
 	return f
 end
 
@@ -283,6 +345,8 @@ function ClientFigures.stand(plotIndex: number, npc: any, at: any, look: any): F
 		sits = false,
 		look = look,
 		pathId = 0,
+		id = nextId(),
+		watches = nil,
 		gone = false,
 		playing = false,
 	}
@@ -312,6 +376,12 @@ end
 function ClientFigures.toQueue(f: Figure, index: number, blocks: { any }, member: number?, delay: number?)
 	local _, look = Route.queue(index, member)
 	go(f, Route.toQueue(here(f), index, f.way, blocks, member), look, delay, true)
+end
+
+-- To a point outside the houses, looking the way `look` there.
+function ClientFigures.toSpot(f: Figure, goal: any, look: any, blocks: { any }, delay: number?)
+	f.site = nil
+	go(f, Route.toPoint(here(f), goal, f.way, blocks), look, delay)
 end
 
 -- To its place in a studio that stands at `site`, on `spot` (clients/Stage). `items`: the gear there

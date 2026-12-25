@@ -11,7 +11,7 @@ Tandai `[x]` begitu poinnya di-commit. Kalau pekerjaan terputus, lanjutkan dari 
 - [x] 5. Upgrade tidak lagi muncul tiba-tiba: ada proses pembangunan, tanpa kedip.
 - [x] 6. Colokan dan kabel realistis, dengan teks melayang saat kursor diarahkan.
 - [x] 7. Aura di pajangan, makin tinggi grade makin kuat.
-- [ ] 8. NPC memotret band istimewa di sepanjang jalan sampai ke studio.
+- [x] 8. NPC memotret band istimewa di sepanjang jalan sampai ke studio.
 - [ ] 9. Ekonomi disetel ulang dengan `tools/pace`.
 - [ ] 10. D54 di `DECISIONS.md`, HANDOFF, MAP, laporan penutup.
 

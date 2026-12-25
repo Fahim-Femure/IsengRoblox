@@ -323,6 +323,8 @@ local list: { Band } = {
 }
 
 return {
+	-- People who come along to take pictures (clients/Fans).
+	fans = { rare = 3, epic = 5, legendary = 8, mythical = 10 },
 	grades = grades,
 	list = list,
 	everySeconds = 480, -- of play between two tries

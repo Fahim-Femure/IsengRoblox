@@ -49,6 +49,9 @@ local function nextOn(way: Way, here: Point): number?
 	return nil
 end
 
+-- In front of the Green Room.
+Route.lounge = point(lounge.aisle, lounge.front)
+
 Route.SEATS = 4 -- of one place in the Green Room: two on the sofa, a stool at either end
 
 local ALONG = { -0.5, 0.5, -1.5, 1.5 } -- where a member sits, in seats from the middle of the sofa
@@ -102,6 +105,8 @@ end
 
 type Zone = "sidewalk" | "gate" | "yard"
 
+local FRONT = 4 -- the strip of a plot along the sidewalk, reached from there
+
 -- The path nearest to `x`.
 local function gateNear(x: number): number
 	local best = v.gates[1]
@@ -114,12 +119,10 @@ local function gateNear(x: number): number
 end
 
 local function zoneOf(p: Point): Zone
-	if p.z < 0 then
-		return "sidewalk"
-	elseif p.z < v.yard - 0.5 and math.abs(p.x - gateNear(p.x)) < 1 then
+	if p.z >= 0 and p.z < v.yard - 0.5 and math.abs(p.x - gateNear(p.x)) < 1 then
 		return "gate"
 	end
-	return "yard"
+	return if p.z < FRONT then "sidewalk" else "yard"
 end
 
 -- From `here`, outside the studios, into the yard, by the path nearest to `goal`. `way`: the one the
@@ -161,6 +164,32 @@ function Route.toQueue(here: Point, index: number, way: Way, blocks: Blocks, mem
 		table.insert(list, inside[i])
 	end
 	table.insert(list, goal)
+	return list
+end
+
+-- To any point outside the houses: somebody who only looks on (clients/Fans).
+function Route.toPoint(here: Point, goal: Point, way: Way, blocks: Blocks): { Point }
+	local from = zoneOf(here)
+	if goal.z >= FRONT then
+		local list = inwards(here, goal, way)
+		walkTo(list, here, goal, blocks)
+		return list
+	end
+	-- Beside the sidewalk: along it, then a step aside.
+	local list = {}
+	local at = nextOn(way, here)
+	for i = at or #way + 1, #way do
+		table.insert(list, way[i])
+	end
+	if not at and from ~= "sidewalk" then
+		local gate = gateNear(if from == "gate" then here.x else goal.x)
+		if from == "yard" then
+			walkTo(list, here, point(gate, v.yard), blocks)
+		end
+		table.insert(list, point(gate, v.sidewalk))
+	end
+	table.insert(list, point(goal.x, v.sidewalk))
+	table.insert(list, point(goal.x, goal.z))
 	return list
 end
 

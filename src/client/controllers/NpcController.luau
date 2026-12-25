@@ -22,6 +22,9 @@ local TURN = 9 -- how quickly a figure turns
 local GHOST = 0.65
 local PART_COUNT = 15
 local SIT_SPEED = 5 -- per second
+local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
+local PHOTO_REACH = 42 -- studs from which people take pictures of a band
+local FLASH_MIN, FLASH_MAX = 0.8, 2.6 -- seconds between two pictures of one of them
 
 type Figure = {
 	parts: { BasePart },
@@ -36,12 +39,17 @@ type Figure = {
 	seated: number, -- 0..1, how far it sat down
 	facing: Vector3?, -- the way it looks now
 	phase: number, -- so two NPCs never move in step
+	at: Vector3?, -- where it is now
+	watches: number?, -- the id of the figure it takes pictures of
+	photo: number, -- 0..1, how far its phone is up
+	nextFlash: number,
 	ghost: boolean, -- see-through, so it does not hide the ports in the close-up
 }
 
 local NpcController = {}
 
 local figures: { [Model]: Figure } = {}
+local byId: { [number]: Figure } = {}
 
 -- Takes over the way the server sent.
 local function follow(model: Model, f: Figure)
@@ -61,7 +69,8 @@ local function add(model: Instance)
 	if typeof(hip) ~= "number" then
 		-- The model streams in as a whole, but its children may arrive a moment after it.
 		local deadline = os.clock() + 5
-		while #model:GetChildren() < PART_COUNT and os.clock() < deadline do
+		local wanted = PART_COUNT + (if model:GetAttribute("Watches") then 1 else 0) -- with the phone
+		while #model:GetChildren() < wanted and os.clock() < deadline do
 			task.wait()
 		end
 	end
@@ -82,6 +91,10 @@ local function add(model: Instance)
 		seated = 0,
 		facing = nil,
 		phase = math.random() * 10,
+		at = nil,
+		watches = nil,
+		photo = 0,
+		nextFlash = 0,
 		ghost = false,
 	}
 	if f.hip == 0 then
@@ -94,8 +107,13 @@ local function add(model: Instance)
 			end
 		end
 	end
+	local watches, id = model:GetAttribute("Watches"), model:GetAttribute("FigureId")
+	f.watches = if typeof(watches) == "number" then watches else nil
 	follow(model, f)
 	figures[model] = f
+	if typeof(id) == "number" then
+		byId[id] = f
+	end
 	model:GetAttributeChangedSignal("PathId"):Connect(function()
 		follow(model, f)
 	end)
@@ -119,6 +137,45 @@ local function setGhost(f: Figure, ghost: boolean)
 	end
 end
 
+-- The light of a phone that takes a picture.
+local function flash(f: Figure)
+	local phone = nil
+	for i, name in f.names do
+		phone = if name == "Phone" then f.parts[i] else phone
+	end
+	if not phone then
+		return
+	end
+	local spark = phone:FindFirstChildOfClass("ParticleEmitter")
+	if not spark then
+		local new = Instance.new("ParticleEmitter")
+		new.Texture = SPARK
+		new.Color = ColorSequence.new(Color3.new(1, 1, 1))
+		new.LightEmission = 1
+		new.LightInfluence = 0
+		new.Rate = 0
+		new.Speed = NumberRange.new(0)
+		new.Lifetime = NumberRange.new(0.16)
+		new.Rotation = NumberRange.new(0, 90)
+		new.Size = NumberSequence.new(2.6, 0.4)
+		new.Parent = phone
+		spark = new
+		local light = Instance.new("PointLight")
+		light.Range = 11
+		light.Brightness = 0
+		light.Shadows = false
+		light.Parent = phone
+	end
+	spark:Emit(1)
+	local light = phone:FindFirstChildOfClass("PointLight")
+	if light then
+		light.Brightness = 3
+		task.delay(0.09, function()
+			light.Brightness = 0
+		end)
+	end
+end
+
 local function step(dt: number)
 	local closeUp = WireCamera.isOpen()
 	local camera = Workspace.CurrentCamera
@@ -130,9 +187,26 @@ local function step(dt: number)
 			local p, direction = Walk.at(walk, distance)
 			local at = Vector3.new(p.x, p.y, p.z)
 			setGhost(f, closeUp)
+			f.at = at
 			if (at - camera.CFrame.Position).Magnitude < VIEW_DISTANCE then
 				local walking = distance < walk.length and direction ~= nil
 				local goal = if walking then Vector3.new(direction.x, 0, direction.z) else f.look
+				-- Whoever came for a band turns to it, and the phone goes up while it is near.
+				local star = if f.watches then byId[f.watches] else nil
+				local wants = 0
+				if star and star.at and not walking then
+					local to = (star.at - at) * Vector3.new(1, 0, 1)
+					if to.Magnitude > 0.5 and to.Magnitude < PHOTO_REACH then
+						goal, wants = to.Unit, 1
+					end
+				end
+				f.photo += math.clamp(wants - f.photo, -3 * dt, 3 * dt)
+				if f.photo > 0.9 and now > f.nextFlash and not closeUp then
+					if f.nextFlash > 0 then
+						flash(f)
+					end
+					f.nextFlash = now + FLASH_MIN + math.random() * (FLASH_MAX - FLASH_MIN)
+				end
 				local facing = f.facing or goal
 				-- Turning right round goes by the side, not through zero.
 				if facing:Dot(goal) < -0.98 then
@@ -155,7 +229,8 @@ local function step(dt: number)
 						now,
 						model:GetAttribute("Playing") == true,
 						model:GetAttribute("Plays"),
-						stride
+						stride,
+						f.photo
 					)
 					for i, name in f.names do
 						f.frames[i] = root * (joints[name] or CFrame.identity) * f.rest[i]
@@ -173,6 +248,10 @@ function NpcController.start()
 	local folder = Workspace:WaitForChild("Npcs")
 	folder.ChildAdded:Connect(add)
 	folder.ChildRemoved:Connect(function(model)
+		local f, id = figures[model :: Model], model:GetAttribute("FigureId")
+		if f and typeof(id) == "number" and byId[id] == f then
+			byId[id] = nil
+		end
 		figures[model :: Model] = nil
 	end)
 	for _, model in folder:GetChildren() do

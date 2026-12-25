@@ -30,10 +30,11 @@ function ClientGroup.new(plotIndex: number, people: { Person }, side: number, sh
 end
 
 -- `blocks`: what stands on the plot (plot/Site.blocks). Called again when that changed on their way.
-function ClientGroup.toQueue(group: Group, place: number, blocks: { any }, again: boolean?)
+-- `head`: seconds they wait first.
+function ClientGroup.toQueue(group: Group, place: number, blocks: { any }, again: boolean?, head: number?)
 	for i, figure in group.figures do
 		if not again then
-			ClientFigures.toQueue(figure, place, blocks, i, (i - 1) * BEHIND)
+			ClientFigures.toQueue(figure, place, blocks, i, (head or 0) + (i - 1) * BEHIND)
 		elseif ClientFigures.isWalking(figure) then
 			ClientFigures.toQueue(figure, place, blocks, i)
 		end
@@ -42,9 +43,17 @@ end
 
 -- Each to their instrument, in the studio that stands at `site`. `items`: the gear in it. Called again when
 -- the gear moved.
-function ClientGroup.toStudio(group: Group, studio: any, site: any, blocks: { any }, items: { any })
+function ClientGroup.toStudio(
+	group: Group,
+	studio: any,
+	site: any,
+	blocks: { any },
+	items: { any },
+	head: number?
+)
 	for i, spot in Stage.spots(studio, items, group.plays) do
-		ClientFigures.toStudio(group.figures[i], studio, site, blocks, items, spot, (i - 1) * BEHIND)
+		local delay = (head or 0) + (i - 1) * BEHIND
+		ClientFigures.toStudio(group.figures[i], studio, site, blocks, items, spot, delay)
 	end
 end
 

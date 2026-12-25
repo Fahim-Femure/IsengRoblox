@@ -96,17 +96,22 @@ local BODY = {
 	{ "RightUpperLeg", 0.5, 1.5, 0.9, 1.05, 0.9 },
 	{ "RightLowerLeg", 0.5, 0.62, 0.85, 0.75, 0.85 },
 	{ "RightFoot", 0.5, 0.13, 0.9, 0.26, 1.15 },
+	{ "Phone", 0.75, 1.7, 0.95, 0.52, 0.09, 0.64 },
 }
 local SHIRTS = { "#7A8FB5", "#C98E6B", "#5C8F6B", "#B5607A", "#4F4B57" }
-local function dummy(at, seated, phase, shirt)
-	local joints = Pose.at(phase, seated, 3, false, nil, nil)
+local function dummy(at, seated, phase, shirt, photo)
+	local joints = Pose.at(phase, seated, 3, false, nil, nil, photo)
 	for _, b in BODY do
+		if b[1] == "Phone" and not photo then
+			continue
+		end
 		local p = roblox.Instance.new("Part")
 		p.Name = "Dummy"
 		p.Size = Vector3.new(b[4], b[5], b[6])
-		p.CFrame = at * joints[b[1]] * CFrame.new(b[2], b[3], 0)
+		p.CFrame = at * joints[b[1]] * CFrame.new(b[2], b[3], 0) * CFrame.Angles(b[7] or 0, 0, 0)
 		p.Color = if b[1] == "Head" or string.find(b[1], "Hand")
 			then Color3.fromHex("#E0AC84")
+			elseif b[1] == "Phone" then Color3.fromHex("#1B1A1D")
 			elseif string.find(b[1], "Leg") then Color3.fromHex("#3B4252")
 			elseif string.find(b[1], "Foot") then Color3.fromHex("#2B2A2E")
 			else Color3.fromHex(shirt)
@@ -133,6 +138,29 @@ for _, studio in if onlyRooms then world:GetChildren()[1]:FindFirstChild("Studio
 		end
 	end
 end
+-- A mythical band on its way, and the people who came for it.
+do
+	local Fans = env.require("shared/clients/Fans")
+	local frame = PlotBuilder.plotFrame(1)
+	local data = Schema.template()
+	Admin.openRooms(data, ctx, true)
+	local blocks = Site.blocks(Site.list(data.studios))
+	local station = Route.approach(1, 1)
+	local way = Route.toPoint(station[1], Route.lounge, station, blocks)
+	table.insert(way, 1, station[1])
+	local function person(p, look, phase, photo)
+		local at = frame * Vector3.new(plotConfig.size[1] - p.x, PlotBuilder.GROUND, p.z)
+		local to = frame:VectorToWorldSpace(Vector3.new(-look.x, 0, look.z))
+		dummy(CFrame.lookAlong(at, to), 0, phase, SHIRTS[math.floor(phase) % 5 + 1], photo)
+	end
+	for i, spot in Fans.spots(way, 10, blocks) do
+		person(spot, spot.look, i * 1.3, 1)
+	end
+	for i = 0, 3 do
+		person({ x = 120 - i * 4, z = -2.5 }, { x = 1, z = 0 }, 20 + i, nil)
+	end
+end
+
 -- A plug in every second socket, with a bit of cable.
 if onlyRooms then
 	local CableMesh = env.require("client/world/CableMesh")

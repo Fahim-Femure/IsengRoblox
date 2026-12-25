@@ -15,19 +15,26 @@ local function around(joint: Vector3, x: number, y: number, z: number): CFrame
 	return CFrame.new(joint) * CFrame.Angles(x, y, z) * CFrame.new(-joint)
 end
 
+-- An arm that is lifted first and then swung to the side.
+local function swung(joint: Vector3, side: number, x: number, z: number): CFrame
+	return CFrame.new(joint) * CFrame.Angles(0, side, 0) * CFrame.Angles(x, 0, z) * CFrame.new(-joint)
+end
+
 local function mirrored(joint: Vector3, side: number): Vector3
 	return Vector3.new(joint.X * side, joint.Y, joint.Z)
 end
 
 -- Joint transforms for one moment. Positive X rotation swings a limb forward (-Z). `stride`: studs
--- walked so far, nil while standing. `phase`: makes every figure move in its own time; `seated`: 0..1.
+-- walked so far, nil while standing. `phase`: makes every figure move in its own time; `seated`: 0..1. `photo`:
+-- 0..1, holds a phone up in front of the face with both hands.
 function Pose.at(
 	phase: number,
 	seated: number,
 	now: number,
 	playing: boolean,
 	plays: string?,
-	stride: number?
+	stride: number?,
+	photo: number?
 ): { [string]: CFrame }
 	local t = now + phase
 	local armL, armR, elbowL, elbowR, legL, legR, kneeL, kneeR = 0, 0, 0.05, 0.05, 0, 0, 0, 0
@@ -62,9 +69,16 @@ function Pose.at(
 	else
 		armL, armR = math.sin(t * 1.8) * 0.04, -math.sin(t * 1.8) * 0.04
 	end
+	local up = photo or 0
+	if up > 0 then
+		local shake = math.sin(t * 2.3) * 0.03
+		armL, armR = armL + (0.75 + shake - armL) * up, armR + (0.75 + shake - armR) * up
+		elbowL, elbowR = elbowL + (1.75 - elbowL) * up, elbowR + (1.75 - elbowR) * up
+		head = head:Lerp(around(NECK, 0.04, math.sin(t * 0.9) * 0.05, 0), up)
+	end
 	-- The figure's left is -X (it faces -Z).
-	local upperL = body * around(mirrored(SHOULDER, -1), armL, 0, -spread)
-	local upperR = body * around(SHOULDER, armR, 0, spread)
+	local upperL = body * swung(mirrored(SHOULDER, -1), -0.75 * up, armL, -spread)
+	local upperR = body * swung(SHOULDER, 0.35 * up, armR, spread)
 	local lowerL = upperL * around(mirrored(ELBOW, -1), elbowL, 0, 0)
 	local lowerR = upperR * around(ELBOW, elbowR, 0, 0)
 	local thighL = around(mirrored(HIP, -1), legL, 0, 0)
@@ -109,6 +123,7 @@ function Pose.at(
 		RightUpperArm = upperR,
 		RightLowerArm = lowerR,
 		RightHand = lowerR,
+		Phone = lowerR,
 		LeftUpperLeg = thighL,
 		LeftLowerLeg = shinL,
 		LeftFoot = shinL,

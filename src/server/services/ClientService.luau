@@ -19,6 +19,7 @@ local Bands = require(Shared:WaitForChild("clients"):WaitForChild("Bands") :: Mo
 local City = require(Shared:WaitForChild("city"):WaitForChild("City") :: ModuleScript) :: any
 local Encore = require(Shared:WaitForChild("clients"):WaitForChild("Encore") :: ModuleScript) :: any
 local Fit = require(Shared:WaitForChild("clients"):WaitForChild("Fit") :: ModuleScript) :: any
+local Route = require(Shared:WaitForChild("clients"):WaitForChild("Route") :: ModuleScript) :: any
 local Robux = require(Shared:WaitForChild("robux"):WaitForChild("Robux") :: ModuleScript) :: any
 local Session = require(Shared:WaitForChild("clients"):WaitForChild("Session") :: ModuleScript) :: any
 local Site = require(Shared:WaitForChild("plot"):WaitForChild("Site") :: ModuleScript) :: any
@@ -34,6 +35,7 @@ local styleConfig = require(config:WaitForChild("styles") :: ModuleScript) :: an
 local lib = script.Parent.Parent:WaitForChild("lib")
 local ClientFigures = require(lib:WaitForChild("ClientFigures") :: ModuleScript) :: any
 local ClientGroup = require(lib:WaitForChild("ClientGroup") :: ModuleScript) :: any
+local FanCrowd = require(lib:WaitForChild("FanCrowd") :: ModuleScript) :: any
 local Guard = require(lib:WaitForChild("Guard") :: ModuleScript) :: any
 local Net = require(lib:WaitForChild("Net") :: ModuleScript) :: any
 local RateLimit = require(lib:WaitForChild("RateLimit") :: ModuleScript) :: any
@@ -53,7 +55,7 @@ local TUTORIAL_ARCHETYPE = "solo_acoustic"
 local NOT_FIT = { GEAR = "NOT_SERVABLE", INPUT = "NO_INPUT", SPEAKER = "NO_SPEAKER", POWER = "NO_SOCKET" }
 
 -- `npc` speaks for the client, `group` is who walks around in the world (ClientGroup).
-type Guest = { npc: any, group: any, place: number } -- place in the Green Room (clients/Route)
+type Guest = { npc: any, group: any, place: number, special: boolean } -- place in the Green Room (clients/Route)
 -- `patch`: what the technician still has to do for this client, nil before they looked at it.
 -- `since`: when they were let in.
 type Active = {
@@ -70,6 +72,7 @@ type PlayerClients = {
 	guests: { [number]: Guest },
 	active: { [string]: Active }, -- by studio
 	deskFree: number, -- when the receptionist has time again
+	crowd: any?, -- people who follow the special band that is here (lib/FanCrowd)
 }
 
 -- A special band is on its way to the line, has played, or went home without playing.
@@ -238,18 +241,49 @@ local function freePlace(st: PlayerClients): number
 	return place
 end
 
+-- The people who came to see a special band go home.
+local function sendCrowdHome(player: Player, st: PlayerClients)
+	local crowd = st.crowd
+	st.crowd = nil
+	if crowd then
+		FanCrowd.leave(crowd, blocksOf(SaveService.get(player)))
+	end
+end
+
+-- Some of the town's people who are not on this plot already, in any order.
+local function passersBy(st: PlayerClients): { any }
+	local busy: { [string]: boolean } = {}
+	for _, list in { st.guests :: any, st.active :: any } do
+		for _, entry in list do
+			for _, id in entry.group.ids do
+				busy[id] = true
+			end
+		end
+	end
+	local list = {}
+	for _, npc in npcList do
+		if not busy[npc.id] then
+			table.insert(list, chance:NextInteger(1, #list + 1), npc)
+		end
+	end
+	return list
+end
+
 -- A client who does not get a studio goes home.
 local function sendAway(player: Player, st: PlayerClients, id: number)
 	local guest = st.guests[id]
 	st.guests[id] = nil
 	if guest then
 		ClientGroup.leave(guest.group, blocksOf(SaveService.get(player)))
+		if guest.special then
+			sendCrowdHome(player, st)
+		end
 	end
 end
 
 -- A client walks to its place in the studio, or to a better one if the gear moved, and is seated once it
 -- gets there.
-local function walkIn(player: Player, st: PlayerClients, active: Active)
+local function walkIn(player: Player, st: PlayerClients, active: Active, head: number?)
 	local data = SaveService.get(player)
 	local studioId = active.session.studioId
 	local studio = EconomyService.context().studios[studioId]
@@ -258,7 +292,7 @@ local function walkIn(player: Player, st: PlayerClients, active: Active)
 	if not (data and studio and site) then
 		return
 	end
-	ClientGroup.toStudio(active.group, studio, site, Site.blocks(sites), gearIn(data, studioId))
+	ClientGroup.toStudio(active.group, studio, site, Site.blocks(sites), gearIn(data, studioId), head)
 	if active.session.state == "waiting" then
 		task.delay(comingIn(active.group), function()
 			if states[player] == st and st.active[studioId] == active and comingIn(active.group) < 0.05 then
@@ -280,6 +314,9 @@ local function clearActive(player: Player, studioId: string)
 	local data = SaveService.get(player)
 	local studio = EconomyService.context().studios[studioId]
 	ClientGroup.leave(active.group, blocksOf(data), studio, if data then gearIn(data, studioId) else nil)
+	if Bands.gradeOf(active.archetype.id) then
+		sendCrowdHome(player, st)
+	end
 end
 
 -- How well a client's studio is wired right now.
@@ -353,14 +390,28 @@ local function accept(
 	}
 	Sessions.open(st.active, active)
 	data.stats.accepted += 1
-	walkIn(player, st, active)
+	local crowd, site = st.crowd, Site.find(Site.list(data.studios), studioId)
+	if guest.special and crowd and site then
+		-- From their seats to the door, with everybody watching.
+		local seat, blocks = Route.queue(guest.place), blocksOf(data)
+		local way = Route.toStudio(seat, site, {}, {}, blocks)
+		table.insert(way, 1, seat)
+		table.remove(way) -- the last one is inside
+		FanCrowd.follow(crowd, way, blocks)
+		walkIn(player, st, active, FanCrowd.AHEAD_TO_STUDIO)
+	else
+		walkIn(player, st, active)
+	end
 	return true, nil, nil
 end
 
-local function start(active: Active): (boolean, string?)
+local function start(player: Player, st: PlayerClients, active: Active): (boolean, string?)
 	local ok, err = Session.start(active.session, os.clock(), active.archetype.sessionSeconds)
 	if ok then
 		ClientGroup.setPlaying(active.group, true)
+		if Bands.gradeOf(active.archetype.id) then
+			sendCrowdHome(player, st) -- the door is closed, the red light is on
+		end
 	end
 	return ok, err
 end
@@ -428,7 +479,7 @@ local function receptionist(
 				not stillWiring
 				and Actions.isReady(evaluation)
 				and evaluation.signalScore >= active.archetype.targetSignal
-				and start(active)
+				and start(player, st, active)
 			then
 				st.deskFree = now + Actions.workOf(data, EconomyService.context(), "receptionist")
 				return true
@@ -462,10 +513,19 @@ local function welcome(player: Player, st: PlayerClients, w: any, plotIndex: num
 	local people = peopleOf(st, w.archetypeId, w.id)
 	local grade = Bands.gradeOf(w.archetypeId)
 	local show = if grade then { grade = grade, name = archetypes[w.archetypeId].displayName } else nil
-	local group = ClientGroup.new(plotIndex, people, w.id % 2 + 1, show)
+	local side, blocks = w.id % 2 + 1, blocksOf(SaveService.get(player))
+	local group = ClientGroup.new(plotIndex, people, side, show)
 	local place = freePlace(st)
-	ClientGroup.toQueue(group, place, blocksOf(SaveService.get(player)))
-	st.guests[w.id] = { npc = people[1].npc, group = group, place = place }
+	if grade then
+		-- The word has got round: people line their way before they come out of the station.
+		sendCrowdHome(player, st)
+		local station = Route.approach(plotIndex, side)
+		local way = Route.toPoint(station[1], Route.lounge, station, blocks)
+		table.insert(way, 1, station[1])
+		st.crowd = FanCrowd.new(plotIndex, grade.id, passersBy(st), group.figures[1], side, way, blocks)
+	end
+	ClientGroup.toQueue(group, place, blocks, false, if grade then FanCrowd.AHEAD else nil)
+	st.guests[w.id] = { npc = people[1].npc, group = group, place = place, special = grade ~= nil }
 	w.arrivedAt = now + comingIn(group) -- patience starts once they sit
 	TelemetryService.note(player, "came", w.archetypeId)
 	tellBand(player, "came", w.archetypeId)
@@ -639,7 +699,7 @@ local function onStart(player: Player, studio: unknown)
 		Net.remote("ActionResult"):FireClient(player, "start", false, "NOT_READY")
 		return
 	end
-	local ok, err = start(active)
+	local ok, err = start(player, st, active)
 	Net.remote("ActionResult"):FireClient(player, "start", ok, err)
 	if ok then
 		TelemetryService.note(player, "started", os.clock() - active.since)
@@ -755,6 +815,7 @@ function ClientService.init()
 			guests = {},
 			active = Sessions.new(),
 			deskFree = 0,
+			crowd = nil,
 		}
 		push(player)
 	end)
