@@ -21,6 +21,7 @@ local world = script.Parent.Parent:WaitForChild("world")
 local GearPreview = require(world:WaitForChild("GearPreview") :: ModuleScript) :: any
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
+local Pointer = require(world:WaitForChild("Pointer") :: ModuleScript) :: any
 local Room = require(world:WaitForChild("Room") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
 
@@ -62,7 +63,7 @@ local MESSAGES: { [string]: string } = {
 	GONE = "That client already left.",
 	BAD_STATE = "Not now.",
 	NOT_HERE = "Your client is still walking in.",
-	NOT_READY = "Not everything reaches the speaker yet. Tap Suggest connection.",
+	NOT_READY = "Not everything reaches the speaker yet. Tap Suggest.",
 	SOLD_OUT = "They are all sold. There will be no more of these.",
 	OFFLINE = "The sale did not go through, and you paid nothing. Try again.",
 	ONE_PER_VISIT = "They sell one piece per visit.",
@@ -288,12 +289,14 @@ function PlacementController.begin(itemId: string, near: any?)
 	placing = p
 	p.closeUpBefore = host.setCloseUp(true)
 	showState(p)
-	HudController.hint(
-		"place",
-		if UserInputService.TouchEnabled
-			then "Drag it where you want it, then tap Place."
-			else "Move the mouse, press R to turn, click to place."
-	)
+	if not HudController.isTeaching() then
+		HudController.hint(
+			"place",
+			if Pointer.isMouse()
+				then "Move the mouse, press R to turn, click to place."
+				else "Drag it where you want it, then tap Place."
+		)
+	end
 end
 
 -- The pointer is over what this ray hits.

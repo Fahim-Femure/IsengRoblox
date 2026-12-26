@@ -2,6 +2,8 @@
 -- What the tutorial says and points at right now (GDD 9, D52). The server knows which step the player is on
 -- (Tutorial.current); this breaks the step down by what is on their screen, so that there is always one thing to
 -- do next, and that thing is lit up. Pure: the client collects the facts and draws the marker.
+local Words = require("./Words")
+
 export type Port = { deviceId: string, portId: string }
 
 export type Needed = { id: string, defId: string, name: string, section: string } -- id, section: config/store
@@ -16,6 +18,7 @@ export type Facts = {
 	holding: Port?, -- one end of a cable is in this port, the other in the player's hand
 	placing: boolean, -- a piece of gear is in the player's hand
 	building: boolean, -- a studio is
+	mouse: boolean?, -- the player points with a mouse, not with a finger (client/world/Pointer)
 	canBuild: boolean, -- the plot in front of the player is free
 	panel: "none" | "gear" | "clients" | "build" | "other", -- the list on screen
 	section: string?, -- the section of the store that is open
@@ -30,12 +33,14 @@ export type Facts = {
 export type Step = { id: string, done: number?, of: number? }
 
 -- ui: a key on the screen by name (GuideController knows where it is), `of` = which one of several.
--- item: something in the store. cable: from one port to the other. port: only the end that is left.
+-- item: something in the store. cable: from one port to the other. port: only the end that is left. ghost: the studio
+-- in the player's hand.
 export type Target =
 	{ kind: "ui", name: string, of: string? }
 	| { kind: "item", id: string }
 	| { kind: "cable", from: Port, to: Port }
 	| { kind: "port", at: Port }
+	| { kind: "ghost" }
 
 export type Guide = { text: string, target: Target? }
 
@@ -86,6 +91,12 @@ end
 function steps.build_studio(f: Facts): Guide
 	if f.inStore then
 		return go(f, "First you need a studio.", "Home")
+	elseif f.building and f.mouse then
+		-- What is in the hand follows the mouse, so it could never reach a key on the screen: a click puts it down.
+		return {
+			text = "Put your first studio anywhere on your plot. R turns it, a click builds it there.",
+			target = { kind = "ghost" },
+		}
 	elseif f.building then
 		return ui(
 			"Put your first studio anywhere on your plot. Turn it if you like, then tap Place.",
@@ -137,8 +148,10 @@ end
 function steps.place_gear(f: Facts): Guide
 	if f.inStore then
 		return go(f, "You have everything!", "Home")
+	elseif f.placing and f.mouse then
+		return say("Move it where you like it. R turns it, a click puts it down.")
 	elseif f.placing then
-		return ui("Move it where you like it, then tap Place.", "Place")
+		return ui("Drag it where you like it, then tap Place.", "Place")
 	elseif f.panel == "gear" then
 		return ui("Tap Place all and it is set up, or tap a piece to choose its spot yourself.", "PlaceAll")
 	end
@@ -222,6 +235,9 @@ function Guide.next(step: Step, f: Facts): Guide
 	end
 	if step.done and step.of and not (step.id == "place_gear" and f.inStore) then
 		guide.text = string.format("%s (%d/%d)", guide.text, step.done, step.of)
+	end
+	if f.mouse then
+		guide.text = Words.forMouse(guide.text)
 	end
 	return guide
 end
