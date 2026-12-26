@@ -37,6 +37,11 @@ function AdminService.isAdmin(player: Player): boolean
 	})
 end
 
+-- They have Cash without end right now.
+function AdminService.isUnlimited(player: Player): boolean
+	return wallets[player] ~= nil
+end
+
 local function giveBack(player: Player)
 	local data, before = SaveService.get(player), wallets[player]
 	wallets[player] = nil
@@ -153,8 +158,10 @@ local commands: { [string]: Command } = {
 	},
 	collect = {
 		rebuild = true,
-		run = function(_, data)
-			return if Admin.collectAll(data, os.time()) == 0 then "NOTHING" else nil
+		run = function(player, data)
+			-- Two players in a test get two numbers, or they could not trade the same piece.
+			local serial = math.abs(player.UserId) % 40 + 1
+			return if Admin.collectAll(data, os.time(), serial) == 0 then "NOTHING" else nil
 		end,
 	},
 	ready = {

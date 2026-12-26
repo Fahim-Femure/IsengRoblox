@@ -1,9 +1,8 @@
 --!strict
 -- Who may buy an Encore case, and what stands on the Encore Stage (D56). A case is a paid random item: Roblox says
--- for whom those are not allowed (PolicyService), and until it has said so, they are not. The purchase window is
+-- for whom those are not allowed (lib/Policy), and until it has said so, they are not. The purchase window is
 -- opened from here, so a screen cannot ask for one it should not have. PurchaseService pays out.
 local MarketplaceService = game:GetService("MarketplaceService")
-local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -13,12 +12,11 @@ local Robux = require(Shared:WaitForChild("robux"):WaitForChild("Robux") :: Modu
 local lib = script.Parent.Parent:WaitForChild("lib")
 local Guard = require(lib:WaitForChild("Guard") :: ModuleScript) :: any
 local Net = require(lib:WaitForChild("Net") :: ModuleScript) :: any
+local Policy = require(lib:WaitForChild("Policy") :: ModuleScript) :: any
 local RateLimit = require(lib:WaitForChild("RateLimit") :: ModuleScript) :: any
 local EconomyService = require(script.Parent:WaitForChild("EconomyService") :: ModuleScript) :: any
 local PlotService = require(script.Parent:WaitForChild("PlotService") :: ModuleScript) :: any
 local SaveService = require(script.Parent:WaitForChild("SaveService") :: ModuleScript) :: any
-
-local TRIES, WAIT_SECONDS = 5, 4
 
 -- "yes" and "no" as Roblox said, "unknown" until then.
 export type Allowed = "yes" | "no" | "unknown"
@@ -28,24 +26,15 @@ local CaseService = {}
 local allowed: { [Player]: Allowed } = {}
 
 local function ask(player: Player)
-	for i = 1, TRIES do
-		local ok, policy = pcall(function()
-			return PolicyService:GetPolicyInfoForPlayerAsync(player)
-		end)
-		if not player.Parent then
-			return
-		elseif
-			ok
-			and typeof(policy) == "table"
-			and typeof(policy.ArePaidRandomItemsRestricted) == "boolean"
-		then
-			allowed[player] = if policy.ArePaidRandomItemsRestricted then "no" else "yes"
-			EconomyService.push(player)
-			return
-		end
-		task.wait(WAIT_SECONDS * i)
+	local verdict = Policy.verdict(player, "ArePaidRandomItemsRestricted", false)
+	if not player.Parent then
+		return
+	elseif verdict == "unknown" then
+		warn("[CaseService] Roblox did not say whether " .. player.UserId .. " may buy paid random items")
+		return
 	end
-	warn("[CaseService] Roblox did not say whether " .. player.UserId .. " may buy paid random items")
+	allowed[player] = verdict
+	EconomyService.push(player)
 end
 
 local function answer(player: Player, ok: boolean, err: string?)

@@ -163,8 +163,8 @@ return function(T)
 
 		T.it("collects one piece of every band, once", function()
 			local data = fresh()
-			T.eq(Admin.collectAll(data, 100), #Bands.list)
-			T.eq(Admin.collectAll(data, 100), 0)
+			T.eq(Admin.collectAll(data, 100, 3), #Bands.list)
+			T.eq(Admin.collectAll(data, 100, 3), 0)
 			T.truthy(next(data.collection.shown) ~= nil)
 		end)
 
@@ -175,7 +175,7 @@ return function(T)
 			Admin.furnish(data, ctx)
 			Admin.giveCables(data, ctx)
 			Admin.hireAll(data, ctx)
-			Admin.collectAll(data, 100)
+			Admin.collectAll(data, 100, 3)
 			Admin.addCash(data, 1e6)
 			local before = { data.cash, #data.inventory.items, data.stats.sessions }
 			local pieces, placed = 0, {}

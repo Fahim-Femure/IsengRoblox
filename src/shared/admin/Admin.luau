@@ -192,15 +192,16 @@ function Admin.furnish(data: any, ctx: any): number
 	return ready
 end
 
--- One piece of gear of every special band. Returns how many are new.
-function Admin.collectAll(data: any, time: number): number
+-- One piece of gear of every special band, with a number that is not a real one: they are marked, and never traded in
+-- the live game (trade/Swap). Returns how many are new.
+function Admin.collectAll(data: any, time: number, serial: number): number
 	local new = 0
 	for _, band in Bands.list do
 		local owned = false
 		for _, item in data.collection.items do
 			owned = owned or item.band == band.id
 		end
-		local key = if owned then nil else Collection.add(data.collection, band.id, 1, time)
+		local key = if owned then nil else Collection.add(data.collection, band.id, serial, time, true)
 		if key then
 			Collection.show(data.collection, key, nil)
 			new += 1

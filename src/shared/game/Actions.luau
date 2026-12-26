@@ -1,7 +1,7 @@
 --!strict
 -- Player actions on save data (M1 wave B): buy, place, unplace, connect, disconnect, and building
 -- a studio's signal graph from what is placed. Pure: no Instances, no remotes. Server services call
--- these after validating the request; they are the only code that changes a player's data.
+-- these after validating the request; with admin/Admin and trade/Swap they are the only code that changes a player's data.
 local Acoustics = require("../studio/Acoustics")
 local Arrange = require("../studio/Arrange")
 local Bands = require("../clients/Bands")
@@ -25,6 +25,7 @@ local Stock = require("../studio/Stock")
 local Studios = require("../studio/Studios")
 local Rent = require("../clients/Rent")
 local Style = require("../clients/Style")
+local Swap = require("../trade/Swap")
 local Types = require("../types")
 local Wiring = require("../signal/Wiring")
 local decorList = require("../config/decor")
@@ -67,6 +68,7 @@ export type ActionError =
 	| "NOT_READY_TO_MOVE"
 	| "NOTHING_LOOSE"
 	| "NO_ROOM"
+	| "TRADE_SAVING"
 	| Collection.ShowError
 	| Layout.LayoutError
 	| Site.SiteError
@@ -485,6 +487,8 @@ end
 function Actions.moveProblem(data: any, ctx: Context, cityId: string): ActionError?
 	if not table.find(City.choices(data.city), cityId) then
 		return "UNKNOWN_ITEM"
+	elseif Swap.isBusy(data) then
+		return "TRADE_SAVING" -- the Cash on its way is that of this city
 	elseif not Actions.canMove(data, ctx) then
 		return "NOT_READY_TO_MOVE"
 	end
@@ -529,7 +533,7 @@ function Actions.bandGearCost(data: any, bandId: string): number?
 	if not grade then
 		return nil
 	end
-	local price = if next(data.collection.items) == nil then grade.firstPrice or grade.price else grade.price
+	local price = if data.collection.started then grade.price else grade.firstPrice or grade.price
 	return price * Scale.of(data)
 end
 

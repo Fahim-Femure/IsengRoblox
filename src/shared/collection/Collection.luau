@@ -2,14 +2,21 @@
 -- The gear a player bought from special bands (GDD 16.2, 16.4): numbered pieces that are only for show, on
 -- the pedestals in front of the plot. Plain tables with string keys, so all of it saves as it is.
 --
--- Pure. Only game/Actions changes a player's collection. Where a number comes from: server/lib/SerialBook.
+-- Pure. Only game/Actions, trade/Swap and admin/Admin change a player's collection. Where a number comes from:
+-- server/lib/SerialBook.
 local config = require("../config/bands")
 local plot = require("../config/plot")
 
-export type Item = { band: string, serial: number, at: number } -- at: os.time() when it was bought
+export type Item = {
+	band: string,
+	serial: number,
+	at: number, -- os.time() when it was bought
+	bound: boolean?, -- out of the admin tools: its number is none of SerialBook, so it is never traded
+}
 export type State = {
 	items: { [string]: Item }, -- by key: band id and number, the same nowhere else in the game
 	shown: { [string]: string }, -- slot -> key
+	started: boolean, -- has had a piece, whether it is still here or not: the first one costs less
 }
 export type Entry = { key: string, band: string, serial: number, slot: number? }
 export type ShowError = "NOT_OWNED" | "WRONG_PEDESTAL" | "NO_PEDESTAL"
@@ -42,7 +49,7 @@ for i, band in config.list do
 end
 
 function Collection.new(): State
-	return { items = {}, shown = {} }
+	return { items = {}, shown = {}, started = false }
 end
 
 function Collection.keyOf(bandId: string, serial: number): string
@@ -69,13 +76,28 @@ function Collection.slotOf(state: State, key: string): number?
 end
 
 -- Adds a piece. Returns its key, or nil if that cannot be.
-function Collection.add(state: State, bandId: string, serial: number, at: number): string?
+function Collection.add(state: State, bandId: string, serial: number, at: number, bound: boolean?): string?
 	local key = Collection.keyOf(bandId, serial)
 	if not bandById[bandId] or state.items[key] then
 		return nil
 	end
-	state.items[key] = { band = bandId, serial = serial, at = at }
+	state.items[key] = { band = bandId, serial = serial, at = at, bound = bound }
+	state.started = true
 	return key
+end
+
+-- Takes a piece out of the collection, and off its pedestal.
+function Collection.take(state: State, key: string): Item?
+	local item = state.items[key]
+	Collection.hide(state, key)
+	state.items[key] = nil
+	return item
+end
+
+-- Puts in a piece that was somewhere else before, as it is. Also one of a band this server does not know.
+function Collection.put(state: State, item: Item)
+	state.items[Collection.keyOf(item.band, item.serial)] = item
+	state.started = true
 end
 
 -- Whether a piece of this band may stand there: the mythical one in the pool, the others on pedestals.
@@ -153,6 +175,25 @@ function Collection.value(state: State): number
 	return total
 end
 
+-- A piece as a save has it, or nil if it cannot be one.
+function Collection.readItem(raw: any): Item?
+	if typeof(raw) ~= "table" then
+		return nil
+	end
+	local band, serial, at = raw.band, raw.serial, raw.at
+	if
+		typeof(band) == "string"
+		and typeof(serial) == "number"
+		and serial >= 1
+		and serial <= MAX_SERIAL
+		and serial == math.floor(serial)
+	then
+		local when = if typeof(at) == "number" and at == at then math.clamp(at, 0, MAX_AT) else 0
+		return { band = band, serial = serial, at = when, bound = if raw.bound == true then true else nil }
+	end
+	return nil
+end
+
 -- What a save holds, without what cannot be right. A piece of a band this server does not know stays in the
 -- save: older servers go on for a while after an update, and must not cost anybody a piece.
 function Collection.restore(raw: any): State
@@ -162,22 +203,13 @@ function Collection.restore(raw: any): State
 	end
 	if typeof(raw.items) == "table" then
 		for key, item in raw.items do
-			if typeof(key) == "string" and typeof(item) == "table" then
-				local band, serial, at = item.band, item.serial, item.at
-				if
-					typeof(band) == "string"
-					and typeof(serial) == "number"
-					and serial >= 1
-					and serial <= MAX_SERIAL
-					and serial == math.floor(serial)
-					and key == Collection.keyOf(band, serial)
-				then
-					local when = if typeof(at) == "number" and at == at then math.clamp(at, 0, MAX_AT) else 0
-					state.items[key] = { band = band, serial = serial, at = when }
-				end
+			local read = Collection.readItem(item)
+			if read and key == Collection.keyOf(read.band, read.serial) then
+				state.items[key] = read
 			end
 		end
 	end
+	state.started = raw.started == true or next(state.items) ~= nil
 	if typeof(raw.shown) == "table" then
 		for slot, key in raw.shown do
 			local at = if typeof(slot) == "string" then tonumber(slot) else nil

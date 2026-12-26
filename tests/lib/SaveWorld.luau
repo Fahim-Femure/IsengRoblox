@@ -100,6 +100,7 @@ function SaveWorld.new(): any
 	local world: any = {
 		down = false, -- true: every DataStore call fails
 		failNext = 0, -- how many of the next calls fail
+		trouble = nil, -- (key) -> "fail" (nothing happens), "lost" (it happens, the answer does not come) or nil
 		saved = {}, -- key -> what is stored
 		topics = {}, -- MessagingService topic -> listeners
 	}
@@ -110,24 +111,37 @@ function SaveWorld.new(): any
 		return entry and entry.Data
 	end
 
-	local dataStore = {
-		UpdateAsync = function(_, key: string, transform: any)
-			fakeTask.wait(LATENCY)
-			if world.failNext > 0 then
-				world.failNext -= 1
-				error("502: one failed call")
+	local function updateAsync(server: any, key: string, transform: any)
+		local function live()
+			if server.dead then
+				coroutine.yield() -- nothing that runs on it goes on
 			end
-			if world.down then
-				error("502: API Services rejected request with error. HTTP 502 (Bad Gateway)")
-			end
-			local value = transform(copy(world.saved[key]))
-			if value == nil then
-				return nil
-			end
-			world.saved[key] = copy(value)
-			return copy(value), { Version = "1" }
-		end,
-	}
+		end
+		live()
+		fakeTask.wait(LATENCY)
+		live()
+		local trouble = world.trouble and world.trouble(key, server)
+		live()
+		if trouble == "fail" then
+			error("502: a failed call")
+		end
+		if world.failNext > 0 then
+			world.failNext -= 1
+			error("502: one failed call")
+		end
+		if world.down then
+			error("502: API Services rejected request with error. HTTP 502 (Bad Gateway)")
+		end
+		local value = transform(copy(world.saved[key]))
+		if value == nil then
+			return nil
+		end
+		world.saved[key] = copy(value)
+		if trouble == "lost" then
+			error("504: the answer got lost")
+		end
+		return copy(value), { Version = "1" }
+	end
 
 	function world.server(jobId: string): any
 		local server: any = { notices = {}, kicked = {} }
@@ -152,7 +166,11 @@ function SaveWorld.new(): any
 			ServerScriptService = node("ServerScriptService"),
 			DataStoreService = {
 				GetDataStore = function()
-					return dataStore
+					return {
+						UpdateAsync = function(_, key: string, transform: any)
+							return updateAsync(server, key, transform)
+						end,
+					}
 				end,
 			},
 			MessagingService = {
@@ -240,6 +258,20 @@ function SaveWorld.new(): any
 		server.SaveService.init()
 		server.SaveService.start()
 
+		-- The machine is gone: no last save, no answer, and its players are free to join elsewhere.
+		function server.crash()
+			server.dead = true
+		end
+
+		-- A module of server/lib as this server has it. `roblox`: services it needs besides the ones above.
+		function server.lib(name: string, roblox: { [string]: any }): any
+			for key, value in roblox do
+				services[key] = value
+			end
+			modules[name] = load("src/server/lib/" .. name .. ".luau", environment)
+			return modules[name]
+		end
+
 		-- Another real service of the game on this server. `fakes`: every module it requires that is not
 		-- plain logic, by name; `roblox`: Roblox services besides the ones above.
 		function server.service(name: string, fakes: { [string]: any }, roblox: { [string]: any }): any
@@ -268,6 +300,7 @@ function SaveWorld.new(): any
 		function server.join(userId: number): any
 			local player: any =
 				{ UserId = userId, Name = "P" .. userId, Parent = players, CharacterAdded = signal() }
+			player.DisplayName = player.Name
 			function player:Kick(message: string)
 				server.kicked[userId] = message
 				server.leave(player)

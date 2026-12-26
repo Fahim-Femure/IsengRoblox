@@ -25,6 +25,9 @@
 --   RequestBonus(bonusId)             the next level of a bonus, for Brand Equity
 --   RequestCase(caseId)               opens Roblox's window for an Encore case, if this player may buy one
 --   RequestStage(itemId, on)          puts what came out of a case on the Encore Stage, or takes it off
+--   RequestTrade(action, a?, b?)      trading with another player (GDD 16.3): "watch"(on) the list of players,
+--                                     "invite"(user id), "answer"(yes), and at the table "piece"(key, on),
+--                                     "cash"(amount), "ready"(on), "sure", "leave"
 --   RequestAdmin(command, value?)     the admin tools (admin/Admin); ignored from anybody else
 -- Server -> client:
 --   SignalState(studioId, snapshot)   wiring + signal score of one studio
@@ -35,10 +38,12 @@
 --                                     "bandGear" sends the key of the piece as the last one, "move"
 --                                     the Brand Equity earned; "placeAll" how many were placed and how many found
 --                                     no room ({ placed, left }); "robux" and "boostOver" the key of a pass
---                                     or product (config/robux); "case" what was in an Encore case; "admin"
+--                                     or product (config/robux); "case" what was in an Encore case; "trade" what the player
+--                                     got, or the name of who does not want to; "admin"
 --                                     the command that was done
 --   ClientState(state)                waiting clients + the one in each studio (active, a list)
 --   TutorialState(step?)              current tutorial step, nil when done
+--   TradeState(state)                 whether this player can trade, who asks them, who is there, and their table
 --   BandOffer(offer?)                 what a special band sells, nil when there is no offer
 --   PlotState(state)                  choosing = pick a plot; granted = starting Cash just received
 --   SaveNotice(kind)                  loading or saving fails, or works again (messages.save)
@@ -81,6 +86,8 @@ export type RemoteName =
 	| "RequestRoof"
 	| "RequestCase"
 	| "RequestStage"
+	| "RequestTrade"
+	| "TradeState"
 
 local NAMES: { RemoteName } = {
 	"RequestConnect",
@@ -121,6 +128,8 @@ local NAMES: { RemoteName } = {
 	"RequestRoof",
 	"RequestCase",
 	"RequestStage",
+	"RequestTrade",
+	"TradeState",
 }
 
 return NAMES

@@ -330,6 +330,7 @@ return function(T)
 			function economy.push(player)
 				log.state = pushing(player, server.SaveService.get(player)).cases
 			end
+			server.lib("Policy", { PolicyService = { GetPolicyInfoForPlayerAsync = policy } })
 			server.service("CaseService", {
 				Cases = Cases,
 				Robux = Robux,
@@ -368,7 +369,6 @@ return function(T)
 				},
 				SaveService = server.SaveService,
 			}, {
-				PolicyService = { GetPolicyInfoForPlayerAsync = policy },
 				MarketplaceService = {
 					PromptProductPurchase = function(_, _, productId)
 						table.insert(log.prompts, productId)
