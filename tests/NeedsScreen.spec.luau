@@ -511,6 +511,34 @@ return function(T)
 			T.eq(#s.sent, before)
 		end)
 
+		T.it("in the Music Store nobody is in one of their studios: the key goes there", function()
+			local s = screen()
+			s.tell(player(DUO))
+			local here = {
+				id = 1,
+				archetypeId = "solo_acoustic",
+				name = "Ana",
+				studioId = "garage_booth",
+				state = "seated",
+			}
+			s.waiting({}, { here })
+			T.eq(s.hud.banner.title, "Ana is here")
+			s.hud.inStore = true
+			s.waiting({}, { here })
+			T.eq(s.hud.banner.title, "Ana needs cables")
+			T.eq(s.hud.banner.away, true)
+			s.hud.pressStart()
+			T.eq(s.went[#s.went], "garage_booth")
+			here.state, here.remaining = "playing", 9
+			s.waiting({}, { here })
+			T.eq(s.hud.banner.title, "Ana is playing", "still shown there")
+			-- In the opening it is the tutorial that says how to get home.
+			s.hud.teaching = true
+			here.state, here.remaining = "seated", nil
+			s.waiting({}, { here })
+			T.eq(s.hud.banner.title, "Ana is here")
+		end)
+
 		T.it("the opening goes through the list, without the quick key", function()
 			local s = screen()
 			s.hud.teaching = true

@@ -563,6 +563,12 @@ end
 
 -- State ----------------------------------------------------------------------------
 
+local function tellListeners()
+	for _, callback in signalListeners do
+		task.spawn(callback)
+	end
+end
+
 function HudController.setClientsCount(count: number)
 	hud.waiting = count
 	if parts then
@@ -693,6 +699,7 @@ function HudController.setInStore(on: boolean)
 	if hud.inStore ~= on then
 		hud.inStore = on
 		queueBuild()
+		tellListeners() -- the banner speaks of all studios while the player is away
 	end
 end
 
@@ -808,9 +815,7 @@ end
 function HudController.setSignal(signal: { studioId: string, score: number, goal: number }?)
 	hud.signal = signal
 	renderStudios()
-	for _, callback in signalListeners do
-		task.spawn(callback)
-	end
+	tellListeners()
 end
 
 -- The player's studios and what goes on in them (HudView.StudioKey).
@@ -832,7 +837,7 @@ function HudController.currentStudio(): string?
 	return hud.signal and hud.signal.studioId
 end
 
--- Its signal score and goal; `onSignal` fires when they change.
+-- Its signal score and goal; `onSignal` fires when they change, and when the player goes into the Music Store or out.
 function HudController.signal(): (number, number)
 	local signal = hud.signal
 	if signal then

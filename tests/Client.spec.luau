@@ -357,6 +357,7 @@ return function(T)
 			env.task.defer = function(run, ...)
 				run(...)
 			end
+			env.task.spawn = env.task.defer
 			local Hud = env.require("client/controllers/HudController")
 			Hud.init()
 			Hud.setTutorial(STEP)
@@ -471,7 +472,12 @@ return function(T)
 			T.contains(texts(box), "Place it")
 			Offline.tap(box:FindFirstChild("Upgrade", true))
 			T.eq(pressed, 1)
+			local told = 0
+			Hud.onSignal(function()
+				told += 1
+			end)
 			Hud.setInStore(true)
+			T.eq(told, 1, "the banner of the clients looks again")
 			box = root.Parent:FindFirstChild("Root"):FindFirstChild("Banners"):FindFirstChild("Tutorial")
 			T.eq(box.Visible, true)
 			T.contains(texts(box), "Go home")

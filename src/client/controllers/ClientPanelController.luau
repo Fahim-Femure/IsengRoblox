@@ -446,7 +446,10 @@ end
 -- One key for the whole round (D69): let somebody in, start them, and the same in every other studio, without a list and
 -- without walking there.
 local function updateBanner()
-	local current, teaching = HudController.currentStudio(), HudController.isTeaching()
+	local teaching = HudController.isTeaching()
+	-- In the Music Store the player is in none of their studios, whichever was on the screen last.
+	local isAway = HudController.isInStore() and not teaching
+	local current = if isAway then nil else HudController.currentStudio()
 	local guests = {}
 	for _, a in clientState.active do
 		if a.studioId == current or not teaching then
@@ -465,7 +468,10 @@ local function updateBanner()
 	local banner: any = nil
 	act = nil
 	if not next_ then
-		banner = nil
+		local a = if isAway then clientIn(HudController.currentStudio()) else nil
+		if a then
+			banner, act = bannerHere(a) -- how far the song is
+		end
 	elseif next_.kind == "here" then
 		banner, act = bannerHere(next_.guest.client)
 	elseif next_.kind == "offer" then
@@ -482,7 +488,7 @@ local function updateBanner()
 		}
 		act = function()
 			accepted[w.id] = true
-			remote("RequestAccept"):FireServer(w.id, current)
+			remote("RequestAccept"):FireServer(w.id, HudController.currentStudio())
 			refreshOffers()
 			updateBanner()
 		end
