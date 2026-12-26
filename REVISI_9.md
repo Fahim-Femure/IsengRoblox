@@ -31,7 +31,7 @@ Temuannya ada di `AUDIT_PEMAIN.md`; nomor di bawah mengikuti nomor di sana. Caba
 Upgrade sesudahnya, kalau masih sempat: musik dan suasana saat sesi, suara kecil untuk ketukan dan uang (memakai suara bawaan Roblox), dan menjual alat.
 
 ## Hasil
-Selesai 27 Des 2026 dalam sebelas commit di `revisi-9`. Dari 35 temuan: 30 selesai, 2 sebagian (B2, C14), 3 belum (B1, E1, E2). Status per nomor ada di `AUDIT_PEMAIN.md`, alasannya di D69. 852 tes lulus.
+Selesai 27 Des 2026 dalam dua belas commit di `revisi-9`, ditambah dua commit dokumen. Dari 35 temuan: 30 selesai, 2 sebagian (B2, C14), 3 belum (B1, E1, E2). Status per nomor ada di `AUDIT_PEMAIN.md`, alasannya di D69. 852 tes lulus.
 
 ### Yang ditambahkan di luar temuan audit
 | Upgrade | Isi |
@@ -47,8 +47,10 @@ Selesai 27 Des 2026 dalam sebelas commit di `revisi-9`. Dari 35 temuan: 30 seles
 - Pemain baru di PC (1366 × 768): dari memilih plot sampai bayaran pertama, dengan klik dan tarikan sungguhan. Kelima kabel masuk.
 - Layar HP tiruan (800 × 360): membangun, menata, menarik kabel, mengisi ruang kedua.
 - Dua pemain: dua plot, undangan, dan meja trade.
-- Akhir game: kelima studio dengan karyawan dan band istimewa, 60 gambar per detik, lalu pindah kota.
+- Akhir game, dicapai dengan menu Admin: kelima studio dengan karyawan dan band istimewa, 60 gambar per detik di PC, lalu pindah kota.
 - Tidak ada error dari game di Output.
+
+**Belum dicoba:** HP sungguhan, simpan dan muat (API Studio mati), pembelian Robux, dan lebih dari dua pemain.
 
 ### Yang perlu dilihat pemilik
 1. Main sebagai pemain baru, sampai Practice Room terisi. Apakah kotak di atas layar terasa membantu, atau terlalu ramai?
