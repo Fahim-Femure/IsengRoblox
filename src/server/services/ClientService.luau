@@ -67,6 +67,7 @@ type Active = {
 	patch: { any }?,
 	failed: number,
 	warned: boolean?, -- the player knows that nothing is connected
+	eager: boolean?, -- the start was asked for while they walk in
 }
 type PlayerClients = {
 	queue: any,
@@ -201,6 +202,7 @@ local function push(player: Player)
 			studioId = studioId,
 			state = a.session.state, -- "waiting" = walking in
 			remaining = Session.remaining(a.session, now),
+			eager = a.eager,
 		})
 	end
 	Net.remote("ClientState"):FireClient(player, { waiting = waiting, active = active })
@@ -309,6 +311,9 @@ local function sendAway(player: Player, st: PlayerClients, id: number)
 	end
 end
 
+local start: (player: Player, st: PlayerClients, active: Active) -> (boolean, string?)
+local soundsRight: (data: any, a: Active) -> boolean
+
 -- A client walks to its place in the studio, or to a better one if the gear moved, and is seated once it
 -- gets there.
 local function walkIn(player: Player, st: PlayerClients, active: Active, head: number?)
@@ -325,6 +330,11 @@ local function walkIn(player: Player, st: PlayerClients, active: Active, head: n
 		task.delay(comingIn(active.group), function()
 			if states[player] == st and st.active[studioId] == active and comingIn(active.group) < 0.05 then
 				if Session.seat(active.session) then
+					local now_ = SaveService.get(player)
+					if active.eager and now_ and soundsRight(now_, active) then
+						start(player, st, active)
+					end
+					active.eager = nil
 					push(player)
 				end
 			end
@@ -350,6 +360,12 @@ end
 -- How well a client's studio is wired right now.
 local function evaluateActive(data: any, a: Active): any
 	return Actions.evaluate(data, EconomyService.context(), a.session.studioId, requirementOf(a.archetype))
+end
+
+-- Everything they play is heard, and well enough for them.
+function soundsRight(data: any, a: Active): boolean
+	local evaluation = evaluateActive(data, a)
+	return Actions.isReady(evaluation) and evaluation.signalScore >= a.archetype.targetSignal
 end
 
 local function settle(player: Player, data: any, a: Active)
@@ -433,7 +449,7 @@ local function accept(
 	return true, nil, nil
 end
 
-local function start(player: Player, st: PlayerClients, active: Active): (boolean, string?)
+function start(player: Player, st: PlayerClients, active: Active): (boolean, string?)
 	local ok, err = Session.start(active.session, os.clock(), active.archetype.sessionSeconds)
 	if ok then
 		ClientGroup.setPlaying(active.group, true)
@@ -500,14 +516,8 @@ local function receptionist(
 	for _, studio in Studios.owned(data.studios) do
 		local active = st.active[studio.id]
 		if active and active.session.state == "seated" then
-			local evaluation = evaluateActive(data, active)
 			local stillWiring = wiring and not (active.patch and #active.patch == 0)
-			if
-				not stillWiring
-				and Actions.isReady(evaluation)
-				and evaluation.signalScore >= active.archetype.targetSignal
-				and start(player, st, active)
-			then
+			if not stillWiring and soundsRight(data, active) and start(player, st, active) then
 				st.deskFree = now + Actions.workOf(data, EconomyService.context(), "receptionist")
 				return true
 			end
@@ -723,7 +733,11 @@ local function onStart(player: Player, studio: unknown)
 		return
 	end
 	if active.session.state == "waiting" then
-		Net.remote("ActionResult"):FireClient(player, "start", false, "NOT_HERE")
+		-- Asked for on their way in: they start as soon as they are there, if it sounds right then.
+		local ok = data.stats.sessions > 0 and soundsRight(data, active)
+		active.eager = ok or nil
+		Net.remote("ActionResult"):FireClient(player, "start", ok, if ok then nil else "NOT_HERE")
+		push(player)
 		return
 	end
 	-- The first session teaches wiring, so it only starts once the studio works.

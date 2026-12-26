@@ -51,6 +51,9 @@ export type StudioKey = {
 export type ClientBanner = {
 	title: string,
 	hint: string?,
+	here: boolean?, -- about the client in the studio on the screen
+	offer: boolean?, -- about somebody who could come in
+	away: boolean?, -- about a client in another studio who needs cables
 	ready: boolean?,
 	walking: boolean?, -- not in the studio yet
 	progress: number?, -- 0..1 while playing
@@ -621,10 +624,17 @@ function HudView.studios(
 end
 
 function HudView.bannerKind(b: ClientBanner): string
-	return if b.progress then "playing" elseif b.walking then "walking" elseif b.ready then "ready" else "setup"
+	return if b.progress
+		then "playing"
+		elseif b.offer then "offer"
+		elseif b.away then "away"
+		elseif b.ready then "ready"
+		elseif b.walking then "walking"
+		else "setup"
 end
 
--- The active client: what to do, or how far the song is. Returns a function that updates it in place
+-- The active client: what to do, or how far the song is; or the next one who could come in, or one in another studio.
+-- Returns a function that updates it in place
 -- as long as its kind stays the same.
 function HudView.clientBanner(
 	parent: Instance,
@@ -670,7 +680,7 @@ function HudView.clientBanner(
 	if kind == "walking" then
 		return fill -- nothing to start yet
 	end
-	local ready = kind == "ready"
+	local ready = kind ~= "setup"
 	local b, face = Theme.key(
 		frame,
 		"StartSession",
@@ -680,7 +690,8 @@ function HudView.clientBanner(
 	)
 	b.Position = UDim2.fromOffset(px(w - 119), px(7))
 	b.Size = UDim2.fromOffset(px(112), px(KEY_H))
-	centered(face, "Start session", "item", if ready then color.ink else color.text)
+	local words = if kind == "offer" then "Accept" elseif kind == "away" then "Go there" else "Start session"
+	centered(face, words, "item", if ready then color.ink else color.text)
 	b.Activated:Connect(function()
 		Theme.pop(b)
 		start()

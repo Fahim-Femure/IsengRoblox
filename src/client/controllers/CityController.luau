@@ -156,8 +156,8 @@ local function confirm(cityId: string, sure: boolean)
 		},
 		{
 			tag = { text = "KEEP", color = color.accent, ink = color.ink },
-			text = "Bonuses and band gear",
-			sub = "Also what stands on your pedestals, and the bands you met.",
+			text = "Bonuses, band gear, Encore",
+			sub = "Also your pedestals and your stage, the bands you met, and all you bought with Robux.",
 		},
 		{
 			tag = { text = "GET", color = color.good, ink = color.ink },

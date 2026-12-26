@@ -67,7 +67,7 @@ end
 local function screen()
 	local gui = roblox.Instance.new("ScreenGui")
 	gui.AbsoluteSize = roblox.Vector2.new(1280, 720)
-	local sent, listening, said, went = {}, {}, {}, {}
+	local sent, listening, said, went, answers = {}, {}, {}, {}, {}
 	local hud = { inStore = false }
 	local env = Offline.new({
 		HudController = setmetatable({
@@ -95,6 +95,12 @@ local function screen()
 			onClients = function(callback)
 				hud.openClients = callback
 			end,
+			onStartSession = function(callback)
+				hud.pressStart = callback
+			end,
+			isTeaching = function()
+				return hud.teaching == true
+			end,
 		}, {
 			__index = function()
 				return function() end
@@ -112,8 +118,9 @@ local function screen()
 			watch = function()
 				hud.watched = #sent -- before anything is asked for
 			end,
-			signalOf = function()
-				return 0, 55
+			signalOf = function(id)
+				local signal = hud.signals and hud.signals[id] or { hud.score or 0, 55 }
+				return signal[1], signal[2]
 			end,
 		},
 		PlacementController = {
@@ -158,6 +165,9 @@ local function screen()
 			OnClientEvent = {
 				Connect = function(_, callback)
 					listening[name] = callback
+					if name == "ActionResult" then
+						table.insert(answers, callback)
+					end
 				end,
 			},
 		}
@@ -179,6 +189,11 @@ local function screen()
 	end
 	function s.waiting(list, active)
 		listening.ClientState({ waiting = list, active = active or {} })
+	end
+	function s.answer(...)
+		for _, callback in answers do
+			callback(...)
+		end
 	end
 	-- The key of the row that begins with `text`.
 	function s.key(text)
@@ -431,6 +446,80 @@ return function(T)
 			s.tell(cosy)
 			s.waiting({}, { here })
 			T.eq(s.hud.banner.hint, "Signal 60, goal 55")
+		end)
+
+		T.it("one key does the whole round: in, start, and the next one (D69)", function()
+			local s = screen()
+			local function active(id, archetypeId, studioId, state, eager)
+				return {
+					id = id,
+					archetypeId = archetypeId,
+					name = "Ana",
+					studioId = studioId,
+					state = state,
+					eager = eager,
+					remaining = if state == "playing" then 12 else nil,
+				}
+			end
+			s.tell(player(DUO))
+			local ava, duo = waiting(1, "solo_acoustic", "Ava"), waiting(2, "garage_duo", "Leo")
+			s.waiting({ ava, duo })
+			T.eq(s.hud.banner.title, "Garage Duo", "whoever pays most")
+			T.truthy(string.find(s.hud.banner.hint, "^Pays [%d%.K]+ %(Practice%)$"), s.hud.banner.hint)
+			T.eq(s.hud.banner.offer, true)
+			s.hud.pressStart()
+			T.eq(table.concat(s.sent[1], " "), "RequestAccept 2 garage_booth")
+			T.eq(s.hud.banner.title, "Ava, Solo Acoustic", "not the same one twice")
+			s.hud.pressStart()
+			T.eq(table.concat(s.sent[2], " "), "RequestAccept 1 garage_booth")
+			T.eq(s.hud.banner, nil)
+			-- Refused: they can be asked in again.
+			s.answer("accept", false, "BUSY")
+			T.eq(s.hud.banner.offer, true)
+			-- Both are on their way, and the cables are fine in both studios.
+			s.hud.score, s.hud.signals = 60, { garage_booth = { 60, 55 }, practice_room = { 60, 50 } }
+			local a, b =
+				active(1, "solo_acoustic", "garage_booth", "waiting"),
+				active(2, "garage_duo", "practice_room", "waiting")
+			s.waiting({}, { a, b })
+			T.eq(s.hud.banner.title, "Ana is walking in")
+			T.eq(s.hud.banner.ready, true)
+			s.hud.pressStart()
+			T.eq(table.concat(s.sent[3], " "), "RequestStartSession garage_booth")
+			s.waiting({}, { active(1, "solo_acoustic", "garage_booth", "waiting", true), b })
+			T.eq(s.hud.banner.title, "Garage Duo is walking in")
+			T.eq(s.hud.banner.hint, "In the Practice Room")
+			s.hud.pressStart()
+			T.eq(table.concat(s.sent[4], " "), "RequestStartSession practice_room", "from here")
+			-- Somebody elsewhere without cables: the way there.
+			s.hud.signals.practice_room = { 10, 50 }
+			s.waiting({}, {
+				active(1, "solo_acoustic", "garage_booth", "playing"),
+				active(2, "garage_duo", "practice_room", "seated"),
+			})
+			T.eq(s.hud.banner.title, "Garage Duo needs cables")
+			T.eq(s.hud.banner.away, true)
+			local before = #s.sent
+			s.hud.pressStart()
+			T.eq(s.went[#s.went], "practice_room")
+			T.eq(#s.sent, before)
+			-- Nothing to do: how far the song is.
+			s.waiting({}, { active(1, "solo_acoustic", "garage_booth", "playing") })
+			T.eq(s.hud.banner.title, "Ana is playing")
+			T.truthy(s.hud.banner.progress)
+			s.hud.pressStart()
+			T.eq(#s.sent, before)
+		end)
+
+		T.it("the opening goes through the list, without the quick key", function()
+			local s = screen()
+			s.hud.teaching = true
+			s.tell(player(DUO))
+			s.waiting({ waiting(1, "solo_acoustic", "Ava") })
+			T.eq(s.hud.banner, nil)
+			s.hud.teaching = false
+			s.waiting({ waiting(1, "solo_acoustic", "Ava") })
+			T.eq(s.hud.banner.offer, true)
 		end)
 
 		T.it("the key of a studio without gear says so", function()

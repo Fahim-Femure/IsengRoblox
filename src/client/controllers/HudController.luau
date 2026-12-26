@@ -751,7 +751,7 @@ end
 
 -- Somebody is in the studio on the screen, or on the way there, and does not play yet.
 function HudController.hasClient(): boolean
-	return hud.banner ~= nil and hud.banner.progress == nil
+	return hud.banner ~= nil and hud.banner.here == true and hud.banner.progress == nil
 end
 
 function HudController.isPicking(): boolean
