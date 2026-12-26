@@ -485,7 +485,7 @@ function BuildController.openList()
 		local at = state.sites[studioId]
 		table.insert(rows, {
 			text = "Your " .. Studios.def(studioId).displayName,
-			gain = if (at.income or 0) > 0 then "+" .. Money.rate(at.income) .. " Cash/s" else nil,
+			gain = if (at.income or 0) > 0 then "Up to " .. Money.rate(at.income) .. " Cash/s" else nil,
 			sub = "Everything in it moves along",
 			model = UiModels.studio(Studios.typeOf(studioId)),
 			button = "Move",

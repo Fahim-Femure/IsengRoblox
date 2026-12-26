@@ -182,9 +182,22 @@ function Icons.draw(
 	return f
 end
 
--- An icon across a whole frame that is `pixels` large, for signs in the world.
+-- The flat drawing of an icon; some only exist as a sticker.
+local function flatOf(name: string): any?
+	return IconArt[name] or IconArt[FLAT[name]]
+end
+
+function Icons.isFlat(name: string): boolean
+	return flatOf(name) ~= nil
+end
+
+-- An icon across a whole frame that is `pixels` large, for signs in the world. One without a flat drawing stays empty
+-- (audit D2).
 function Icons.fill(frame: GuiObject, name: string, main: Color3, pixels: number)
-	paint(frame, IconArt[name], { main = main, ground = groundFor(main), edge = INK }, pixels, false)
+	local art = flatOf(name)
+	if art then
+		paint(frame, art, { main = main, ground = groundFor(main), edge = INK }, pixels, false)
+	end
 end
 
 -- A socket seen from the front, with the ring in the colour of its connector (config/portStyles).

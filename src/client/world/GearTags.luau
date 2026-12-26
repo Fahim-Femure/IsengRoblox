@@ -42,4 +42,9 @@ function GearTags.lookInto(studio: Instance?)
 	end
 end
 
+-- The studio that is seen in the close-up.
+function GearTags.studio(): Instance?
+	return shown
+end
+
 return GearTags

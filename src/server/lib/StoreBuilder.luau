@@ -185,9 +185,7 @@ local function buildShell()
 		local high = Vector3.new(0, ridge, -middle)
 		local slope = CFrame.lookAt((low + high) / 2, high)
 		local length = (high - low).Magnitude
-		local pane = ghost(
-			part("RoofGlass", Vector3.new(48, 0.15, length), DESIGN * slope, GLASS, Enum.Material.Glass)
-		)
+		local pane = ghost(part("RoofGlass", Vector3.new(48, 0.15, length), DESIGN * slope, GLASS))
 		pane.Transparency = 0.72
 		pane.CanQuery = false
 		for x = -20, 20, 4 do
@@ -233,9 +231,7 @@ local function buildHall()
 	local x = h.x0
 	for _, glass in { { 12, 20 }, { 28, 36 }, { 44, 52 } } do
 		lot("RoofRim", CHARCOAL, x, top, h.z0, glass[1], top + 0.6, h.z1)
-		local pane = ghost(
-			lot("RoofGlass", GLASS, glass[1], top + 0.2, h.z0, glass[2], top + 0.4, h.z1, Enum.Material.Glass)
-		)
+		local pane = ghost(lot("RoofGlass", GLASS, glass[1], top + 0.2, h.z0, glass[2], top + 0.4, h.z1))
 		pane.Transparency = 0.6
 		pane.CanQuery = false
 		for z = h.z0 + 11, h.z1 - 6, 11 do
@@ -422,7 +418,8 @@ local function buildFront()
 		lot("WindowBase", BRICK, x, 0, 16, x + 16, 2, 18, Enum.Material.Brick)
 		lot("WindowLedge", AMBER, x - 0.3, 2, 15.6, x + 16.3, 2.4, 18)
 		lot("WindowBar", CHARCOAL, x + 7.8, 2.4, 16.4, x + 8.2, 12, 16.8)
-		local pane = lot("WindowGlass", GLASS, x, 2.4, 16.5, x + 16, 12, 16.6, Enum.Material.Glass)
+		-- Not Enum.Material.Glass: Roblox draws no writing behind that, and every sign in here is one (audit D1).
+		local pane = lot("WindowGlass", GLASS, x, 2.4, 16.5, x + 16, 12, 16.6)
 		pane.Transparency = 0.8
 		pane.CastShadow = false
 	end
@@ -624,6 +621,8 @@ local function sign(
 	block:SetAttribute("SignDark", dark)
 end
 
+-- So high that it does not fill the screen of somebody who stands next to it (audit D7).
+local CASHIER_Y = 13.2
 local function buildSigns()
 	for _, section in store.sections do
 		if section.sign then
@@ -641,11 +640,12 @@ local function buildSigns()
 	-- Over the counter, to be read from the door and from inside.
 	local c = store.cashier
 	for _, turn in { 0, 180 } do
-		sign({ c.x, 9.6, c.z }, turn, 9.4, "Cashier", "store", "#F2A33A", true)
+		sign({ c.x, CASHIER_Y, c.z }, turn, 9.4, "Cashier", "cash", "#F2A33A", true)
 	end
 	for _, dx in { -3.6, 3.6 } do
 		local x = c.x + dx - HALF
-		ghost(rod(DESIGN, "SignRod", CHARCOAL, Vector3.new(x, 10.6, -c.z), Vector3.new(x, 16.4, -c.z), 0.08))
+		local low = Vector3.new(x, CASHIER_Y + 1, -c.z)
+		ghost(rod(DESIGN, "SignRod", CHARCOAL, low, Vector3.new(x, 16.4, -c.z), 0.08))
 	end
 	local middle = (DOORWAY[1] + DOORWAY[2]) / 2
 	sign({ middle, DOOR_HIGH + 1.6, 58.7 }, 0, 10, "Instrument Hall", "guitar", "#F2A33A", true)
