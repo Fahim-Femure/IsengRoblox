@@ -8,9 +8,9 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catalog = require(Shared:WaitForChild("signal"):WaitForChild("Catalog") :: ModuleScript) :: any
 local Fame = require(Shared:WaitForChild("clients"):WaitForChild("Fame") :: ModuleScript) :: any
-local Fit = require(Shared:WaitForChild("clients"):WaitForChild("Fit") :: ModuleScript) :: any
 local Assign = require(Shared:WaitForChild("clients"):WaitForChild("Assign") :: ModuleScript) :: any
 local Bands = require(Shared:WaitForChild("clients"):WaitForChild("Bands") :: ModuleScript) :: any
+local Needs = require(Shared:WaitForChild("studio"):WaitForChild("Needs") :: ModuleScript) :: any
 local Quote = require(Shared:WaitForChild("clients"):WaitForChild("Quote") :: ModuleScript) :: any
 local Rent = require(Shared:WaitForChild("clients"):WaitForChild("Rent") :: ModuleScript) :: any
 local Style = require(Shared:WaitForChild("clients"):WaitForChild("Style") :: ModuleScript) :: any
@@ -37,6 +37,7 @@ local archetypes: { [string]: any } = Bands.directory
 local clientState: any = { waiting = {}, active = {} }
 local panelOpen = false
 local lastWaitingIds: { [number]: boolean } = {}
+local empty: { [string]: boolean } = {} -- studios nobody can play in, they lack gear
 
 local endsAt: { [string]: number } = {} -- local clock time the session in a studio ends
 
@@ -84,17 +85,10 @@ local function ownStudios(): { any }
 	return list
 end
 
--- Why no studio is fit for a client, in a few words.
-local function whyNot(defIds: { string }, archetype: any): string
-	local verdict, defId = Fit.check(defIds, archetype)
-	if verdict == "INPUT" and defId then
-		return "no input for the " .. catalog.devices[defId].displayName
-	elseif verdict == "SPEAKER" then
-		return "no speaker"
-	elseif verdict == "POWER" then
-		return "no free socket"
-	end
-	return "missing gear"
+-- What a studio lacks for a client, by name.
+local function lacks(defIds: { string }, archetype: any): string
+	local words = Needs.words(Needs.missing(defIds, archetype) or {}, defIds)
+	return if words == "" then "needs other gear" else "needs " .. words
 end
 
 local function styleOf(studioId: string?): string?
@@ -143,7 +137,7 @@ local function whereText(
 	end
 	local better = Assign.better(rooms, archetype, place.studioId)
 	if better then
-		return string.format("To %s. %s: %s", name, shortName(better), whyNot(gear[better], archetype))
+		return string.format("To %s. %s %s", name, shortName(better), lacks(gear[better], archetype))
 	end
 	return "To " .. name
 end
@@ -247,10 +241,11 @@ local function render()
 		if archetype then
 			local place = places[w.id]
 			local studioId, verdict = place.studioId, place.verdict
-			local offered = if verdict == "OK" then studioId else nil
+			-- Where they would play, also if they have to wait for it: what they pay depends on it.
+			local offered = if verdict ~= "UNFIT" then studioId else nil
 			local where = ""
 			if verdict == "UNFIT" then
-				where = "\n" .. whyNot(gear[studioId] or {}, archetype)
+				where = "\n" .. shortName(studioId) .. " " .. lacks(gear[studioId] or {}, archetype)
 			elseif several then
 				where = "\n" .. whereText(place, w.holds == true, rooms, gear, archetype)
 			end
@@ -290,9 +285,12 @@ local function render()
 				hurry = not w.walking and leaves <= HURRY_SECONDS,
 				sub = needsText(archetype) .. where .. (if verdict == "OK" and several then match else ""),
 				model = UiModels.npc(w.name, w.archetypeId),
-				button = if verdict == "BUSY" then "Busy" else "Accept",
+				button = if verdict == "BUSY"
+					then "Busy"
+					elseif verdict == "UNFIT" then "Not yet"
+					else "Accept",
 				mark = if verdict == "OK" then "PanelAccept" else nil,
-				enabled = verdict ~= "BUSY" and studioId ~= nil,
+				enabled = verdict == "OK" and studioId ~= nil,
 				onClick = function()
 					Panel.close()
 					panelOpen = false
@@ -374,7 +372,8 @@ end
 local function updateStudios()
 	local list = {}
 	for _, studio in ownStudios() do
-		local key: any = { id = studio.id, name = studio.short, status = "free" }
+		local key: any =
+			{ id = studio.id, name = studio.short, status = if empty[studio.id] then "empty" else "free" }
 		local a = clientIn(studio.id)
 		local left, progress = nil, 0
 		if a then
@@ -482,8 +481,15 @@ function ClientPanelController.start()
 		remote("RequestStartSession"):FireServer(HudController.currentStudio())
 	end)
 	HudController.onStudio(WiringController.visit)
-	HudController.onSignal(updateBanner)
-	StateController.onChanged(updateStudios)
+	HudController.onSignal(update) -- the keys of the studios say the same as the banner
+	StateController.onChanged(function()
+		local _, gear = ownRooms()
+		empty = {}
+		for studioId, defIds in gear do
+			empty[studioId] = not Needs.serves(defIds)
+		end
+		updateStudios()
+	end)
 	HudController.onClients(function()
 		panelOpen = true
 		render()

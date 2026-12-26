@@ -25,6 +25,7 @@ export type Player = {
 	shop: { { id: string, needed: boolean } },
 	priceCut: number?, -- share they pay less (city/City)
 	priceScale: number?, -- how many times as much things cost in their city
+	wanted: { [string]: string }?, -- what an empty studio of theirs still needs (studio/Needs): its name, by device
 }
 
 local Store = {}
@@ -110,6 +111,16 @@ function Store.sectionFor(x: number, z: number): Section?
 	return Store.sectionAt(x, z) or (if distance < store.near then Store.sectionOf(item.id) else nil)
 end
 
+-- The item that is this device or this piece of decor.
+function Store.byRef(ref: string): Item?
+	for _, item in everything.items do
+		if item.ref == ref then
+			return item
+		end
+	end
+	return nil
+end
+
 function Store.sectionOf(itemId: string): Section?
 	for _, section in store.sections do
 		for _, item in section.items do
@@ -176,7 +187,7 @@ function Store.stateOf(item: Item, player: Player, justBought: string?, count: n
 			return "needed"
 		end
 	end
-	return "buy"
+	return if player.wanted and player.wanted[item.ref or ""] then "needed" else "buy"
 end
 
 -- What is good about an item, in a few words: the largest thing on its card after the name.
@@ -190,7 +201,8 @@ function Store.note(item: Item, player: Player, state: ItemState, count: number?
 	if state == "soon" then
 		return "In a later update"
 	elseif state == "needed" then
-		return "For your first client"
+		local room = player.wanted and player.wanted[item.ref or ""]
+		return if room then "For your " .. room else "For your first client"
 	elseif state == "short" then
 		return "Price " .. Money.short(Store.price(item, player, count))
 	elseif state == "locked" then

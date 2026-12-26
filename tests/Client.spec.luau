@@ -4,6 +4,7 @@
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 
+local Needs = require("../src/shared/studio/Needs")
 local Offline = require("./lib/Offline")
 
 local STATE = {
@@ -386,6 +387,36 @@ return function(T)
 			T.eq(root:FindFirstChild("Banners"):FindFirstChild("Tutorial").Visible, false)
 			Hud.setPlacing(nil)
 			T.eq(root:FindFirstChild("Banners"):FindFirstChild("Tutorial").Visible, true)
+		end)
+
+		T.it("a room to fill is a goal in the Music Store too, the next building is not", function()
+			local Hud, root = placing(true, { 1366, 768 })
+			Hud.setPlacing(nil)
+			Hud.setTutorial(nil)
+			local box = root:FindFirstChild("Banners"):FindFirstChild("Tutorial")
+			local pressed = 0
+			Hud.onUpgrade(function()
+				pressed += 1
+			end)
+			Hud.setGoal({
+				title = "Fill the Practice Room",
+				value = "It is all in your Inventory",
+				good = true,
+				key = "Place it",
+				keyInStore = "Go home",
+			})
+			T.eq(box.Visible, true)
+			T.contains(texts(box), "Fill the Practice Room")
+			T.contains(texts(box), "Place it")
+			Offline.tap(box:FindFirstChild("Upgrade", true))
+			T.eq(pressed, 1)
+			Hud.setInStore(true)
+			box = root.Parent:FindFirstChild("Root"):FindFirstChild("Banners"):FindFirstChild("Tutorial")
+			T.eq(box.Visible, true)
+			T.contains(texts(box), "Go home")
+			T.notContains(texts(box), "Place it")
+			Hud.setGoal({ name = "Band Room", price = 16000, cash = 10, ready = false })
+			T.eq(box.Visible, false)
 		end)
 	end)
 
@@ -1307,6 +1338,9 @@ return function(T)
 			fakes.StateController = {
 				get = function()
 					return state
+				end,
+				needs = function()
+					return if state.tutorialDone then Needs.goal(state) else nil
 				end,
 				onChanged = function(callback)
 					table.insert(changed, callback)

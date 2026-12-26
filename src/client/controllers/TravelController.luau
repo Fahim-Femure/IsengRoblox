@@ -112,6 +112,15 @@ local function ride(place: any)
 	end
 end
 
+-- Rides to one of the places without the list (NeedsController).
+function TravelController.go(id: string)
+	for _, place in PLACES do
+		if place.id == id then
+			ride(place)
+		end
+	end
+end
+
 function TravelController.close()
 	TravelView.close(HudController.gui())
 end
@@ -146,11 +155,7 @@ function TravelController.open()
 	end
 	TravelView.open(HudController.gui(), cards, function(id: string)
 		TravelController.close()
-		for _, place in PLACES do
-			if place.id == id then
-				ride(place)
-			end
-		end
+		TravelController.go(id)
 	end, TravelController.close)
 end
 

@@ -15,6 +15,7 @@ local Fit = require("../clients/Fit")
 local Graph = require("../signal/Graph")
 local Inventory = require("../studio/Inventory")
 local Layout = require("../studio/Layout")
+local Needs = require("../studio/Needs")
 local Quests = require("../quests/Quests")
 local Robux = require("../robux/Robux")
 local Satisfaction = require("../clients/Satisfaction")
@@ -736,6 +737,39 @@ end
 
 export type PlacedAll = { placed: number, left: number } -- left: found no room
 
+-- The oldest first.
+local function byNumber(itemIds: { string })
+	table.sort(itemIds, function(a, b)
+		return Inventory.numberOf(a) < Inventory.numberOf(b)
+	end)
+end
+
+-- Puts these pieces into a studio, next to `placed` that were put there before.
+local function putAll(
+	data: any,
+	ctx: Context,
+	studio: Types.StudioDef,
+	loose: { string },
+	placed: number
+): (PlacedAll?, ActionError?)
+	byNumber(loose)
+	local defIds = {}
+	for i = 1, math.min(#loose, ctx.economy.placeMost) do
+		defIds[i] = data.inventory.items[loose[i]].defId
+	end
+	local left = #loose
+	for i, spot in Arrange.spots(studio, defIds, gearIn(data, studio.id, nil)) do
+		if Actions.place(data, ctx, loose[i], studio.id, spot.x, spot.z, spot.r) then
+			placed += 1
+			left -= 1
+		end
+	end
+	if placed == 0 then
+		return nil, "NO_ROOM"
+	end
+	return { placed = placed, left = left }, nil
+end
+
 -- Puts everything from the inventory into a studio (studio/Arrange), or only what is in one section of it
 -- (config/gearSections). What stands there stays where it is.
 function Actions.placeAll(
@@ -763,24 +797,34 @@ function Actions.placeAll(
 	if #loose == 0 and placed == 0 then
 		return nil, "NOTHING_LOOSE"
 	end
-	table.sort(loose, function(a, b)
-		return Inventory.numberOf(a) < Inventory.numberOf(b)
-	end)
-	local defIds = {}
-	for i = 1, math.min(#loose, ctx.economy.placeMost) do
-		defIds[i] = data.inventory.items[loose[i]].defId
+	return putAll(data, ctx, studio, loose, placed)
+end
+
+-- The same with only what the studio still lacks for the client it is meant for (studio/Needs).
+function Actions.fill(data: any, ctx: Context, studioId: string): (PlacedAll?, ActionError?)
+	local studio = ctx.studios[studioId]
+	if not studio or not studioUnlocked(data, studioId) then
+		return nil, "STUDIO_LOCKED"
 	end
-	local left = #loose
-	for i, spot in Arrange.spots(studio, defIds, gearIn(data, studioId, nil)) do
-		if Actions.place(data, ctx, loose[i], studioId, spot.x, spot.z, spot.r) then
-			placed += 1
-			left -= 1
+	local ids: { string }, defIds: { string } = {}, {}
+	for itemId, item in data.inventory.items do
+		if ctx.catalog.devices[item.defId] and not item.spot then
+			table.insert(ids, itemId)
 		end
 	end
-	if placed == 0 then
-		return nil, "NO_ROOM"
+	byNumber(ids)
+	for i, itemId in ids do
+		defIds[i] = data.inventory.items[itemId].defId
 	end
-	return { placed = placed, left = left }, nil
+	local archetype = Needs.clientOf(studio)
+	local loose: { string } = {}
+	for _, i in if archetype then Needs.choose(Actions.placedDefs(data, studioId), defIds, archetype) else {} do
+		table.insert(loose, ids[i])
+	end
+	if #loose == 0 then
+		return nil, "NOTHING_LOOSE"
+	end
+	return putAll(data, ctx, studio, loose, 0)
 end
 
 -- Take an item back into the player's gear, unplugging its cables. Returns the studio it stood in.

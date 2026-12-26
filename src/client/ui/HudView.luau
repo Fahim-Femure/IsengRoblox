@@ -31,12 +31,16 @@ local TILE_MIN_H = 60
 -- The studios of the player as a row of keys above the left column (M2 K2).
 HudView.STUDIOS_H = 48
 local STUDIO_W, STUDIO_GAP = 67, 3
-local STUDIOS_MAX_W = 243 -- then the row can be pushed to the side; half a key shows that there is more
-function HudView.studiosWidth(count: number): number
-	return math.min(count * (STUDIO_W + STUDIO_GAP) - STUDIO_GAP, STUDIOS_MAX_W)
+local STUDIOS_LEAST_W = 243 -- of a row that is longer; it can be pushed to the side, and half a key shows that
+
+-- `room`: how wide it may be where there is more space than that.
+function HudView.studiosWidth(count: number, room: number?): number
+	local most = math.max(STUDIOS_LEAST_W, room or 0)
+	return math.min(count * (STUDIO_W + STUDIO_GAP) - STUDIO_GAP, most)
 end
 
-export type StudioStatus = "free" | "walking" | "setup" | "ready" | "playing"
+-- empty: nobody can play there, it lacks gear.
+export type StudioStatus = "free" | "empty" | "walking" | "setup" | "ready" | "playing"
 export type StudioKey = {
 	id: string,
 	name: string,
@@ -522,12 +526,14 @@ HudView.BANNER_H = 62
 
 local STUDIO_TEXT: { [string]: string } = {
 	free = "Free",
+	empty = "Needs gear",
 	walking = "Coming in",
 	setup = "Low signal",
 	ready = "Ready",
 }
 local STUDIO_COLOR: { [string]: Color3 } = {
 	free = color.textMuted,
+	empty = color.warn,
 	walking = color.textMuted,
 	setup = color.warn,
 	ready = color.accent,
@@ -536,6 +542,7 @@ local STUDIO_COLOR: { [string]: Color3 } = {
 -- The same on the cream key of the studio on screen.
 local STUDIO_INK: { [string]: Color3 } = {
 	free = color.inkMuted,
+	empty = color.badInk,
 	walking = color.inkMuted,
 	setup = color.badInk,
 	ready = color.goodInk,
@@ -547,10 +554,11 @@ function HudView.studios(
 	parent: Instance,
 	list: { StudioKey },
 	current: string?,
-	pick: (studioId: string) -> ()
+	pick: (studioId: string) -> (),
+	width: number?
 ): (list: { StudioKey }) -> ()
 	local gap, h = STUDIO_GAP, HudView.STUDIOS_H
-	local room = HudView.studiosWidth(#list)
+	local room = width or HudView.studiosWidth(#list)
 	local w = math.max(STUDIO_W, (room - (#list - 1) * gap) / #list)
 	local whole = #list * (w + gap) - gap
 	local holder: Instance = parent
@@ -711,7 +719,7 @@ function HudView.tutorial(parent: Instance, step: TutorialStep, w: number, press
 	return h
 end
 
--- The next room (D36): what it costs, how far the player is, and the key to build it. Returns its
+-- What to do next: a new room (D36), with what it costs and how far the player is, or an empty one to fill. Returns its
 -- height.
 export type Goal = {
 	name: string,
@@ -719,27 +727,41 @@ export type Goal = {
 	cash: number,
 	ready: boolean,
 }
+-- `key`: what is on its key. `good`: the player has all it takes. `keyInStore`: it is shown in the Music Store too, with
+-- this on its key.
+export type Task = { title: string, value: string, good: boolean, key: string?, keyInStore: string? }
 
-function HudView.goal(parent: Instance, goal: Goal, w: number, build: () -> ()): number
-	local h = if goal.ready then KEY_H + 14 else 52
+-- What the box says about the next room.
+local function taskOf(goal: Goal): Task
+	local price = if goal.price > 0 then HudView.short(goal.price) else "Free"
+	return {
+		title = "Next: " .. goal.name,
+		value = if goal.ready then price else HudView.short(goal.cash) .. " / " .. price,
+		good = goal.ready,
+		key = if goal.ready then "Build it" else nil,
+	}
+end
+
+function HudView.goal(parent: Instance, goal: Goal | Task, w: number, build: () -> ()): number
+	local task_: Task = if (goal :: any).title then goal :: any else taskOf(goal :: any)
+	local h = if task_.key then KEY_H + 14 else 52
 	local frame = Theme.box(parent, "Goal", 0, 0, w, h, color.panel, 14)
-	Theme.stroke(frame, if goal.ready then color.accent else color.line)
-	Theme.textAt(frame, "Next: " .. goal.name, "item", color.text, 14, 7, w - 28, 20)
-	local y = if goal.ready then 34 else 29
-	if goal.ready then
+	Theme.stroke(frame, if task_.key then color.accent else color.line)
+	local textW = w - 28 - (if task_.key then 112 else 0)
+	Theme.fit(Theme.textAt(frame, task_.title, "item", color.text, 14, 7, textW, 20), "item", textW)
+	local y = if task_.key then 34 else 29
+	if task_.good then
 		Icons.draw(frame, "check", 14, y + 1, 13, color.good)
 	else
 		Icons.draw(frame, "cash", 13, y - 1, 16)
 	end
-	local price = if goal.price > 0 then HudView.short(goal.price) else "Free"
-	local value = if goal.ready then price else HudView.short(goal.cash) .. " / " .. price
-	local tint = if goal.ready then color.good else color.textMuted
-	Theme.textAt(frame, value, "small", tint, 32, y - 2, widthOf(value, "small"), 18)
-	if goal.ready then
+	local tint = if task_.good then color.good else color.textMuted
+	Theme.fit(Theme.textAt(frame, task_.value, "small", tint, 32, y - 2, textW - 18, 18), "small", textW - 18)
+	if task_.key then
 		local b, face = Theme.key(frame, "Upgrade", color.accent, color.accentShade, 10)
 		b.Position = UDim2.fromOffset(px(w - 119), px(7))
 		b.Size = UDim2.fromOffset(px(112), px(KEY_H))
-		centered(face, "Build it", "item", color.ink)
+		centered(face, task_.key, "item", color.ink)
 		b.Activated:Connect(function()
 			Theme.pop(b)
 			build()

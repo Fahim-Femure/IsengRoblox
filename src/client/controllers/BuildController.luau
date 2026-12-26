@@ -24,6 +24,7 @@ local HudController = require(script.Parent:WaitForChild("HudController") :: Mod
 local HudView =
 	require(script.Parent.Parent:WaitForChild("ui"):WaitForChild("HudView") :: ModuleScript) :: any
 local Modes = require(world:WaitForChild("Modes") :: ModuleScript) :: any
+local NeedsController = require(script.Parent:WaitForChild("NeedsController") :: ModuleScript) :: any
 local OwnPlot = require(world:WaitForChild("OwnPlot") :: ModuleScript) :: any
 local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
 local Pointer = require(world:WaitForChild("Pointer") :: ModuleScript) :: any
@@ -503,7 +504,9 @@ end
 -- What the banner says is next.
 local function buildNext()
 	local g = goal
-	if not g then
+	if StateController.needs() then
+		NeedsController.press()
+	elseif not g then
 		BuildController.openList()
 	elseif g.ready then
 		BuildController.begin(g.typeId)
@@ -532,7 +535,7 @@ end
 
 local function onState(state: any)
 	goal = NextStudio.goal(state)
-	HudController.setGoal(goal)
+	HudController.setGoal(NeedsController.card(state) or goal) -- first fill what is there
 	if Panel.isOpen(TITLE) then
 		BuildController.openList()
 	end

@@ -19,6 +19,8 @@ local TelemetryService = require(script.Parent:WaitForChild("TelemetryService") 
 
 local MAX_ROOM = 100 -- studs; larger than any studio
 
+local NEEDED = "needed" -- instead of a section of the inventory: what the studio lacks (studio/Needs)
+
 local ShopService = {}
 
 local function reply(player: Player, action: string, ok: boolean, err: string?, detail: any?)
@@ -85,7 +87,7 @@ local function onUnplace(player: Player, item: unknown)
 	reply(player, "unplace", studioId ~= nil, if studioId then nil else "NOT_PLACED")
 end
 
--- "Place all" in the inventory. `section`: only this one.
+-- "Place all" in the inventory. `section`: only this one, or NEEDED.
 local function onPlaceAll(player: Player, studio: unknown, section: unknown)
 	if not RateLimit.allow(player, "RequestPlaceAll", 1, 2) then
 		return
@@ -97,7 +99,12 @@ local function onPlaceAll(player: Player, studio: unknown, section: unknown)
 	end
 	local ctx = EconomyService.context()
 	local isFirst = Actions.canSetUp(data, ctx)
-	local result, err = Actions.placeAll(data, ctx, s, only)
+	local result, err
+	if only == NEEDED then
+		result, err = Actions.fill(data, ctx, s)
+	else
+		result, err = Actions.placeAll(data, ctx, s, only)
+	end
 	if result then
 		if isFirst then
 			TelemetryService.note(player, "setUp")

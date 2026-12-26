@@ -140,7 +140,7 @@ local function renderStudios()
 		parts.studioHolder:ClearAllChildren()
 		parts.setStudios = HudView.studios(parts.studioHolder, list, current, function(studioId: string)
 			press("Studio", studioId)
-		end)
+		end, parts.studiosW)
 	else
 		parts.setStudios(list)
 	end
@@ -196,13 +196,21 @@ local function renderTutorial()
 	end
 	local step, goal = hud.tutorial, hud.goal
 	local holder = parts.tutorialHolder
-	local showGoal = step == nil and goal ~= nil and hud.picker == nil and not hud.inStore
+	local showGoal = step == nil
+		and goal ~= nil
+		and hud.picker == nil
+		and (not hud.inStore or goal.keyInStore ~= nil)
 	-- While something is in the player's hand only the tutorial speaks: it says what to do with it.
 	parts.hasTutorial = step ~= nil or (showGoal and hud.placing == nil)
 	holder.Visible = parts.hasTutorial and not messageCovers()
 	holder:ClearAllChildren()
 	if showGoal then
-		local h = HudView.goal(holder, goal, parts.bannerW, function()
+		local shown = goal
+		if hud.inStore then
+			shown = table.clone(goal)
+			shown.key = goal.keyInStore
+		end
+		local h = HudView.goal(holder, shown, parts.bannerW, function()
 			press("Upgrade", nil)
 		end)
 		holder.Size = UDim2.fromOffset(px(parts.bannerW), px(h))
@@ -237,6 +245,11 @@ function HudController.sectionRoom(): (number, number)
 	local left = math.max(8, GuiService.TopbarInset.Min.X / Theme.scale() + 6)
 	local tight = gui.AbsoluteSize.X / Theme.scale() - left - KEYS_ROOM < SECTION_W
 	return left, if tight then 8 else KEYS_ROOM
+end
+
+-- How wide the row of the studios may be, in design pixels: up to the banners in the middle of the screen.
+local function studiosRoom(size: Vector2): number
+	return (size.X / 2 - px(BANNER_W) / 2 - px(GAP) - px(MARGIN)) / Theme.scale()
 end
 
 local function build()
@@ -282,7 +295,7 @@ local function build()
 
 	-- On the left the studios, and under them the keys to the shop, the quests and new studios.
 	local leftY = topbar + gap
-	local studiosW = HudView.studiosWidth(#hud.studios)
+	local studiosW = HudView.studiosWidth(#hud.studios, studiosRoom(size))
 	p.studioHolder = Theme.box(root, "StudioKeys", 0, 0, studiosW, HudView.STUDIOS_H)
 	p.studiosW = studiosW
 	p.studioHolder.Position = UDim2.fromOffset(margin, leftY)
@@ -760,7 +773,7 @@ end
 -- The player's studios and what goes on in them (HudView.StudioKey).
 function HudController.setStudios(list: { any })
 	hud.studios = list
-	local width = HudView.studiosWidth(#list)
+	local width = HudView.studiosWidth(#list, studiosRoom(gui.AbsoluteSize))
 	if parts and (parts.hasStudios ~= (#list > 1) or parts.studiosW ~= width) then
 		queueBuild()
 	else
