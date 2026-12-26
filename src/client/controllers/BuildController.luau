@@ -31,6 +31,7 @@ local Pointer = require(world:WaitForChild("Pointer") :: ModuleScript) :: any
 local PlacementController = require(script.Parent:WaitForChild("PlacementController") :: ModuleScript) :: any
 local Prompts = require(world:WaitForChild("Prompts") :: ModuleScript) :: any
 local Room = require(world:WaitForChild("Room") :: ModuleScript) :: any
+local StaffController = require(script.Parent:WaitForChild("StaffController") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
 local StudioGhost = require(world:WaitForChild("StudioGhost") :: ModuleScript) :: any
 local Windows =
@@ -84,7 +85,7 @@ local lawnPart: BasePart? = nil
 local hand: InHand? = nil
 local watchUntil = 0 -- the view from above is still open
 local offered = false -- the first studio was put into a new player's hand
-local goal: any = nil
+local goal: any, hiring: any = nil, nil -- what the banner says is next (NextStudio, StaffController)
 
 local function remote(name: string): RemoteEvent
 	return ReplicatedStorage:WaitForChild("Remotes"):WaitForChild(name) :: RemoteEvent
@@ -508,6 +509,8 @@ local function buildNext()
 	local g = goal
 	if StateController.needs() then
 		NeedsController.press()
+	elseif hiring then
+		StaffController.open()
 	elseif not g then
 		BuildController.openList()
 	elseif g.ready then
@@ -537,7 +540,11 @@ end
 
 local function onState(state: any)
 	goal = NextStudio.goal(state)
-	HudController.setGoal(NeedsController.card(state) or goal) -- first fill what is there
+	-- First fill what is there, then somebody who helps, unless the Cash for the next room is there already.
+	hiring = if goal and goal.ready
+		then nil
+		else StaffController.card(state, if goal then goal.price else math.huge)
+	HudController.setGoal(NeedsController.card(state) or hiring or goal)
 	if Panel.isOpen(TITLE) then
 		BuildController.openList()
 	end

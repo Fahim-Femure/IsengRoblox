@@ -119,6 +119,30 @@ local function render()
 	end)
 end
 
+-- The box on the HUD (HudView.Task): who to hire next, nil if nobody is left, there is no desk yet, or they cost more
+-- than `below`.
+function StaffController.card(state: any, below: number): any?
+	if state.stage < 2 then
+		return nil
+	end
+	for _, person in staffList do
+		local known = StaffController.find(person.id)
+		if known and not known.hired and known.price < below then
+			local ready = state.cash >= known.price
+			local price = HudView.short(known.price)
+			return {
+				title = "Hire a " .. person.title,
+				value = if ready then price else HudView.short(state.cash) .. " / " .. price,
+				good = ready,
+				key = if ready then "Hire" else nil,
+			}
+		end
+	end
+	return nil
+end
+
+StaffController.open = render
+
 local function dress(desk: BasePart)
 	Prompts.new(desk, { object = "Reception", action = "Staff", reach = REACH }, render)
 end

@@ -4,6 +4,7 @@
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 
+local Bands = require("../src/shared/clients/Bands")
 local Needs = require("../src/shared/studio/Needs")
 local Offline = require("./lib/Offline")
 
@@ -525,6 +526,27 @@ return function(T)
 				lists += if child.Name == "Panel" then 1 else 0
 			end
 			T.eq(lists, 1)
+		end)
+
+		T.it("are as high as what is in them, and never higher than the screen", function()
+			local fakes = { ModelThumb = { new = function() end } }
+			local env, gui = client(fakes)
+			local fake, panels = hud(gui)
+			fakes.HudController = fake
+			local Panel = env.require("client/controllers/Panel")
+			local function high(count)
+				local rows = {}
+				for i = 1, count do
+					rows[i] = { text = "Row " .. i, sub = "x" }
+				end
+				Panel.open("List of " .. count, rows)
+				return panels:FindFirstChild("Panel").Size.Y.Offset
+			end
+			local two, four, many = high(2), high(4), high(40)
+			T.truthy(two < four and four < many)
+			T.truthy(two >= 72 + 2 * 66, "both rows can be seen")
+			T.truthy(four >= 72 + 4 * 66)
+			T.truthy(many <= 0.87 * Offline.screen.Y)
 		end)
 
 		T.it("show the Cash of a client, and keep their place when they are refreshed", function()
@@ -1485,6 +1507,9 @@ return function(T)
 			fake.onPlacer = function(callback)
 				table.insert(placers, callback)
 			end
+			fake.onUpgrade = function(callback)
+				fake.next = callback
+			end
 			fakes.ModelThumb = { new = function() end }
 			fakes.PlacementController = { cancel = function() end }
 			fakes.WiringController = { leaveCloseUp = function() end }
@@ -1529,6 +1554,9 @@ return function(T)
 					hud = fake,
 					panels = panels,
 					sent = sent,
+					pressNext = function()
+						fake.next()
+					end,
 					press = function(action)
 						for _, callback in placers do
 							callback(action)
@@ -1555,6 +1583,54 @@ return function(T)
 				T.contains(said, text)
 			end
 			T.eq(#on.sent, 0)
+		end)
+
+		T.it("what is next: fill the room, hire somebody, then the next room (audit B3, B6)", function()
+			local function person(id, price, hired)
+				return { id = id, price = price, hired = hired, on = hired, level = if hired then 1 else 0 }
+			end
+			local items = {}
+			for i, defId in Needs.recipe(Bands.directory.garage_duo) do
+				items[i] = {
+					id = "i" .. i,
+					defId = defId,
+					spot = { studio = "practice_room", x = 5, z = 5, r = 0 },
+				}
+			end
+			local function goalOf(changes)
+				local _, on = builder(stateWith(changes))
+				return on.hud.goal, on
+			end
+			T.eq(goalOf({}).title, "Fill the Practice Room")
+			local crew = { person("technician", 2500, false), person("receptionist", 4000, false) }
+			local goal = goalOf({ items = items, staff = crew, cash = 900 })
+			T.eq(goal.title, "Hire a Technician")
+			T.eq(goal.value, "900 / 2.5K")
+			T.eq(goal.key, nil, "not before the Cash is there")
+			local on
+			goal, on = goalOf({ items = items, staff = crew, cash = 2600 })
+			T.eq(goal.good, true)
+			T.eq(goal.key, "Hire")
+			on.pressNext()
+			T.contains(texts(on.panels), "Your staff")
+			crew[1] = person("technician", 2500, true)
+			T.eq(goalOf({ items = items, staff = crew, cash = 100 }).title, "Hire a Receptionist")
+			-- With enough for the next room that comes first, and so it does if somebody costs more than the room.
+			T.eq(goalOf({ items = items, staff = crew, cash = 7000 }).name, "Band Room")
+			crew[2].price = 7000
+			T.eq(goalOf({ items = items, staff = crew, cash = 100 }).name, "Band Room")
+			T.eq(goalOf({ items = items, staff = {}, cash = 100 }).name, "Band Room")
+			-- There is no reception desk with one studio.
+			crew[2].price = 4000
+			local alone = {}
+			for i, item in items do
+				alone[i] = table.clone(item)
+				alone[i].spot = { studio = "garage_booth", x = 5, z = 5, r = 0 }
+			end
+			T.eq(
+				goalOf({ items = alone, studios = { "garage_booth" }, staff = crew, cash = 100 }).name,
+				"Practice Room"
+			)
 		end)
 
 		T.it("a new studio is put down where it was offered, turned, or put back", function()

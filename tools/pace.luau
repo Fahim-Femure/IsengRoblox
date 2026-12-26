@@ -225,8 +225,8 @@ end
 
 -- With staff: each of these before the first step of ROUTE that starts with `before`.
 local HIRE = {
-	{ name = "Technician", hire = "technician", before = "Recording Studio" },
-	{ name = "Receptionist", hire = "receptionist", before = "Recording Studio" },
+	{ name = "Technician", hire = "technician", before = "Band Room" },
+	{ name = "Receptionist", hire = "receptionist", before = "Band Room" },
 	{ name = "Technician, level 2", train = "technician", before = "Pro Studio" },
 	{ name = "Receptionist, level 2", train = "receptionist", before = "Pro Studio" },
 	{ name = "Technician, level 3", train = "technician" },
