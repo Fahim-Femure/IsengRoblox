@@ -79,7 +79,7 @@ local function onState(state: any)
 		end
 	end
 	known = finished
-	HudController.setQuests(if #state.quests > 0 then claimable else nil)
+	HudController.setQuests(if #state.quests > 0 and state.tutorialDone then claimable else nil)
 	if isOpen and Panel.isOpen(TITLE) then
 		render()
 	else

@@ -1857,6 +1857,45 @@ return function(T)
 		end)
 	end)
 
+	T.describe("A session (audit B2)", function()
+		T.it("sends up more notes the better it sounds, in the colour of the plug", function()
+			local env = client()
+			local Show = env.require("client/world/Show")
+			T.truthy(Show.rate(10, 55) < Show.rate(40, 55))
+			T.truthy(Show.rate(40, 55) < Show.rate(55, 55))
+			T.eq(Show.rate(90, 55), Show.rate(55, 55))
+			local mic, guitar, synth =
+				Show.colorOf("mic_dynamic"), Show.colorOf("guitar_basic"), Show.colorOf("synth")
+			T.truthy(mic.R > 0.9 and mic.B < 0.6, "yellow like XLR")
+			T.truthy(guitar.G > guitar.R and guitar.G > guitar.B, "green like TS")
+			T.truthy(synth.B > synth.R, "blue like TRS")
+			T.truthy(Show.colorOf("nothing"))
+		end)
+
+		T.it("a note comes and goes, rises all the time, and is in nobody's way", function()
+			local env = client()
+			local Show = env.require("client/world/Show")
+			local last = -1
+			for share = 0, 1, 0.05 do
+				local at, seen = Show.path(share, 1)
+				T.truthy(at.Y > last)
+				last = at.Y
+				T.truthy(seen >= 0 and seen <= 1)
+			end
+			T.eq(select(2, Show.path(0, 1)), 0)
+			T.near(select(2, Show.path(1, 1)), 0)
+			T.eq(select(2, Show.path(0.5, -1)), 1)
+			local parts = 0
+			for _, part in Show.note(Show.colorOf("bass")):GetChildren() do
+				parts += 1
+				T.falsy(part.CanCollide or part.CanQuery or part.CanTouch or part.CastShadow)
+				T.truthy(part.Anchored)
+				T.eq(part.Material.Name, "SmoothPlastic", "no light")
+			end
+			T.eq(parts, 3)
+		end)
+	end)
+
 	T.describe("Running", function()
 		-- create.roblox.com, Player.DevEnableMouseLock: "It can not be set client-side."
 		local function player()
