@@ -144,6 +144,7 @@ function CaseScene.prepare(itemId: string)
 		local ok, problem = pcall(function()
 			local case = caseOf(itemId)
 			assert(case, "no case has it")
+			CaseSound.load(layers().gui) -- first: it has to come over the network
 			local folder = cases:WaitForChild("scenes")
 			local function file(name: string): any
 				breathe()
