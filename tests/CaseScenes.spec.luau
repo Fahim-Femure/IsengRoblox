@@ -700,6 +700,7 @@ return function(T)
 			forgefire = ending,
 			stormsplit = ending,
 			CaseSound = {
+				load = function() end,
 				new = function()
 					local s = { times = {}, stopped = false, removed = false }
 					s.update = function(t)
@@ -1127,17 +1128,20 @@ return function(T)
 
 	T.describe("The sound of a scene", function()
 		-- What is played, and when. The real instances cannot play.
-		local function listen(sound, scene, itemId)
-			local at, played = 0, {}
+		local function listen(sound, scene, itemId, loading)
+			local at, played = 0, { made = {} }
 			local fake = {
 				Instance = {
 					new = function(class)
-						local s = { class = class, TimePosition = 0, Volume = 0 }
+						local s = { class = class, TimePosition = 0, Volume = 0, IsLoaded = not loading }
 						s.Play = function()
-							table.insert(
-								played,
-								{ id = s.SoundId, t = at, volume = s.Volume, from = s.TimePosition }
-							)
+							table.insert(played, {
+								id = s.SoundId,
+								t = at,
+								volume = s.Volume,
+								from = s.TimePosition,
+								sound = s,
+							})
 							s.playing = true
 						end
 						s.Stop = function()
@@ -1148,6 +1152,7 @@ return function(T)
 							s.gone = true
 						end
 						played.last = s
+						table.insert(played.made, s)
 						return s
 					end,
 				},
@@ -1200,7 +1205,7 @@ return function(T)
 			})()
 			return made.new(scene, itemId, nil), played, function(t)
 				at = t
-			end
+			end, made
 		end
 
 		T.it("gives every blow of a scene a sound at its frame, and small ones none", function()
@@ -1242,7 +1247,7 @@ return function(T)
 					T.eq(#played, 1, itemId)
 					T.eq(played[1].id, "rbxassetid://77")
 					T.near(played[1].from, (2 * (i - 1) + k - 1) * config.sound.slot, 1e-6, itemId)
-					local s = played.last
+					local s = played[1].sound
 					s.TimePosition = played[1].from + 12
 					sound.update(360)
 					T.eq(s.playing, true, itemId)
@@ -1252,6 +1257,65 @@ return function(T)
 					T.eq(s.playing, false, itemId .. " runs on into the next one")
 				end
 			end
+		end)
+
+		-- The starts of the track among all that was played: the blows have sounds of their own.
+		local function starts(played)
+			local list = {}
+			for _, p in played do
+				if p.id == "rbxassetid://77" then
+					table.insert(list, p)
+				end
+			end
+			return list
+		end
+
+		T.it("plays the blows while the track is loading, and then the track where the picture is", function()
+			local scene = Reel.read(small())
+			local sound, played, setTime = listen(77, scene, "stormsplit", true)
+			for t = 0, 5 do
+				setTime(t)
+				sound.update(t)
+			end
+			T.eq(#starts(played), 0, "nothing to play yet")
+			T.eq(#played, 1, "the blow at 2")
+			for _, s in played.made do
+				s.IsLoaded = true
+			end
+			for t = 6, 15 do
+				setTime(t)
+				sound.update(t)
+			end
+			T.eq(#starts(played), 1)
+			T.near(starts(played)[1].from, config.sound.slot + 6 / 30, 1e-6, "where the picture is")
+			T.eq(#played, 2, "the track has the blows in it")
+		end)
+
+		T.it("stays silent after a skip, also when the track comes later", function()
+			local scene = Reel.read(small())
+			local sound, played = listen(77, scene, "forgefire", true)
+			sound.update(1)
+			sound.stop()
+			for _, s in played.made do
+				s.IsLoaded = true
+			end
+			sound.update(3)
+			sound.update(13)
+			T.eq(#played, 0)
+		end)
+
+		T.it("fetches the track once, ahead of the scene, and nothing without one", function()
+			local scene = Reel.read(small())
+			local _, played, _, made = listen(77, scene, "forgefire")
+			local before = #played.made
+			made.load(nil)
+			made.load(nil)
+			T.eq(#played.made, before + 1)
+			T.eq(played.last.SoundId, "rbxassetid://77")
+			local _, none, _, silent = listen(0, scene, "forgefire")
+			before = #none.made
+			silent.load(nil)
+			T.eq(#none.made, before)
 		end)
 	end)
 

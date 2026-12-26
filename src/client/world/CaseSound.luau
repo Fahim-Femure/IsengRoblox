@@ -29,6 +29,10 @@ local function sound(id: string, parent: Instance): Sound
 	return s
 end
 
+local function address(): string
+	return string.format("rbxassetid://%.0f", config.sound.id)
+end
+
 -- Which part of the sound track belongs to an instrument: all twelve are in one, in the order of config/cases.
 local function startOf(itemId: string): number
 	for i, case in caseConfig.cases do
@@ -37,35 +41,6 @@ local function startOf(itemId: string): number
 		end
 	end
 	return 0
-end
-
-local function track(scene: any, itemId: string, parent: Instance): Sounds
-	local s = sound(string.format("rbxassetid://%.0f", config.sound.id), parent)
-	local from, to = startOf(itemId), startOf(itemId) + (scene.last + 1) / Reel.FPS
-	local playing, fading = false, nil :: number?
-	return {
-		update = function(t: number)
-			if fading then
-				s.Volume = config.sound.volume * math.max(0, 1 - (os.clock() - fading) / OUT)
-				if s.Volume <= 0 then
-					s:Stop()
-				end
-			elseif not playing and t < scene.last then
-				playing = true
-				s.Volume = config.sound.volume
-				s.TimePosition = from + t / Reel.FPS
-				s:Play()
-			elseif playing and s.TimePosition >= to then
-				s:Stop() -- the next one belongs to another instrument
-			end
-		end,
-		stop = function()
-			fading = os.clock()
-		end,
-		remove = function()
-			s:Destroy()
-		end,
-	}
 end
 
 local function blows(scene: any, parent: Instance): Sounds
@@ -110,6 +85,52 @@ local function blows(scene: any, parent: Instance): Sounds
 			end
 		end,
 	}
+end
+
+-- The track, from where the picture is once it has come from Roblox. Until then, or if it never comes, the blows.
+local function track(scene: any, itemId: string, parent: Instance): Sounds
+	local s = sound(address(), parent)
+	local meanwhile = blows(scene, parent)
+	local from, to = startOf(itemId), startOf(itemId) + (scene.last + 1) / Reel.FPS
+	local playing, fading = false, nil :: number?
+	return {
+		update = function(t: number)
+			if fading then
+				s.Volume = config.sound.volume * math.max(0, 1 - (os.clock() - fading) / OUT)
+				if s.Volume <= 0 then
+					s:Stop()
+				end
+			elseif playing then
+				if s.TimePosition >= to then
+					s:Stop() -- the next one belongs to another instrument
+				end
+			elseif s.IsLoaded and t < scene.last then
+				playing = true
+				meanwhile.stop()
+				s.Volume = config.sound.volume
+				s.TimePosition = from + t / Reel.FPS
+				s:Play()
+			else
+				meanwhile.update(t)
+			end
+		end,
+		stop = function()
+			fading = os.clock()
+			meanwhile.stop()
+		end,
+		remove = function()
+			s:Destroy()
+			meanwhile.remove()
+		end,
+	}
+end
+
+-- Fetches the track ahead of the first scene and keeps it. Without one there is nothing to fetch.
+local kept: Sound? = nil
+function CaseSound.load(parent: Instance)
+	if config.sound.id > 0 and not kept then
+		kept = sound(address(), parent)
+	end
 end
 
 function CaseSound.new(scene: any, itemId: string, parent: Instance): Sounds
