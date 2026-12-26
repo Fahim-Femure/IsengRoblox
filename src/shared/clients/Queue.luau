@@ -126,7 +126,8 @@ function Queue.choices(
 end
 
 -- Without the bands that are here already, in the line or in a studio (`playing`, archetype ids): two of the
--- same band side by side look like a mistake. If nobody else is left, they come anyway.
+-- same band side by side look like a mistake, unless they are other people (`several`). If nobody else is left,
+-- they come anyway.
 function Queue.others(
 	waiting: { Waiting },
 	pool: { Types.Archetype },
@@ -138,7 +139,7 @@ function Queue.others(
 	end
 	local list = {}
 	for _, archetype in pool do
-		if not (archetype.members and here[archetype.id]) then
+		if archetype.several or not (archetype.members and here[archetype.id]) then
 			table.insert(list, archetype)
 		end
 	end

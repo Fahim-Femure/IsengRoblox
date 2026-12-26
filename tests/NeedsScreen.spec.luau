@@ -87,7 +87,10 @@ local function screen()
 				hud.studios = list
 			end,
 			signal = function()
-				return 0, 55
+				return hud.score or 0, 55
+			end,
+			setClientBanner = function(banner)
+				hud.banner = banner
 			end,
 			onClients = function(callback)
 				hud.openClients = callback
@@ -345,6 +348,36 @@ return function(T)
 			T.eq(#s.sent, 0)
 		end)
 
+		T.it(
+			"names the studio where they would pay most, and a better one only if little is missing",
+			function()
+				local s = screen()
+				local function under(name)
+					local row = s.key(name).Parent
+					local said = {}
+					for _, text in texts(row) do
+						if string.find(text, "needs", 1, true) or string.find(text, "To ", 1, true) then
+							table.insert(said, text)
+						end
+					end
+					return table.concat(said, "|")
+				end
+				-- Nobody can play a synth duo yet: not the garage, though that is free as well.
+				s.tell(player({}, nil, { reputation = 100 }))
+				s.waiting({ waiting(1, "synth_duo", "Yuki"), waiting(2, "solo_acoustic", "Ava") })
+				s.hud.openClients()
+				T.truthy(string.find(under("Yuki"), "Practice needs", 1, true), under("Yuki"))
+				T.truthy(string.find(under("Ava"), "To Garage$"), under("Ava"))
+				s.panel.close()
+				s.tell(player({ "mic_dynamic", "mixer_2ch", "speaker_small", "power_strip_4" }))
+				s.hud.openClients()
+				T.truthy(
+					string.find(under("Ava"), "To Garage. Practice needs Acoustic Guitar", 1, true),
+					under("Ava")
+				)
+			end
+		)
+
 		T.it("shows what somebody pays in the studio they wait for (audit B5)", function()
 			local s = screen()
 			s.tell(player(DUO))
@@ -366,6 +399,34 @@ return function(T)
 			})
 			T.contains(texts(s.gui), "Busy")
 			T.eq(cash(), free, "the same as when it was free")
+		end)
+
+		T.it("the banner says how cosy the room is once the signal is fine (audit B4)", function()
+			local s = screen()
+			local here = {
+				id = 9,
+				archetypeId = "solo_acoustic",
+				name = "Ana",
+				studioId = "garage_booth",
+				state = "seated",
+			}
+			s.tell(player(DUO))
+			s.waiting({}, { here })
+			T.eq(s.hud.banner.hint, "Signal 0, goal 55")
+			T.falsy(s.hud.banner.ready)
+			s.hud.score = 60
+			s.waiting({}, { here })
+			T.eq(s.hud.banner.ready, true)
+			T.eq(s.hud.banner.hint, "Comfort 0 of 2")
+			local cosy = player(DUO)
+			table.insert(cosy.items, {
+				id = "i50",
+				defId = "rug_round",
+				spot = { studio = "garage_booth", x = 5, z = 5, r = 0 },
+			})
+			s.tell(cosy)
+			s.waiting({}, { here })
+			T.eq(s.hud.banner.hint, "Signal 60, goal 55")
 		end)
 
 		T.it("the key of a studio without gear says so", function()

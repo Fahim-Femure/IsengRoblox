@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catalog = require(Shared:WaitForChild("signal"):WaitForChild("Catalog") :: ModuleScript) :: any
+local Comfort = require(Shared:WaitForChild("studio"):WaitForChild("Comfort") :: ModuleScript) :: any
 local Fame = require(Shared:WaitForChild("clients"):WaitForChild("Fame") :: ModuleScript) :: any
 local Assign = require(Shared:WaitForChild("clients"):WaitForChild("Assign") :: ModuleScript) :: any
 local Bands = require(Shared:WaitForChild("clients"):WaitForChild("Bands") :: ModuleScript) :: any
@@ -29,6 +30,7 @@ local WiringController = require(script.Parent:WaitForChild("WiringController") 
 local TITLE, BANDS_TITLE = "Clients waiting", "Special bands"
 local HURRY_SECONDS = 20 -- so little time left shows in red
 local BAND_SECONDS = 8 -- how long the news of a special band stays up
+local FEW = 2 -- pieces: with no more than that missing, a better studio is worth a word
 
 local ClientPanelController = {}
 
@@ -38,6 +40,7 @@ local clientState: any = { waiting = {}, active = {} }
 local panelOpen = false
 local lastWaitingIds: { [number]: boolean } = {}
 local empty: { [string]: boolean } = {} -- studios nobody can play in, they lack gear
+local comfort: { [string]: number } = {} -- by studio
 
 local endsAt: { [string]: number } = {} -- local clock time the session in a studio ends
 
@@ -57,7 +60,7 @@ local function needsText(archetype: any): string
 	for _, defId in order do
 		local def = catalog.devices[defId]
 		local name = if def then def.displayName else defId
-		if archetype.members and def then
+		if archetype.members and #archetype.members > 2 and def then
 			name = def.short or name -- a band needs a long list
 		end
 		table.insert(parts, if counts[defId] > 1 then string.format("%d× %s", counts[defId], name) else name)
@@ -123,6 +126,18 @@ local function shortName(studioId: string): string
 	return if def then def.short else studioId
 end
 
+-- Where a client whom no studio is fit for would pay most.
+local function bestFor(rooms: { any }, archetype: any): string?
+	local best: string?, most = nil, 0
+	for _, room in rooms do
+		local pay = Assign.payIn(rooms, archetype, room.id)
+		if pay > most then
+			best, most = room.id, pay
+		end
+	end
+	return best
+end
+
 -- Which studio a client goes to, or waits for, and what a better one lacks for them.
 local function whereText(
 	place: any,
@@ -136,7 +151,7 @@ local function whereText(
 		return if holds or not clientIn(place.studioId) then "Waits for " .. name else name .. " is taken"
 	end
 	local better = Assign.better(rooms, archetype, place.studioId)
-	if better then
+	if better and #(Needs.missing(gear[better], archetype) or {}) <= FEW then
 		return string.format("To %s. %s %s", name, shortName(better), lacks(gear[better], archetype))
 	end
 	return "To " .. name
@@ -245,7 +260,8 @@ local function render()
 			local offered = if verdict ~= "UNFIT" then studioId else nil
 			local where = ""
 			if verdict == "UNFIT" then
-				where = "\n" .. shortName(studioId) .. " " .. lacks(gear[studioId] or {}, archetype)
+				local best = bestFor(rooms, archetype) or studioId
+				where = "\n" .. shortName(best) .. " " .. lacks(gear[best] or {}, archetype)
 			elseif several then
 				where = "\n" .. whereText(place, w.holds == true, rooms, gear, archetype)
 			end
@@ -362,9 +378,16 @@ local function updateBanner()
 	end
 	local score, goal = HudController.signal()
 	local ready = score >= goal
+	-- With a good signal the room is what is left to do better.
+	local cosy, archetype = comfort[a.studioId] or 0, archetypes[a.archetypeId]
+	local wish = if archetype
+		then Style.apply(archetype, styleOf(a.studioId), a.studioId).environmentTarget
+		else 0
 	HudController.setClientBanner({
 		title = titleOf(a) .. (if ready then " is ready" else " is here"),
-		hint = string.format("Signal %d, goal %d", math.floor(score), goal),
+		hint = if ready and cosy < wish
+			then string.format("Comfort %d of %d", cosy, wish)
+			else string.format("Signal %d, goal %d", math.floor(score), goal),
 		ready = ready,
 	})
 end
@@ -484,9 +507,10 @@ function ClientPanelController.start()
 	HudController.onSignal(update) -- the keys of the studios say the same as the banner
 	StateController.onChanged(function()
 		local _, gear = ownRooms()
-		empty = {}
+		empty, comfort = {}, {}
 		for studioId, defIds in gear do
 			empty[studioId] = not Needs.serves(defIds)
+			comfort[studioId] = Comfort.of(defIds)
 		end
 		updateStudios()
 	end)

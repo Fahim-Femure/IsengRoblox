@@ -1,5 +1,6 @@
 local Satisfaction = require("../src/shared/clients/Satisfaction")
 local economy = require("../src/shared/config/economy")
+local messages = require("../src/shared/config/messages")
 
 local SOLO = {
 	id = "solo",
@@ -71,6 +72,29 @@ return function(T)
 			local r = Satisfaction.evaluate(evaluation(0, false, false), SOLO, 0, economy)
 			T.near(r.satisfaction, 0)
 			T.eq(r.tier, "poor")
+		end)
+	end)
+
+	T.describe("Satisfaction.remark (audit B4)", function()
+		local function remark(score, mic, guitar, comfort)
+			local r = Satisfaction.evaluate(evaluation(score, mic, guitar), SOLO, comfort, economy)
+			return Satisfaction.remark(r, economy.weights)
+		end
+		T.it("is praise for a bonus, else what held the studio back the most", function()
+			T.eq(remark(60, true, true, 2), "great")
+			T.eq(remark(50, true, true, 1), "great", "good enough")
+			T.eq(remark(50, true, true, 0), "room", "right after the opening")
+			T.eq(remark(20, true, true, 2), "signal")
+			T.eq(remark(45, true, true, 0), "room", "a little signal missing is less than all of the comfort")
+			T.eq(remark(10, true, true, 0), "signal")
+			T.eq(remark(50, true, false, 0), "cables", "somebody was not heard at all")
+			T.eq(remark(0, false, false, 0), "cables")
+		end)
+		T.it("every remark has its words, and what can be better has advice", function()
+			for _, id in { "great", "room", "signal", "cables" } do
+				T.truthy(#messages.remarks[id] <= 14, "short enough to read over a head")
+				T.eq(messages.advice[id] ~= nil, id ~= "great", id)
+			end
 		end)
 	end)
 end

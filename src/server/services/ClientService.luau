@@ -66,6 +66,7 @@ type Active = {
 	group: any,
 	patch: { any }?,
 	failed: number,
+	warned: boolean?, -- the player knows that nothing is connected
 }
 type PlayerClients = {
 	queue: any,
@@ -363,7 +364,7 @@ local function settle(player: Player, data: any, a: Active)
 	result.kind = Bands.kindOf(a.archetype) -- for the quests
 	result.studioId = studioId
 	TelemetryService.note(player, "settled", result)
-	ClientGroup.paid(a.group, player.UserId, result.pay, result.reputationDelta)
+	ClientGroup.paid(a.group, player.UserId, result.pay, result.reputationDelta, result.remark)
 	clearActive(player, studioId)
 	StudioService.push(player, studioId, nil)
 	EconomyService.push(player)
@@ -728,6 +729,12 @@ local function onStart(player: Player, studio: unknown)
 	-- The first session teaches wiring, so it only starts once the studio works.
 	if data.stats.sessions == 0 and not Actions.isReady(evaluateActive(data, active)) then
 		Net.remote("ActionResult"):FireClient(player, "start", false, "NOT_READY")
+		return
+	end
+	-- A session nobody hears pays next to nothing and costs reputation: whoever wants that says so twice.
+	if not active.warned and not Actions.isHeard(evaluateActive(data, active)) then
+		active.warned = true
+		Net.remote("ActionResult"):FireClient(player, "start", false, "SILENT")
 		return
 	end
 	local ok, err = start(player, st, active)

@@ -45,6 +45,7 @@ local cityConfig = require("../src/shared/config/cities")
 local economy = require("../src/shared/config/economy")
 local plot = require("../src/shared/config/plot")
 local Money = require("../src/shared/economy/Money")
+local Needs = require("../src/shared/studio/Needs")
 local Site = require("../src/shared/plot/Site")
 local Studios = require("../src/shared/studio/Studios")
 local styles = require("../src/shared/config/styles")
@@ -87,7 +88,7 @@ local ROUTE = {
 		name = "Practice Room: gear for a duo",
 		studio = "practice_room",
 		for_ = "garage_duo",
-		buy = { "mic_dynamic", "guitar_basic", "amp_basic", "mixer_4ch", "speaker_small", "power_strip_4" },
+		buy = Needs.recipe(Bands.directory.garage_duo), -- what the game tells the player to buy (D69)
 	},
 	{
 		name = "Practice Room: rug and poster",
@@ -98,7 +99,7 @@ local ROUTE = {
 		name = "Practice Room: second mic",
 		studio = "practice_room",
 		for_ = "podcast_duo",
-		buy = { "mic_dynamic" },
+		buy = { "mic_dynamic", "mixer_4ch" },
 	},
 	{
 		name = "Practice Room: for a synth duo",
@@ -111,18 +112,7 @@ local ROUTE = {
 		name = "Band Room: gear for a trio",
 		studio = "band_room",
 		for_ = "punk_trio",
-		buy = {
-			"drum_kit",
-			"mic_dynamic",
-			"bass",
-			"guitar_basic",
-			"guitar_basic",
-			"amp_basic",
-			"amp_basic",
-			"mixer_8ch",
-			"speaker_small",
-			"power_strip_6",
-		},
+		buy = Needs.recipe(Bands.directory.punk_trio),
 	},
 	{
 		name = "Band Room: rugs and a lamp",

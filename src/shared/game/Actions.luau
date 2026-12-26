@@ -10,6 +10,7 @@ local Fame = require("../clients/Fame")
 local Cases = require("../cases/Cases")
 local City = require("../city/City")
 local Collection = require("../collection/Collection")
+local Comfort = require("../studio/Comfort")
 local Economy = require("../economy/Economy")
 local Fit = require("../clients/Fit")
 local Graph = require("../signal/Graph")
@@ -1016,6 +1017,16 @@ function Actions.isReady(evaluation: Types.Evaluation): boolean
 	return #evaluation.items > 0
 end
 
+-- True when at least one of them reaches the output.
+function Actions.isHeard(evaluation: Types.Evaluation): boolean
+	for _, item in evaluation.items do
+		if item.path and item.path.complete then
+			return true
+		end
+	end
+	return false
+end
+
 export type Settlement = {
 	pay: number,
 	reputationDelta: number, -- the change that really happened (reputation stops at 0)
@@ -1024,6 +1035,7 @@ export type Settlement = {
 	signalFit: number,
 	equipmentFit: number,
 	environmentFit: number,
+	remark: Satisfaction.Remark,
 }
 
 -- Pays a finished session (GDD 4.2, 7.2): satisfaction from the studio's evaluation for this
@@ -1066,6 +1078,7 @@ function Actions.settle(
 		signalFit = r.signalFit,
 		equipmentFit = r.equipmentFit,
 		environmentFit = r.environmentFit,
+		remark = Satisfaction.remark(r, ctx.economy.weights),
 	}
 end
 
@@ -1122,15 +1135,8 @@ function Actions.guideFor(
 end
 
 -- Comfort points of the decor placed in a studio (GDD 4.2 environmentFit).
-function Actions.comfort(data: any, ctx: Context, studioId: string): number
-	local total = 0
-	for _, placed in Inventory.placedIn(data.inventory, studioId) do
-		local d = ctx.decor[placed.defId]
-		if d then
-			total += d.comfort
-		end
-	end
-	return total
+function Actions.comfort(data: any, _ctx: Context, studioId: string): number
+	return Comfort.of(Actions.placedDefs(data, studioId))
 end
 
 return Actions

@@ -17,6 +17,8 @@ local PayText =
 local Pose = require(script.Parent.Parent:WaitForChild("world"):WaitForChild("Pose") :: ModuleScript) :: any
 local WireCamera =
 	require(script.Parent.Parent:WaitForChild("world"):WaitForChild("WireCamera") :: ModuleScript) :: any
+local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
+local messages = require(Shared:WaitForChild("config"):WaitForChild("messages") :: ModuleScript) :: any
 local plotConfig = require(Shared:WaitForChild("config"):WaitForChild("plot") :: ModuleScript) :: any
 
 local VIEW_DISTANCE = 220
@@ -130,7 +132,15 @@ local function add(model: Instance)
 			and typeof(cash) == "number"
 			and typeof(reputation) == "number"
 		then
-			PayText.show(head, cash, reputation)
+			local remark = model:GetAttribute("PaidRemark")
+			local advice = messages.advice[remark or ""]
+			if advice and HudController.isTeaching() then
+				remark, advice = nil, nil -- the first one is a success, and every step has its own words
+			end
+			PayText.show(head, cash, reputation, if typeof(remark) == "string" then remark else nil)
+			if advice then -- what would bring more, twice at most
+				HudController.hint("remark_" .. remark, advice)
+			end
 		end
 	end)
 end

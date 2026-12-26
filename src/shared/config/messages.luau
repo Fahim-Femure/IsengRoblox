@@ -17,6 +17,19 @@ local messages = {
 	warnings = {
 		LEVEL_MISMATCH = "Connected, but the signal level doesn't match. Quality drops.",
 	} :: { [string]: string },
+	-- What a client says about the session, over their head next to what they paid (clients/Satisfaction.remark), and what
+	-- to do about it, said twice at most.
+	remarks = {
+		great = "Loved it!",
+		cables = "Missing cables",
+		signal = "Weak signal",
+		room = "Bare room",
+	} :: { [string]: string },
+	advice = {
+		cables = "They pay for what they hear. Connect every instrument before you start.",
+		signal = "A stronger signal pays more. Better mics, mixers and cables help.",
+		room = "A cosy room pays more. The Music Store has rugs, lamps and posters.",
+	} :: { [string]: string },
 	-- Why a trade does not happen (trade/Swap, server/services/TradeService). "_THEM": it is about the other player. %s is
 	-- their name.
 	trade = {

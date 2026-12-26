@@ -29,9 +29,15 @@ local archetypes: { Types.Archetype } = {
 		basePay = 45,
 		sessionSeconds = 20,
 		minReputation = 5,
+		several = true,
+		members = {
+			{ at = "mic_dynamic", npcs = { "c07", "c08" } },
+			{ at = "mic_dynamic", npcs = { "c06", "c09", "c24" } },
+		},
 	},
 	{
-		-- D11: electric guitar through the amp + one vocal mic; needs the 4-channel mixer.
+		-- D11: electric guitar + one vocal mic. The 2-channel mixer takes both, the 4-channel mixer wants an amp for
+		-- the guitar.
 		id = "garage_duo",
 		displayName = "Garage Duo",
 		items = {
@@ -43,6 +49,11 @@ local archetypes: { Types.Archetype } = {
 		basePay = 70,
 		sessionSeconds = 20,
 		minReputation = 12,
+		several = true,
+		members = {
+			{ at = "mic_dynamic", npcs = { "c12", "c13", "c14" } },
+			{ at = "guitar_basic", npcs = { "c11", "c15", "c16" } },
+		},
 	},
 	{
 		id = "punk_trio",

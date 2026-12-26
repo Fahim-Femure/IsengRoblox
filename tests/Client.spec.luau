@@ -1561,6 +1561,29 @@ return function(T)
 			T.contains(texts(PayText.show(head, 90, -2)), "-2")
 			T.eq(#texts(PayText.show(head, 90, 0)), 1, "nothing about reputation that stays")
 		end)
+
+		T.it("and under it how they liked it (audit B4)", function()
+			local env = client()
+			local PayText = env.require("client/world/PayText")
+			local head = roblox.Instance.new("Part")
+			local plain = PayText.show(head, 90, 1)
+			local great, bare = PayText.show(head, 90, 3, "great"), PayText.show(head, 90, 1, "room")
+			T.contains(texts(great), "Loved it!")
+			T.contains(texts(bare), "Bare room")
+			T.eq(#texts(PayText.show(head, 90, 1, "nonsense")), #texts(plain))
+			T.truthy(great.Size.Y.Offset > plain.Size.Y.Offset)
+			-- Everything lies on the plate.
+			for _, shown in { plain, great, bare } do
+				local px, py, pw, ph = Offline.place(shown:FindFirstChild("Plate"))
+				for _, inst in shown:GetDescendants() do
+					if inst:IsA("TextLabel") then
+						local x, y, w, h = Offline.place(inst)
+						T.truthy(x >= px and x + w <= px + pw + 8, inst.Text)
+						T.truthy(y >= py and y + h <= py + ph, inst.Text)
+					end
+				end
+			end
+		end)
 	end)
 
 	T.describe("Running", function()

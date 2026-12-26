@@ -54,8 +54,14 @@ local function world(studios)
 			group.studio = studio.id
 		end,
 		setPlaying = none,
-		paid = function(group, userId, cash, reputation)
-			group.paid = { userId = userId, cash = cash, reputation = reputation, left = group.left == true }
+		paid = function(group, userId, cash, reputation, remark)
+			group.paid = {
+				userId = userId,
+				cash = cash,
+				reputation = reputation,
+				remark = remark,
+				left = group.left == true,
+			}
 		end,
 		leave = function(group)
 			group.left = true
@@ -252,8 +258,23 @@ return function(T)
 			T.eq(paid.userId, PLAYER.UserId)
 			T.eq(paid.cash, w.data.cash - before)
 			T.eq(paid.reputation, w.data.reputation - had)
+			T.eq(paid.remark, "room", "all wired, and nothing in the room to make it cosy")
 			T.eq(paid.left, false)
 			T.eq(w.heard.SessionResult, nil, "no message for the whole screen")
+		end)
+
+		T.it("a session nobody would hear has to be asked for twice (audit E4)", function()
+			local w = world({ "garage_booth" })
+			fill(w, 1)
+			w.ask("RequestAccept", w.heard.ClientState[1].waiting[1].id, nil)
+			w.seat()
+			local answer = w.ask("RequestStartSession", "garage_booth")
+			T.eq(answer[2], false)
+			T.eq(answer[3], "SILENT")
+			T.eq(w.activeIn("garage_booth").state, "seated")
+			-- With a cable or two it is the player's own business.
+			T.eq(w.ask("RequestStartSession", "garage_booth")[2], true, "nobody is stuck with a client")
+			T.eq(w.activeIn("garage_booth").state, "playing")
 		end)
 
 		T.it("nonsense from a screen changes nothing", function()
