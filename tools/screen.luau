@@ -664,10 +664,10 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 				ShopView.open(gui, page)
 			end)
 		end
-		-- A film while it runs, and its end with the words over it. The picture is model_film_<name>.png beside the page,
-		-- if there is one (a frame of art/openings).
+		-- A scene while it runs, and its end with the words over it. The picture is model_scene_<name>.png beside the
+		-- page, if there is one (from tools/openings).
 		for _, moment in { "run", "end" } do
-			cases("encorefilm" .. moment, function(env, gui)
+			cases("encorescene" .. moment, function(env, gui)
 				local black = roblox.Instance.new("Frame")
 				black.BackgroundColor3 = roblox.Color3.new()
 				black.Size = roblox.UDim2.fromScale(1, 1)
@@ -675,7 +675,7 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 				local picture = roblox.Instance.new("ViewportFrame")
 				picture.BackgroundTransparency = 1
 				picture.Size = roblox.UDim2.fromScale(1, 1)
-				picture:SetAttribute("Shows", "film_" .. moment)
+				picture:SetAttribute("Shows", "scene_" .. moment)
 				picture.Parent = black
 				local Cases = env.require("shared/cases/Cases")
 				local CaseView = env.require("client/ui/CaseView") -- loading yields, so not in the coroutine
@@ -687,7 +687,7 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 							return true
 						end,
 						onDone = noop,
-						film = function(show)
+						scene = function(show)
 							show.onStart()
 							if moment == "run" then
 								coroutine.yield()

@@ -250,6 +250,7 @@ function Offline.new(fakes, services, remote)
 	extend()
 	pressed = {}
 	local env = {}
+	env.warnings = {} -- what the game would have warned about
 	-- Nothing runs later or beside the caller, unless a spec sets a function here before it loads a module.
 	env.task = {
 		spawn = function() end,
@@ -329,7 +330,9 @@ function Offline.new(fakes, services, remote)
 			end,
 		}, { __index = os }),
 		task = env.task,
-		warn = function() end,
+		warn = function(...)
+			table.insert(env.warnings, table.concat({ ... }, " "))
+		end,
 		TweenInfo = {
 			new = function(...)
 				return { ... }

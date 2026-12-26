@@ -1,6 +1,6 @@
 --!strict
 -- Draws everything about the Encore cases (D56): the card of a case with the chance of everything in it, a closer look
--- at both instruments, what the player has, and the opening, around its film (D65) or without one. Design: Figma, page
+-- at both instruments, what the player has, and the opening, over its scene (D67) or drawn. Design: Figma, page
 -- "Gacha Box (Robux)". Keeps no state and decides nothing (CaseController). Sizes are design pixels (ui/Theme).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -8,7 +8,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Art = require(Shared:WaitForChild("cases"):WaitForChild("Art") :: ModuleScript) :: any
 local Cases = require(Shared:WaitForChild("cases"):WaitForChild("Cases") :: ModuleScript) :: any
-local films = require(Shared:WaitForChild("config"):WaitForChild("caseFilms") :: ModuleScript) :: any
+local scenes = require(Shared:WaitForChild("config"):WaitForChild("caseScenes") :: ModuleScript) :: any
 
 local Gain = require(script.Parent:WaitForChild("Gain") :: ModuleScript) :: any
 local Icons = require(script.Parent:WaitForChild("Icons") :: ModuleScript) :: any
@@ -265,20 +265,20 @@ local function rays(parent: Instance, size: number, tints: { string }): Frame
 	return wheel
 end
 
--- `film`: plays the film of what comes out, behind this (CaseFilm.play); without one the opening is drawn.
+-- `scene`: plays the opening in 3D, behind this (CaseScene.play); without one it is drawn.
 -- `isCovered`: whether Roblox's purchase window is still open.
 export type Opening = {
 	case: any,
 	item: any,
 	onStage: () -> boolean,
 	onDone: () -> (),
-	film: ((show: any) -> string)?,
+	scene: ((show: any) -> string)?,
 	isCovered: (() -> boolean)?,
 }
 
 local DIM = 0.12 -- how much of the game shows through behind a drawn opening
 local LOOK = 0.1 -- seconds between two looks whether Roblox's window is gone
-local BESIDE, SIDE = 620, 28 -- on a screen this wide the words of a film stand beside their key, this far from the edge
+local BESIDE, SIDE = 620, 28 -- on a screen this wide the words of a scene stand beside their key, this far from the edge
 local SPIN = TweenInfo.new(40, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1)
 local POP = TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 local RISE = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -350,16 +350,16 @@ local function drawPrize(cover: Instance, item: any, size: number, wheel: Frame)
 end
 
 -- What it is, what it is good for, and the key that ends the opening. They stand on something dark, not on the light.
--- Under a film they rise from below, and stand beside the key, so that they hide little of it.
+-- Over a scene they rise from below, and stand beside the key, so that they hide little of it.
 local function drawWords(
 	cover: Instance,
 	opening: Opening,
 	screen: Vector2,
-	overFilm: boolean,
+	overScene: boolean,
 	done: () -> ()
 )
 	local item, rating = opening.item, Cases.rating(opening.item.rating)
-	local beside = overFilm and screen.X >= BESIDE
+	local beside = overScene and screen.X >= BESIDE
 	local words = Theme.box(cover, "Words", 0, 0, screen.X, screen.Y)
 	local high = if beside then 134 else 176
 	local foot = Theme.box(words, "Foot", 0, screen.Y - high, screen.X, high, DARK)
@@ -412,13 +412,13 @@ local function drawWords(
 	)
 	label.TextXAlignment = Enum.TextXAlignment.Center
 	b.Activated:Connect(done)
-	if overFilm then
+	if overScene then
 		words.Position = UDim2.fromOffset(0, px(40))
 		TweenService:Create(words, RISE, { Position = UDim2.new() }):Play()
 	end
 end
 
--- Only this key skips a film: it was paid for, so a tap beside it must not.
+-- Only this key skips a scene: it was paid for, so a tap beside it must not.
 local function skipKey(cover: Instance, onSkip: () -> ()): TextButton
 	local b, face = Theme.key(cover, "Skip", color.raised, color.well, 10)
 	b.AnchorPoint = Vector2.new(1, 0)
@@ -431,9 +431,9 @@ local function skipKey(cover: Instance, onSkip: () -> ()): TextButton
 	return b
 end
 
--- Over the whole screen: the film of what comes out, or, drawn, the case that shakes and bursts open; then there is
--- what was in it. A tap goes on with the drawn one. `wait` is task.wait, for the specs; `onStage` is asked at the
--- end, when the server has said where it stands.
+-- Over the whole screen: the scene in 3D, or, drawn, the case that shakes and bursts open; then there is what was in
+-- it. A tap goes on with the drawn one. `wait` is task.wait, for the specs; `onStage` is asked at the end, when the
+-- server has said where it stands.
 function CaseView.open(gui: ScreenGui, opening: Opening, wait: (seconds: number) -> ())
 	local old = gui:FindFirstChild("Opening")
 	if old then
@@ -442,6 +442,7 @@ function CaseView.open(gui: ScreenGui, opening: Opening, wait: (seconds: number)
 	local cover = Instance.new("TextButton")
 	cover.Name = "Opening"
 	cover.Text = ""
+	cover.Modal = true -- in first person the mouse is locked, and nobody could reach the keys
 	cover.AutoButtonColor = false
 	cover.BorderSizePixel = 0
 	cover.BackgroundColor3 = DARK
@@ -453,7 +454,7 @@ function CaseView.open(gui: ScreenGui, opening: Opening, wait: (seconds: number)
 	title.TextXAlignment = Enum.TextXAlignment.Center
 	title.Position = UDim2.new(0, 0, 1, -px(96))
 	title.Size = UDim2.new(1, 0, 0, px(34))
-	-- Asked when it is needed: a new layer does not know its size at once, and a window can change during a film.
+	-- Asked when it is needed: a new layer does not know its size at once, and a window can change during a scene.
 	local function screen(): Vector2
 		return gui.AbsoluteSize / Theme.scale()
 	end
@@ -473,17 +474,17 @@ function CaseView.open(gui: ScreenGui, opening: Opening, wait: (seconds: number)
 	end
 
 	-- Roblox's own window says "bought" over everything else: nothing begins before it is gone.
-	local left = films.window
+	local left = scenes.window
 	while opening.isCovered and cover.Parent and left > 0 and opening.isCovered() do
 		wait(LOOK)
 		left -= LOOK
 	end
 
 	local ending = "failed"
-	if opening.film then
+	if opening.scene then
 		cover.BackgroundTransparency = 1
 		local key, said = skipKey(cover, skip), false
-		ending = opening.film({
+		ending = opening.scene({
 			wait = wait,
 			skipped = isOver,
 			onStart = function()

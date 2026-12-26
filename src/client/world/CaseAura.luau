@@ -31,7 +31,14 @@ type Piece = {
 -- Where a piece is at `t` seconds, from where it was made, and how much of it is gone (0 to 1).
 type Motion = (p: Piece, t: number) -> (CFrame, number?)
 
-export type Drawn = { update: (t: number) -> (), remove: () -> (), pieces: number }
+-- `at`: where it stands from now on, if it moves; `scale`: how large; `gone`: how much of all of it is gone (0 to 1).
+export type Drawn = {
+	update: (t: number, at: CFrame?, scale: number?, gone: number?) -> (),
+	remove: () -> (),
+	pieces: number,
+}
+-- `still`: nothing moves (reduced motion). `light`: the colour of a lamp in the middle. `grow`: seconds until all is there.
+export type Look = { still: boolean?, light: Color3?, grow: number? }
 
 local CaseAura = {}
 
@@ -172,9 +179,26 @@ local OTHERS: Motion = sway
 
 -- `at`: the top of the plinth, looking the way the player looks. With `still` nothing moves (reduced motion).
 function CaseAura.new(at: CFrame, itemId: string, parent: Instance, still: boolean?): Drawn
+	return CaseAura.draw(
+		Art.aura(itemId),
+		MOTIONS[itemId] or {},
+		at,
+		parent,
+		{ still = still, light = Color3.fromHex(Cases.item(itemId).color) }
+	)
+end
+
+-- Any pieces with ways to move. Also draws the auras and the flames while a case is being opened (CaseEvents).
+function CaseAura.draw(
+	list: { any },
+	motions: { [string]: Motion },
+	at: CFrame,
+	parent: Instance,
+	look: Look
+): Drawn
+	local still, grow = look.still, look.grow or GROW
 	local folder = Instance.new("Folder")
 	folder.Name = "CaseAura"
-	local list = Art.aura(itemId)
 	local count: { [string]: number }, sums: { [string]: Vector3 } = {}, {}
 	local pieces: { Piece } = {}
 	for _, raw in list do
@@ -216,9 +240,10 @@ function CaseAura.new(at: CFrame, itemId: string, parent: Instance, still: boole
 		end
 	end
 
-	local motions = MOTIONS[itemId] or {}
 	local parts: { BasePart }, rest: { CFrame }, clear: { number }, owner: { number } = {}, {}, {}, {}
-	local goals: { CFrame } = {}
+	local goals: { CFrame }, sizes: { Vector3 } = {}, {}
+	-- What never moves is only looked at again when all of it is carried somewhere else.
+	local fixed: { { part: BasePart, cf: CFrame, size: Vector3, clear: number } } = {}
 	for i, raw in list do
 		local moves = motions[raw.kind] ~= STILL
 		for _, s in raw.shapes do
@@ -229,10 +254,12 @@ function CaseAura.new(at: CFrame, itemId: string, parent: Instance, still: boole
 				table.insert(goals, part.CFrame)
 				table.insert(clear, s.clear)
 				table.insert(owner, i)
+				table.insert(sizes, s.size)
+			else
+				table.insert(fixed, { part = part, cf = s.cf, size = s.size, clear = s.clear })
 			end
 		end
 	end
-	local item = Cases.item(itemId)
 	local heart = Instance.new("Part")
 	heart.Name = "Light"
 	heart.Size = Vector3.one * 0.2
@@ -244,7 +271,8 @@ function CaseAura.new(at: CFrame, itemId: string, parent: Instance, still: boole
 	heart.CanTouch = false
 	heart.Parent = folder
 	local lamp = Instance.new("PointLight")
-	lamp.Color = Color3.fromHex(item.color)
+	lamp.Color = look.light or Color3.new()
+	lamp.Enabled = look.light ~= nil
 	lamp.Range = 13
 	lamp.Shadows = false
 	lamp.Parent = heart
@@ -252,19 +280,44 @@ function CaseAura.new(at: CFrame, itemId: string, parent: Instance, still: boole
 
 	local began: number? = nil
 	local shown: { number } = {}
-	local function update(t: number)
+	local scale, away, fixedAway = 1, 0, -1
+	local function update(t: number, newAt: CFrame?, newScale: number?, newAway: number?)
 		began = began or t
-		local new = math.max(0, 1 - (t - (began :: number)) / GROW)
+		local new = math.max(0, 1 - (t - (began :: number)) / grow)
+		away = newAway or 0
+		local grown = newScale ~= nil and math.abs(newScale - scale) > 0.004 * scale
+		if newScale and grown then
+			scale = newScale
+			for i, part in parts do
+				part.Size = sizes[i] * scale
+			end
+		end
+		if newAt and (grown or newAt ~= at) then
+			at = newAt
+			heart.CFrame = at * CFrame.new(0, 3 * scale, -1.6 * scale)
+			for _, f in fixed do
+				f.part.Size = f.size * scale
+				f.part.CFrame = at * (f.cf.Rotation + f.cf.Position * scale)
+			end
+		end
+		local gone_ = math.max(new, away)
+		if #fixed > 0 and math.abs(gone_ - fixedAway) > 0.04 then
+			fixedAway = gone_
+			for _, f in fixed do
+				f.part.Transparency = 1 - (1 - f.clear) * (1 - gone_)
+			end
+		end
 		local places: { CFrame }, gone: { number } = {}, {}
 		for i, p in pieces do
 			local move = motions[p.kind] or OTHERS
 			if move ~= STILL then
-				local cf, away = move(p, if still then p.turn * 3 else t)
-				places[i], gone[i] = at * cf, math.clamp(math.max(away or 0, new), 0, 1)
+				local cf, less = move(p, if still then p.turn * 3 else t)
+				places[i], gone[i] = cf, math.clamp(math.max(less or 0, new, away), 0, 1)
 			end
 		end
 		for i, part in parts do
-			goals[i] = places[owner[i]] * rest[i]
+			local cf = places[owner[i]] * rest[i]
+			goals[i] = at * (if scale == 1 then cf else cf.Rotation + cf.Position * scale)
 			local now = math.floor((1 - (1 - clear[i]) * (1 - gone[owner[i]])) * 20 + 0.5) / 20
 			if shown[i] ~= now then
 				shown[i] = now
@@ -272,7 +325,7 @@ function CaseAura.new(at: CFrame, itemId: string, parent: Instance, still: boole
 			end
 		end
 		Workspace:BulkMoveTo(parts, goals, Enum.BulkMoveMode.FireCFrameChanged)
-		lamp.Brightness = (1 - new) * (1.3 + (if still then 0 else 0.35 * sin(t * 2.3)))
+		lamp.Brightness = (1 - new) * (1 - away) * (1.3 + (if still then 0 else 0.35 * sin(t * 2.3)))
 	end
 	return {
 		update = update,
