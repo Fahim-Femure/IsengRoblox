@@ -1,6 +1,8 @@
-"""The sound of the opening films. Everything is made here from sines and filtered noise, so there is nothing to license.
+"""The sound of the opening films, made from sines and filtered noise. With --real the blows, the air, glass, fire and people
+are sounds of art/sound instead (real.py); that is what the game uses.
 
 python sound.py <folder> [instrument ..]      writes <instrument>.wav, 48 kHz stereo, as long as the film
+python sound.py --real <cut sounds> <folder> [instrument ..]      the same with real.py
 python sound.py --test <folder>               every voice alone, on its lowest and highest note, with a report
 
 All times are frames from timeline.py, the same ones the pictures use. Needs numpy and scipy.
@@ -139,6 +141,24 @@ def crackle(m, sec, rate, f=(1400, 4200)):
         c = m.rng.uniform(*f)
         out[i:i + L] += np.sin(2 * np.pi * c * np.arange(L) / SR) * np.exp(-np.arange(L) / L * 6) * m.rng.uniform(.15, 1) ** 2
     return out
+
+
+def fire(m, sec):
+    return filt(m.noise(sec), "bandpass", (120, 700)) * (.6 + .4 * filt(m.noise(sec), "lowpass", 9) * 14) * .5
+
+
+def thunder(m):
+    x, t = m.noise(2.4), tt(2.4)
+    y = filt(x, "lowpass", 150) * np.exp(-t * 1.5) * 2.4 + filt(x, "bandpass", (300, 1600)) * np.exp(-t * 11) * .9 + filt(x, "bandpass", (1500, 4500)) * np.exp(-t * 30) * .5
+    return ends(y, .001, .3)
+
+
+def rumble(m, sec):
+    return filt(m.noise(sec), "lowpass", 110) * 2.2
+
+
+def people(m, sec):
+    return sum(filt(m.noise(sec), "bandpass", (q, q * 1.45)) * (.55 + .45 * np.interp(tt(sec), np.linspace(0, sec, 11), m.rng.uniform(0, 1, 11))) for q in (420, 760, 1250))
 
 
 # ---------------------------------------------------------------- voices with a pitch
@@ -315,7 +335,7 @@ def last(m, T, key, voice, tune, quiet=False):
     for b, n, s in tune:
         m.put(voice(up(hz(key + "4"), s), n * BEAT / FPS), d + b * BEAT, .30, .08, .42)
     sec = (T.end - T.wide + 24) / FPS  # the people
-    x = sum(filt(m.noise(sec), "bandpass", (q, q * 1.45)) * (.55 + .45 * np.interp(tt(sec), np.linspace(0, sec, 11), m.rng.uniform(0, 1, 11))) for q in (420, 760, 1250))
+    x = people(m, sec)
     e = np.interp(tt(sec), (0, .7, sec - .5, sec), (0, 1, .7, 0))
     m.put(np.stack([x * e, np.roll(x, 900) * e], 1), T.wide - 12, .055, 0, .5)
 
@@ -443,10 +463,9 @@ def mic(m, T):
 # ---------------------------------------------------------------- twelve endings
 def forgefire(m, T):
     f, h, d = T.open, T.hero, T.drop
-    fire = lambda sec: filt(m.noise(sec), "bandpass", (120, 700)) * (.6 + .4 * filt(m.noise(sec), "lowpass", 9) * 14) * .5
     blow(m, f, 1.1)
     m.put(whoosh(m, 1.0, 200, 1400, .25), f, .55, 0, .3)
-    m.put(ends(fire(3.4) * np.interp(tt(3.4), (0, .3, 3.4), (0, 1, .7)), .05, .1), f, .35, 0, .2)
+    m.put(ends(fire(m, 3.4) * np.interp(tt(3.4), (0, .3, 3.4), (0, 1, .7)), .05, .1), f, .35, 0, .2)
     m.put(crackle(m, 3.4, 26, (700, 2400)), f, .16, 0, .2)
     for i, (k, n) in enumerate(zip((h + 16, h + 25, h + 34), ("E3", "G3", "B3"))):  # the hammer
         t = tt(1.5)
@@ -457,32 +476,29 @@ def forgefire(m, T):
         m.put(lead(hz(("E2", "G2", "A2")[i]), .32), k, .30, 0, .25)
     m.put(lead(hz("E2"), 1.0), h + 41, .30, 0, .25)
     m.put(lead(hz("E3"), 1.0), h + 41, .2, .2, .25)
-    m.put(ends(fire(4) * np.interp(tt(4), (0, .1, 4), (0, 1, .5)), .05, .3), d, .30, 0, .3)
+    m.put(ends(fire(m, 4) * np.interp(tt(4), (0, .1, 4), (0, 1, .5)), .05, .3), d, .30, 0, .3)
     last(m, T, "E", lead, ((0, 1.5, 7), (1.5, .5, 9), (2, 1, 12), (3, 1, 11), (4, 2.6, 16)))
 
 
 def stormsplit(m, T):
     f, h, d = T.open, T.hero, T.drop
-    def thunder(k, g):
-        x = m.noise(2.4)
-        t = tt(2.4)
-        y = filt(x, "lowpass", 150) * np.exp(-t * 1.5) * 2.4 + filt(x, "bandpass", (300, 1600)) * np.exp(-t * 11) * .9 + filt(x, "bandpass", (1500, 4500)) * np.exp(-t * 30) * .5
-        m.put(ends(y, .001, .3), k, g, 0, .4)
+    def strike(k, g):
+        m.put(thunder(m), k, g, 0, .4)
         m.put(boom(1.6, 38, 26), k, g * .8)
-    thunder(f - 8, .4)
-    thunder(f, .75)
+    strike(f - 8, .4)
+    strike(f, .75)
     m.put(whoosh(m, .9, 900, 250, .15), f, .35, -.5, .3)
     zap = lambda s: ends(np.sin(2 * np.pi * np.cumsum(np.interp(tt(s), (0, s), (1700, 420)) * (1 + .3 * np.sin(2 * np.pi * 61 * tt(s)))) / SR) * np.exp(-tt(s) * 14), .001, .02)
     for i, k in enumerate(list(range(f + 9, h, 5)) + list(range(h + 3, h + 30, 4))):
         m.put(zap(.16), k, .06 + .006 * i, (-.5, .5)[i % 2], .3)
     m.put(whoosh(m, 1.0, 160, 1600, .98), h, .34, 0, .3)
-    thunder(h + 30, .6)
+    strike(h + 30, .6)
     for n in ("E2", "B2", "E3", "G3"):
         m.put(lead(hz(n), 1.7), h + 30, .20, 0, .3)
-    thunder(d, .8)
-    thunder(d + 5, .35)
+    strike(d, .8)
+    strike(d + 5, .35)
     for i, k in enumerate(range(d + 15, T.end - 12, 19)):
-        thunder(k, .16)
+        strike(k, .16)
     last(m, T, "E", lead, ((0, 1, 12), (1, .5, 10), (1.5, .5, 7), (2, 1, 8), (3, 1, 10), (4, 2.6, 16)))
 
 
@@ -532,11 +548,10 @@ def prismatica(m, T):
 
 def stonequake(m, T):
     f, h, d = T.open, T.hero, T.drop
-    rumble = lambda s: filt(m.noise(s), "lowpass", 110) * 2.2
     for i, k in enumerate((f - 9, f - 4)):
         m.put(taiko(m, 52, 1.2), k, .7 + .2 * i, 0, .4)
     blow(m, f, 1.3, .12, 38)
-    m.put(ends(rumble(1.8) * np.exp(-tt(1.8) * 1.6), .01, .2), f, .8, 0, .2)
+    m.put(ends(rumble(m, 1.8) * np.exp(-tt(1.8) * 1.6), .01, .2), f, .8, 0, .2)
     m.put(crackle(m, 1.2, 60, (260, 1100)) * np.exp(-tt(1.2) * 2), f, .5, 0, .3)
     for i, (k, q) in enumerate(((h + 5, 50), (h + 12, 74), (h + 17, 96), (h + 23, 112), (h + 29, 0), (h + 33, 0))):
         if q:
@@ -553,7 +568,7 @@ def stonequake(m, T):
     t = tt((d - T.dark) / FPS)
     m.put(ends(np.sin(2 * np.pi * np.cumsum(np.interp(t, (0, t[-1]), (900, 260))) / SR) * (t / t[-1]) ** 2, .02, .01), T.dark, .12, 0, .4, late=True)  # it falls
     blow(m, d, 1.0, .1, 34)
-    m.put(ends(rumble(2.6) * np.exp(-tt(2.6) * 1.2), .01, .3), d, .8, 0, .2)
+    m.put(ends(rumble(m, 2.6) * np.exp(-tt(2.6) * 1.2), .01, .3), d, .8, 0, .2)
     hits = lambda q, s: taiko(m, q / 2.6, .9)
     last(m, T, "D", hits, ((.5, .5, 0), (.75, .5, 3), (1, .5, 7), (2.25, .5, 0), (2.5, .5, 7), (3.25, .5, 3), (4.5, .5, 0), (4.75, .5, 5), (5, .5, 7), (5.25, .5, 12), (6, .5, 0)))
 
@@ -765,6 +780,11 @@ def share(x, f):
 
 def main():
     test = sys.argv[1:2] == ["--test"]
+    if sys.argv[1:2] == ["--real"]:
+        import real
+
+        real.install(globals(), sys.argv[2])
+        del sys.argv[1:3]
     out = (sys.argv[2 if test else 1:] or ["-"])[0]
     if out.startswith("-"):
         sys.exit(__doc__)
