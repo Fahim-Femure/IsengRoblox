@@ -222,7 +222,7 @@ return function(T)
 				T.truthy(#parts > 20 and #parts < 260, name .. ": " .. #parts .. " parts")
 				T.truthy(view:FindFirstChildOfClass("Camera"), name)
 			end
-			T.eq(n, 40)
+			T.eq(n, 41)
 			for _, name in
 				{ "cash", "reputation", "cases", "stage", "passes", "boosts", "city", "admin", "vip" }
 			do

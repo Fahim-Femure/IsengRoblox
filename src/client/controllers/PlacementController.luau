@@ -71,6 +71,7 @@ local MESSAGES: { [string]: string } = {
 	NOT_OWNED = "That isn't yours.",
 	NOT_ENOUGH_EQUITY = "Not enough Brand Equity. You earn it by moving to another city.",
 	NOT_READY_TO_MOVE = "Not yet. The board in your lobby says what is missing.",
+	TRADE_SAVING = "Your last trade is still being saved. Try again in a moment.",
 }
 -- The same code can mean something else for another action.
 local OTHER: { [string]: string } = {
@@ -85,7 +86,8 @@ local OTHER: { [string]: string } = {
 	admin_UNKNOWN_ITEM = "That does not work here.",
 }
 
--- StoreController, BandGearController, CityController, RobuxController and AdminController say these themselves.
+-- StoreController, BandGearController, CityController, RobuxController and AdminController say these themselves, and
+-- TradeController everything about trades.
 -- What went well, if it cannot be seen anyway.
 local DONE: { [string]: string } = {
 	sell = "Sold! Its gear is back in your Inventory.",
@@ -474,7 +476,7 @@ function PlacementController.start()
 			if DONE[action] then
 				HudController.showMessage(DONE[action], "success")
 			end
-		elseif typeof(err) == "string" then
+		elseif typeof(err) == "string" and action ~= "trade" then
 			local name = if typeof(defId) == "string" then nameOf(defId) else "gear"
 			local text = OTHER[action .. "_" .. err] or MESSAGES[err] or "Can't do that."
 			HudController.showMessage((string.gsub(text, "%%s", name)), "error")

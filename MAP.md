@@ -38,7 +38,7 @@ Perkiraan ukuran plot: **±120 × 100 stud**. Denah harus memastikan:
 | Jalan utama | menghubungkan 6 plot; jalur kedatangan klien NPC (halte, mobil van band) | M1 |
 | Plaza spawn | titik masuk server, papan petunjuk ke plot | M1 |
 | Papan leaderboard | pendapatan mingguan, "Koleksi dengan valuasi tertinggi" (GDD 16.4) | M5 |
-| Pos trading | tempat bertemu untuk trading (GDD 16.3) | M5 (sediakan lahannya sekarang) |
+| Trading Post (D68) | tempat bertemu untuk trading (GDD 16.3): di taman tengah, x 62, panjang 37, lebar 17 | M5, sudah dibangun |
 | Panggung kedatangan band istimewa | momen dramatis saat band Rare/Epic/Legendary/Mythical datang (efek per grade, D17) | M5 (ditunda dari M3, D47) |
 
 ## 4. Tema kota (prestige, GDD 6)
@@ -157,6 +157,7 @@ Hiasan samping dan belakang keluar paling jauh 0,9 stud, supaya dua gedung berja
 | Hal | Nilai |
 |---|---|
 | Bulevar | 68 stud dari plot ke plot: trotoar 5, lajur 10, taman 38, lajur 10, trotoar 5 (`config/plot.street`) |
+| Trading Post (D68) | tengahnya x 62, z 0; dua piringan berjari-jari 6,6 dan mixer di antaranya; pemain tiba di atas piringan |
 | Encore Hall | di titik 0, 0; jari-jari 18; enam podium pada jarak 11,5; atap di ketinggian 14 |
 | Music Store | lahan 64 × 131; toko z 16–60, Instrument Hall z 60–126, pintunya di kanan belakang toko |
 | Instrument Hall | enam baris berjarak 10 stud; isi tiap baris ada di `config/store` (`hall.rows`) |

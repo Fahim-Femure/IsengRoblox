@@ -29,6 +29,7 @@ local FLAT: { [string]: string } = {
 	stage = "mic",
 	passes = "crown",
 	boosts = "hit",
+	trade = "turn",
 }
 
 type Look = { main: Color3, ground: Color3, edge: Color3 }

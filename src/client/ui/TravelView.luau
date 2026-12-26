@@ -8,7 +8,7 @@ local Theme = require(script.Parent:WaitForChild("Theme") :: ModuleScript) :: an
 
 local color, px = Theme.color, Theme.px
 local NAME = "Teleport"
-local W, H, HEAD, GAP = 600, 300, 58, 10
+local W, H, HEAD, GAP = 760, 300, 58, 10
 local KEY_H = 46
 local OPEN = TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
@@ -16,7 +16,7 @@ export type Card = { id: string, name: string, about: string, here: boolean }
 
 local TravelView = {}
 
-local FACE = { home = "#E9C9A0", cases = "#7A2A4A", store = "#BFD3D8" }
+local FACE = { home = "#E9C9A0", cases = "#7A2A4A", trade = "#D9C48E", store = "#BFD3D8" }
 
 function TravelView.close(gui: Instance)
 	local old = gui:FindFirstChild(NAME)

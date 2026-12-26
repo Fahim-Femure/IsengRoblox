@@ -1307,3 +1307,21 @@ Pemilik: "saya mau animasi gacha tersebut sudah berasal dari blender yang ditera
 11. **Beban:** 860 sampai 1.540 Part terlihat bersamaan, tergantung adegannya. Di komputer ini satu frame butuh rata-rata 2 sampai 7 ms di luar Roblox. Di HP belum diukur.
 12. **Kesalahan lama yang ikut diperbaiki:** di sudut pandang orang pertama kursor tetap terkunci selama kotak dibuka, jadi tombolnya tidak bisa ditekan. Berlaku juga untuk animasi lama.
 13. **Belum diuji:** semuanya di Studio dan di HP, terutama terang gelapnya, kelancarannya, dan suaranya.
+
+## 2026-12-26 — D68. Trading antar pemain (M5, melaksanakan D13)
+
+Pemilik: "lanjutkan sistem trade antar player yang sudah disepakati". Kesepakatannya D13, GDD 16.3, dan ROADMAP M5. Rancangan di `PLAN_M5_TRADING.md`. Cabang `m5-trading`. **Belum dicoba di Studio.**
+
+1. **Yang bisa ditukar:** alat band istimewa dengan alat, atau dengan Cash. Isi kotak Encore tidak, karena D13 hanya menyebut alat band dan isi kotak berasal dari item acak berbayar.
+2. **Kedua sisi harus memberi sesuatu**, paling banyak 4 alat ditambah Cash, dan Cash hanya untuk membayar alat. Hadiah satu arah tidak ada: "kasih dulu, nanti kubayar" adalah penipuan yang paling umum.
+3. **Batas** (`config/trade`): bermain satu jam dulu, 10 trade per hari, Cash paling banyak 2 kali nilai katalog alatnya, dan 5 juta Cash masuk per hari. Cash dihitung menurut kemajuan **penerimanya** (`economy/Scale`), supaya pemain lama tidak bisa membawa pemain baru ke studio terakhir. Semuanya angka awal.
+4. **Transfernya tiga langkah** (`trade/Swap`, `lib/TradeBook`, `TradeService`): barang ditahan di kedua simpanan, kedua simpanan dipastikan ada di DataStore, lalu satu tulisan ke `Trades_v1` memutuskan jadi atau batal. Simpanan dua pemain adalah dua kunci, jadi tidak ada cara menulis keduanya sekaligus. Siapa pun yang memuat simpanan dengan barang tertahan bertanya ke catatan itu.
+5. **Yang dites:** pemain keluar, server mati, DataStore gagal, dan jawaban hilang, di atas ProfileStore asli, termasuk 60 dunia dengan gangguan acak. Setelah **setiap** tulisan ke DataStore, setiap nomor seri harus ada tepat satu dan jumlah Cash harus tetap. Delapan kerusakan yang disengaja: tujuh tertangkap, satu ternyata tidak mengubah apa pun.
+6. **Roblox:** `PolicyService` `IsPaidItemTradingAllowed` ditanyakan per pemain (docs PolicyService dan Community Standards "Paid Item Trading", dibaca 26 Des 2026). Sebelum ada jawaban, trade ditolak. Pemain lain hanya melihat "Can't trade right now", bukan alasannya. `CaseService` memakai pertanyaan yang sama (`lib/Policy`).
+7. **Harga khusus alat pertama sekarang sekali seumur simpanan** (`collection.started`). Sebelumnya syaratnya "tidak punya alat", dan itu bisa diulang dengan menukarkan alatnya.
+8. **Tidak bisa pindah kota selama trade sedang disimpan**, supaya Cash bernilai kota lama tidak terbawa.
+9. **Alat dari menu Admin ditandai** (`bound`) dan tidak bisa ditukar di game yang terbit, karena nomornya bukan dari `SerialBook`. Di Studio boleh. Alat admin di simpanan lama belum bertanda; game belum terbit, jadi itu hanya mungkin pada akun pemilik.
+10. **Trading Post** di taman tengah (`config/plot` `street.post`, x 62): meja DJ raksasa dengan piringan sisi A dan B, dan crossfader di antaranya. Ada di daftar Teleport. Daftar pemain juga terbuka dari tombol **Trade** di jendela koleksi, jadi tidak ada tombol baru di HUD.
+11. **Simpanan versi 10.** Server lama menolak simpanan yang sudah versi 10, seperti biasa.
+12. **Belum dikerjakan:** leaderboard koleksi (GDD 16.4), trade antar server.
+13. **Belum diuji:** semuanya di Studio, dengan dua pemain sungguhan, dan di HP. Paling perlu dicoba: berapa lama "Handing it over" pada DataStore sungguhan, dan apakah kartu undangannya mengganggu saat pemain sedang memasang kabel.

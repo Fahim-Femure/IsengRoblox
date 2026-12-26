@@ -11,7 +11,13 @@ local plot = {
 	ground = 0.4, -- top of the land over the world's zero, on the plots and on the store's lot
 	-- The boulevard between the two rows of plots (lib/Scenery): sidewalk, a lane, and a park in the middle with the
 	-- Encore Hall in the very centre of the town (lib/EncoreHall). Studs from its middle line.
-	street = { half = STREET, sidewalk = 5, park = 19, hall = 18 },
+	street = {
+		half = STREET,
+		sidewalk = 5,
+		park = 19,
+		hall = 18,
+		post = { x = 62, half = 18.4 }, -- the Trading Post beside it (lib/TradingPost): its middle, and half its length
+	},
 	middle = MIDDLE,
 	-- Zones: position = x, z of the front-left corner; size = x, z.
 	zones = {

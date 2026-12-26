@@ -20,6 +20,7 @@ local Landmarks = require(script.Parent:WaitForChild("Landmarks") :: ModuleScrip
 local Park = require(script.Parent:WaitForChild("Park") :: ModuleScript) :: any
 local PlotBuilder = require(script.Parent:WaitForChild("PlotBuilder") :: ModuleScript) :: any
 local Props = require(script.Parent:WaitForChild("Props") :: ModuleScript) :: any
+local TradingPost = require(script.Parent:WaitForChild("TradingPost") :: ModuleScript) :: any
 local Trees = require(script.Parent:WaitForChild("Trees") :: ModuleScript) :: any
 local Turf = require(script.Parent:WaitForChild("Turf") :: ModuleScript) :: any
 
@@ -307,21 +308,30 @@ local function buildStreet()
 	end
 end
 
--- Trees, benches, hedges and pots along the way through the park; the Encore Hall has the middle to itself.
+-- Trees, benches, hedges and pots along the way through the park; the Encore Hall has the middle to itself, and the
+-- Trading Post its place beside it.
 local function buildPark()
 	local west, east = STREET_START + 30, STREET_END - 44
 	local clearOf = plotConfig.street.hall + 12
 	local benches, hedges, pots = kitAt("Bench", GROUND), kitAt("Hedge", GROUND), kitAt("Pot", GROUND)
+	local post = plotConfig.street.post
+	local function free(x0: number, x1: number): boolean
+		return x1 < post.x - post.half - 3 or x0 > post.x + post.half + 3
+	end
 	local n = 0
 	for x = west + 14, east - 14, 38 do
 		n += 1
 		if math.abs(x) > clearOf and toGate(x) > 14 then
-			for _, side in { -1, 1 } do
-				anyTree(x + side * 5, GROUND, side * (PARK - 5), 0.95)
-				Props.bench(benches, -x, side * 6.2, 0)
+			if free(x - 9, x + 9) then
+				for _, side in { -1, 1 } do
+					anyTree(x + side * 5, GROUND, side * (PARK - 5), 0.95)
+					Props.bench(benches, -x, side * 6.2, 0)
+				end
 			end
-			if n % 2 == 0 then
+			if n % 2 == 0 and free(x + 9, x + 21) then
 				Props.hedge(hedges, -x - 21, -x - 9, PARK - 3.5, 1.5, 0.62)
+			end
+			if n % 2 == 0 and free(x - 17, x - 13) then
 				Props.pot(pots, -x + 15, 0, 3.5 - PARK, 1.2, if n % 4 == 0 then C.tomato else C.teal)
 			end
 		end
@@ -585,6 +595,7 @@ function Scenery.build(parent: Instance)
 	buildStreet()
 	buildPark()
 	EncoreHall.build(folder)
+	TradingPost.build(folder)
 	buildStations()
 	buildGardens()
 	Fence.build(WEST, STREET_END, EDGE, folder)

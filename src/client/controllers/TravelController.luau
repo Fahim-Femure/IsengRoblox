@@ -23,11 +23,12 @@ local WiringController = require(script.Parent:WaitForChild("WiringController") 
 
 local TRAVEL_SECONDS = 4 -- give up waiting for the server's move after this
 local SETTLE_SECONDS = 0.35 -- after its answer the move is on this screen too
-local HALL_EDGE = 3 -- studs around the Encore Hall that still count as being there
+local HALL_EDGE = 3 -- studs around the Encore Hall and the Trading Post that still count as being there
 
 local PLACES = {
 	{ id = "home", name = "Home", about = "Your studios and your clients.", stop = "Your studio" },
 	{ id = "cases", name = "Encore cases", about = "Six cases in the middle of town.", stop = "Encore Hall" },
+	{ id = "trade", name = "Trading Post", about = "Swap band gear with others.", stop = "Trading Post" },
 	{ id = "store", name = "Music Store", about = "Instruments, gear and cables.", stop = "Music Store" },
 }
 
@@ -54,6 +55,10 @@ function TravelController.placeAt(at: Vector3): string?
 		return "store"
 	elseif math.sqrt(at.X ^ 2 + at.Z ^ 2) < plot.street.hall + HALL_EDGE then
 		return "cases"
+	end
+	local post = plot.street.post
+	if math.abs(at.X - post.x) < post.half + HALL_EDGE and math.abs(at.Z) < plot.street.park then
+		return "trade"
 	end
 	local mine = lawn
 	if mine and mine.Parent then

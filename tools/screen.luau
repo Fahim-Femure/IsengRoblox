@@ -723,8 +723,84 @@ for _, size in { { "desktop", 1280, 720, 1.2 }, { "phone", 844, 390, 1 } } do
 		env.require("client/ui/TravelView").open(gui, {
 			{ id = "home", name = "Home", about = "Your studios and your clients.", here = true },
 			{ id = "cases", name = "Encore cases", about = "Six cases in the middle of town.", here = false },
+			{ id = "trade", name = "Trading Post", about = "Swap band gear with others.", here = false },
 			{ id = "store", name = "Music Store", about = "Instruments, gear and cables.", here = false },
 		}, function() end, function() end)
+	end)
+	-- A trade with another player, from the first look to the last.
+	for _, moment in { "empty", "offer", "review", "uneven", "saving", "invite" } do
+		screen("trade" .. moment .. "_" .. tag, w, h, scale, function(env, playerGui)
+			local TradeView = env.require("client/ui/TradeView")
+			local Collection = env.require("shared/collection/Collection")
+			local bands = env.require("shared/config/bands").list
+			local gui = roblox.Instance.new("ScreenGui")
+			gui.AbsoluteSize = Offline.screen
+			gui.Parent = playerGui
+			local function noop() end
+			if moment == "invite" then
+				TradeView.invite(gui, "GuitarHero_Ben2015", 20, 30, noop)
+				return
+			end
+			local function pieces(list)
+				local made = {}
+				for i, bandId in list do
+					table.insert(made, {
+						key = Collection.keyOf(bandId, i * 37),
+						band = bandId,
+						serial = i * 37,
+					})
+				end
+				return made
+			end
+			local ids = {}
+			for i = 1, #bands do
+				ids[i] = bands[i].id
+			end
+			local mythic, rare = ids[#ids], ids[1]
+			local mine = { items = pieces({ rare, ids[4] }), cash = 4500, ready = false, sure = false }
+			local theirs = { items = pieces({ "copper_howl" }), cash = 0, ready = true, sure = false }
+			if moment == "empty" then
+				mine.items, mine.cash, theirs.items, theirs.ready = {}, 0, {}, false
+			elseif moment == "uneven" then
+				mine.items, mine.cash, theirs.items =
+					pieces({ mythic, ids[3], ids[9], ids[10] }), 0, pieces({ rare })
+			end
+			if moment == "review" or moment == "uneven" or moment == "saving" then
+				mine.ready, theirs.ready, theirs.sure = true, true, true
+				mine.sure = moment == "saving"
+			end
+			for i, side in { mine, theirs } do
+				local across = if i == 1 then theirs else mine
+				side.fair, side.most = 0, 0
+				for _, piece in across.items do
+					side.fair += Collection.worth(piece.band)
+				end
+				side.most = side.fair * 2
+			end
+			local phase = if moment == "uneven" then "review" elseif moment == "empty" then "offer" else moment
+			local _, wait = TradeView.open(gui, {
+				name = "GuitarHero_Ben2015",
+				phase = phase,
+				mine = mine,
+				theirs = theirs,
+				spare = pieces(if moment == "empty" then { ids[2], ids[5], ids[12] } else ids),
+			}, { piece = noop, cash = noop, ready = noop, sure = noop, leave = noop })
+			wait(if moment == "review" then 2.4 else 0)
+		end)
+	end
+	screen("tradelist_" .. tag, w, h, scale, function(env)
+		env.fakes.BandGearController = {}
+		local controller = env.require("client/controllers/TradeController")
+		local list = controller.rows({
+			tradesLeft = 7,
+			asked = { id = 2 },
+			players = {
+				{ id = 1, name = "Ana", free = true },
+				{ id = 2, name = "GuitarHero_Ben2015", free = true },
+				{ id = 3, name = "Cleo", free = false },
+			},
+		})
+		env.require("client/controllers/Panel").open("Trade band gear", list)
 	end)
 	screen("pay_" .. tag, 260, 92, 1, function(env)
 		local reputation = if tag == "phone" then -2 else 4

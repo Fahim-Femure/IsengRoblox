@@ -728,6 +728,8 @@ function HudController.needsCursor(): boolean
 		or hud.storePanel
 		or panels:FindFirstChild("Panel") ~= nil
 		or panels:FindFirstChild("Offer") ~= nil
+		or panels:FindFirstChild("TradeTable") ~= nil -- ui/TradeView
+		or panels:FindFirstChild("TradeInvite") ~= nil
 end
 
 -- The studio the player looks at, how good its signal is and what its client needs; nil before there is one.

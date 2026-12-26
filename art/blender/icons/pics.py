@@ -577,10 +577,22 @@ def band(p):
 
 
 
+def trade(p):
+    """Two records, side A and side B of the Trading Post, and an arrow from each to the other."""
+    for s, m, y in ((-1, p.tom, .16), (1, p.teal, -.16)):
+        at = (s * .8, y, -s * .42)
+        cyl("disc", at, 1.24, .26, p.ink, axis="y", seg=48, bev=.05)
+        ring("gr", (at[0], y - .14, at[2]), .94, .04, p.grey, (90, 0, 0), 44)
+        cyl("lb", (at[0], y - .14, at[2]), .56, .12, m, axis="y", seg=32)
+        cyl("ho", (at[0], y - .2, at[2]), .13, .1, p.cream, axis="y", seg=16)
+        arrow = [(-.85, -.19), (.12, -.19), (.12, -.5), (.95, 0), (.12, .5), (.12, .19), (-.85, .19)]
+        prism("ar", [(-s * x, z) for x, z in (arrow if s < 0 else arrow[::-1])], .34, p.gold, (-s * .95, -.05, -s * 1.36), bev=.05)
+
+
 ALL = {  # key: turn of the object
     "cash": (0, 10, 14), "reputation": (0, 0, 16), "home": (0, 0, 26), "build": (6, 0, 20), "quest": (0, 7, 18), "shop": (0, -5, 22), "admin": (0, 8, 16), "suggest": (0, 10, 0),
     "wire": (0, 0, 14), "walk": (0, -8, 10), "clients": (0, 0, 20), "store": (0, 0, 24), "gear": (0, 0, 24), "brand": (0, 0, 16), "city": (0, 0, 24),
-    "cases": (0, 30, 16), "stage": (0, 0, 14), "passes": (0, 0, 14), "boosts": (0, 0, 16),
+    "cases": (0, 30, 16), "trade": (0, 0, 14), "stage": (0, 0, 14), "passes": (0, 0, 14), "boosts": (0, 0, 16),
     "double": (0, 0, 14), "autopatch": (0, 0, 22), "sofa": (0, 0, 22), "vip": (0, 0, 0), "jar": (0, 6, 0), "deal": (0, 0, 20), "tour": (0, 0, 20), "hit": (0, 0, 22), "rush": (0, 10, 16),
     "style_rock": (0, 0, 14), "style_acoustic": (0, 0, 14), "style_electronic": (0, 0, 22), "style_podcast": (0, 0, 0),
     "session": (0, 0, 16), "great": (0, 0, 14), "bonus_pay": (0, 0, 16), "bonus_start": (0, 0, 12), "bonus_crew": (0, 10, 22), "bonus_prices": (0, 0, 16), "bonus_buzz": (0, -8, 12), "band": (0, -6, 16),

@@ -65,6 +65,12 @@ function Bands.gradeOf(archetypeId: string): config.Grade?
 	return gradeOfBand[archetypeId]
 end
 
+-- The name of a band.
+function Bands.nameOf(bandId: string): string
+	local band = Bands.directory[bandId]
+	return if band then band.displayName else bandId
+end
+
 -- The name of the gear a band sells.
 function Bands.gearName(bandId: string): string
 	for _, band in config.list do

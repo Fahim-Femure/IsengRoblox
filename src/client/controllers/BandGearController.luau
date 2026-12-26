@@ -40,6 +40,7 @@ local card: Frame? = nil
 local setTime: ((number?) -> ())? = nil
 local slotShown: number? = nil -- the open list is about this pedestal
 local wantsCash = false -- the player went from the card to the shop
+local openTrade: (() -> ())? = nil
 
 local function remote(name: string): RemoteEvent
 	return ReplicatedStorage:WaitForChild("Remotes"):WaitForChild(name) :: RemoteEvent
@@ -56,6 +57,11 @@ local function closeCard()
 		card:Destroy()
 	end
 	card, setTime = nil, nil
+end
+
+-- The key in the collection that opens the list of players to trade with (TradeController).
+function BandGearController.onTrade(callback: () -> ())
+	openTrade = callback
 end
 
 -- What a band sells right now, nil if nothing is on offer.
@@ -109,6 +115,7 @@ local function isFree(): boolean
 	return not (
 		Panel.isOpen()
 		or isCardOpen()
+		or HudController.gui():FindFirstChild("TradeTable") ~= nil
 		or HudController.isInStore()
 		or PlacementController.isPlacing()
 		or WiringController.isHolding()
@@ -206,6 +213,9 @@ local function render(slot: number?)
 				#state.collection,
 				if #state.collection == 1 then "piece" else "pieces"
 			),
+			button = if openTrade then "Trade" else nil,
+			enabled = true,
+			onClick = openTrade,
 		})
 		for i = #bandConfig.list, 1, -1 do -- the rarest first
 			local band = bandConfig.list[i]

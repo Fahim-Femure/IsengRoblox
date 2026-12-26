@@ -35,7 +35,7 @@ for index = if onlyRooms then 1 else 0, if onlyRooms then 1 else 5 do
 	if index == 1 then
 		Admin.openRooms(data, ctx, true)
 		Admin.furnish(data, ctx)
-		Admin.collectAll(data, 100)
+		Admin.collectAll(data, 100, 1)
 		local level = process.args[3]
 		if level then
 			local instruments = env.require("shared/config/instruments")

@@ -76,6 +76,11 @@ return function(T)
 				T.truthy(math.sqrt(p.X ^ 2 + p.Z ^ 2) < plot.street.hall / 2, "in the middle of the hall")
 			end
 			T.truthy(ask("store").Position.X < -400, "at the end of the street")
+			for _ = 1, 3 do
+				local p = ask("trade").Position
+				local post = plot.street.post
+				T.truthy(math.abs(p.X - post.x) < post.half and math.abs(p.Z) < 9, "at the Trading Post")
+			end
 		end)
 
 		T.it("and nowhere else", function()

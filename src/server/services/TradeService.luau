@@ -533,13 +533,13 @@ local function askRoblox(player: Player)
 		return
 	end
 	asking[player] = true
-	local verdict = Policy.verdict(player, "IsPaidItemTradingAllowed", true)
+	-- The players of a test in Studio are nobody Roblox knows: it would take a minute to hear nothing.
+	local verdict = if inStudio then "yes" else Policy.verdict(player, "IsPaidItemTradingAllowed", true)
 	asking[player] = nil
 	if not SaveService.get(player) then
 		return
 	end
-	-- Players of a test in Studio are nobody Roblox knows.
-	allowed[player] = if verdict == "unknown" and inStudio then "yes" else verdict
+	allowed[player] = verdict
 	push(player)
 	pushWatchers()
 end

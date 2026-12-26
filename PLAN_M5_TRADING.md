@@ -47,5 +47,18 @@ Kalau server mati atau pemain keluar di tengah jalan, `held` masih ada di simpan
 - Transfer di atas ProfileStore asli dengan DataStore tiruan: keluar di setiap langkah, server mati di setiap langkah, DataStore mati, jawaban hilang, dua server sekaligus, dan urutan acak. Setelah setiap kejadian, setiap nomor seri ada tepat satu, dan jumlah Cash tidak berubah.
 - Remote: isi aneh dan banjir permintaan.
 
+## Mencobanya di Studio
+Trade butuh dua pemain. Studio bisa menjalankan keduanya di satu komputer (create.roblox.com/docs, `studio/testing-modes`).
+
+1. Di menu mode uji di sebelah tombol **Play**, pilih **Server & Clients** dengan 2 klien, lalu tekan **Play**. Muncul tiga jendela: satu server dan dua pemain.
+2. Di kedua jendela pemain: pilih plot, tekan **Admin** (mahkota), lalu **Get** di baris **Band gear**. Nomor alatnya berbeda untuk tiap pemain.
+3. Pemain pertama: **Teleport**, **Trading Post**, tekan E di meja, lalu **Ask** di nama pemain kedua.
+4. Pemain kedua: tekan **Trade** di kartu yang muncul di bawah layar.
+5. Keduanya menaruh alat, tekan **Ready**, periksa, lalu **Trade**.
+6. Coba juga: ubah isi setelah yang lain Ready, tekan **Go back**, tutup di tengah jalan, dan tekan **No**.
+7. Selesai: tekan **End Session**.
+
+Tanpa "Enable Studio Access to API Services" semuanya jalan dari memori. Yang tidak bisa dilihat di situ: lamanya menyimpan di DataStore sungguhan, dan jawaban `PolicyService`.
+
 ## Tidak termasuk
 Leaderboard koleksi, trade antar server, dan pasar jual beli otomatis.

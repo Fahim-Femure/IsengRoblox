@@ -442,6 +442,8 @@ Aturan:
 - Alat legendaris bisa **dipajang di luar studio**, di area pajangan plot yang terlihat oleh pemain lain di server.
 
 ### 16.3 Trading dan jual beli antar pemain (M5)
+**Sudah dikodekan (D68), belum dicoba dengan pemain sungguhan.** Angka batasnya ada di `config/trade`.
+
 - **Hanya memakai Cash** atau tukar item dengan item. Tidak ada transaksi Robux antar pemain, karena Robux dari developer product masuk ke developer, dan transaksi di luar sistem Roblox dilarang.
 - **Kelayakan:** sebelum membuka trading, server memanggil `PolicyService:GetPolicyInfoForPlayerAsync` dan mengecek `IsPaidItemTradingAllowed`. Cash bisa dibeli dengan Robux, jadi semua alat legendaris diperlakukan sebagai item berbayar. Pemain yang tidak memenuhi syarat tidak bisa men-trade-nya, tetapi tetap bisa menyimpan dan memajangnya.
 - **Anti duplikasi dan anti penipuan** (wajib sebelum rilis fitur):
