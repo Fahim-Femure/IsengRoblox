@@ -10,6 +10,9 @@ local economy = {
 	-- no way to earn (Actions.buy).
 	firstGear = { "mic_dynamic", "guitar_acoustic", "mixer_2ch", "speaker_small", "power_strip_4" },
 
+	-- What the Music Store gives back for a piece of gear, as a share of its price.
+	gearBack = 0.5,
+
 	-- How many of one thing the Music Store sells at once.
 	buyMost = 20,
 	-- How many things "Place all" in the inventory puts in a studio at once.

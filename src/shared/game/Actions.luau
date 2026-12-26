@@ -240,6 +240,47 @@ function Actions.buy(data: any, ctx: Context, shopItemId: string, count: number?
 	return { cost = cost, itemId = first }, nil
 end
 
+-- What the Music Store gives for `count` (1) of these, the last ones bought first: half of what they cost, so buying and
+-- selling never earns anything. Nil for what it does not sell.
+function Actions.gearValue(data: any, ctx: Context, defId: string, count: number?): number?
+	for _, item in ctx.shop do
+		if item.refId == defId and item.kind ~= "cable" then
+			local n = math.max(1, math.floor(count or 1))
+			local before = math.max(0, Inventory.count(data.inventory, defId) - n)
+			local base = item.baseCost * City.scale(data.city)
+			local cost = Economy.itemsCost(base, item.growth, before, n, City.priceCut(data.city))
+			return math.floor(cost * ctx.economy.gearBack)
+		end
+	end
+	return nil
+end
+
+-- Sells `count` pieces that stand nowhere (audit C14). Returns the Cash for them. Not before the first session of a city:
+-- without the first gear nothing earns.
+function Actions.sellGear(data: any, ctx: Context, defId: string, count: number): (number?, ActionError?)
+	if data.city.sessions == 0 then
+		return nil, "SAVE_FOR_FIRST_CLIENT"
+	end
+	local loose: { string } = {}
+	for itemId, item in data.inventory.items do
+		if item.defId == defId and not item.spot then
+			table.insert(loose, itemId)
+		end
+	end
+	if count < 1 or #loose < count then
+		return nil, "NOT_OWNED"
+	end
+	local value = Actions.gearValue(data, ctx, defId, count)
+	if not value then
+		return nil, "UNKNOWN_ITEM"
+	end
+	for i = 1, count do
+		data.inventory.items[loose[i]] = nil
+	end
+	data.cash += value
+	return value, nil
+end
+
 -- Studios (D54) --------------------------------------------------------------------
 
 -- What the player pays for the next studio of a kind.

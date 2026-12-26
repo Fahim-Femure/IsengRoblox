@@ -8,8 +8,10 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Money = require(Shared:WaitForChild("economy"):WaitForChild("Money") :: ModuleScript) :: any
 local Rent = require(Shared:WaitForChild("clients"):WaitForChild("Rent") :: ModuleScript) :: any
 local Stock = require(Shared:WaitForChild("studio"):WaitForChild("Stock") :: ModuleScript) :: any
+local Store = require(Shared:WaitForChild("store"):WaitForChild("Store") :: ModuleScript) :: any
 local Studios = require(Shared:WaitForChild("studio"):WaitForChild("Studios") :: ModuleScript) :: any
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 local sections = require(Shared:WaitForChild("config"):WaitForChild("gearSections") :: ModuleScript) :: any
@@ -17,10 +19,12 @@ local sections = require(Shared:WaitForChild("config"):WaitForChild("gearSection
 local ui = script.Parent.Parent:WaitForChild("ui")
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 local InventoryView = require(ui:WaitForChild("InventoryView") :: ModuleScript) :: any
+local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
 local PlacementController = require(script.Parent:WaitForChild("PlacementController") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
 local Taps = require(ui:WaitForChild("Taps") :: ModuleScript) :: any
 local Theme = require(ui:WaitForChild("Theme") :: ModuleScript) :: any
+local TravelController = require(script.Parent:WaitForChild("TravelController") :: ModuleScript) :: any
 local Windows = require(ui:WaitForChild("Windows") :: ModuleScript) :: any
 local WiringController = require(script.Parent:WaitForChild("WiringController") :: ModuleScript) :: any
 
@@ -33,6 +37,7 @@ local InventoryController = {}
 local gui: ScreenGui
 local shelf: Frame? = nil -- on the screen
 local open = false -- also while a piece from it is in the hand
+local selling = false -- a tap on a tile sells instead of taking it in the hand
 local tab = ALL
 local cameFrom = false -- the close-up was open before the shelf was
 local askedAt: number? = nil -- to place all
@@ -90,19 +95,19 @@ local function contents(): any
 					name = pile.name,
 					model = UiModels.device(pile.defId),
 					count = #pile.ids,
-					gain = Rent.text(pile.defId),
+					gain = if selling
+						then "+" .. Money.short(Store.sellPrice(pile.defId, StateController.get(), 1)) .. " Cash"
+						else Rent.text(pile.defId),
 					section = pile.section,
 				})
 			end
 		end
 	end
-	local empty = "Nothing in here. The Music Store has more."
+	local empty = "Nothing of this kind is left."
 	if tab == HERE then
 		empty = "This room is empty. Place something from your inventory."
 	elseif tab == ALL then
-		empty = if #items() > 0
-			then "Everything is placed. The Music Store has more."
-			else "You have no gear yet. Buy some in the Music Store."
+		empty = if #items() > 0 then "Everything you have is placed." else "You have no gear yet."
 	end
 	return {
 		tabs = tabs,
@@ -110,11 +115,15 @@ local function contents(): any
 		tiles = tiles,
 		grouped = tab == ALL or tab == HERE,
 		empty = empty,
-		placeAll = if tab == HERE then nil else #tiles > 0,
+		placeAll = if tab == HERE or selling then nil else #tiles > 0,
+		-- Not in the opening: nobody can play without the first gear.
+		sell = if tab == HERE or total == 0 or HudController.isTeaching() then nil else selling,
+		store = tab ~= HERE and not HudController.isTeaching(),
 	}
 end
 
-local function draw()
+local draw: () -> ()
+function draw()
 	local list = shelf and shelf:FindFirstChild("Tiles") :: ScrollingFrame?
 	local at = if list
 			and shelf
@@ -136,6 +145,14 @@ local function draw()
 		end,
 		pick = InventoryController.pick,
 		placeAll = InventoryController.placeAll,
+		sell = function()
+			selling = not selling
+			draw()
+		end,
+		store = function()
+			InventoryController.close()
+			TravelController.go("store")
+		end,
 		close = InventoryController.close,
 	}, shelf)
 	clear()
@@ -149,14 +166,41 @@ local function draw()
 	shelf = frame
 end
 
--- Takes a piece in the hand; from the last tab: asks what to do with it. `key`: of a tile.
+local function askToSell(pile: any)
+	local state, name = StateController.get(), pile.name
+	local function row(count: number): any
+		return {
+			text = if count == 1 then "Sell one" else string.format("Sell all %d", count),
+			sub = "Half of what it costs. It is gone for good.",
+			model = UiModels.device(pile.defId),
+			cash = Store.sellPrice(pile.defId, state, count),
+			button = "Sell",
+			enabled = true,
+			onClick = function()
+				Panel.close()
+				local remotes = ReplicatedStorage:WaitForChild("Remotes")
+				local sell = remotes:WaitForChild("RequestSellGear") :: RemoteEvent
+				sell:FireServer(pile.defId, count)
+			end,
+		}
+	end
+	Panel.open("Sell the " .. name .. "?", {
+		row(1),
+		if #pile.ids > 1 then row(#pile.ids) else nil,
+	}, nil, "Inventory")
+end
+
+-- Takes a piece in the hand, or sells it; from the last tab: asks what to do with it. `key`: of a tile.
 function InventoryController.pick(key: string)
 	if tab == HERE then
 		PlacementController.onItemTapped(key)
 		return
 	end
 	for _, pile in Stock.loose(items()) do
-		if pile.defId == key then
+		if pile.defId == key and selling then
+			askToSell(pile)
+			return
+		elseif pile.defId == key then
 			PlacementController.begin(pile.ids[1])
 			draw() -- it makes way
 			return
@@ -210,7 +254,7 @@ function InventoryController.toggle()
 		HudController.showMessage("Go to your studio first.", "info")
 		return
 	end
-	open, tab, cameFrom = true, ALL, before
+	open, tab, cameFrom, selling = true, ALL, before, false
 	draw()
 	if shelf then
 		Theme.pop(shelf)
@@ -288,7 +332,10 @@ function InventoryController.start()
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(resized)
 	local result = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("ActionResult") :: RemoteEvent
 	result.OnClientEvent:Connect(function(action: string, ok: boolean, _err: string?, detail: any)
-		if action ~= "placeAll" then
+		if action == "sellGear" and ok and typeof(detail) == "number" then
+			HudController.showMessage("Sold for " .. Money.short(detail) .. " Cash.", "success")
+			return
+		elseif action ~= "placeAll" then
 			return
 		end
 		askedAt = nil

@@ -163,6 +163,21 @@ function Store.price(item: Item, player: Player, count: number?): number
 	return Economy.itemsCost(base, entry.growth, owned, Store.amount(item, count), player.priceCut)
 end
 
+-- What the store gives for `count` of a device or a piece of decor the player has, the last ones first; the server works
+-- it out the same way (game/Actions.gearValue). 0 for what it does not sell.
+function Store.sellPrice(ref: string, player: Player, count: number): number
+	local item = Store.byRef(ref)
+	local entry = if item then shop[item.shop or ""] else nil
+	if not (item and entry) or entry.kind == "cable" then
+		return 0
+	end
+	local before = math.max(0, Store.owned(item, player) - count)
+	local base = entry.baseCost * (player.priceScale or 1)
+	return math.floor(
+		Economy.itemsCost(base, entry.growth, before, count, player.priceCut) * economy.gearBack
+	)
+end
+
 function Store.minReputation(item: Item): number
 	local entry = shop[item.shop or ""]
 	return if entry then entry.minReputation else 0

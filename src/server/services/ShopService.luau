@@ -19,6 +19,7 @@ local StudioService = require(script.Parent:WaitForChild("StudioService") :: Mod
 local TelemetryService = require(script.Parent:WaitForChild("TelemetryService") :: ModuleScript) :: any
 
 local MAX_ROOM = 100 -- studs; larger than any studio
+local MAX_SOLD = 200 -- of one kind at once
 
 local NEEDED = "needed" -- instead of a section of the inventory: what the studio lacks (studio/Needs)
 
@@ -119,6 +120,23 @@ local function onPlaceAll(player: Player, studio: unknown, section: unknown)
 	reply(player, "placeAll", result ~= nil, err, result)
 end
 
+local function onSellGear(player: Player, device: unknown, count: unknown)
+	if not RateLimit.allow(player, "RequestSellGear", 2, 4) then
+		return
+	end
+	local data = SaveService.get(player)
+	local defId, n = Guard.id(device), Guard.int(count, 1, MAX_SOLD)
+	if not (data and defId and n) then
+		return
+	end
+	local value, err = Actions.sellGear(data, EconomyService.context(), defId, n)
+	if value then
+		EconomyService.logCash(player, false, value, data.cash, "Shop", "sold_" .. defId)
+		EconomyService.push(player)
+	end
+	reply(player, "sellGear", value ~= nil, err, value)
+end
+
 -- "Set up" in the opening: places the first gear for the player.
 local function onSetUp(player: Player)
 	if not RateLimit.allow(player, "RequestSetUp", 1, 2) then
@@ -142,6 +160,7 @@ function ShopService.start()
 	Net.remote("RequestPlace").OnServerEvent:Connect(onPlace)
 	Net.remote("RequestUnplace").OnServerEvent:Connect(onUnplace)
 	Net.remote("RequestPlaceAll").OnServerEvent:Connect(onPlaceAll)
+	Net.remote("RequestSellGear").OnServerEvent:Connect(onSellGear)
 	Net.remote("RequestSetUp").OnServerEvent:Connect(onSetUp)
 end
 
