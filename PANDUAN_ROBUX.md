@@ -83,13 +83,10 @@ Produk yang **Listed** juga tampil di toko bawaan Roblox dan di luar game. Koden
 
 Jangan pernah menghapus produk yang pernah terjual dari config. Pembelian yang belum sempat dibayarkan akan tersangkut.
 
-## 7. Musik animasi buka kotak (tidak wajib, gratis)
+## 7. Suara animasi buka kotak (sudah diunggah, gratis)
 
-Animasinya sendiri tidak perlu diunggah: sejak D67 ia main langsung sebagai 3D di dalam game. Tanpa bagian ini setiap hentakan sudah bersuara, dengan suara bawaan Roblox. Kalau Anda ingin musik dan suara lengkapnya, cukup satu unggahan suara, dan itu **gratis** (dokumentasi `audio/assets`, dibaca 26 Des 2026: 100 unggahan per 30 hari, paling besar 20 MB, paling lama 7 menit).
+Trek suaranya sudah diunggah Claude pada 26 Des 2026 lewat Chrome Anda, tanpa biaya: `encore_openings_sound`, nomor aset 115458819245802. Nomornya ada di `sound.id` di `src/shared/config/caseScenes.luau`. Anda tidak perlu melakukan apa-apa.
 
-Berkasnya: `D:\Game_Roblox\.claude\worktrees\case-openings\art\openings\encore_openings_sound.ogg` (168 detik).
-
-1. **Dengarkan dulu.** Suaranya disintesis komputer dan belum pernah didengar orang.
-2. Buka [Creator Dashboard](https://create.roblox.com/dashboard/creations), pilih **Development Items**, lalu **Audio**.
-3. Klik **Upload Asset**, lalu **Upload**, dan pilih berkas di atas. Isi **Name** dan **Description**, lalu klik **Upload** di bagian bawah halaman.
-4. Kirim nomornya ke Claude. Suaranya diperiksa Roblox dulu, dan game Anda mungkin perlu diberi izin memakainya; Claude yang membantu saat itu.
+- Game yang memakainya harus milik akun yang sama (EruinSantono). Kalau game-nya nanti pindah ke grup, beri izin di halaman **Permissions** suara itu.
+- Mengganti suaranya berarti mengunggah berkas baru dan mengganti nomornya. Berkas asalnya: `D:\Game_Roblox\.claude\worktrees\case-openings\art\openings\encore_openings_sound.ogg` (168 detik).
+- Jangan mengarsipkan suara itu di Creator Dashboard.

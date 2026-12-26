@@ -38,8 +38,8 @@ return {
 	patience = 12, -- seconds a set may take to be built; after that the opening is drawn instead
 	step = 0.006, -- seconds of work in one frame while a set is built
 
-	-- 0: blows out of the sounds Roblox has. Else the asset number of the sound track of all twelve, one after the other
-	-- in the order of config/cases, each `slot` seconds long (art/openings/encore_openings_sound.ogg).
-	sound = { id = 0, slot = 14, volume = 0.6 },
+	-- The asset number of the sound track of all twelve, one after the other in the order of config/cases, each `slot`
+	-- seconds long (art/openings/encore_openings_sound.ogg). 0: only blows, out of the sounds Roblox has.
+	sound = { id = 115458819245802, slot = 14, volume = 0.6 },
 	drift = 0.05, -- studs the camera moves to and fro once the scene is over
 }

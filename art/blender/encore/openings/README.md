@@ -92,4 +92,4 @@ python tools/openings_sheet.py out lembar.jpg art/openings/_frame forgefire
 - Kilatan cahaya versi game diukur dengan `check.py` yang sama, dari gambar `tools/openings.py`.
 - Nama alat sengaja tidak tertulis di gambar, karena masih nama kerja (D56) dan game menulisnya sendiri.
 
-Suara filmnya bisa dipakai di game: `python film.py --track _suara encore_openings_sound.ogg` menggabungkan kedua belas suara, masing-masing di kelipatan 14 detik. Nomornya masuk ke `sound.id` di `src/shared/config/caseScenes.luau`. Selama masih 0, setiap hentakan memakai suara bawaan Roblox.
+Suara filmnya bisa dipakai di game: `python film.py --track _suara encore_openings_sound.ogg` menggabungkan kedua belas suara, masing-masing di kelipatan 14 detik. Nomornya masuk ke `sound.id` di `src/shared/config/caseScenes.luau`. Yang dipakai sekarang: 115458819245802. Kalau 0, setiap hentakan memakai suara bawaan Roblox.

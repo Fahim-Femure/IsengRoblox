@@ -1303,7 +1303,7 @@ Pemilik: "saya mau animasi gacha tersebut sudah berasal dari blender yang ditera
 7. **Animasi lama tetap ada** untuk pemain dengan "kurangi gerakan", dan kalau panggungnya gagal atau belum jadi dalam 12 detik.
 8. **Lampu disetarakan dengan film** di dua belas titik panggung, dengan anggapan D61 bahwa cahaya Roblox berkurang lurus dengan jarak. Kalau di Studio terlalu gelap atau terang, ubah `lamp` dan `ambient` di `config/caseScenes`.
 9. **Batas kilatan** D64 poin 6 diukur lagi untuk versi ini: paling banyak 2 per detik (batas 3), juga untuk merah saja.
-10. **Suara:** setiap hentakan memakai suara bawaan Roblox. Musik filmnya bisa dipasang lewat satu unggahan suara yang gratis (`PANDUAN_ROBUX.md` bagian 7).
+10. **Suara:** trek lengkap dari filmnya (rata-rata 154 bunyi per adegan), diunggah gratis ke akun pemilik pada 26 Des 2026 dengan nomor aset 115458819245802. Mulainya mengikuti posisi gambar. Selama trek belum selesai dimuat, atau kalau tidak pernah datang, setiap hentakan memakai suara bawaan Roblox. Versi pertama hanya punya hentakan itu (rata-rata 18 per adegan), dan pemilik menilainya sangat minim.
 11. **Beban:** 860 sampai 1.540 Part terlihat bersamaan, tergantung adegannya. Di komputer ini satu frame butuh rata-rata 2 sampai 7 ms di luar Roblox. Di HP belum diukur.
 12. **Kesalahan lama yang ikut diperbaiki:** di sudut pandang orang pertama kursor tetap terkunci selama kotak dibuka, jadi tombolnya tidak bisa ditekan. Berlaku juga untuk animasi lama.
 13. **Belum diuji:** semuanya di Studio dan di HP, terutama terang gelapnya, kelancarannya, dan suaranya.
