@@ -339,6 +339,56 @@ return function(T)
 		)
 	end)
 
+	T.describe("While something is in the hand (audit A2)", function()
+		local STEP = { id = "build_studio", text = "Put it anywhere.", index = 2, total = 7 }
+		-- The HUD of a new player with a studio in the hand.
+		local function placing(isMouse, size)
+			Offline.screen = roblox.Vector2.new(size[1], size[2])
+			local env, gui = client({
+				ModelThumb = { new = function() end, show = function() end },
+				Pointer = {
+					isMouse = function()
+						return isMouse
+					end,
+				},
+			})
+			env.task.defer = function(run, ...)
+				run(...)
+			end
+			local Hud = env.require("client/controllers/HudController")
+			Hud.init()
+			Hud.setTutorial(STEP)
+			Hud.setWallet(400, 0)
+			Hud.setPlacing({ label = "Garage Booth", ok = true })
+			Offline.screen = roblox.Vector2.new(1280, 720)
+			return Hud, gui:FindFirstChild("SignalHud"):FindFirstChild("Root")
+		end
+
+		T.it("a finger has a key to put it down, a mouse has not: the thing would follow it there", function()
+			local touch, touchRoot = placing(false, { 800, 360 })
+			T.truthy(touch.find("Place"))
+			T.contains(texts(touchRoot), "Garage Booth")
+			local mouse, mouseRoot = placing(true, { 1366, 768 })
+			T.eq(mouse.find("Place"), nil)
+			T.contains(texts(mouseRoot), "Garage Booth\nClick to put it here")
+			mouse.setPlacing({ label = "This stays free", ok = false })
+			T.contains(texts(mouseRoot), "This stays free")
+		end)
+
+		T.it("the tutorial says what to do with it, and the goal waits", function()
+			local Hud, root = placing(true, { 1366, 768 })
+			T.eq(Hud.isTeaching(), true)
+			local box = root:FindFirstChild("Banners"):FindFirstChild("Tutorial")
+			T.eq(box.Visible, true)
+			T.contains(texts(box), "Put it anywhere.")
+			Hud.setTutorial(nil)
+			Hud.setGoal({ name = "Practice Room", price = 400, cash = 10, ready = false })
+			T.eq(root:FindFirstChild("Banners"):FindFirstChild("Tutorial").Visible, false)
+			Hud.setPlacing(nil)
+			T.eq(root:FindFirstChild("Banners"):FindFirstChild("Tutorial").Visible, true)
+		end)
+	end)
+
 	T.describe("The lists", function()
 		T.it("show the Cash of a client, and keep their place when they are refreshed", function()
 			local fakes = {}

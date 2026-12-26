@@ -26,6 +26,7 @@ local HudView =
 local Modes = require(world:WaitForChild("Modes") :: ModuleScript) :: any
 local OwnPlot = require(world:WaitForChild("OwnPlot") :: ModuleScript) :: any
 local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
+local Pointer = require(world:WaitForChild("Pointer") :: ModuleScript) :: any
 local PlacementController = require(script.Parent:WaitForChild("PlacementController") :: ModuleScript) :: any
 local Prompts = require(world:WaitForChild("Prompts") :: ModuleScript) :: any
 local Room = require(world:WaitForChild("Room") :: ModuleScript) :: any
@@ -42,6 +43,7 @@ local ANSWER_SECONDS = 4 -- for the server to answer
 local WATCH_SECONDS = 3 -- the camera stays to see the studio being put up
 local FIRST_DELAY = 1.6 -- a new player sees their land first
 local HEIGHT = 20 -- studs over the lawn that the picture shows as well
+local GHOST_HIGH = 15 -- studs, about as high as the first studio
 
 -- Next to the buttons while a studio is in hand.
 local SHORT: { [string]: string } = {
@@ -218,12 +220,31 @@ local function begin(studioId: string, typeId: string?, wish: any)
 	}
 	hand = h
 	showState(h)
-	HudController.hint(
-		"build",
-		if UserInputService.TouchEnabled
-			then "Drag the studio where you want it, then tap Place."
-			else "Move the mouse, press R to turn, click to build it there."
-	)
+	if not HudController.isTeaching() then
+		HudController.hint(
+			"build",
+			if Pointer.isMouse()
+				then "Move the mouse, press R to turn, click to build it there."
+				else "Drag the studio where you want it, then tap Place."
+		)
+	end
+end
+
+-- The corners of the studio in the player's hand, for the marker of the tutorial. Nil where it cannot stand.
+function BuildController.ghostPoints(): { Vector3 }?
+	local h = hand
+	if not h or h.problem or h.waiting then
+		return nil
+	end
+	local size, frame = Studios.def(h.studioId).size, StudioGhost.frame(h.lawn, h.spot)
+	local list = {}
+	for _, x in { -size[1] / 2, size[1] / 2 } do
+		for _, z in { -size[2] / 2, size[2] / 2 } do
+			table.insert(list, frame * Vector3.new(x, 0, z))
+			table.insert(list, frame * Vector3.new(x, GHOST_HIGH, z))
+		end
+	end
+	return list
 end
 
 -- A new studio of this kind.

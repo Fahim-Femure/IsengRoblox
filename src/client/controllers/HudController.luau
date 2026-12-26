@@ -18,6 +18,11 @@ local Sfx = require(script.Parent.Parent:WaitForChild("world"):WaitForChild("Sfx
 local HudView = require(ui:WaitForChild("HudView") :: ModuleScript) :: any
 local Taps = require(ui:WaitForChild("Taps") :: ModuleScript) :: any
 local Theme = require(ui:WaitForChild("Theme") :: ModuleScript) :: any
+local Pointer =
+	require(script.Parent.Parent:WaitForChild("world"):WaitForChild("Pointer") :: ModuleScript) :: any
+local Words = require(
+	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("tutorial"):WaitForChild("Words") :: ModuleScript
+) :: any
 
 local color = Theme.color
 local px = Theme.px
@@ -77,6 +82,7 @@ local hud: any = {
 	admin = false, -- the admin tools are there (AdminController)
 	picker = nil, -- HudView.PickerState while the player chooses a plot
 	placing = nil, -- HudView.PlacerState while the player places an item
+	byClick = false, -- and a click puts it down (world/Pointer)
 	roof = nil, -- whether the player's studios show their roofs; nil until the server has said so
 	shelf = nil, -- how high the shelf of the inventory is while it is open, in design pixels
 	message = nil, -- { value, kind, untilTime } while a message is up
@@ -195,7 +201,8 @@ local function renderTutorial()
 	local step, goal = hud.tutorial, hud.goal
 	local holder = parts.tutorialHolder
 	local showGoal = step == nil and goal ~= nil and hud.picker == nil and not hud.inStore
-	parts.hasTutorial = (step ~= nil or showGoal) and hud.placing == nil
+	-- While something is in the player's hand only the tutorial speaks: it says what to do with it.
+	parts.hasTutorial = step ~= nil or (showGoal and hud.placing == nil)
 	holder.Visible = parts.hasTutorial and not messageCovers()
 	holder:ClearAllChildren()
 	if showGoal then
@@ -340,7 +347,7 @@ local function build()
 		bottom += bar.Size.Y.Offset + gap
 	elseif hud.placing then
 		local bar: Frame
-		bar, p.setPlacing = HudView.placerBar(root, function(action: string)
+		bar, p.setPlacing = HudView.placerBar(root, hud.byClick, function(action: string)
 			for _, callback in placers do
 				callback(action)
 			end
@@ -442,7 +449,7 @@ end
 
 function HudController.start()
 	-- The pictures come from the server and can arrive after the first build.
-	game:GetService("ReplicatedStorage"):WaitForChild("UiModels")
+	ReplicatedStorage:WaitForChild("UiModels")
 	queueBuild()
 end
 
@@ -689,6 +696,11 @@ function HudController.find(name: string): GuiObject?
 	return if at and at:IsA("GuiObject") then at else nil
 end
 
+-- The tutorial is on the screen, and says what to do.
+function HudController.isTeaching(): boolean
+	return hud.tutorial ~= nil
+end
+
 function HudController.isPicking(): boolean
 	return hud.picker ~= nil
 end
@@ -701,6 +713,9 @@ end
 -- Shows the buttons for placing an item instead of the wiring bar; nil brings that back.
 function HudController.setPlacing(state: any)
 	local changed = (hud.placing ~= nil) ~= (state ~= nil)
+	if changed then
+		hud.byClick = Pointer.isMouse()
+	end
 	hud.placing = state
 	if changed then
 		queueBuild()
@@ -868,6 +883,9 @@ function HudController.showMessage(
 	local cue = Cues.message(kind)
 	if cue then
 		Sfx.play(cue)
+	end
+	if Pointer.isMouse() then
+		value = Words.forMouse(value)
 	end
 	-- On a phone a message takes the place of the tutorial, and that has moved on by itself: its next step says
 	-- that the last one worked.

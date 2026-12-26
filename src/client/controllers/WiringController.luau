@@ -34,6 +34,7 @@ local CameraAim = require(world:WaitForChild("CameraAim") :: ModuleScript) :: an
 local Modes = require(world:WaitForChild("Modes") :: ModuleScript) :: any
 local RightClick =
 	require(script.Parent.Parent:WaitForChild("world"):WaitForChild("RightClick") :: ModuleScript) :: any
+local Pointer = require(world:WaitForChild("Pointer") :: ModuleScript) :: any
 local Room = require(world:WaitForChild("Room") :: ModuleScript) :: any
 local GearTags = require(world:WaitForChild("GearTags") :: ModuleScript) :: any
 local Roofs = require(world:WaitForChild("Roofs") :: ModuleScript) :: any
@@ -703,9 +704,9 @@ end
 local function missed()
 	HudController.hint(
 		"missed",
-		if UserInputService.TouchEnabled
-			then "Tap a green socket to connect, or the orange one to let go."
-			else "Click a green socket to connect. Right click lets go of the cable."
+		if Pointer.isMouse()
+			then "Click a green socket to connect. Right click lets go of the cable."
+			else "Tap a green socket to connect, or the orange one to let go."
 	)
 end
 

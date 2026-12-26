@@ -20,6 +20,7 @@ local InventoryController = require(script.Parent:WaitForChild("InventoryControl
 local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
 local PlacementController = require(script.Parent:WaitForChild("PlacementController") :: ModuleScript) :: any
 local StoreController = require(script.Parent:WaitForChild("StoreController") :: ModuleScript) :: any
+local Pointer = require(world:WaitForChild("Pointer") :: ModuleScript) :: any
 local StoreWorld = require(world:WaitForChild("StoreWorld") :: ModuleScript) :: any
 local TravelController = require(script.Parent:WaitForChild("TravelController") :: ModuleScript) :: any
 local WiringController = require(script.Parent:WaitForChild("WiringController") :: ModuleScript) :: any
@@ -69,6 +70,7 @@ local SIDES: { [string]: string } = {
 	Start = "right", -- the words of the step are below it
 	SectionTab = "above",
 	SectionBuy = "below",
+	Place = "right", -- over it is the message that says why it does not go there
 }
 local SHORT_SIDES: { [string]: string } = { Buy = "right", SectionTab = "left" } -- on a phone
 -- The end of the tutorial says so, and points at what comes next. On a phone one after the other.
@@ -118,6 +120,7 @@ local function factsNow(): any
 		holding = WiringController.held(),
 		placing = PlacementController.isPlacing(),
 		building = BuildController.isBuilding(),
+		mouse = Pointer.isMouse(),
 		canBuild = build ~= nil and build.Visible,
 		panel = if ClientPanelController.isListOpen()
 			then "clients"
@@ -174,24 +177,32 @@ local function onScreen(point: Vector3): (Vector2, boolean)
 	return Vector2.new(p.X, p.Y), visible and p.Z > 0
 end
 
+-- The box around some points on the screen.
+local function boxAround(points: { Vector3 }): any
+	local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
+	for _, point in points do
+		local p = onScreen(point)
+		x0, y0 = math.min(x0, p.X), math.min(y0, p.Y)
+		x1, y1 = math.max(x1, p.X), math.max(y1, p.Y)
+	end
+	return { x = x0, y = y0, w = x1 - x0, h = y1 - y0 }
+end
+
 -- The box around a part on the screen. Nil if its middle is out of the picture.
 local function boxOf(part: BasePart): any?
 	local _, visible = onScreen(part.Position)
 	if not visible then
 		return nil
 	end
-	local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
-	local half = part.Size / 2
+	local half, points = part.Size / 2, {}
 	for _, x in { -1, 1 } do
 		for _, y in { -1, 1 } do
 			for _, z in { -1, 1 } do
-				local p = onScreen(part.CFrame * Vector3.new(half.X * x, half.Y * y, half.Z * z))
-				x0, y0 = math.min(x0, p.X), math.min(y0, p.Y)
-				x1, y1 = math.max(x1, p.X), math.max(y1, p.Y)
+				table.insert(points, part.CFrame * Vector3.new(half.X * x, half.Y * y, half.Z * z))
 			end
 		end
 	end
-	return { x = x0, y = y0, w = x1 - x0, h = y1 - y0 }
+	return boxAround(points)
 end
 
 -- The part of the screen no key lies on, as GuiObject.AbsolutePosition counts.
@@ -238,7 +249,7 @@ local function draw()
 			local at, size = object.AbsolutePosition, object.AbsoluteSize
 			GuideView.mark(
 				{ x = at.X, y = at.Y, w = size.X, h = size.Y },
-				"Tap here",
+				if Pointer.isMouse() then "Click here" else "Tap here",
 				true,
 				if HudController.isShort() then SHORT_SIDES[t.name] or SIDES[t.name] else SIDES[t.name]
 			)
@@ -247,6 +258,13 @@ local function draw()
 		end
 	elseif t.kind == "item" then
 		drawItem(t.id)
+	elseif t.kind == "ghost" then
+		local points = BuildController.ghostPoints()
+		if points then
+			GuideView.mark(boxAround(points), "Click to build it here", false)
+		else
+			GuideView.hide()
+		end
 	elseif t.kind == "cable" then
 		local a, b = WiringController.socketOf(t.from), WiringController.socketOf(t.to)
 		if a and b then

@@ -1,5 +1,6 @@
 -- What the tutorial points at (D52): one thing at a time, and always something that is there to be touched.
 local Guide = require("../src/shared/tutorial/Guide")
+local Words = require("../src/shared/tutorial/Words")
 local economy = require("../src/shared/config/economy")
 local steps = require("../src/shared/config/tutorial")
 local store = require("../src/shared/config/store")
@@ -56,6 +57,26 @@ return function(T)
 		T.it("a plot: Build here, or the next plot when this one is taken", function()
 			ui(T, "claim_plot", {}, "Build")
 			ui(T, "claim_plot", { canBuild = false }, "Next")
+		end)
+
+		T.it("with a mouse nothing points at Place: a click puts it down", function()
+			local studio = Guide.next(step("build_studio"), facts({ building = true, mouse = true }))
+			T.eq(studio.target.kind, "ghost")
+			local gear = Guide.next(step("place_gear"), facts({ placing = true, mouse = true }))
+			T.eq(gear.target, nil)
+			for _, g in { studio, gear } do
+				T.truthy(string.find(g.text, "a click", 1, true), g.text)
+			end
+		end)
+
+		T.it("with a mouse the words are for a mouse", function()
+			local g = Guide.next(step("claim_plot"), facts({ mouse = true }))
+			T.truthy(string.find(g.text, "click Build here", 1, true), g.text)
+			T.falsy(string.find(string.lower(g.text), "%f[%a]tap%f[%A]"), g.text)
+			T.eq(
+				Words.forMouse("Tap Clients. Then tap it twice to untap, tape and Tapestry stay."),
+				"Click Clients. Then click it twice to untap, tape and Tapestry stay."
+			)
 		end)
 
 		T.it("shopping: the store key, the way to the item, its Buy key, then on to the next", function()
@@ -130,6 +151,7 @@ return function(T)
 			ui(T, "place_gear", {}, "SetUp")
 			ui(T, "place_gear", { panel = "gear" }, "PlaceAll")
 			ui(T, "place_gear", { placing = true }, "Place")
+			ui(T, "build_studio", { building = true }, "Place")
 		end)
 
 		T.it("the first client: nothing while they walk, the list, Accept", function()

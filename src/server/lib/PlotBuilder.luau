@@ -65,10 +65,6 @@ PlotBuilder.LOBBY_TOP = GROUND + 0.25
 local hex = Color3.fromHex
 local CHALK, CHARCOAL = hex("#FAF6EF"), hex("#2B2A2E")
 
-function PlotBuilder.portKey(studioId: string, deviceId: string, portId: string): string
-	return studioId .. "/" .. deviceId .. "/" .. portId
-end
-
 -- World frame of plot `index` (0-based): 3 plots north of the street facing south, 3 south facing north.
 function PlotBuilder.plotFrame(index: number): CFrame
 	local w, gap = plotConfig.size[1], plotConfig.plotGap

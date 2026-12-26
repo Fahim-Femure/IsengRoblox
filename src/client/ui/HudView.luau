@@ -447,8 +447,14 @@ end
 
 export type PlacerState = { label: string, ok: boolean }
 
--- Actions: "TurnStart" and "TurnStop" (it keeps turning while held), "Cancel", "Place".
-function HudView.placerBar(parent: Instance, press: (action: string) -> ()): (Frame, (PlacerState) -> ())
+-- Actions: "TurnStart" and "TurnStop" (it keeps turning while held), "Cancel", "Place". `byClick`: with a mouse, where
+-- the thing in the hand follows the pointer. It would leave its place on the way to a key, so there is no key to put
+-- it down: a click does.
+function HudView.placerBar(
+	parent: Instance,
+	byClick: boolean,
+	press: (action: string) -> ()
+): (Frame, (PlacerState) -> ())
 	local bar = Theme.box(parent, "Placer", 0, 0, BAR_W, HudView.BAR_H, color.panel, 14)
 	Theme.stroke(bar, color.line)
 	local function key(name: string, x: number, w: number, main: boolean): (TextButton, Frame)
@@ -479,14 +485,22 @@ function HudView.placerBar(parent: Instance, press: (action: string) -> ()): (Fr
 	end)
 	turn.MouseButton1Up:Connect(stop)
 	turn.MouseLeave:Connect(stop)
-	local label = Theme.textAt(bar, "", "small", color.text, 86, 6, 106, KEY_H)
+	local cancelX = if byClick then BAR_W - 74 else 198
+	local label = Theme.textAt(bar, "", "small", color.text, 86, 6, cancelX - 92, KEY_H)
 	label.TextWrapped = true
 	label.TextXAlignment = Enum.TextXAlignment.Center
-	local cancel, cancelFace = key("Cancel", 198, 68, false)
+	local cancel, cancelFace = key("Cancel", cancelX, 68, false)
 	centered(cancelFace, "Cancel", "item", color.text)
 	cancel.Activated:Connect(function()
 		press("Cancel")
 	end)
+	if byClick then
+		return bar,
+			function(state: PlacerState)
+				label.Text = if state.ok then state.label .. "\nClick to put it here" else state.label
+				label.TextColor3 = if state.ok then color.text else color.bad
+			end
+	end
 	local place, placeFace = key("Place", 272, BAR_W - 278, true)
 	local placeLabel = centered(placeFace, "Place", "item", color.ink)
 	place.Activated:Connect(function()

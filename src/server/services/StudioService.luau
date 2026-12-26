@@ -1,7 +1,10 @@
 --!strict
 -- Wiring inside a player's studios (M0 SignalService, now per studio and saved). The graph of each
 -- studio is rebuilt from save data; cables are saved through Actions. Every remote argument is
--- validated (Guard), rate-limited, and checked against the player's own plot and reach.
+-- validated (Guard) and rate-limited. The studios, the gear and the cables are looked up in the player's own save,
+-- so nobody can touch what is not theirs. Where the character stands does not matter: the Wire view opens from
+-- anywhere, and until 2026-12-27 a cable dragged from further than 40 studs away was dropped without a word, which
+-- stopped every new player at their first one.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -13,14 +16,11 @@ local archetypes = require(Shared:WaitForChild("config"):WaitForChild("archetype
 local lib = script.Parent.Parent:WaitForChild("lib")
 local Guard = require(lib:WaitForChild("Guard") :: ModuleScript) :: any
 local Net = require(lib:WaitForChild("Net") :: ModuleScript) :: any
-local PlotBuilder = require(lib:WaitForChild("PlotBuilder") :: ModuleScript) :: any
 local RateLimit = require(lib:WaitForChild("RateLimit") :: ModuleScript) :: any
 local EconomyService = require(script.Parent:WaitForChild("EconomyService") :: ModuleScript) :: any
 local PlotService = require(script.Parent:WaitForChild("PlotService") :: ModuleScript) :: any
 local SaveService = require(script.Parent:WaitForChild("SaveService") :: ModuleScript) :: any
 local TelemetryService = require(script.Parent:WaitForChild("TelemetryService") :: ModuleScript) :: any
-
-local MAX_REACH = 40 -- studs from the character to a port it wires
 
 local StudioService = {}
 
@@ -44,25 +44,6 @@ local function requirementFor(player: Player, data: any, studioId: string): any
 	end
 	local a = Actions.guideFor(data, EconomyService.context(), studioId, archetypes)
 	return { id = a.id, displayName = a.displayName, items = a.items }
-end
-
-local ports: { [Player]: { [string]: BasePart } } = {}
-
-local function indexPorts(player: Player)
-	local map: { [string]: BasePart } = {}
-	local folder = PlotService.folderOf(player)
-	if folder then
-		for _, inst in folder:GetDescendants() do
-			if inst:IsA("BasePart") then
-				local s, d, p =
-					inst:GetAttribute("StudioId"), inst:GetAttribute("DeviceId"), inst:GetAttribute("PortId")
-				if typeof(s) == "string" and typeof(d) == "string" and typeof(p) == "string" then
-					map[PlotBuilder.portKey(s, d, p)] = inst
-				end
-			end
-		end
-	end
-	ports[player] = map
 end
 
 local function snapshot(player: Player, data: any, studioId: string, result: any?): any
@@ -129,20 +110,6 @@ function StudioService.pushAll(player: Player)
 	end
 end
 
-local function canReach(player: Player, studioId: string, deviceId: string, portId: string): boolean
-	local map = ports[player]
-	local p = map and map[PlotBuilder.portKey(studioId, deviceId, portId)]
-	if not p then
-		return false
-	end
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not root or not root:IsA("BasePart") then
-		return false
-	end
-	return (root.Position - p.Position).Magnitude <= MAX_REACH
-end
-
 local function onConnect(
 	player: Player,
 	studio: unknown,
@@ -164,9 +131,6 @@ local function onConnect(
 		Guard.id(bPort),
 		Guard.id(cable)
 	if not (data and s and ad and ap and bd and bp and c) then
-		return
-	end
-	if not (canReach(player, s, ad, ap) and canReach(player, s, bd, bp)) then
 		return
 	end
 	local result, err = Actions.connect(
@@ -191,7 +155,7 @@ local function onDisconnect(player: Player, studio: unknown, device: unknown, po
 	end
 	local data = SaveService.get(player)
 	local s, d, p = Guard.id(studio), Guard.id(device), Guard.id(port)
-	if not (data and s and d and p) or not canReach(player, s, d, p) then
+	if not (data and s and d and p) then
 		return
 	end
 	if Actions.disconnect(data, s, { deviceId = d, portId = p }) then
@@ -221,13 +185,7 @@ local function onHint(player: Player, studio: unknown)
 end
 
 function StudioService.init()
-	PlotService.onRebuilt(function(player)
-		indexPorts(player)
-		StudioService.pushAll(player)
-	end)
-	SaveService.onRemoving(function(player)
-		ports[player] = nil
-	end)
+	PlotService.onRebuilt(StudioService.pushAll)
 end
 
 function StudioService.start()
