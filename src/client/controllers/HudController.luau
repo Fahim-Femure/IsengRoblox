@@ -14,6 +14,7 @@ local ui = script.Parent.Parent:WaitForChild("ui")
 local HudView = require(ui:WaitForChild("HudView") :: ModuleScript) :: any
 local Taps = require(ui:WaitForChild("Taps") :: ModuleScript) :: any
 local Theme = require(ui:WaitForChild("Theme") :: ModuleScript) :: any
+local Windows = require(ui:WaitForChild("Windows") :: ModuleScript) :: any
 local Pointer =
 	require(script.Parent.Parent:WaitForChild("world"):WaitForChild("Pointer") :: ModuleScript) :: any
 local Words = require(
@@ -28,6 +29,7 @@ local MARGIN = 12
 local GAP = HudView.GAP
 local TOPBAR = 58 -- screen pixels, used when Roblox reports no top bar
 local WALLET_H = 44
+local BROWSE_H = 46 -- of the key at the bottom of the Music Store
 local WALLET_ROOM = 160 -- kept free for the wallet beside the banners, or more if it is wider
 local BANNER_W = 300
 local HINT_TIMES = 2
@@ -63,6 +65,7 @@ local hud: any = {
 	view = "Wire", -- what the view button does next
 	rack = false,
 	inStore = false, -- in the Music Store: no studio tools
+	atStudio = false, -- in one of the player's studios
 	storeHot = false, -- its key is the next step
 	storePanel = false, -- a section of the store is open
 	keysCovered = false, -- and it needs the width of the keys
@@ -240,11 +243,14 @@ local function scaleFor(size: Vector2): number
 end
 
 -- The column a section of the store may use on a phone, in design pixels from the left and right edge:
--- right of Roblox's own buttons, and left of the keys unless the screen is too narrow for both.
-function HudController.sectionRoom(): (number, number)
+-- right of Roblox's own buttons, and left of the keys unless the screen is too narrow for both. The third one is for
+-- larger screens: how much the wallet and the banners take at the top.
+function HudController.sectionRoom(): (number, number, number)
 	local left = math.max(8, GuiService.TopbarInset.Min.X / Theme.scale() + 6)
 	local tight = gui.AbsoluteSize.X / Theme.scale() - left - KEYS_ROOM < SECTION_W
-	return left, if tight then 8 else KEYS_ROOM
+	local corner = gui.AbsolutePosition.Y + GuiService:GetGuiInset().Y
+	local top = (HudController.freeArea().top - corner) / Theme.scale()
+	return left, if tight then 8 else KEYS_ROOM, top
 end
 
 -- How wide the row of the studios may be, in design pixels: up to the banners in the middle of the screen.
@@ -367,7 +373,9 @@ local function build()
 		bottom += bar.Size.Y.Offset + gap
 	elseif hud.shelf then
 		bottom += px(hud.shelf) + gap -- InventoryController draws it there
-	elseif not p.compact and not hud.inStore then
+	elseif hud.inStore and not hud.storePanel then
+		bottom += px(BROWSE_H) + gap -- the key to browse a section (StoreView.browse)
+	elseif not p.compact and (hud.rack or hud.atStudio) then
 		local bar: Frame
 		bar, p.setPremium = HudView.wiringBar(root, hud.premiumOwned, function(premium: boolean)
 			press("Cable", premium)
@@ -650,6 +658,16 @@ function HudController.setPicker(picker: any)
 	end
 end
 
+-- The player is in one of their studios: there the cables can be reached without the close-up (audit C5).
+function HudController.setAtStudio(on: boolean)
+	if hud.atStudio ~= on then
+		hud.atStudio = on
+		if not isCompact() then
+			queueBuild()
+		end
+	end
+end
+
 function HudController.setInStore(on: boolean)
 	if hud.inStore ~= on then
 		hud.inStore = on
@@ -755,8 +773,7 @@ function HudController.needsCursor(): boolean
 	return hud.picker ~= nil
 		or hud.rack
 		or hud.storePanel
-		or panels:FindFirstChild("Panel") ~= nil
-		or panels:FindFirstChild("Offer") ~= nil
+		or Windows.isCovered()
 		or panels:FindFirstChild("TradeTable") ~= nil -- ui/TradeView
 		or panels:FindFirstChild("TradeInvite") ~= nil
 end
@@ -813,13 +830,14 @@ end
 -- they are hidden there; in the walking view the wiring bar goes instead.
 function HudController.setRackControls(rack: boolean)
 	GuiService.TouchControlsEnabled = not rack
+	local changed = hud.rack ~= rack
 	hud.rack = rack
 	renderLeft()
 	if parts then
 		parts.keys.setRoof(roofShown())
 	end
-	if parts and parts.compact ~= isCompact() then
-		queueBuild()
+	if parts and (parts.compact ~= isCompact() or changed) then
+		queueBuild() -- the bar for the cables comes or goes
 	end
 end
 

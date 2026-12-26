@@ -188,6 +188,39 @@ return function(T)
 		end)
 	end)
 
+	T.describe("A better cable (audit C9)", function()
+		T.it("takes the place of every plainer one of its kind, in all studios", function()
+			local data = Starter.furnished(ctx)
+			local room = "garage_booth"
+			local function plug(from, fromPort, to, toPort, cableId)
+				local result = assert(
+					Actions.connect(
+						data,
+						ctx,
+						room,
+						{ deviceId = from, portId = fromPort },
+						{ deviceId = to, portId = toPort },
+						cableId
+					)
+				)
+				T.truthy(result.ok)
+			end
+			plug("i1", "out", "i2", "in1", "xlr_basic")
+			plug("i5", "out", "i2", "in2", "ts_basic")
+			data.cash, data.reputation = 1e6, 1000
+			local bought = assert(Actions.buy(data, ctx, "unlock_xlr_premium"))
+			T.eq(bought.swapped, 1)
+			local used = {}
+			for _, conn in data.studios[room].connections do
+				used[conn.cableId] = (used[conn.cableId] or 0) + 1
+			end
+			T.eq(used.xlr_premium, 1)
+			T.eq(used.xlr_basic, nil)
+			T.eq(used.ts_basic, 1, "another plug is another cable")
+			T.eq(assert(Actions.buy(data, ctx, "buy_mic_dynamic")).swapped, nil)
+		end)
+	end)
+
 	T.describe("Actions.setUp", function()
 		-- Everything for the first client is bought, nothing is placed yet.
 		local function bought()

@@ -188,6 +188,30 @@ function Theme.fit(label: TextLabel, style: TextStyle, w: number)
 	end
 end
 
+-- Text over several lines that gets smaller until it fits its box, so nothing of it is cut off.
+function Theme.paragraph(
+	parent: Instance,
+	value: string,
+	style: TextStyle,
+	color: Color3,
+	x: number,
+	y: number,
+	w: number,
+	h: number
+): TextLabel
+	local t = Theme.textAt(parent, value, style, color, x, y, w, h)
+	t.TextWrapped = true
+	t.TextTruncate = Enum.TextTruncate.None
+	t.TextYAlignment = Enum.TextYAlignment.Top
+	t.LineHeight = 0.86
+	t.TextScaled = true
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = Theme.textSize(style)
+	limit.MinTextSize = math.min(8, limit.MaxTextSize)
+	limit.Parent = t
+	return t
+end
+
 -- The title of a window: clean letters behind a bar in the accent colour. Returns how wide it is.
 function Theme.title(parent: Instance, value: string, x: number, y: number, maxW: number): number
 	Theme.box(parent, "TitleBar", x, y + 2, 4, 20, Theme.color.accent, 2)

@@ -15,6 +15,7 @@ local EconomyService = require(script.Parent:WaitForChild("EconomyService") :: M
 local PlotService = require(script.Parent:WaitForChild("PlotService") :: ModuleScript) :: any
 local SaveService = require(script.Parent:WaitForChild("SaveService") :: ModuleScript) :: any
 local StoreService = require(script.Parent:WaitForChild("StoreService") :: ModuleScript) :: any
+local StudioService = require(script.Parent:WaitForChild("StudioService") :: ModuleScript) :: any
 local TelemetryService = require(script.Parent:WaitForChild("TelemetryService") :: ModuleScript) :: any
 
 local MAX_ROOM = 100 -- studs; larger than any studio
@@ -48,6 +49,9 @@ local function onBuy(player: Player, shopItem: unknown, count: unknown)
 	end
 	EconomyService.logCash(player, true, result.cost, data.cash, "Shop", id)
 	EconomyService.push(player)
+	if result.swapped then
+		StudioService.pushAll(player) -- better cables are in already
+	end
 	reply(player, "buy", true, nil)
 end
 

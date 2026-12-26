@@ -33,6 +33,8 @@ local Prompts = require(world:WaitForChild("Prompts") :: ModuleScript) :: any
 local Room = require(world:WaitForChild("Room") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
 local StudioGhost = require(world:WaitForChild("StudioGhost") :: ModuleScript) :: any
+local Windows =
+	require(script.Parent.Parent:WaitForChild("ui"):WaitForChild("Windows") :: ModuleScript) :: any
 local WireCamera = require(world:WaitForChild("WireCamera") :: ModuleScript) :: any
 local WiringController = require(script.Parent:WaitForChild("WiringController") :: ModuleScript) :: any
 
@@ -204,7 +206,7 @@ local function begin(studioId: string, typeId: string?, wish: any)
 		HudController.showMessage("There is no room left on your plot. Move or sell something first.", "warn")
 		return
 	end
-	Panel.close()
+	Windows.opening("Build")
 	openView(lawn)
 	local def = Studios.def(studioId)
 	local h: InHand = {

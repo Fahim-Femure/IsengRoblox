@@ -210,7 +210,7 @@ end
 -- Left column: Shop, Quests, Build, and the tools of an admin, in the style of the right one. Those that are not there
 -- leave no gap.
 local LEFT = {
-	{ name = "Shop", text = "Shop", icon = "shop" },
+	{ name = "Shop", text = "Robux", icon = "shop" }, -- not the Music Store (audit C4)
 	{ name = "Quests", text = "Quests", icon = "quest" },
 	{ name = "Studios", text = "Build", icon = "build" },
 	{ name = "Admin", text = "Admin", icon = "admin" },

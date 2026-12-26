@@ -17,11 +17,11 @@ local sections = require(Shared:WaitForChild("config"):WaitForChild("gearSection
 local ui = script.Parent.Parent:WaitForChild("ui")
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 local InventoryView = require(ui:WaitForChild("InventoryView") :: ModuleScript) :: any
-local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
 local PlacementController = require(script.Parent:WaitForChild("PlacementController") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
 local Taps = require(ui:WaitForChild("Taps") :: ModuleScript) :: any
 local Theme = require(ui:WaitForChild("Theme") :: ModuleScript) :: any
+local Windows = require(ui:WaitForChild("Windows") :: ModuleScript) :: any
 local WiringController = require(script.Parent:WaitForChild("WiringController") :: ModuleScript) :: any
 
 local ALL, HERE = "all", "here" -- the tabs beside the sections
@@ -121,10 +121,10 @@ local function draw()
 			and shelf:GetAttribute("Tab") == tab
 		then list.CanvasPosition
 		else Vector2.zero
-	clear()
 	local shown = open and not PlacementController.isPlacing()
 	HudController.setShelf(if shown then InventoryView.H else nil)
 	if not shown then
+		clear()
 		return
 	end
 	local left, right = HudController.shelfRoom()
@@ -137,7 +137,8 @@ local function draw()
 		pick = InventoryController.pick,
 		placeAll = InventoryController.placeAll,
 		close = InventoryController.close,
-	})
+	}, shelf)
+	clear()
 	frame:SetAttribute("Tab", tab)
 	frame.AnchorPoint = Vector2.new(0.5, 1)
 	frame.Position = UDim2.new(0, (left + right) / 2, 1, -HudController.margin())
@@ -203,7 +204,7 @@ function InventoryController.toggle()
 		HudController.showMessage("Build a studio first. Then your gear goes in there.", "info")
 		return
 	end
-	Panel.close()
+	Windows.opening("Inventory")
 	local before = WiringController.openCloseUp()
 	if before == nil then
 		HudController.showMessage("Go to your studio first.", "info")
@@ -314,5 +315,7 @@ function InventoryController.start()
 		end
 	end)
 end
+
+Windows.register("Inventory", { close = InventoryController.close, isOpen = InventoryController.isOpen })
 
 return InventoryController

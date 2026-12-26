@@ -5,6 +5,7 @@
 local Gain = require(script.Parent:WaitForChild("Gain") :: ModuleScript) :: any
 local Icons = require(script.Parent:WaitForChild("Icons") :: ModuleScript) :: any
 local ModelThumb = require(script.Parent:WaitForChild("ModelThumb") :: ModuleScript) :: any
+local Pictures = require(script.Parent:WaitForChild("Pictures") :: ModuleScript) :: any
 local Theme = require(script.Parent:WaitForChild("Theme") :: ModuleScript) :: any
 
 local color, px = Theme.color, Theme.px
@@ -166,7 +167,7 @@ local function drawTabs(parent: Instance, shelf: Shelf, room: number, open: (tab
 end
 
 -- One pile: a picture, its name, how many, and what it brings. Returns what draws the picture.
-local function drawTile(parent: Instance, tile: Tile, x: number, pick: () -> ()): () -> ()
+local function drawTile(parent: Instance, tile: Tile, x: number, pick: () -> (), kept: any): () -> ()
 	local b, face = Theme.key(parent, tile.key, color.raised, color.well, 10)
 	b.Position = UDim2.fromOffset(px(x), 0)
 	b.Size = UDim2.fromOffset(px(TILE_W), px(TILE_H - 8))
@@ -199,11 +200,13 @@ local function drawTile(parent: Instance, tile: Tile, x: number, pick: () -> ())
 	end)
 	return function()
 		local box = Theme.box(face, "PictureBox", 3, 3, TILE_W - 6, PICTURE_H - 3, color.face, 8)
-		ModelThumb.new(box, tile.model)
+		Pictures.put(kept, tile.model or "none", box, function()
+			return ModelThumb.new(box, tile.model)
+		end)
 	end
 end
 
-local function drawTiles(parent: Instance, shelf: Shelf, w: number, pick: (key: string) -> ())
+local function drawTiles(parent: Instance, shelf: Shelf, w: number, pick: (key: string) -> (), kept: any)
 	local y = 2 * PAD + KEY_H
 	if #shelf.tiles == 0 then
 		local label = Theme.textAt(parent, shelf.empty, "body", color.textMuted, 20, y, w - 40, TILE_H - 8)
@@ -233,7 +236,7 @@ local function drawTiles(parent: Instance, shelf: Shelf, w: number, pick: (key: 
 		at[i] = x
 		draw[i] = drawTile(list, tile, x, function()
 			pick(tile.key)
-		end)
+		end, kept)
 		x += TILE_W + GAP
 	end
 	list.CanvasSize = UDim2.fromOffset(px(x - GAP), 0)
@@ -255,9 +258,9 @@ local function drawTiles(parent: Instance, shelf: Shelf, w: number, pick: (key: 
 	look()
 end
 
--- The whole shelf, `w` wide and InventoryView.H high.
-function InventoryView.draw(parent: Instance, shelf: Shelf, w: number, calls: Calls): Frame
-	local frame = Theme.box(nil, "Shelf", 0, 0, w, InventoryView.H, color.panel, 14)
+-- The whole shelf, `w` wide and InventoryView.H high. `old`: the one it takes the place of; its pictures move over.
+function InventoryView.draw(parent: Instance, shelf: Shelf, w: number, calls: Calls, old: Frame?): Frame
+	local frame = Theme.box(if old then parent else nil, "Shelf", 0, 0, w, InventoryView.H, color.panel, 14)
 	frame.Active = true -- what lies behind it takes no taps through it
 	Theme.stroke(frame, color.line)
 	local right = w - PAD - KEY_H
@@ -299,7 +302,7 @@ function InventoryView.draw(parent: Instance, shelf: Shelf, w: number, calls: Ca
 		end
 	end
 	drawTabs(frame, shelf, right - 2 * PAD, calls.open)
-	drawTiles(frame, shelf, w, calls.pick)
+	drawTiles(frame, shelf, w, calls.pick, Pictures.of(old))
 	frame.Parent = parent
 	return frame
 end

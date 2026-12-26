@@ -16,6 +16,7 @@ local ui = script.Parent.Parent:WaitForChild("ui")
 local HudView = require(ui:WaitForChild("HudView") :: ModuleScript) :: any
 local OfferView = require(ui:WaitForChild("OfferView") :: ModuleScript) :: any
 local Theme = require(ui:WaitForChild("Theme") :: ModuleScript) :: any
+local Windows = require(ui:WaitForChild("Windows") :: ModuleScript) :: any
 local OwnPlot =
 	require(script.Parent.Parent:WaitForChild("world"):WaitForChild("OwnPlot") :: ModuleScript) :: any
 local Prompts =
@@ -81,7 +82,7 @@ function BandGearController.open()
 	end
 	local isNew = card == nil or card.Parent == nil
 	closeCard()
-	Panel.close()
+	Windows.opening("Offer")
 	local frame, time = OfferView.card(
 		HudController.gui(),
 		offer,
@@ -113,8 +114,7 @@ end
 -- Nothing on screen that a card would get in the way of.
 local function isFree(): boolean
 	return not (
-		Panel.isOpen()
-		or isCardOpen()
+		Windows.isCovered()
 		or HudController.gui():FindFirstChild("TradeTable") ~= nil
 		or HudController.isInStore()
 		or PlacementController.isPlacing()
@@ -301,5 +301,7 @@ function BandGearController.start()
 		end
 	end)
 end
+
+Windows.register("Offer", { close = closeCard, isOpen = isCardOpen })
 
 return BandGearController

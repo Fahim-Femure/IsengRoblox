@@ -25,6 +25,8 @@ local HudController = require(script.Parent:WaitForChild("HudController") :: Mod
 local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
 local StaffController = require(script.Parent:WaitForChild("StaffController") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
+local Windows =
+	require(script.Parent.Parent:WaitForChild("ui"):WaitForChild("Windows") :: ModuleScript) :: any
 local WiringController = require(script.Parent:WaitForChild("WiringController") :: ModuleScript) :: any
 
 local TITLE, BANDS_TITLE = "Clients waiting", "Special bands"
@@ -503,7 +505,10 @@ function ClientPanelController.start()
 	HudController.onStartSession(function()
 		remote("RequestStartSession"):FireServer(HudController.currentStudio())
 	end)
-	HudController.onStudio(WiringController.visit)
+	HudController.onStudio(function(studioId: string)
+		Windows.opening("Visit", "Inventory") -- the shelf shows the gear of that one then
+		WiringController.visit(studioId)
+	end)
 	HudController.onSignal(update) -- the keys of the studios say the same as the banner
 	StateController.onChanged(function()
 		local _, gear = ownRooms()

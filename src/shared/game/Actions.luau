@@ -194,7 +194,24 @@ function Actions.claim(data: any, ctx: Context, plotIndex: number): number
 	return ctx.economy.startingCash
 end
 
-export type BuyResult = { cost: number, itemId: string? } -- itemId: the first of them
+export type BuyResult = { cost: number, itemId: string?, swapped: number? } -- itemId: the first of them; swapped: cables
+
+-- A better cable takes the place of every plainer one with the same plugs, in all studios: nobody would want it any
+-- other way (audit C9). Returns how many.
+local function swapCables(data: any, ctx: Context, cableId: string): number
+	local new, count = ctx.catalog.cables[cableId], 0
+	for _, studio in data.studios do
+		for _, conn in studio.connections do
+			local old = ctx.catalog.cables[conn.cableId]
+			local same = old and old.connectorA == new.connectorA and old.connectorB == new.connectorB
+			if same and old.tier < new.tier then
+				conn.cableId = cableId
+				count += 1
+			end
+		end
+	end
+	return count
+end
 
 -- Buys `count` (1) of something, all or none.
 function Actions.buy(data: any, ctx: Context, shopItemId: string, count: number?): (BuyResult?, ActionError?)
@@ -214,7 +231,7 @@ function Actions.buy(data: any, ctx: Context, shopItemId: string, count: number?
 	data.stats.purchases += amount
 	if item.kind == "cable" then
 		data.cables[item.refId] = true
-		return { cost = cost, itemId = nil }, nil
+		return { cost = cost, itemId = nil, swapped = swapCables(data, ctx, item.refId) }, nil
 	end
 	local first = Inventory.add(data.inventory, item.refId)
 	for _ = 2, amount do

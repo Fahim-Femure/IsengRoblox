@@ -389,6 +389,32 @@ return function(T)
 			T.eq(root:FindFirstChild("Banners"):FindFirstChild("Tutorial").Visible, true)
 		end)
 
+		T.it(
+			"the bar for the cables is there where cables are (audit C5), and no message under a key (C10)",
+			function()
+				local Hud, root = placing(true, { 1366, 768 })
+				Hud.setPlacing(nil)
+				local function bar()
+					return root:FindFirstChild("WiringBar") ~= nil
+				end
+				T.eq(bar(), false, "not on the street")
+				Hud.setAtStudio(true)
+				T.eq(bar(), true)
+				Hud.setAtStudio(false)
+				T.eq(bar(), false)
+				Hud.setRackControls(true)
+				T.eq(bar(), true, "the close-up has it wherever the player stands")
+				Hud.setRackControls(false)
+				T.eq(bar(), false)
+				local function under()
+					return -root:FindFirstChild("Message").Position.Y.Offset
+				end
+				local before = under()
+				Hud.setInStore(true)
+				T.truthy(under() >= before + 46, "over the key to browse")
+			end
+		)
+
 		T.it("a room to fill is a goal in the Music Store too, the next building is not", function()
 			local Hud, root = placing(true, { 1366, 768 })
 			Hud.setPlacing(nil)
@@ -420,7 +446,87 @@ return function(T)
 		end)
 	end)
 
+	T.describe("One window at a time (audit C3)", function()
+		T.it("whoever opens one closes the others, but not what it stands in front of", function()
+			local env = client({})
+			local Windows = env.require("client/ui/Windows")
+			local open = {}
+			for _, name in { "List", "Map", "Shelf" } do
+				Windows.register(name, {
+					close = function()
+						open[name] = nil
+					end,
+					isOpen = function()
+						return open[name] == true
+					end,
+				})
+			end
+			local function show(name, keep)
+				Windows.opening(name, keep)
+				open[name] = true
+				local names = {}
+				for one in open do
+					table.insert(names, one)
+				end
+				table.sort(names)
+				return table.concat(names, " ")
+			end
+			T.eq(Windows.isCovered(), false)
+			T.eq(show("List"), "List")
+			T.eq(show("Map"), "Map")
+			T.eq(Windows.isCovered(), true)
+			T.eq(Windows.isCovered("Map"), false, "only by itself")
+			T.eq(show("Shelf"), "Shelf")
+			T.eq(show("List", "Shelf"), "List Shelf")
+			T.eq(show("List", "Shelf"), "List Shelf", "drawn again")
+			T.eq(show("Map"), "Map")
+		end)
+	end)
+
 	T.describe("The lists", function()
+		T.it("keep their pictures when only the words change (audit C11)", function()
+			local made = 0
+			local fakes = {
+				ModelThumb = {
+					new = function(parent)
+						made += 1
+						local view = roblox.Instance.new("ViewportFrame")
+						view.Parent = parent
+						return view
+					end,
+				},
+			}
+			local env, gui = client(fakes)
+			local fake, panels = hud(gui)
+			fakes.HudController = fake
+			local Panel = env.require("client/controllers/Panel")
+			Panel.open(
+				"Studios",
+				{ { text = "Garage", model = "garage" }, { text = "Hall", model = "hall" } }
+			)
+			local before = panels:FindFirstChild("ViewportFrame", true)
+			T.eq(made, 2)
+			Panel.open(
+				"Studios",
+				{ { text = "Garage, taken", model = "garage" }, { text = "Hall", model = "hall" } }
+			)
+			T.eq(made, 2, "nothing is drawn twice")
+			T.contains(texts(panels), "Garage, taken")
+			T.eq(panels:FindFirstChild("ViewportFrame", true), before)
+			Panel.open(
+				"Studios",
+				{ { text = "Garage", model = "garage" }, { text = "Tower", model = "tower" } }
+			)
+			T.eq(made, 3, "only the new one")
+			Panel.open("Others", { { text = "Garage", model = "garage" } })
+			T.eq(made, 4, "another list has its own")
+			local lists = 0
+			for _, child in panels:GetChildren() do
+				lists += if child.Name == "Panel" then 1 else 0
+			end
+			T.eq(lists, 1)
+		end)
+
 		T.it("show the Cash of a client, and keep their place when they are refreshed", function()
 			local fakes = {}
 			local env, gui = client(fakes)
@@ -733,6 +839,41 @@ return function(T)
 				Offline.screen = roblox.Vector2.new(1280, 720)
 			end
 		)
+
+		T.it("an open section of the store leaves the wallet and the banners alone (audit C2)", function()
+			local env, gui = client({})
+			local _, panels = hud(gui)
+			local StoreView = env.require("client/ui/StoreView")
+			local Store = env.require("shared/store/Store")
+			local none = function() end
+			local player = { cash = 100, reputation = 0, items = {}, cables = {}, shop = {}, priceCut = 0 }
+			for _, top in { 60, 132 } do
+				for _, size in { { 1067, 600 }, { 1200, 675 } } do
+					for _, section in Store.tabs(true) do
+						local panel = StoreView.panel(
+							panels,
+							section,
+							Store.tabs(true),
+							function(item)
+								return { state = Store.stateOf(item, player), player = player, count = 1 }
+							end,
+							player,
+							false,
+							roblox.Vector2.new(size[1], size[2]),
+							{ open = none, buy = none, close = none, count = 1, setCount = none },
+							60,
+							104,
+							top
+						)
+						local _, y, _, h = Offline.place(panel)
+						T.truthy(y >= top, section.name .. " begins below them")
+						T.truthy(y + h <= size[2], section.name .. " ends on the screen")
+						T.truthy(h > 330, "a whole card can be seen")
+						panel:Destroy()
+					end
+				end
+			end
+		end)
 
 		T.it("the store sells several at once: the number goes up and down, and the price with it", function()
 			local env, gui = client({})
@@ -1078,6 +1219,7 @@ return function(T)
 				said = screen.said,
 				tell = tell,
 				look = look,
+				env = env,
 				gui = gui:FindFirstChild("Inventory"),
 				panels = screen.gui(),
 			}
@@ -1127,6 +1269,25 @@ return function(T)
 			end
 			return here
 		end
+
+		T.it(
+			"makes way for another window, but not for the question about one of its pieces (audit C3)",
+			function()
+				local h = setup({ "speaker_small", "mic_dynamic" })
+				local item = h.state.items[1]
+				h.Inventory.toggle()
+				h.Placement.onItemTapped(item.id)
+				T.truthy(h.panels:FindFirstChild("Panel"))
+				T.truthy(h.shelf(), "the question stands in front of it")
+				local Panel = h.env.require("client/controllers/Panel")
+				Panel.open("Clients waiting", {})
+				T.eq(h.shelf(), nil)
+				T.falsy(h.seen.closeUp)
+				h.Inventory.toggle()
+				T.eq(h.panels:FindFirstChild("Panel"), nil)
+				T.truthy(h.shelf())
+			end
+		)
 
 		T.it("the key opens the close-up with everything that stands nowhere, by section", function()
 			local h = setup({ "speaker_small", "mic_dynamic", "guitar_hall", "mic_dynamic", "rug_round" })

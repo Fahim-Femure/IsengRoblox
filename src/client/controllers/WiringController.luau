@@ -83,7 +83,7 @@ local archetypes: { [string]: any } = Bands.directory
 local remotes: Folder
 local plotFolder: Folder?
 local cableFolder: Folder
-local premium = false
+local premium, hadPremium = false, false
 
 local mirrors: { [string]: any } = {} -- studioId -> mirror graph
 local snaps: { [string]: any } = {} -- studioId -> last snapshot
@@ -1112,6 +1112,7 @@ local function followPlayer()
 		return
 	end
 	local studioId = studioAt(root.Position)
+	HudController.setAtStudio(studioId ~= nil)
 	if studioId then
 		setActive(studioId)
 	end
@@ -1267,7 +1268,13 @@ function WiringController.start()
 		if not table.find(state.studios, activeStudio) then
 			setActive(state.studios[1] or "")
 		end
-		HudController.setPremiumOwned(ownsPremium())
+		local owns = ownsPremium()
+		HudController.setPremiumOwned(owns)
+		if owns and not hadPremium then -- bought just now, or before: nobody has to ask for the better ones
+			premium = true
+			HudController.setPremium(true)
+		end
+		hadPremium = owns
 		showHud(activeStudio)
 		redrawCables() -- round where the gear stands now
 	end)

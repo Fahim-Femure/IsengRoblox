@@ -14,6 +14,7 @@ local instruments = require(Shared:WaitForChild("config"):WaitForChild("instrume
 local Gain = require(script.Parent:WaitForChild("Gain") :: ModuleScript) :: any
 local Icons = require(script.Parent:WaitForChild("Icons") :: ModuleScript) :: any
 local ModelThumb = require(script.Parent:WaitForChild("ModelThumb") :: ModuleScript) :: any
+local Pictures = require(script.Parent:WaitForChild("Pictures") :: ModuleScript) :: any
 local Theme = require(script.Parent:WaitForChild("Theme") :: ModuleScript) :: any
 local economy = require(Shared:WaitForChild("config"):WaitForChild("economy") :: ModuleScript) :: any
 
@@ -34,21 +35,7 @@ local function widthOf(value: string, style: string): number
 	return Theme.textWidth(value, style) / Theme.scale()
 end
 
-local function paragraph(
-	parent: Instance,
-	value: string,
-	style: string,
-	tint: Color3,
-	x: number,
-	y: number,
-	w: number,
-	h: number
-)
-	local t = Theme.textAt(parent, value, style, tint, x, y, w, h)
-	t.TextWrapped = true
-	t.TextYAlignment = Enum.TextYAlignment.Top
-	t.LineHeight = 0.82
-end
+local paragraph = Theme.paragraph
 
 -- The model of an item, new every time: the card turns it.
 local function modelOf(item: any): Model?
@@ -69,7 +56,7 @@ local function modelOf(item: any): Model?
 	return copy(UiModels.device(item.ref, 2))
 end
 
--- `aside`: width on the left kept free for a badge.
+-- `aside`: width on the left kept free for a badge. `kept`: the pictures of the card or panel this one takes the place of.
 local function picture(
 	parent: Instance,
 	item: any,
@@ -78,28 +65,34 @@ local function picture(
 	w: number,
 	h: number,
 	spin: boolean,
-	aside: number?
+	aside: number?,
+	kept: any
 )
 	local soon = item.shop == nil
 	local box = Theme.box(parent, "PictureBox", x, y, w, h, if soon then color.faceShade else color.face, 8)
 	box.ClipsDescendants = true
-	if spin then
-		-- The turntable it stands on.
-		local plate = Theme.box(box, "Turntable", w * 0.18, h - 25, w * 0.64, 16, color.faceShade, 8)
-		if soon then
-			plate.BackgroundColor3 = color.faceLine
+	local key = string.format("%s/%d/%s", item.id, aside or 0, tostring(spin))
+	Pictures.put(kept, key, box, function()
+		local all = Theme.box(box, "Picture", 0, 0, w, h)
+		if spin then
+			-- The turntable it stands on.
+			local plate = Theme.box(all, "Turntable", w * 0.18, h - 25, w * 0.64, 16, color.faceShade, 8)
+			if soon then
+				plate.BackgroundColor3 = color.faceLine
+			end
+			Icons.draw(all, "turn", w - 22, h - 22, 14, color.inkMuted)
 		end
-		Icons.draw(box, "turn", w - 22, h - 22, 14, color.inkMuted)
-	end
-	local model = modelOf(item)
-	if model then
-		local left = 6 + (aside or 0)
-		local stage = if spin
-			then Theme.box(box, "Stage", left, 5, w - left - 6, h - 18)
-			else Theme.box(box, "Stage", left, 2, w - left - 6, h - 4)
-		local view = ModelThumb.show(stage, model, spin)
-		view:SetAttribute("Shows", "item_" .. item.id) -- for tools/screen
-	end
+		local model = modelOf(item)
+		if model then
+			local left = 6 + (aside or 0)
+			local stage = if spin
+				then Theme.box(all, "Stage", left, 5, w - left - 6, h - 18)
+				else Theme.box(all, "Stage", left, 2, w - left - 6, h - 4)
+			local view = ModelThumb.show(stage, model, spin)
+			view:SetAttribute("Shows", "item_" .. item.id) -- for tools/screen
+		end
+		return all
+	end)
 end
 
 -- "Hall" of an instrument.
@@ -243,7 +236,7 @@ local function closeKey(parent: Instance, x: number, y: number, close: () -> ())
 end
 
 -- One item, big: lying on a phone, standing on larger screens. `room`: the width there is, at most. `setCount`: the
--- player wants another number of them.
+-- player wants another number of them. `old`: the card this one takes the place of.
 function StoreView.card(
 	parent: Instance,
 	item: any,
@@ -252,8 +245,10 @@ function StoreView.card(
 	room: number,
 	buy: () -> (),
 	close: () -> (),
-	setCount: (count: number) -> ()
+	setCount: (count: number) -> (),
+	old: Instance?
 ): Frame
+	local kept = Pictures.of(old)
 	-- The key along the bottom, and in front of it how many.
 	local function bottom(frame: Frame, x: number, y: number, w: number)
 		local before = 0
@@ -268,7 +263,7 @@ function StoreView.card(
 		local pictureW = if w < 420 then 104 else 138
 		local frame = Theme.box(parent, "ItemCard", 0, 0, w, h, color.panel, 12)
 		Theme.stroke(frame, color.line)
-		picture(frame, item, 8, 8, pictureW, h - 68, true)
+		picture(frame, item, 8, 8, pictureW, h - 68, true, nil, kept)
 		badge(frame, 13, 13, look.state)
 		local x = pictureW + 20
 		local level = levelOf(item)
@@ -291,7 +286,7 @@ function StoreView.card(
 	local w, h = TALL_CARD.X, TALL_CARD.Y
 	local frame = Theme.box(parent, "ItemCard", 0, 0, w, h, color.panel, 12)
 	Theme.stroke(frame, color.line)
-	picture(frame, item, 10, 10, w - 20, 176, true)
+	picture(frame, item, 10, 10, w - 20, 176, true, nil, kept)
 	badge(frame, 16, 16, look.state)
 	closeKey(frame, w - 58, 14, close)
 	local level = levelOf(item)
@@ -321,7 +316,8 @@ local function gridCard(
 	h: number,
 	item: any,
 	look: Look,
-	buy: () -> ()
+	buy: () -> (),
+	kept: any
 ): () -> ()
 	local tall = h > 200
 	local frame = Theme.box(parent, item.id, x, y, w, h, color.raised, 10)
@@ -353,7 +349,7 @@ local function gridCard(
 	end
 	action(frame, 6, h - 50, w - 12, item, look, buy, true)
 	return function()
-		picture(frame, item, 6, 6, w - 12, pictureH, tall, aside)
+		picture(frame, item, 6, 6, w - 12, pictureH, tall, aside, kept)
 	end
 end
 
@@ -395,7 +391,8 @@ local function grid(
 	w: number,
 	h: number,
 	columns: number,
-	cardH: number
+	cardH: number,
+	kept: any
 )
 	local gap = 6
 	local list = Instance.new("ScrollingFrame")
@@ -421,7 +418,8 @@ local function grid(
 			lookOf(item),
 			function()
 				calls.buy(item)
-			end
+			end,
+			kept
 		)
 	end
 	list.CanvasSize = UDim2.fromOffset(0, px(rows * (cardH + gap)))
@@ -496,8 +494,9 @@ local function foot(parent: Instance, calls: PanelCalls, x: number, y: number, w
 	stepper(parent, x + w - STEPPER_W, y, calls.count, calls.setCount)
 end
 
--- A whole section. `sections`: the tabs (Store.tabs); `size`: the screen in design pixels. Returns the frame, placed on
--- the screen.
+-- A whole section. `sections`: the tabs (Store.tabs); `size`: the screen in design pixels, of which `left` and `right` are
+-- taken on a phone and `top` on larger ones, by the wallet and the banners. `old`: the panel this one takes the place
+-- of. Returns the frame, placed on the screen.
 function StoreView.panel(
 	parent: Instance,
 	section: any,
@@ -508,8 +507,11 @@ function StoreView.panel(
 	size: Vector2,
 	calls: PanelCalls,
 	left: number,
-	right: number
+	right: number,
+	top: number?,
+	old: Instance?
 ): Frame
+	local kept = Pictures.of(old)
 	if short then
 		local w, h = math.min(482, size.X - left - right), math.min(370, size.Y - 8)
 		local x = math.clamp((size.X - w) / 2, left, math.max(left, size.X - w - right))
@@ -517,14 +519,14 @@ function StoreView.panel(
 		Theme.stroke(frame, color.line)
 		local n = #sections
 		local tabH = math.min(48, math.floor((h - 12 - 2 * (n - 1)) / n))
-		local top = (h - n * tabH - 2 * (n - 1)) / 2
+		local first = (h - n * tabH - 2 * (n - 1)) / 2
 		for i, other in sections do
 			tab(
 				frame,
 				other,
 				other.id == section.id,
 				8,
-				top + (i - 1) * (tabH + 2),
+				first + (i - 1) * (tabH + 2),
 				44,
 				tabH,
 				false,
@@ -545,7 +547,7 @@ function StoreView.panel(
 		Icons.draw(wallet, "reputation", 31 + cashW + 7, 12, 20)
 		Theme.textAt(wallet, reputation, "item", color.text, 31 + cashW + 30, 0, repW, 44)
 		Theme.fit(title, "number", w - 60 - cashW - repW - 74 - 70)
-		grid(frame, section, lookOf, calls, 60, 58, w - 60 - 4, h - 58 - FOOT_H - 2, 3, 176)
+		grid(frame, section, lookOf, calls, 60, 58, w - 60 - 4, h - 58 - FOOT_H - 2, 3, 176, kept)
 		foot(frame, calls, 60, h - FOOT_H, w - 60 - 10)
 		return frame
 	end
@@ -577,9 +579,12 @@ function StoreView.panel(
 	local w = math.min(room, math.max(760, tabsW + 44 + pad, columns * 158))
 	columns = math.clamp(columns, 4, math.max(4, math.floor((w - 20) / 146)))
 	local rows = math.min(2, rowsOf(section, columns))
-	local h = math.min(size.Y - 24, 2 * pad + 44 + 292 * rows + FOOT_H + 4)
+	-- Below the wallet: what the player has is what they look at while they buy.
+	local above = top or 8
+	local h = math.min(size.Y - above - 12, 2 * pad + 44 + 292 * rows + FOOT_H + 4)
 	local x = math.max(8, (size.X - 116 - w) / 2 + 8)
-	local frame = Theme.box(parent, "Panel", x, math.max(8, (size.Y - h) / 2 + 8), w, h, color.panel, 12)
+	local y = math.max(above, (size.Y - h) / 2)
+	local frame = Theme.box(parent, "Panel", x, y, w, h, color.panel, 12)
 	Theme.stroke(frame, color.line)
 	for _, t in tabs do
 		tab(frame, t.section, t.section.id == section.id, t.x, pad, t.w, 44, t.named, function()
@@ -597,7 +602,8 @@ function StoreView.panel(
 		w - pad - 3,
 		h - 2 * pad - 44 - FOOT_H - 2,
 		columns,
-		284
+		284,
+		kept
 	)
 	foot(frame, calls, pad, h - FOOT_H, w - 2 * pad)
 	return frame

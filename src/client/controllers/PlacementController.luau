@@ -417,7 +417,7 @@ function PlacementController.onItemTapped(itemId: string)
 				remote("RequestUnplace"):FireServer(itemId)
 			end,
 		},
-	})
+	}, nil, "Inventory")
 end
 
 function PlacementController.onDone(callback: (
