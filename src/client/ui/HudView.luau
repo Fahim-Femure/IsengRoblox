@@ -670,12 +670,14 @@ function HudView.clientBanner(
 	local textW = if kind == "walking" then w - 28 else w - 142
 	local title = Theme.textAt(frame, "", "item", color.text, 14, 10, textW, 20)
 	local hint = Theme.textAt(frame, "", "small", color.textMuted, 14, 31, textW, 18)
-	local size = title.TextSize
+	local size, small = title.TextSize, hint.TextSize
 	local function fill(banner: ClientBanner)
 		title.Text = banner.title
 		title.TextSize = size
 		Theme.fit(title, "item", textW)
 		hint.Text = banner.hint or ""
+		hint.TextSize = small
+		Theme.fit(hint, "small", textW)
 	end
 	if kind == "walking" then
 		return fill -- nothing to start yet

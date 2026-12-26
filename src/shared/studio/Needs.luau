@@ -175,7 +175,7 @@ function Needs.words(missing: { string }, placed: { string }): string
 		if i > MOST_NAMES then
 			left += counts[defId]
 		elseif table.find(placed, defId) then
-			table.insert(names, counts[defId] .. " more " .. name)
+			table.insert(names, counts[defId] .. " more " .. name .. (if counts[defId] > 1 then "s" else ""))
 		elseif counts[defId] > 1 then
 			table.insert(names, counts[defId] .. " " .. name .. "s")
 		else

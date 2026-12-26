@@ -196,6 +196,7 @@ return function(T)
 
 		T.it("says it in words", function()
 			T.eq(Needs.words({ "mic_dynamic" }, { "mic_dynamic" }), "1 more Dynamic Mic")
+			T.eq(Needs.words({ "mic_dynamic", "mic_dynamic" }, { "mic_dynamic" }), "2 more Dynamic Mics")
 			T.eq(Needs.words({ "drum_kit" }, {}), "Drum Kit")
 			T.eq(Needs.words({ "drum_kit", "bass" }, {}), "Drum Kit and Bass Guitar")
 			T.eq(

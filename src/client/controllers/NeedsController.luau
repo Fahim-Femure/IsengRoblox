@@ -128,7 +128,7 @@ function NeedsController.open()
 	local rows: { any } = {
 		{
 			text = "For your first " .. goal.client .. " there",
-			gain = "Clients pay x" .. Money.short(goal.pay),
+			gain = if goal.pay > 1 then "Clients pay x" .. Money.short(goal.pay) else nil,
 			sub = string.format("%d of %d pieces are in the room", goal.done, goal.total),
 			icon = "gear",
 			button = if #toBuy == 0
