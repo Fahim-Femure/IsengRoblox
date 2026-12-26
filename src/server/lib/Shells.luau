@@ -5,6 +5,7 @@
 -- A shell is four folders: "Walls", "Front" (what stands between the street and the room), "Roof" (everything over
 -- the walls, the ceiling too) and "Inside". Front and Roof step aside on the screen of whoever wants to look in
 -- (client/world/Roofs). Nothing on a wall comes further into the room than studio/Layout.WALL, where gear begins.
+-- What lies on the floor is in a fifth one, "Carpet" (lib/Carpets), which never steps aside.
 --
 -- Coordinates: x from the left wall as seen from in front of the door, y from the ground, z from the front.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +15,7 @@ local plotConfig = require(Shared:WaitForChild("config"):WaitForChild("plot") ::
 local Layout = require(Shared:WaitForChild("studio"):WaitForChild("Layout") :: ModuleScript) :: any
 
 local Blocks = require(script.Parent:WaitForChild("Blocks") :: ModuleScript) :: any
+local Carpets = require(script.Parent:WaitForChild("Carpets") :: ModuleScript) :: any
 local Houses = require(script.Parent:WaitForChild("Houses") :: ModuleScript) :: any
 local Kit = require(script.Parent:WaitForChild("Kit") :: ModuleScript) :: any
 
@@ -21,7 +23,6 @@ local boardText, boxIn, label = Blocks.boardText, Blocks.boxIn, Blocks.label
 local hex = Color3.fromHex
 local M = Enum.Material
 local GROUND, FLOOR_TOP = Blocks.GROUND, Blocks.FLOOR_TOP
-local FLOOR = FLOOR_TOP - GROUND -- the same from the ground up
 local DOOR_W, DOOR_H = Layout.DOOR_WIDTH, Houses.DOOR_H
 local SILL = 1.2 -- under the ceiling, the end of what hangs on the walls
 local LINED = 0.35 -- how thick a wall is with its lining; the treatment on it has 0.25 more
@@ -143,7 +144,7 @@ end
 
 -- The ceiling, with clouds that keep the sound from bouncing, and lamps down both sides, so that every corner has light
 -- (tests/RoomLight). Off here: their light goes through walls, so each screen switches on only those of the studio its
--- player is in (client/world/RoomLight). `more`: for a room whose lamps are far apart.
+-- player is in (client/world/RoomLight). `more`: for a room whose lamps are far apart, or less for one with a light carpet.
 local LIGHT = 1.1 -- of all lamps of a room together: they only fill the corners, the ambient light does the rest
 local function ceiling(m: Make, color: Color3, cloud: Color3, rows: number, more: number?)
 	local k, w, d, T = m.roof, m.w, m.d, m.t
@@ -234,7 +235,7 @@ function kinds.band_room(m: Make)
 		end)
 	end
 	traps(m, hex("#2F2529"))
-	ceiling(m, hex("#3B3138"), hex("#A83F3A"), 3)
+	ceiling(m, hex("#3B3138"), hex("#A83F3A"), 3, 0.9)
 end
 
 function kinds.recording_studio(m: Make)
@@ -258,7 +259,7 @@ function kinds.recording_studio(m: Make)
 	end
 	traps(m, hex("#54604A"))
 	recordingLight(m, 17.25, 16)
-	ceiling(m, hex("#E7DCC4"), hex("#7C8C6A"), 4)
+	ceiling(m, hex("#E7DCC4"), hex("#7C8C6A"), 4, 0.9)
 end
 
 function kinds.pro_studio(m: Make)
@@ -286,7 +287,7 @@ function kinds.pro_studio(m: Make)
 	end
 	traps(m, hex("#28242C"))
 	recordingLight(m, 18.25, 18)
-	ceiling(m, hex("#2F2B34"), hex("#6A6272"), 4, 1.2)
+	ceiling(m, hex("#2F2B34"), hex("#6A6272"), 4, 1.05)
 end
 
 -- The partition of a control room (D44): low walls with glass over them, open in the middle. The camera
@@ -302,7 +303,8 @@ local function buildPartition(sframe: CFrame, studio: any, folder: Instance)
 	for i, box in studio.walls do
 		local x0, x1, z0, z1 = w - box[3], w - box[1], box[2], box[4]
 		local y0, y1, y2 = FLOOR_TOP, GROUND + PARTITION_LOW, GROUND + PARTITION_TOP
-		boxIn(sframe, "ControlWall", x0, y0, z0, x1, y1, z1, wall, folder)
+		-- Down through the carpet, which ends beside it.
+		boxIn(sframe, "ControlWall", x0, GROUND, z0, x1, y1, z1, wall, folder)
 		boxIn(sframe, "ControlSill", x0, y1, z0 - 0.1, x1, y1 + 0.2, z1 + 0.1, trim, folder)
 		local glass = boxIn(sframe, "ControlGlass", x0, y1 + 0.2, z0 + 0.15, x1, y2, z1 - 0.15, GLASS, folder)
 		glass.Transparency = 0.75
@@ -328,21 +330,6 @@ local function buildPartition(sframe: CFrame, studio: any, folder: Instance)
 			boardText(sign, "CONTROL ROOM", CREAM)
 		end
 	end
-	local floor = boxIn(
-		sframe,
-		"ControlFloor",
-		0.6,
-		FLOOR_TOP - 0.01,
-		0.6,
-		w - 0.6,
-		FLOOR_TOP + 0.02,
-		studio.control,
-		trim,
-		folder
-	)
-	floor.CanCollide = false
-	floor.CanQuery = false
-	floor.Transparency = 0.45
 end
 
 -- What the studio earns (PlotBuilder writes it): at the top of the doorway, under the sign with the style. That is the only
@@ -364,8 +351,12 @@ end
 function Shells.build(sframe: CFrame, studio: any, folder: Instance)
 	local place = plotConfig.studios[studio.typeId]
 	local w, d = studio.size[1], studio.size[2]
+	-- What people stand on and the client measures from (world/Room, the cables, the close-up). Nobody sees it: the carpet
+	-- lies in its place, up to 0.1 below its top and a hair above it.
 	local floor = boxIn(sframe, "StudioFloor", 0, GROUND, 0, w, FLOOR_TOP - 0.01, d, hex(place.floor), folder)
 	floor.Material = Enum.Material[place.material]
+	floor.Transparency = 1
+	floor.CastShadow = false
 	floor:SetAttribute("StudioId", studio.id)
 	floor:SetAttribute("Ceiling", place.height) -- for client/world/Roofs
 	incomeSign(sframe, w, floor)
@@ -377,6 +368,9 @@ function Shells.build(sframe: CFrame, studio: any, folder: Instance)
 		part.Parent = folder
 		return Kit.at(at, part, name)
 	end
+	local room = { w = w, d = d, control = studio.control }
+	local under = Enum.Material[place.material]
+	Carpets.lay(kit("Carpet"), studio.typeId, room, FLOOR_TOP - GROUND, hex(place.floor), under)
 	kinds[studio.typeId]({
 		w = w,
 		d = d,
@@ -390,22 +384,6 @@ function Shells.build(sframe: CFrame, studio: any, folder: Instance)
 		name = string.upper(studio.displayName),
 	})
 	buildPartition(sframe, studio, folder)
-	-- A mat inside the door.
-	local mat = boxIn(
-		sframe,
-		"DoorMat",
-		w / 2 - 2.6,
-		GROUND + FLOOR,
-		1,
-		w / 2 + 2.6,
-		GROUND + FLOOR + 0.03,
-		3,
-		hex(place.trim),
-		folder
-	)
-	mat.Material = M.Fabric
-	mat.CanCollide = false
-	mat.CanQuery = false
 end
 
 return Shells

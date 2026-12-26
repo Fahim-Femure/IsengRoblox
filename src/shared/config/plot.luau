@@ -64,8 +64,8 @@ local plot = {
 		recording_studio = { x = MIDDLE + 126, z = 68, r = 0 },
 		pro_studio = { x = MIDDLE - 130, z = 70, r = 0 },
 	},
-	-- How high the walls are, and the colours of the floor, the partition of a control room and the mat at the door;
-	-- the houses themselves are in lib/Houses.
+	-- How high the walls are, and the colours of the partition of a control room and of what shows round the carpet
+	-- (`floor`, `material`; the carpets are in lib/Carpets, the houses in lib/Houses).
 	studios = {
 		garage_booth = {
 			height = 15,
@@ -78,29 +78,29 @@ local plot = {
 			height = 16,
 			wall = "#F3E7D1",
 			trim = "#2E8C86",
-			floor = "#B9844F",
-			material = "WoodPlanks",
+			floor = "#2D6F6C",
+			material = "Carpet",
 		},
 		band_room = {
 			height = 18,
 			wall = "#9A948C",
 			trim = "#45434A",
-			floor = "#A06F43",
-			material = "WoodPlanks",
+			floor = "#6F4429",
+			material = "Carpet",
 		},
 		recording_studio = {
 			height = 20,
 			wall = "#D8C09C",
 			trim = "#6F4429",
-			floor = "#C08D56",
-			material = "WoodPlanks",
+			floor = "#6F4429",
+			material = "Carpet",
 		},
 		pro_studio = {
 			height = 22,
 			wall = "#F3E7D1",
 			trim = "#2B2A2E",
-			floor = "#6F4429",
-			material = "WoodPlanks",
+			floor = "#2B2A2E",
+			material = "Carpet",
 		},
 	},
 	-- Clients on foot (D36, clients/Route), in plot coordinates; the street has z below 0. They come out

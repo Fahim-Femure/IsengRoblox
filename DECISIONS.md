@@ -1276,3 +1276,16 @@ Permintaan pemilik: terapkan animasi buka kotak (D64) ke dalam game. Rancangan d
 7. **Memori:** video dimuat sejak tab Cases terbuka, dan dilepas 30 detik setelah pemain berhenti melihat kotak.
 8. Pemain dengan pengaturan "kurangi gerakan" mendapat animasi lama.
 9. **Belum diuji:** semuanya di Studio dan di HP. Yang paling tidak pasti: berapa lama lompatan ke film yang jauh di belakang (Eclipse, detik 154), dan suaranya di HP.
+
+## 2026-12-26 — D66. Karpet di lantai kelima studio
+
+Sumber: halaman "Gedung Studio" di Figma, bagian 6, permintaan pemilik lewat sesi desain. Cabang `m3-gedung-studio`. **Tidak ada yang dicoba di Studio.**
+
+1. **Bentuk** (`server/lib/Carpets`): Garage Booth = kain speaker dengan lis merah di atas beton, Practice Room = ubin karpet dengan empat pad, Band Room = kulit drum, Recording Studio = dua gulungan pita, Pro Studio = kanal mixer dengan tutup fader. Ke-75 Part sudah dibandingkan satu per satu dengan desain: letak, ukuran, warna, dan bahannya sama.
+2. **`StudioFloor` tetap di tempatnya, tetapi tidak terlihat.** Papan di Figma menyuruh menurunkannya, dan itu keliru: kabel, alat, dan kamera Wire diukur dari permukaannya, dan pemain berdiri di atasnya. Lapisan karpet paling atas tepat setinggi lantai lama.
+3. **Karpet hanya untuk dilihat:** tidak menahan orang, tidak menangkap ketukan, tidak membayangi. Foldernya sendiri ("Carpet"), jadi tidak ikut hilang bersama atap atau dinding. Pada studio baru, karpet muncul bersama lantainya (`Assembly`).
+4. **Dihapus:** keset di pintu dan warna lantai ruang kontrol. Dinding ruang kontrol sekarang turun sampai tanah, karena karpet berhenti di sampingnya.
+5. **Dua batas Part di `tests/Map` naik.** Satu studio: 300 menjadi 320, karena Pro Studio sekarang 313. Satu plot penuh: 2.850 menjadi 2.900, karena sekarang 2.872 (tadinya 2.816). Karpet tidak membayangi, jadi bebannya lebih ringan daripada Part biasa.
+6. **Lampu** Band Room dan Recording Studio turun 10 persen, Pro Studio sekitar 12 persen. Lantainya sekarang lebih muda dari kayu, dan pemilik sudah dua kali mengeluhkan silau (D61, D62). Garage Booth dan Practice Room tidak diubah.
+7. **Dijaga tes** (`tests/Carpets`). Tiap aturan sudah dicoba dirusak satu per satu, dan tes yang tepat menangkapnya.
+8. **Belum diuji:** semuanya di Studio dan di HP. Paling tidak pasti: seperti apa tekstur Carpet milik Roblox dalam warna-warna ini, dan apakah lantai muda terasa silau, terutama saat atap disingkirkan.

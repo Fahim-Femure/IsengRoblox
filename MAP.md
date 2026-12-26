@@ -140,13 +140,13 @@ Aturannya di `src/shared/plot/Site.luau`, dipakai server dan klien; angkanya di 
 
 **Bangunan studio** (D60): bentuk luar di `src/server/lib/Houses.luau`, isi ruangan di `src/server/lib/Shells.luau`. Masing-masing alat studio raksasa, dari halaman "Gedung Studio" di Figma. Namanya tertulis di gedung, pendapatannya di atas pintu.
 
-| Studio | Bentuk | Tinggi total | Dalam |
-|---|---|---|---|
-| Garage Booth 36 × 32 | ampli gitar kombo: jendela speaker, panel kenop miring, pegangan | 24 | busa, selimut, bass trap |
-| Practice Room 44 × 36 | metronom di atas tuts piano, pad sampler di sisi | 41 | panel kain, difuser kayu |
-| Band Room 52 × 40 | badan drum dengan satu set drum di atap | 43 | kain merah, busa, difuser kayu |
-| Recording Studio 60 × 48 | mesin pita: dua gulungan, dua meter jarum, tombol di atas pintu | 41 | difuser sepanjang dinding belakang, lampu REC |
-| Pro Studio 72 × 52 | meja mixer sembilan kanal dengan mic raksasa | 73 | difuser berlampu, panel gelap dan emas |
+| Studio | Bentuk | Tinggi total | Dalam | Karpet (D66) |
+|---|---|---|---|---|
+| Garage Booth 36 × 32 | ampli gitar kombo: jendela speaker, panel kenop miring, pegangan | 24 | busa, selimut, bass trap | kain speaker dengan lis merah |
+| Practice Room 44 × 36 | metronom di atas tuts piano, pad sampler di sisi | 41 | panel kain, difuser kayu | ubin dengan empat pad |
+| Band Room 52 × 40 | badan drum dengan satu set drum di atap | 43 | kain merah, busa, difuser kayu | kulit drum |
+| Recording Studio 60 × 48 | mesin pita: dua gulungan, dua meter jarum, tombol di atas pintu | 41 | difuser sepanjang dinding belakang, lampu REC | dua gulungan pita |
+| Pro Studio 72 × 52 | meja mixer sembilan kanal dengan mic raksasa | 73 | difuser berlampu, panel gelap dan emas | kanal mixer dengan fader |
 
 Hiasan samping dan belakang keluar paling jauh 0,9 stud, supaya dua gedung berjarak 2 stud tidak bersentuhan.
 

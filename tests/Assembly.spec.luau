@@ -4,7 +4,7 @@ local roblox = require("@lune/roblox")
 local Assembly = require("../src/shared/plot/Assembly")
 local Offline = require("./lib/Offline")
 
-local SECTIONS = { "StudioFloor", "Walls", "Front", "Inside", "Roof", "Items", "StyleSign" }
+local SECTIONS = { "StudioFloor", "Carpet", "Walls", "Front", "Inside", "Roof", "Items", "StyleSign" }
 
 return function(T)
 	T.describe("Assembly", function()
@@ -46,6 +46,12 @@ return function(T)
 				T.truthy(start > last or start == 0, section)
 				last = start
 			end
+			T.eq(
+				Assembly.step("studio", "Carpet").start,
+				0,
+				"the carpet is the floor one sees: it is there first"
+			)
+			T.eq(Assembly.step("studio", "Carpet").motion, "appear", "and does not fall in with the gear")
 			T.truthy(Assembly.length("studio") > 2 and Assembly.length("studio") < 4)
 			T.truthy(Assembly.length("item") < 1, "gear is there quickly")
 		end)

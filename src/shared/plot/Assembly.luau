@@ -15,6 +15,7 @@ Assembly.LEAVE_SECONDS = 1.1 -- what is taken away is gone after this
 -- studs it comes from.
 local STUDIO: { [string]: Step } = {
 	StudioFloor = { motion = "appear", start = 0, spread = 0, length = 0.25, reach = 0 },
+	Carpet = { motion = "appear", start = 0, spread = 0, length = 0.25, reach = 0 },
 	Walls = { motion = "rise", start = 0.15, spread = 0.45, length = 0.6, reach = 21 },
 	Front = { motion = "rise", start = 0.7, spread = 0.5, length = 0.5, reach = 21 },
 	Inside = { motion = "drop", start = 1.1, spread = 0.6, length = 0.35, reach = 5 },
