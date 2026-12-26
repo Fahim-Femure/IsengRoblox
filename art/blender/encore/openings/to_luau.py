@@ -27,6 +27,9 @@ PROBES = [((0, 3.0, 5.0), (0, -1, 0)), ((-6, 2.4, 5), (0, -1, 0)), ((6, 2.4, 5),
           ((-.7, -1.2, 4.4), (-1, 0, 0)), ((.7, -1.2, 4.4), (1, 0, 0)), ((0, -.7, 4.4), (0, 1, 0)), ((0, -1.2, 6.2), (0, 0, 1)), ((0, -3.6, 1.6), (0, 0, 1)), ((-4, 0, 1.1), (0, 0, 1)), ((4, 0, 1.1), (0, 0, 1))]
 AURA_AT, AURA_SIZE = np.array((0, .1, 2.8)), 2.75 / 1.875  # of the auras on the stage in the game (../to_parts.py)
 HALO = (1.4, 2.2)  # the glow behind whoever plays: larger and stronger, because there is no haze in the game that takes light
+# The red lamp of the lock: wood and leather take on more of its colour in the game than in the film, and the picture would
+# flash red as often as is just allowed (check.py).
+CALM = {"LGT_LockR": .7}
 HERO, MARK = np.array((0, -1.2, 5.07)), np.array((0, -1.2, 1.57))
 
 
@@ -392,7 +395,8 @@ def shape_text(kind, size, m, paint, turned):
         q = -q
     if kind == "S" and np.ptp(size) > .08 * size.max():
         kind = "E"
-    return kind + " ".join([str(paint)] + [num(max(x, .02)) for x in size] + [num(x) for x in p] + [num(x) for x in q[:3]])
+    q = q[:3] if q[3] > .5 else q  # the reader works the fourth out, which is exact enough only when it is large
+    return kind + " ".join([str(paint)] + [num(max(x, .02)) for x in size] + [num(x) for x in p] + [num(x) for x in q])
 
 
 # ---------------------------------------------------------------- what there is
@@ -628,7 +632,7 @@ class Writer:
             watts = np.where(l["seen"][fr], l["energy"][fr], 0)
             if watts.max() < 1e-3:
                 continue
-            power = watts * fitted(l)[1]
+            power = watts * fitted(l)[1] * CALM.get(l["name"], 1)
             on = fr[watts > 1e-3]
             text, _ = Track(l["W"][on], on, 1.5, 1.).text(True)
             out.append(f"{sc.letter}{n + 1} {shine_text(fr, power, [hexed(x) for x in l['color'][fr]])}|{text}")

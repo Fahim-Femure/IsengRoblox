@@ -210,12 +210,15 @@ local function when(text: string, from: number, to: number, into: { number })
 end
 
 -- "B3 1.2 .4 1 0 2 0 0 0 0": the shape, its colour, its size, where it is and three quarters of a quaternion; as in
--- cases/Art. With `;` between them.
+-- cases/Art. With `;` between them. The last quarter is there too where it is small: worked out from three rounded
+-- numbers it would be off by two degrees, which is much for a floor.
 function Reel.shapes(text: string, base: number): { Shape }
 	local list = {}
 	for one in string.gmatch(text, "[^;]+") do
 		local n = string.split(string.sub(one, 2), " ")
 		local x, y, z = tonumber(n[8]) or 0, tonumber(n[9]) or 0, tonumber(n[10]) or 0
+		local w = tonumber(n[11]) or math.sqrt(math.max(0, 1 - x * x - y * y - z * z))
+		local long = math.sqrt(x * x + y * y + z * z + w * w)
 		table.insert(list, {
 			kind = string.sub(one, 1, 1),
 			size = Vector3.new(tonumber(n[2]) or 0, tonumber(n[3]) or 0, tonumber(n[4]) or 0),
@@ -223,10 +226,10 @@ function Reel.shapes(text: string, base: number): { Shape }
 				tonumber(n[5]) or 0,
 				tonumber(n[6]) or 0,
 				tonumber(n[7]) or 0,
-				x,
-				y,
-				z,
-				math.sqrt(math.max(0, 1 - x * x - y * y - z * z))
+				x / long,
+				y / long,
+				z / long,
+				w / long
 			),
 			paint = base + (tonumber(n[1]) or 1),
 		})

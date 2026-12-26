@@ -250,6 +250,28 @@ return function(T)
 			T.eq(scene.own, 3, "colours before those of the ending")
 		end)
 
+		T.it("lays a floor flat that is turned half around", function()
+			-- the fourth number of a turn cannot be worked out from three rounded ones when it is small
+			local floor = Reel.shapes("B1 120 90 0.2 0 -5 -14 0 0.707 0.707 0", 0)[1]
+			local up = floor.cf:VectorToWorldSpace(Vector3.new(0, 0, 1))
+			T.near(up.Y, 1, 1e-5)
+			T.near(up.X, 0, 1e-4)
+			local short = Reel.shapes("B1 1 1 1 0 0 0 0 0.5 0", 0)[1] -- without it: 60 degrees
+			T.near(short.cf:VectorToWorldSpace(Vector3.new(0, 0, 1)).Z, 0.5, 1e-3)
+		end)
+
+		T.it("has the people stand on a level floor", function()
+			local level
+			for _, group in sceneOf(cases.cases[1], cases.cases[1].legend).groups do
+				for _, shape in group.shapes do
+					if shape.size.X > 60 and shape.size.Y > 60 then
+						level = shape.cf:VectorToWorldSpace(Vector3.new(0, 0, 1)).Y
+					end
+				end
+			end
+			T.near(level or 0, 1, 1e-5)
+		end)
+
 		T.it("moves things in straight lines between two keys", function()
 			local node = scene.nodes[2]
 			local cf, size = Reel.at(node, Reel.key(node.times, 4, 1), 4)
@@ -429,6 +451,51 @@ return function(T)
 				T.truthy(set.parts < 3400, itemId .. ": " .. set.parts .. " parts")
 				set.remove()
 				T.eq(set.folder.Parent, nil)
+			end)
+		end)
+
+		-- The sky of the place is bright. Walls and floor alone have to hide it, whatever else stands in the way.
+		T.it("leaves no way out to the sky, on a tablet and on a very wide screen", function()
+			local function through(box, from, along)
+				local o, d = box.CFrame:PointToObjectSpace(from), box.CFrame:VectorToObjectSpace(along)
+				local near, far = 0, math.huge
+				for _, axis in { "X", "Y", "Z" } do
+					local half = box.Size[axis] / 2
+					local a, b = (-half - o[axis]) / d[axis], (half - o[axis]) / d[axis]
+					near, far = math.max(near, math.min(a, b)), math.min(far, math.max(a, b))
+				end
+				return near <= far
+			end
+			each(function(case, itemId)
+				local scene = sceneOf(case, itemId)
+				local set = newSet(scene)
+				set.update(0, scene.cameras[1])
+				local boxes = {}
+				for _, p in set.folder:GetDescendants() do
+					if p:IsA("BasePart") and (p.Name == "Wall" or p.Size.X > 60 and p.Size.Y > 60) then
+						table.insert(boxes, p)
+					end
+				end
+				T.truthy(#boxes > #config.walls, itemId .. ": there is a floor")
+				for t = 0, scene.last, 6 do
+					for _, shape in { 4 / 3, 2.4 } do
+						local eye, view = Reel.camera(scene, t, shape)
+						local up = math.tan(math.rad(view) / 2)
+						for i = -1, 1, 0.5 do
+							for j = -1, 1, 0.5 do
+								local along = eye:VectorToWorldSpace(Vector3.new(i * up * shape, j * up, -1))
+								local closed = false
+								for _, box in boxes do
+									closed = closed
+										or box.Transparency == 0
+											and through(box, eye.Position + config.origin, along)
+								end
+								T.truthy(closed, itemId .. ": a gap at " .. t .. ", " .. i .. " " .. j)
+							end
+						end
+					end
+				end
+				set.remove()
 			end)
 		end)
 
