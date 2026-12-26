@@ -1289,3 +1289,21 @@ Sumber: halaman "Gedung Studio" di Figma, bagian 6, permintaan pemilik lewat ses
 6. **Lampu** Band Room dan Recording Studio turun 10 persen, Pro Studio sekitar 12 persen. Lantainya sekarang lebih muda dari kayu, dan pemilik sudah dua kali mengeluhkan silau (D61, D62). Garage Booth dan Practice Room tidak diubah.
 7. **Dijaga tes** (`tests/Carpets`). Tiap aturan sudah dicoba dirusak satu per satu, dan tes yang tepat menangkapnya.
 8. **Belum diuji:** semuanya di Studio dan di HP. Paling tidak pasti: seperti apa tekstur Carpet milik Roblox dalam warna-warna ini, dan apakah lantai muda terasa silau, terutama saat atap disingkirkan.
+
+## 2026-12-26 — D67. Animasi buka kotak langsung sebagai 3D di game (Revisi 8)
+
+Pemilik: "saya mau animasi gacha tersebut sudah berasal dari blender yang diterapkan langsung di roblox studio. jadi bukan dalam bentuk video". Menggantikan D65 dan D64 poin 8. Rancangan di `REVISI_8.md`. Cabang `case-openings`. **Tidak ada yang dicoba di Studio**; gambarnya diperiksa tanpa Studio, di samping film aslinya.
+
+1. **Skrip adegan yang sama, hasil yang lain.** Skrip film D64 dijalankan lagi di Blender, dan setiap bentuk juga mencatat Part Roblox penyusunnya. Yang ditulis untuk game: Part, gerak, kamera, lampu, warna, dan cahaya, sebagai keyframe seperlunya (`cases/scenes`, 19 berkas, 1,9 MB). Tidak ada yang digambar ulang dengan tangan.
+2. **Tanpa unggahan dan tanpa biaya.** Modelnya Part biasa seperti di Encore Hall; cahaya lembutnya memakai gambar bawaan Roblox. Pilihan lain, yaitu mengimpor mesh dari Blender, tampil lebih halus, tetapi pemilik harus mengunggah ratusan mesh dengan tangan.
+3. **Pemutar video dihapus**, bersama unggahan 2.000 Robux di `PANDUAN_ROBUX.md`. Filmnya tetap ada sebagai acuan dan bahan promosi.
+4. **Main di layar pemain** (`client/world/CaseScene`): panggung dibangun 3.000 stud di atas kota selagi jendela Roblox masih terbuka, sedikit di setiap frame. Selama adegan berjalan kamera, cahaya, dan layar lain dipinjam, lalu dikembalikan persis seperti semula. Server tidak berubah.
+5. **Tanpa bocoran:** bagian sebelum gembok memilih ada di satu berkas per kotak, dipakai bersama Legend dan Mythic. Tes membandingkan kedua panggungnya Part demi Part sampai saat itu.
+6. **Gambar terakhir tetap hidup** di belakang kata-kata: confetti, aura, dan penonton terus bergerak. **Skip** melompat ke gambar terakhir itu, bukan lagi ke gambar diam.
+7. **Animasi lama tetap ada** untuk pemain dengan "kurangi gerakan", dan kalau panggungnya gagal atau belum jadi dalam 12 detik.
+8. **Lampu disetarakan dengan film** di dua belas titik panggung, dengan anggapan D61 bahwa cahaya Roblox berkurang lurus dengan jarak. Kalau di Studio terlalu gelap atau terang, ubah `lamp` dan `ambient` di `config/caseScenes`.
+9. **Batas kilatan** D64 poin 6 diukur lagi untuk versi ini: paling banyak 2 per detik (batas 3).
+10. **Suara:** setiap hentakan memakai suara bawaan Roblox. Musik filmnya bisa dipasang lewat satu unggahan suara yang gratis (`PANDUAN_ROBUX.md` bagian 7).
+11. **Beban:** 860 sampai 1.540 Part terlihat bersamaan, tergantung adegannya. Di komputer ini satu frame butuh rata-rata 2 sampai 7 ms di luar Roblox. Di HP belum diukur.
+12. **Kesalahan lama yang ikut diperbaiki:** di sudut pandang orang pertama kursor tetap terkunci selama kotak dibuka, jadi tombolnya tidak bisa ditekan. Berlaku juga untuk animasi lama.
+13. **Belum diuji:** semuanya di Studio dan di HP, terutama terang gelapnya, kelancarannya, dan suaranya.

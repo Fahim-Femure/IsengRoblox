@@ -2,7 +2,7 @@
 
 Dua belas film pendek, satu untuk setiap isi kotak (6 kotak × Legend atau Mythic). Semuanya dibuat di Blender dari model yang sudah ada di folder `encore`: kotak (`boxes.py`), alat (`items.py`), pemain (`figures.py`), aura (`auras.py`), dan panggung (`r_stage.py`). Legend 13 detik, Mythic 13,5 detik, 1920 × 1080, 30 fps.
 
-Hasilnya ada di `art/openings/`: 12 video, 12 berkas `.blend`, dan satu video gabungan untuk Roblox.
+Hasilnya ada di `art/openings/`: 12 video, 12 berkas `.blend`, satu video gabungan, dan satu berkas suara. Game memakai adegannya, bukan videonya (bagian terakhir).
 
 ## Jalan ceritanya
 
@@ -31,7 +31,7 @@ Setiap film punya empat babak: kotaknya membuka kunci sendiri, gemboknya memilih
 | `same.py` | Memeriksa bahwa kedua film dari satu kotak sama persis sampai gembok memilih |
 | `render.py` | Merender frame |
 | `sound.py` | Suara, seluruhnya disintesis |
-| `film.py` | Menggabungkan gambar dan suara; `--reel` untuk video gabungan |
+| `film.py` | Menggabungkan gambar dan suara; `--reel` untuk video gabungan, `--track` untuk suaranya saja |
 | `check.py` | Mengukur kilatan cahaya dan kedipan di setiap frame |
 | `sheet.py` | Lembar kontak dari frame |
 
@@ -62,17 +62,34 @@ Game ini dimainkan anak-anak, jadi `check.py` menolak film dengan lebih dari tig
 
 ## Memakainya di Roblox
 
-Aturan `VideoFrame` (create.roblox.com/docs/ui/video-frames, dibaca 25 Des 2026): satu unggahan 2.000 Robux, paling lama 5 menit, paling besar 4096 × 2160, pengunggah berumur 13+ dengan ID terverifikasi. Karena itu semua film juga digabung dalam `encore_openings_reel.mp4`: setiap film mulai di kelipatan 14 detik, sehingga cukup **satu** unggahan dan game melompat dengan `TimePosition`. Sesudah film selesai, gambar terakhirnya ditahan sampai 0,3 detik sebelum film berikutnya, jadi tidak ada kedipan kalau game berhenti sedikit terlambat.
+Game tidak memutar videonya. Ia memainkan **adegannya sendiri** sebagai 3D (D67): `to_game.py` menjalankan skrip yang sama di Blender, lalu `to_luau.py` menulis setiap Part, gerak, kamera, lampu, dan warna ke `src/shared/cases/scenes`. Pemutarnya `src/client/world/CaseScene.luau`.
 
-| Mulai | Film | Mulai | Film |
-|---|---|---|---|
-| 0 | Forgefire | 84 | Golden Hour |
-| 14 | Stormsplit | 98 | Jade Serpent |
-| 28 | Frostkeys | 112 | Thornrose |
-| 42 | Prismatica | 126 | Halcyon |
-| 56 | Stonequake | 140 | Siren Call |
-| 70 | Ringfall | 154 | Eclipse |
+Setiap kali satu adegan diubah:
 
-Nama alat sengaja tidak tertulis di gambar, karena masih nama kerja (D56) dan game menulisnya sendiri di atas video.
+```bash
+cd art/blender/encore/openings
+bash play_all.sh                                              # Blender, kedua belas adegan, sekitar satu menit
+python to_luau.py _game ../../../../src/shared/cases/scenes   # data untuk game, sekitar setengah menit
+cd ../../../..
+lune run tests/run CaseScenes                                 # panggung, pemutar, dan tidak ada bocoran
+```
 
-Pemutarnya di game sudah ada (D65): `src/client/ui/CaseFilm.luau`. Urutan, panjang film, dan nomor videonya di `src/shared/config/caseFilms.luau`; `tests/CaseFilms.spec` gagal kalau urutannya tidak lagi sama dengan `timeline.py` dan `film.py`.
+Melihatnya tanpa Studio, di samping frame filmnya:
+
+```bash
+lune run tools/openings out forgefire 30 100 146 177 250 389
+blender -b --factory-startup -P tools/openings.py -- out/forgefire.json out 640 360
+python tools/openings_sheet.py out lembar.jpg art/openings/_frame forgefire
+```
+
+| Berkas | Isi |
+|---|---|
+| `game.py` | Apa yang berbeda dari film: setiap bentuk juga ingat Part penyusunnya, dan yang bergerak dengan rumus (percikan, confetti, aura, api, penonton) ditulis sebagai kejadian |
+| `to_game.py` | Memutar adegan di Blender dan mencatat letak semuanya di setiap frame |
+| `to_luau.py` | Memadatkannya jadi data game: keyframe seperlunya, warna, dan kekuatan lampu yang setara |
+
+- Tirai, kain drum, sulur, dan naga berubah bentuk di Blender. Di game tirai jadi lipatan yang bergeser, kain jadi segitiga, sulur dan naga jadi ruas yang muncul satu per satu.
+- Kilatan cahaya versi game diukur dengan `check.py` yang sama, dari gambar `tools/openings.py`.
+- Nama alat sengaja tidak tertulis di gambar, karena masih nama kerja (D56) dan game menulisnya sendiri.
+
+Suara filmnya bisa dipakai di game: `python film.py --track _suara encore_openings_sound.ogg` menggabungkan kedua belas suara, masing-masing di kelipatan 14 detik. Nomornya masuk ke `sound.id` di `src/shared/config/caseScenes.luau`. Selama masih 0, setiap hentakan memakai suara bawaan Roblox.

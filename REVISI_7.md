@@ -1,5 +1,7 @@
 # REVISI 7: film buka kotak di dalam game
 
+> **Digantikan `REVISI_8.md` (26 Des 2026).** Pemilik tidak mau animasinya berupa video. Pemutar video dan unggahan 2.000 Robux sudah tidak ada; yang tetap berlaku dari sini hanya tombol Skip, kata-kata di akhir, dan menunggu jendela Roblox.
+
 Permintaan pemilik, 25 Des 2026: terapkan animasi buka kotak Encore (D64) ke dalam game.
 
 Aturan sama dengan `REVISI_1.md`: tanpa uji coba di Studio, tes otomatis dan gambar offline sebelum tiap commit, tidak di-push sebelum diminta. Cabang: `case-openings`, di atas `m3-gedung-studio`. Keputusannya di D65.

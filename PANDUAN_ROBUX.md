@@ -83,25 +83,13 @@ Produk yang **Listed** juga tampil di toko bawaan Roblox dan di luar game. Koden
 
 Jangan pernah menghapus produk yang pernah terjual dari config. Pembelian yang belum sempat dibayarkan akan tersangkut.
 
-## 7. Video animasi buka kotak
+## 7. Musik animasi buka kotak (tidak wajib, gratis)
 
-Setiap isi kotak Encore punya film sendiri (D64). Kedua belas film ada dalam **satu** video, jadi cukup satu unggahan: **2.000 Robux, sekali bayar**. Tanpa video ini kotak tetap bisa dibuka, dengan animasi lama.
+Animasinya sendiri tidak perlu diunggah: sejak D67 ia main langsung sebagai 3D di dalam game. Tanpa bagian ini setiap hentakan sudah bersuara, dengan suara bawaan Roblox. Kalau Anda ingin musik dan suara lengkapnya, cukup satu unggahan suara, dan itu **gratis** (dokumentasi `audio/assets`, dibaca 26 Des 2026: 100 unggahan per 30 hari, paling besar 20 MB, paling lama 7 menit).
 
-**Tidak mendesak.** Selama keenam kotak di bagian 3 belum dibuat, belum ada pemain yang bisa membelinya. Kerjakan bagian ini bersama bagian 3, atau lebih awal kalau Anda ingin melihat filmnya di Studio. Claude bisa membukakan halaman unggah dan folder videonya; tombol bayarnya harus Anda sendiri yang menekan.
+Berkasnya: `D:\Game_Roblox\.claude\worktrees\case-openings\art\openings\encore_openings_sound.ogg` (168 detik).
 
-Syarat Roblox (`ui/video-frames`, dibaca 25 Des 2026): akun Anda berumur 13+ dengan ID terverifikasi.
-
-Berkasnya: `D:\Game_Roblox\.claude\worktrees\case-openings\art\openings\encore_openings_reel.mp4` (168 detik, 190 MB).
-
-1. **Tonton dulu sampai habis, dengan suara.** Mengganti videonya nanti berarti membayar lagi.
-2. Di Studio: **File → Beta Features**, nyalakan **Video Uploads**, lalu mulai ulang Studio kalau diminta.
-3. Buka game Anda, lalu buka **Asset Manager** dari menu **Window** atau tab **Home**.
-4. Tekan tombol impor di Asset Manager, pilih berkas di atas, dan setujui biayanya.
-5. Videonya diperiksa Roblox dulu. Tunggu sampai muncul di Asset Manager.
-6. Klik kanan videonya, pilih **Copy Asset ID**, lalu kirim nomornya ke Claude. Atau isi sendiri di `src/shared/config/caseFilms.luau`, di baris `id = 0`.
-
-Mengunggah juga bisa lewat [Creator Dashboard](https://create.roblox.com/dashboard/creations?activeTab=Video).
-
-Kalau setelah itu yang tampil masih animasi lama, Roblox mungkin belum memberi izin ke game Anda: **Creator Dashboard → Development Items → Videos →** video itu **→ Permissions → Experiences → Add experiences**.
-
-Lalu coba di Studio dengan daftar di akhir `REVISI_7.md`.
+1. **Dengarkan dulu.** Suaranya disintesis komputer dan belum pernah didengar orang.
+2. Buka [Creator Dashboard](https://create.roblox.com/dashboard/creations), pilih **Development Items**, lalu **Audio**.
+3. Klik **Upload Asset**, lalu **Upload**, dan pilih berkas di atas. Isi **Name** dan **Description**, lalu klik **Upload** di bagian bawah halaman.
+4. Kirim nomornya ke Claude. Suaranya diperiksa Roblox dulu, dan game Anda mungkin perlu diberi izin memakainya; Claude yang membantu saat itu.
