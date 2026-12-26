@@ -48,7 +48,7 @@ type Figure = {
 	watches: number?, -- the id of the figure it takes pictures of
 	photo: number, -- 0..1, how far its phone is up
 	nextFlash: number,
-	ghost: boolean, -- see-through, so it does not hide the ports in the close-up
+	ghost: boolean, -- see-through, so it does not hide the ports in the close-up while there is something to connect
 }
 
 local NpcController = {}
@@ -212,7 +212,7 @@ local function step(dt: number)
 			local distance = math.max(0, serverNow - f.startsAt) * SPEED
 			local p, direction = Walk.at(walk, distance)
 			local at = Vector3.new(p.x, p.y, p.z)
-			setGhost(f, closeUp)
+			setGhost(f, closeUp and model:GetAttribute("Playing") ~= true) -- a show is there to be seen
 			f.at = at
 			if (at - camera.CFrame.Position).Magnitude < VIEW_DISTANCE then
 				local walking = distance < walk.length and direction ~= nil

@@ -62,6 +62,7 @@ local FOLLOW_SECONDS = 0.25 -- how often the HUD checks which studio the player 
 
 local PORT_ROOM = 1.6 -- studs above a port that the close-up also keeps in view
 local CABLE_ROOM = 2.8 -- studs in front of a port, for its plug and the bend of the cable
+local FAR_BACK, NEAR_BACK = 13, 9 -- studs the camera stays away: from a studio, and from one cable on a phone
 local WHEEL_STEP = 1.18 -- closer per notch of the mouse wheel
 local REDRAW_SECONDS = 0.05 -- between redraws of the cables while an item is being moved
 
@@ -70,6 +71,7 @@ local GLOW_SIZE = 1.36 -- studs: the light around a socket
 local TIP_SECONDS = 0.07 -- how often it is looked up what the pointer is on
 local TIP_REACH = 40 -- studs from the camera, while walking
 local HINT_SECONDS = 5 -- the words over the two sockets of a hint
+local WATCH_SECONDS = 0.5 -- for the camera to get over the studio
 local FITS = Color3.fromRGB(0x5C, 0xC0, 0x6A)
 local FITS_WARN = Color3.fromRGB(0xE8, 0xB0, 0x3A)
 
@@ -347,6 +349,20 @@ end
 
 -- State ------------------------------------------------------------------------
 
+-- Somebody plugs in the cables for the player: the technician, or the Auto-Patch pass.
+local function isHelped(): boolean
+	local state = StateController.get()
+	if not state then
+		return false
+	end
+	for _, person in state.staff do
+		if person.id == "technician" and person.on then
+			return true
+		end
+	end
+	return state.autoWire == true
+end
+
 -- The client a studio is wired for, as they are there (clients/Style).
 local function guestOf(studioId: string): any?
 	local snap = snaps[studioId]
@@ -486,18 +502,48 @@ function studioFloor(studioId: string): BasePart?
 	return if floor and floor:IsA("BasePart") then floor else nil
 end
 
+-- On a phone the sockets of a whole studio are too small for a finger: with a client there the next cable fills the
+-- screen, and once it is in, the one after that (audit C1). Nil: everything, also after the player moved away from it
+-- once, and while somebody else plugs in the cables.
+local wide = false
+local function nextPorts(): { BasePart }?
+	if wide or not HudController.isShort() or not HudController.hasClient() then
+		return nil
+	elseif PlacementController.isPlacing() or isHelped() then
+		return nil
+	end
+	local hint = WiringController.nextCable()
+	local from = hint and hint.from and portParts[key(activeStudio, hint.from)]
+	local to = hint and hint.to and portParts[key(activeStudio, hint.to)]
+	return if from and to then { from, to } else nil
+end
+
+local function minBack(): number
+	return if nextPorts() then NEAR_BACK else FAR_BACK
+end
+
 -- What the close-up must show: the ports, or the whole floor while gear is being placed or if there is
 -- nothing to wire yet.
 local function framePoints(): { Vector3 }
 	local list: { Vector3 } = {}
 	local floor = studioFloor(activeStudio)
+	local function show(port: BasePart, room: number)
+		table.insert(list, port.Position)
+		table.insert(list, port.Position + Vector3.new(0, PORT_ROOM * room, 0))
+		table.insert(list, port.Position + portOut(port) * CABLE_ROOM * room)
+	end
+	local pair = nextPorts()
+	if pair then
+		for _, port in pair do
+			show(port, 0.5)
+		end
+		return list
+	end
 	if not PlacementController.isPlacing() then
 		local prefix = activeStudio .. "/"
 		for k, port in portParts do
 			if string.sub(k, 1, #prefix) == prefix then
-				table.insert(list, port.Position)
-				table.insert(list, port.Position + Vector3.new(0, PORT_ROOM, 0))
-				table.insert(list, port.Position + portOut(port) * CABLE_ROOM)
+				show(port, 1)
 			end
 		end
 	end
@@ -521,7 +567,7 @@ local function applyView()
 	local floor = studioFloor(activeStudio)
 	local on = closeUp and floor ~= nil
 	if on then
-		WireCamera.open(floor, framePoints, HudController.freeArea)
+		WireCamera.open(floor, framePoints, HudController.freeArea, minBack)
 	else
 		WireCamera.close()
 	end
@@ -569,6 +615,12 @@ local viewListeners: { (on: boolean) -> () } = {}
 local function setCloseUp(on: boolean): boolean
 	local before = closeUp
 	closeUp = on
+	if on and not before then
+		wide = false
+		if HudController.isShort() and not HudController.isTeaching() then
+			HudController.hint("pinch", "Pinch to zoom. Drag to look around.")
+		end
+	end
 	applyView()
 	if before ~= on then
 		for _, callback in viewListeners do
@@ -796,6 +848,9 @@ end
 -- Input positions start below the top bar; the camera counts from the top of the screen.
 local function zoomAt(factor: number, pos: Vector2)
 	local at = pos + GuiService:GetGuiInset()
+	if factor < 1 and not WireCamera.isZoomed() then
+		wide = true -- away from the one cable a phone shows
+	end
 	WireCamera.zoom(factor, at.X, at.Y)
 end
 
@@ -1226,6 +1281,13 @@ function WiringController.openCloseUp(): boolean?
 	end
 	deselect()
 	return setCloseUp(true)
+end
+
+-- Something is about to change in the studio: looks into it from above first. Takes as long as the camera needs.
+function WiringController.watch()
+	if WiringController.openCloseUp() == false then
+		task.wait(WATCH_SECONDS)
+	end
 end
 
 -- Runs when the close-up opens or closes.

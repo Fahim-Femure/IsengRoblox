@@ -172,12 +172,27 @@ local function renderLeft()
 	parts.left.setQuests(hud.quests or 0)
 end
 
+-- The close-up on a phone: every line on the screen makes the sockets smaller (audit C1).
+local function isTight(): boolean
+	return hud.rack and gui.AbsoluteSize.Y < PHONE_HEIGHT
+end
+
+-- While the tutorial tells which cable is next, the banner of the client has nothing to add until they can start.
+local function isSaidTwice(banner: any): boolean
+	return isTight() and hud.tutorial ~= nil and not (banner.ready or banner.progress)
+end
+
+-- In the close-up on a phone the tutorial names every cable: no bar to choose cables or to ask for one.
+local function isTaught(): boolean
+	return isTight() and hud.tutorial ~= nil
+end
+
 local function renderClientBanner()
 	if not parts then
 		return
 	end
 	local banner = hud.banner
-	parts.clientHolder.Visible = banner ~= nil and hud.placing == nil
+	parts.clientHolder.Visible = banner ~= nil and hud.placing == nil and not isSaidTwice(banner)
 	if not banner then
 		parts.bannerKind = nil
 		return
@@ -203,6 +218,7 @@ local function renderTutorial()
 		and goal ~= nil
 		and hud.picker == nil
 		and (not hud.inStore or goal.keyInStore ~= nil)
+		and not isTight()
 	-- While something is in the player's hand only the tutorial speaks: it says what to do with it.
 	parts.hasTutorial = step ~= nil or (showGoal and hud.placing == nil)
 	holder.Visible = parts.hasTutorial and not messageCovers()
@@ -375,7 +391,7 @@ local function build()
 		bottom += px(hud.shelf) + gap -- InventoryController draws it there
 	elseif hud.inStore and not hud.storePanel then
 		bottom += px(BROWSE_H) + gap -- the key to browse a section (StoreView.browse)
-	elseif not p.compact and (hud.rack or hud.atStudio) then
+	elseif not p.compact and (hud.rack or hud.atStudio) and not isTaught() then
 		local bar: Frame
 		bar, p.setPremium = HudView.wiringBar(root, hud.premiumOwned, function(premium: boolean)
 			press("Cable", premium)
@@ -632,8 +648,13 @@ end
 
 function HudController.setTutorial(step: any)
 	local isNew = step ~= nil and (hud.tutorial == nil or hud.tutorial.id ~= step.id)
+	local before = isTaught()
 	hud.tutorial = step
+	if before ~= isTaught() then
+		queueBuild() -- the bar for the cables comes or goes
+	end
 	renderTutorial()
+	renderClientBanner()
 	if isNew and parts then
 		Theme.pop(parts.tutorialHolder)
 	end
@@ -726,6 +747,11 @@ end
 -- The tutorial is on the screen, and says what to do.
 function HudController.isTeaching(): boolean
 	return hud.tutorial ~= nil
+end
+
+-- Somebody is in the studio on the screen, or on the way there, and does not play yet.
+function HudController.hasClient(): boolean
+	return hud.banner ~= nil and hud.banner.progress == nil
 end
 
 function HudController.isPicking(): boolean
@@ -861,7 +887,8 @@ function HudController.freeArea(): { left: number, top: number, right: number, b
 		end
 		top = math.max(top, parts.bannersY + px(WALLET_H) + gap) -- below the wallet and Roblox's buttons
 	end
-	local under = size.Y - margin - px(hud.shelf or HudView.BAR_H) - gap
+	local bar = if hud.shelf then px(hud.shelf) + gap elseif isTaught() then 0 else px(HudView.BAR_H) + gap
+	local under = size.Y - margin - bar
 	if hud.shelf then -- on a phone little is left between the banners and the shelf: the room goes behind the banners
 		top = math.min(top, under - px(ROOM_OVER_SHELF))
 	end

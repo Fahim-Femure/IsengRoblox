@@ -109,6 +109,9 @@ local function screen()
 			visit = function(id)
 				table.insert(went, id)
 			end,
+			watch = function()
+				hud.watched = #sent -- before anything is asked for
+			end,
 			signalOf = function()
 				return 0, 55
 			end,
@@ -245,6 +248,7 @@ return function(T)
 				T.eq(s.needs.card(s.state.get()).key, "Place it")
 				s.needs.press()
 				T.eq(s.went[3], "practice_room")
+				T.eq(s.hud.watched, 0, "the player looks into the room first")
 				T.eq(#s.sent, 1)
 				T.eq(table.concat(s.sent[1], " "), "RequestPlaceAll practice_room needed")
 				s.needs.press()

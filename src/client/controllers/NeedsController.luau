@@ -82,6 +82,7 @@ local function finish(goal: any)
 	elseif os.clock() - placedAt > PLACE_EVERY then
 		placedAt = os.clock()
 		WiringController.visit(goal.studioId)
+		WiringController.watch()
 		remote("RequestPlaceAll"):FireServer(goal.studioId, NEEDED)
 	end
 end

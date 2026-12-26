@@ -76,6 +76,7 @@ local SIDES: { [string]: string } = {
 local SHORT_SIDES: { [string]: string } = { Buy = "right", SectionTab = "left" } -- on a phone
 -- The end of the tutorial says so, and points at what comes next. On a phone one after the other.
 local OPEN_SECONDS, GOAL_SECONDS = 5, 11
+local PAID_SECONDS = 2.5 -- to see what the first client paid
 
 local GuideController = {}
 
@@ -323,6 +324,11 @@ function GuideController.setStep(new: any?)
 	HudController.setTutorial(nil)
 	if isOver then
 		goalUntil = os.clock() + GOAL_SECONDS
+		task.delay(PAID_SECONDS, function()
+			if not step then
+				WiringController.leaveCloseUp() -- they were paid: out of the studio, to what comes next
+			end
+		end)
 		GuideView.fresh()
 		HudController.showMessage(
 			"Your studio is open! A few more sessions pay for your second room.",

@@ -28,6 +28,7 @@ local open = false
 local floor: BasePart
 local framed: () -> { Vector3 }
 local area: () -> Area
+local nearest: () -> number
 local yaw, pitch = 0, PITCH
 local held: Held? = nil
 local shown: CFrame? = nil
@@ -66,7 +67,7 @@ local function fitted(camera: Camera, rot: CFrame): (CFrame, number)
 		bottom = bottom,
 		top = math.max(top, bottom + 0.1),
 	}
-	local x, y, back = FitView.fit(points, window, MIN_BACK)
+	local x, y, back = FitView.fit(points, window, nearest())
 	return rot + origin + rot:VectorToWorldSpace(Vector3.new(x, y, back)), back
 end
 
@@ -79,8 +80,14 @@ local function goal(camera: Camera): CFrame
 	return (fitted(camera, rot))
 end
 
--- `points`: what must be in view. `free`: the part of the screen to show it in.
-function WireCamera.open(studioFloor: BasePart, points: () -> { Vector3 }, free: () -> Area)
+-- `points`: what must be in view. `free`: the part of the screen to show it in. `minBack`: how near the camera may come,
+-- in studs, however little there is to show (MIN_BACK).
+function WireCamera.open(
+	studioFloor: BasePart,
+	points: () -> { Vector3 },
+	free: () -> Area,
+	minBack: (() -> number)?
+)
 	local camera = Workspace.CurrentCamera
 	if not open then
 		yaw, pitch = 0, PITCH
@@ -91,6 +98,9 @@ function WireCamera.open(studioFloor: BasePart, points: () -> { Vector3 }, free:
 	held = nil
 	open = true
 	floor, framed, area = studioFloor, points, free
+	nearest = minBack or function()
+		return MIN_BACK
+	end
 	if camera then
 		camera.CameraType = Enum.CameraType.Scriptable
 	end
@@ -134,6 +144,11 @@ function WireCamera.zoom(factor: number, x: number, y: number)
 	else
 		held = { at = at, x = sx, y = sy, depth = closer }
 	end
+end
+
+-- The player moved closer to something themself.
+function WireCamera.isZoomed(): boolean
+	return held ~= nil
 end
 
 function WireCamera.update(dt: number)

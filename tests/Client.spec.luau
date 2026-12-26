@@ -416,6 +416,40 @@ return function(T)
 			end
 		)
 
+		T.it(
+			"in the close-up on a phone only what helps with the cables is on the screen (audit C1)",
+			function()
+				for _, isPhone in { true, false } do
+					local before = Offline.screen
+					local Hud, root = placing(false, if isPhone then { 800, 360 } else { 1366, 768 })
+					Offline.screen = if isPhone
+						then roblox.Vector2.new(800, 360)
+						else roblox.Vector2.new(1366, 768)
+					Hud.setPlacing(nil)
+					local function shown(name)
+						return root:FindFirstChild("Banners"):FindFirstChild(name).Visible
+					end
+					Hud.setClientBanner({ title = "Ava is here", hint = "Signal 0, goal 55" })
+					T.eq(shown("ActiveClient"), true, "while walking")
+					Hud.setRackControls(true)
+					T.eq(shown("Tutorial"), true)
+					T.eq(shown("ActiveClient"), not isPhone, "the tutorial says what to do")
+					T.eq(root:FindFirstChild("WiringBar") == nil, isPhone, "and which cable")
+					Hud.setClientBanner({ title = "Ava is ready", hint = "Signal 60, goal 55", ready = true })
+					T.eq(shown("ActiveClient"), true, "with the key to start")
+					Hud.setClientBanner({ title = "Ava is here", hint = "Signal 0, goal 55" })
+					Hud.setTutorial(nil)
+					T.eq(shown("ActiveClient"), true)
+					T.truthy(root:FindFirstChild("WiringBar"))
+					Hud.setGoal({ name = "Practice Room", price = 400, cash = 10, ready = false })
+					T.eq(shown("Tutorial"), not isPhone, "the goal waits until they walk again")
+					Hud.setRackControls(false)
+					T.eq(shown("Tutorial"), true)
+					Offline.screen = before
+				end
+			end
+		)
+
 		T.it("a room to fill is a goal in the Music Store too, the next building is not", function()
 			local Hud, root = placing(true, { 1366, 768 })
 			Hud.setPlacing(nil)

@@ -387,7 +387,9 @@ local function updateBanner()
 		else 0
 	HudController.setClientBanner({
 		title = titleOf(a) .. (if ready then " is ready" else " is here"),
-		hint = if ready and cosy < wish
+		hint = if ready
+				and cosy < wish
+				and not HudController.isTeaching()
 			then string.format("Comfort %d of %d", cosy, wish)
 			else string.format("Signal %d, goal %d", math.floor(score), goal),
 		ready = ready,

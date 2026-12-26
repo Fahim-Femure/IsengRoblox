@@ -125,10 +125,16 @@ return function(T)
 				GearTags.lookInto(studios:FindFirstChild("garage_booth"))
 				for _, tag in tags do
 					T.eq(tag.MaxDistance, GearTags.FAR)
+					T.eq(
+						tag.Enabled,
+						tag.Name ~= "Gain",
+						"only the names, the sockets are what matters there"
+					)
 				end
 				GearTags.lookInto(nil)
 				for _, tag in tags do
 					T.eq(tag.MaxDistance, reach)
+					T.eq(tag.Enabled, true)
 				end
 			end
 		)
