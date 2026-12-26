@@ -255,7 +255,7 @@ def ring(n, loc, R, r, mat, rot=(0, 0, 0), seg=48, rseg=8, flat=1., arc=None):
     if not arc and (R < .13 or r / R > .5 or n in DISC and R < 1.6):
         thick = 2 * r * flat * (.6 if n == "hoop" else 1)
         return keep(n, loc, rot, mat, [("C", (max(thick, .03), 2 * (R + r), 2 * (R + r)), at((0, 0, 0), frame((0, 0, 1))))])
-    N = next(k for top, k in ((.2, 8), (.5, 10), (1.1, 14), (1.7, 18), (9, 26)) if R < top)
+    N = next(k for top, k in ((.2, 8), (.5, 10), (1.1, 14), (1.7, 18), (9, 26), (99, 40)) if R < top)
     a0, a1 = arc or (0, 360)
     if arc:
         N = max(4, round(N * (a1 - a0) / 360))

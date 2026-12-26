@@ -2,10 +2,10 @@
 
 python film.py <pictures> <sound> <out> [instrument ..]     one MP4 for each opening
 python film.py --reel <pictures> <sound> out.mp4            all twelve in one file, each at a multiple of 14 seconds
+python film.py --track <sound> out.ogg                      only their sound, in the same way
 
-The reel is for Roblox: an upload costs 2,000 Robux whatever its length (up to five minutes), so twelve films are cheaper
-as one, and the game jumps to the one it needs (VideoFrame.TimePosition). A key picture every second makes that exact.
-Needs numpy, scipy, pillow, imageio-ffmpeg.
+The track is for Roblox: the game plays the scenes themselves (to_game.py), and jumps to their part of it
+(client/world/CaseSound). Needs numpy, scipy, pillow, imageio-ffmpeg.
 """
 import os
 import subprocess
@@ -49,7 +49,24 @@ def load(path, size):
     return im.tobytes()
 
 
+def joined(sounds, wav):
+    """The sound of all twelve, each at its place."""
+    track = []
+    for _, item in FILMS:
+        sr, y = wavfile.read(os.path.join(sounds, item + ".wav"))
+        track.append(np.pad(y, ((0, SLOT * sr - len(y)), (0, 0))))
+    wavfile.write(wav, sr, np.concatenate(track))
+    return wav
+
+
 def main():
+    if sys.argv[1] == "--track":
+        sounds, out = sys.argv[2:]
+        wav = joined(sounds, out + ".wav")
+        subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-v", "error", "-i", wav, "-c:a", "libvorbis", "-q:a", "5", out], check=True)
+        os.remove(wav)
+        print(f"{out}: {len(FILMS) * SLOT} s, {os.path.getsize(out) / 1e6:.1f} MB")
+        return
     reel = sys.argv[1] == "--reel"
     pics, sounds, out, *items = sys.argv[2 if reel else 1:]
     size = Image.open(picture(pics, "forgefire" if reel or not items else items[0], 200)).size
@@ -61,12 +78,7 @@ def main():
             n = encode(path, size, os.path.join(sounds, item + ".wav"), (load(picture(pics, item, f), size) for f in range(end)))
             print(f"{path}: {n} frames, {n / FPS:.1f} s, {os.path.getsize(path) / 1e6:.1f} MB", flush=True)
         return
-    black, track = bytes(size[0] * size[1] * 3), []
-    for _, item in FILMS:
-        sr, y = wavfile.read(os.path.join(sounds, item + ".wav"))
-        track.append(np.pad(y, ((0, SLOT * sr - len(y)), (0, 0))))
-    wav = out + ".wav"
-    wavfile.write(wav, sr, np.concatenate(track))
+    black, wav = bytes(size[0] * size[1] * 3), joined(sounds, out + ".wav")
 
     def frames():
         for _, item in FILMS:
