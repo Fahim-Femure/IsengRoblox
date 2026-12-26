@@ -39,7 +39,7 @@ return {
 	step = 0.006, -- seconds of work in one frame while a set is built
 
 	-- The asset number of the sound track of all twelve, one after the other in the order of config/cases, each `slot`
-	-- seconds long (art/openings/encore_openings_sound.ogg). 0: only blows, out of the sounds Roblox has.
-	sound = { id = 115458819245802, slot = 14, volume = 0.6 },
+	-- seconds long (art/openings/encore_openings_sound_2.ogg). 0: only blows, out of the sounds Roblox has.
+	sound = { id = 96885334020641, slot = 14, volume = 1 },
 	drift = 0.05, -- studs the camera moves to and fro once the scene is over
 }

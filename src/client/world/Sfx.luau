@@ -11,6 +11,7 @@ local config = require(shared:WaitForChild("sounds") :: ModuleScript) :: any
 local sheet = require(shared:WaitForChild("soundSheet") :: ModuleScript) :: any
 
 local SCREEN, WORLD = 8, 8 -- sounds at the same time
+local TAIL = 0.2 -- seconds of the silence behind a sound: it may begin a little late. The sheet has 0.5
 local NEAR, FAR = 14, 160 -- studs: from where on a sound in the world gets quieter, and where it is gone
 
 type Player = { sound: any, part: BasePart?, turn: number }
@@ -105,7 +106,7 @@ function Sfx.play(name: string, at: Vector3?)
 	s.Volume = config.volume * cue.volume
 	s.TimePosition = take.at
 	s:Play()
-	task.delay(take.length / speed, function()
+	task.delay((take.length + TAIL) / speed, function()
 		if player.turn == turn then
 			s:Stop()
 		end

@@ -70,7 +70,13 @@ return function(T)
 		local NOW = 100
 		-- A plot with a studio that has just been built, on a client.
 		local function plotWith(build)
-			local env = Offline.new()
+			local env = Offline.new({
+				Sfx = { -- tests/Sounds has what is heard
+					has = function()
+						return false
+					end,
+				},
+			})
 			env.clock = function()
 				return NOW
 			end

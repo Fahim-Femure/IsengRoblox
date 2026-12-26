@@ -30,8 +30,10 @@ Hanya dua tempat berbunyi: gedung mendarat (satu suara bawaan Roblox) dan animas
 4. Hentakan, gembok, dan hembusan di trek buka kotak diganti; volume dinaikkan.
 5. Unggah kedua berkas, isi nomornya, catat di `DECISIONS.md`.
 
+**Status 27 Des 2026:** langkah 1 sampai 5 selesai (D69). Tersisa: mencoba di Studio dan di HP, lalu menyetel kerasnya.
+
 ## Lisensi
-Stability AI Community License. Untuk pemakaian komersial diminta mendaftar di stability.ai/license (pemilik). "Powered by Stability AI" dicantumkan di game sebagai jaga-jaga, karena lisensinya tidak jelas untuk game yang hanya memakai hasilnya.
+Stability AI Community License. Untuk pemakaian komersial diminta mendaftar di stability.ai/license (pemilik). "Powered by Stability AI" dicantumkan di deskripsi game sebagai jaga-jaga, karena lisensinya tidak jelas untuk game yang hanya memakai hasilnya.
 
 ## Tidak termasuk
 Musik latar, suara latihan band klien, dan tombol bisu (Roblox punya pengatur volume sendiri).

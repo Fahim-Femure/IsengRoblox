@@ -1325,3 +1325,15 @@ Pemilik: "lanjutkan sistem trade antar player yang sudah disepakati". Kesepakata
 11. **Simpanan versi 10.** Server lama menolak simpanan yang sudah versi 10, seperti biasa.
 12. **Belum dikerjakan:** leaderboard koleksi (GDD 16.4), trade antar server.
 13. **Belum diuji:** semuanya di Studio, dengan dua pemain sungguhan, dan di HP. Paling perlu dicoba: berapa lama "Handing it over" pada DataStore sungguhan, dan apakah kartu undangannya mengganggu saat pemain sedang memasang kabel.
+
+## 2026-12-27 — D69. Suara untuk seluruh game
+
+Pemilik: suara buka kotak kurang bagus dan kurang besar, dan bangun, transaksi, dan lainnya tidak bersuara sama sekali.
+
+1. **Asal suara:** Stable Audio 3 Small SFX, dijalankan di laptop pemilik (`D:/stable-audio`, tidak masuk git). Pemilik memilihnya, menyetujui syaratnya, dan memilih sendiri setiap suara dari tiga contoh (`art/sound/picks.json`).
+2. **30 suara di satu berkas** (nomor aset 128722599665972, 50 detik), letaknya di `config/soundSheet`, kerasnya di `config/sounds`. Satu nomor, jadi satu kali memuat. `PlaybackRegion` tidak dipakai karena dokumentasi Roblox tidak menjelaskan perilakunya.
+3. **Tidak ada remote baru.** `SoundController` mendengarkan kabar yang sudah dikirim server; `sound/Cues` (murni, dites) menentukan suaranya. Suara gedung, alat, dan bayaran klien datang dari tempatnya di dunia.
+4. **Yang ditolak hanya berbunyi sekali,** lewat pesannya di HUD.
+5. **Trek buka kotak versi 2** (nomor aset 96885334020641): dentuman, gembok, hembusan, kaca, api, petir, dan penonton diganti; melodi tetap. -9,8 LUFS (sebelumnya -12,4), dan volumenya di game 1 (sebelumnya 0,6).
+6. **Lisensi:** Stability AI Community License. Untuk pemakaian komersial pemilik perlu mendaftar di stability.ai/license sebelum game terbit. "Powered by Stability AI" ditulis di deskripsi game; lisensinya tidak jelas untuk game yang hanya memakai hasil suaranya.
+7. **Belum diuji:** semuanya di Studio dan di HP. Claude tidak bisa mendengar; yang diperiksa hanya grafik, keras, dan letaknya.

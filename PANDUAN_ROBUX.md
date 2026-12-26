@@ -83,10 +83,15 @@ Produk yang **Listed** juga tampil di toko bawaan Roblox dan di luar game. Koden
 
 Jangan pernah menghapus produk yang pernah terjual dari config. Pembelian yang belum sempat dibayarkan akan tersangkut.
 
-## 7. Suara animasi buka kotak (sudah diunggah, gratis)
+## 7. Suara (sudah diunggah, gratis)
 
-Trek suaranya sudah diunggah Claude pada 26 Des 2026 lewat Chrome Anda, tanpa biaya: `encore_openings_sound`, nomor aset 115458819245802. Nomornya ada di `sound.id` di `src/shared/config/caseScenes.luau`. Anda tidak perlu melakukan apa-apa.
+Dua berkas suara sudah diunggah Claude pada 27 Des 2026 lewat Chrome Anda, tanpa biaya. Anda tidak perlu melakukan apa-apa.
+
+- `encore_openings_sound_2`, nomor aset 96885334020641: animasi buka kotak. Nomornya ada di `sound.id` di `src/shared/config/caseScenes.luau`.
+- `encore_game_sounds`, nomor aset 128722599665972: semua suara lain. Nomornya ada di `id` di `src/shared/config/soundSheet.luau`.
+- `encore_openings_sound` (115458819245802) adalah versi lama dan tidak dipakai lagi.
 
 - Game yang memakainya harus milik akun yang sama (EruinSantono). Kalau game-nya nanti pindah ke grup, beri izin di halaman **Permissions** suara itu.
-- Mengganti suaranya berarti mengunggah berkas baru dan mengganti nomornya. Berkas asalnya: `D:\Game_Roblox\.claude\worktrees\case-openings\art\openings\encore_openings_sound.ogg` (168 detik).
-- Jangan mengarsipkan suara itu di Creator Dashboard.
+- Mengganti suaranya berarti mengunggah berkas baru dan mengganti nomornya. Cara membuat berkasnya: `art/sound/README.md`.
+- **Sebelum game terbit:** daftar di stability.ai/license (gratis untuk pendapatan di bawah 1 juta dolar per tahun), dan tulis `Powered by Stability AI` di deskripsi game.
+- Jangan mengarsipkan kedua suara yang dipakai di Creator Dashboard.

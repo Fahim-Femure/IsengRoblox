@@ -30,7 +30,8 @@ Setiap film punya empat babak: kotaknya membuka kunci sendiri, gemboknya memilih
 | `build.py` | Membuat berkas `.blend`. Berhenti dengan galat kalau ada bagian kotak atau lampunya yang tertinggal di adegan akhir |
 | `same.py` | Memeriksa bahwa kedua film dari satu kotak sama persis sampai gembok memilih |
 | `render.py` | Merender frame |
-| `sound.py` | Suara, seluruhnya disintesis |
+| `sound.py` | Suara, seluruhnya disintesis; dengan `--real` memakai suara dari `art/sound` |
+| `real.py` | Dentuman, udara, kaca, api, petir, dan penonton dari `art/sound`, sekeras suara yang digantikannya |
 | `film.py` | Menggabungkan gambar dan suara; `--reel` untuk video gabungan, `--track` untuk suaranya saja |
 | `check.py` | Mengukur kilatan cahaya dan kedipan di setiap frame |
 | `sheet.py` | Lembar kontak dari frame |
@@ -92,4 +93,4 @@ python tools/openings_sheet.py out lembar.jpg art/openings/_frame forgefire
 - Kilatan cahaya versi game diukur dengan `check.py` yang sama, dari gambar `tools/openings.py`.
 - Nama alat sengaja tidak tertulis di gambar, karena masih nama kerja (D56) dan game menulisnya sendiri.
 
-Suara filmnya bisa dipakai di game: `python film.py --track _suara encore_openings_sound.ogg` menggabungkan kedua belas suara, masing-masing di kelipatan 14 detik. Nomornya masuk ke `sound.id` di `src/shared/config/caseScenes.luau`. Yang dipakai sekarang: 115458819245802. Kalau 0, setiap hentakan memakai suara bawaan Roblox.
+Suara filmnya bisa dipakai di game: `python sound.py --real D:/stable-audio/cut _suara_baru`, lalu `python film.py --track _suara_baru encore_openings_sound_2.ogg` menggabungkan kedua belas suara, masing-masing di kelipatan 14 detik. Nomornya masuk ke `sound.id` di `src/shared/config/caseScenes.luau`. Yang dipakai sekarang: 96885334020641 (versi pertama, seluruhnya disintesis: 115458819245802). Kalau 0, setiap hentakan memakai suara bawaan Roblox.
