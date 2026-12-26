@@ -1,0 +1,136 @@
+-- What a player sees on the screen now: buttons with their words and places, and loose texts.
+local FILTER: string = FILTERVALUE
+local FIND: any = FINDVALUE
+local HttpService = game:GetService("HttpService")
+local GuiService = game:GetService("GuiService")
+local player = game:GetService("Players").LocalPlayer
+local gui = player:WaitForChild("PlayerGui")
+local inset = GuiService:GetGuiInset()
+local camera = workspace.CurrentCamera
+local view = camera.ViewportSize
+
+local function shown(o: any): boolean
+	local at = o
+	while at and at ~= gui do
+		if at:IsA("GuiObject") and not at.Visible then
+			return false
+		end
+		if at:IsA("LayerCollector") and not at.Enabled then
+			return false
+		end
+		at = at.Parent
+	end
+	return at == gui
+end
+
+local function screenOf(o: any): any
+	return o:FindFirstAncestorWhichIsA("LayerCollector")
+end
+
+local function place(o: any): (number, number, number, number)
+	local layer = screenOf(o)
+	local dy = 0
+	if layer and layer:IsA("ScreenGui") and not layer.IgnoreGuiInset then
+		dy = inset.Y
+	elseif layer and layer:IsA("ScreenGui") then
+		dy = inset.Y
+	end
+	local p, s = o.AbsolutePosition, o.AbsoluteSize
+	return p.X, p.Y + dy, s.X, s.Y
+end
+
+-- The part of an object that is not cut off by a frame around it.
+local function clipped(o: any): (number, number, number, number)
+	local x, y, w, h = place(o)
+	local x2, y2 = x + w, y + h
+	local at = o.Parent
+	while at and at ~= gui do
+		if at:IsA("GuiObject") and at.ClipsDescendants then
+			local ax, ay, aw, ah = place(at)
+			x, y = math.max(x, ax), math.max(y, ay)
+			x2, y2 = math.min(x2, ax + aw), math.min(y2, ay + ah)
+		end
+		at = at.Parent
+	end
+	return x, y, x2 - x, y2 - y
+end
+
+local function words(o: any): string
+	local out = {}
+	local function add(t: any)
+		if t.Text ~= "" and t.TextTransparency < 0.95 and shown(t) then
+			table.insert(out, (t.ContentText:gsub("\n", " / ")))
+		end
+	end
+	if o:IsA("TextButton") then
+		add(o)
+	end
+	for _, d in o:GetDescendants() do
+		if (d:IsA("TextLabel") or d:IsA("TextBox")) then
+			add(d)
+		end
+	end
+	return table.concat(out, " | ")
+end
+
+local buttons, loose = {}, {}
+for _, o in gui:GetDescendants() do
+	if o:IsA("GuiObject") and shown(o) then
+		local layer = screenOf(o)
+		local onScreen = layer and layer:IsA("ScreenGui")
+		if o:IsA("GuiButton") and onScreen then
+			local x, y, w, h = clipped(o)
+			if w > 2 and h > 2 and x < view.X and y < view.Y and x + w > 0 and y + h > 0 then
+				table.insert(buttons, {
+					text = words(o), name = o.Name, x = x, y = y, w = w, h = h,
+					layer = layer.Name, order = layer.DisplayOrder, active = o.Active, inter = o.Interactable,
+				})
+			end
+		elseif (o:IsA("TextLabel") or o:IsA("TextBox")) and o.Text ~= "" and o.TextTransparency < 0.95 then
+			local inside = o:FindFirstAncestorWhichIsA("GuiButton")
+			if not inside and onScreen then
+				local x, y, w, h = clipped(o)
+				if w > 2 and h > 2 and x < view.X and y < view.Y and x + w > 0 and y + h > 0 then
+					table.insert(loose, { text = (o.ContentText:gsub("\n", " / ")), x = x, y = y, w = w, h = h, layer = layer.Name, fits = o.TextFits, size = o.TextSize })
+				end
+			end
+		end
+	end
+end
+
+if FIND then
+	local best
+	local low = string.lower(FIND)
+	for _, pass in { 1, 2, 3 } do
+		for _, b in buttons do
+			local t = string.lower(b.text)
+			local hit = if pass == 1 then t == low elseif pass == 2 then string.find(t, low, 1, true) ~= nil else string.lower(b.name) == low
+			if hit and (not best or b.order >= best.order) then
+				best = b
+			end
+		end
+		if best then
+			break
+		end
+	end
+	if not best then
+		return "nothing"
+	end
+	return HttpService:JSONEncode({ x = math.floor(best.x + best.w / 2 + 0.5), y = math.floor(best.y + best.h / 2 + 0.5) })
+end
+
+local out = { string.format("screen %d x %d, inset %d", view.X, view.Y, inset.Y) }
+local function keep(t: string): boolean
+	return FILTER == "" or string.find(string.lower(t), string.lower(FILTER), 1, true) ~= nil
+end
+for _, b in buttons do
+	if keep(b.text .. b.name .. b.layer) then
+		table.insert(out, string.format("[%s] %s  (%d,%d %dx%d) %s%s", b.name, b.text, b.x, b.y, b.w, b.h, b.layer, if b.inter then "" else " OFF"))
+	end
+end
+for _, t in loose do
+	if keep(t.text .. t.layer) then
+		table.insert(out, string.format(" - %s  (%d,%d %dx%d) %s%s", t.text, t.x, t.y, t.w, t.h, t.layer, if t.fits then "" else " CUT"))
+	end
+end
+return table.concat(out, "\n")

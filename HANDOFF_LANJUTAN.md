@@ -50,6 +50,8 @@ Semua alat dan ruangan sejak Band Room masih berbentuk balok (`src/shared/ui/Sto
    - **Revisi 6 (D63, `REVISI_6.md`) selesai dikodekan di `m3-gedung-studio` dan sudah di-push, belum dicoba di Studio.** Inventory per bagian dengan Place all, beli beberapa sekaligus, dan tombol atap.
    - **Karpet studio (D66) selesai dikodekan di `m3-gedung-studio` dan sudah di-push, belum dicoba di Studio.** Sumbernya halaman "Gedung Studio" di Figma, bagian 6.
    - **Trading antar pemain (D68, `PLAN_M5_TRADING.md`) selesai dikodekan di `m5-trading`** (dari `m3-gedung-studio`), belum dicoba di Studio dan belum di-push. Trading Post di taman tengah, daftar pemain, meja dengan dua langkah persetujuan, dan transfer yang tidak bisa menggandakan alat. Mencobanya perlu dua pemain: di Studio pilih mode uji **Server & Clients** dengan 2 klien. Langkahnya di akhir `PLAN_M5_TRADING.md`.
+   - **Audit pemain dan Revisi 9 (D69, `AUDIT_PEMAIN.md`, `REVISI_9.md`) selesai di `revisi-9`** (dari `m5-trading`), sudah dicoba di Studio, belum di-push. Yang belum: musik dan suara (sesi lain mengerjakannya, dan unggahannya butuh izin pemilik), isi baru per kota, klien langganan, papan peringkat, dan lencana.
+   - **Sejak 27 Des 2026 pemilik kembali meminta uji di Studio.** Caranya tanpa mengambil layar: `tools/studio/play.py`, lihat §5.
 6. Gabungkan `m2-alpha` ke `main` setelah playtest dan persetujuan pemilik.
 
 **Sesi desain ART2D** (di akun lama) mengerjakan cabang `art-2d-concepts`. Gambar drum kit dan bass menunggu persetujuan pemilik; keyboard, mixer 8ch, power strip 6, dan ruangan Band Room belum digambar. Perintahnya: `HANDOFF_ART2D_M2.md`. Alat gelombang C dan D belum punya perintah desain.
@@ -61,6 +63,7 @@ Di Git Bash, jalankan dulu `export PATH="$HOME/.rokit/bin:$PATH"`.
 |---|---|
 | Sinkron ke Studio | `rojo serve` (port 34872), lalu **Connect** di panel Rojo |
 | Tes | `lune run tests/run` atau `lune run tests/run Bands` untuk satu berkas |
+| Main di Studio dari sini | `python tools/studio/play.py tools/studio/opening.txt <folder gambar>`: klik, tarikan, dan tombol sungguhan lewat server MCP bawaan Studio, di latar belakang. Studio harus terbuka dengan place-nya, Rojo tersambung, dan MCP Studio menyala. Daftar perintahnya di awal berkas itu |
 | Format dan lint | `stylua src tests tools` dan `selene src tests tools` |
 | Cek build | `rojo build -o /tmp/x.rbxl` |
 | Gambar tanpa Studio | peta: `lune run tools/look town.json` lalu Blender dengan `tools/look.py`; layar: `lune run tools/screen <folder>`; ikon: `lune run tools/icons icons.html` |

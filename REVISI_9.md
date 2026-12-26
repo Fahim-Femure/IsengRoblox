@@ -31,4 +31,27 @@ Temuannya ada di `AUDIT_PEMAIN.md`; nomor di bawah mengikuti nomor di sana. Caba
 Upgrade sesudahnya, kalau masih sempat: musik dan suasana saat sesi, suara kecil untuk ketukan dan uang (memakai suara bawaan Roblox), dan menjual alat.
 
 ## Hasil
-Diisi saat selesai.
+Selesai 27 Des 2026 dalam sebelas commit di `revisi-9`. Dari 35 temuan: 30 selesai, 2 sebagian (B2, C14), 3 belum (B1, E1, E2). Status per nomor ada di `AUDIT_PEMAIN.md`, alasannya di D69. 852 tes lulus.
+
+### Yang ditambahkan di luar temuan audit
+| Upgrade | Isi |
+|---|---|
+| Satu tombol untuk satu putaran | Kotak di atas layar: **Accept**, lalu **Start session**, lalu klien berikutnya, juga untuk studio lain. Tanpa membuka daftar dan tanpa pindah tempat. |
+| Tujuan berikutnya yang benar | "Fill the Practice Room", lalu "Hire a Technician", lalu ruang berikutnya. Tombolnya membawa ke toko, membeli semuanya, pulang, dan menaruhnya. |
+| Not musik saat sesi | Naik dari pemain dan speaker, sewarna kabelnya. Makin bagus sinyalnya, makin banyak. |
+| Quest sejak studio pertama | Memotong masa paling sepi di awal: Practice Room terisi menit 11, dulu menit 18. |
+| Jual alat | Tombol **Sell** di Inventory, separuh harga. |
+| Daftar setinggi isinya | Dua baris tidak lagi menutupi hampir seluruh layar. |
+
+### Yang dicoba di Studio
+- Pemain baru di PC (1366 × 768): dari memilih plot sampai bayaran pertama, dengan klik dan tarikan sungguhan. Kelima kabel masuk.
+- Layar HP tiruan (800 × 360): membangun, menata, menarik kabel, mengisi ruang kedua.
+- Dua pemain: dua plot, undangan, dan meja trade.
+- Akhir game: kelima studio dengan karyawan dan band istimewa, 60 gambar per detik, lalu pindah kota.
+- Tidak ada error dari game di Output.
+
+### Yang perlu dilihat pemilik
+1. Main sebagai pemain baru, sampai Practice Room terisi. Apakah kotak di atas layar terasa membantu, atau terlalu ramai?
+2. Not musiknya: cukup, kurang, atau mengganggu?
+3. Coba di HP sungguhan, terutama menarik kabel.
+
