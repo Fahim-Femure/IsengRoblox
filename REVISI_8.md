@@ -28,6 +28,9 @@ Aturan sama dengan `REVISI_1.md`: tanpa uji coba di Studio, tes otomatis dan gam
 - Benda yang diam di bagian awal dan pindah di bagian akhir sempat bergeser pelan selama lima detik pertama, jadi isi kotaknya bisa ditebak. Tes kebocoran menangkapnya; sekarang setiap bagian ditahan sampai frame terakhirnya.
 - Lampu yang letaknya sangat dekat dengan benda menerangi tirai lima kali terlalu kuat, karena cahaya di Roblox berkurang dengan cara lain. Sekarang kekuatan dan jangkauannya dicocokkan di dua belas titik sekaligus.
 - Blender tidak menghitung ulang letak benda yang sedang tersembunyi, jadi aura di panggung akhir sempat bergeser.
+- Putaran benda ditulis dengan tiga angka, dan yang keempat dihitung ulang. Untuk benda yang terbalik 180 derajat hitungan itu meleset dua derajat: lantai penonton miring sampai 2,4 stud di tepinya. Angka keempat sekarang ikut ditulis. Model lama di `cases/Art` memakai cara yang sama, tetapi di sana selisihnya paling banyak seperempat stud, jadi dibiarkan.
+- Kayu kotak gitar menyerap lebih banyak merah dari lampu gembok daripada di film, sehingga Stormsplit berkedip merah tepat di batas tiga kali per detik. Lampu merah itu sekarang 70 persen.
+- Di luar panggung ada langit kota yang terang. Dinding hitamnya diperiksa dengan sinar dari setiap kamera, dari layar tablet sampai layar yang sangat lebar: tidak ada celah. Sekarang ada tesnya.
 
 ## Yang harus dicoba di Studio
 1. Play, pilih satu plot, tekan **Admin** (mahkota), buka **Passes and products**, lalu tekan **Get** di **Guitar Case**. Adegannya harus mulai dalam satu dua detik.

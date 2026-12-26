@@ -1302,7 +1302,7 @@ Pemilik: "saya mau animasi gacha tersebut sudah berasal dari blender yang ditera
 6. **Gambar terakhir tetap hidup** di belakang kata-kata: confetti, aura, dan penonton terus bergerak. **Skip** melompat ke gambar terakhir itu, bukan lagi ke gambar diam.
 7. **Animasi lama tetap ada** untuk pemain dengan "kurangi gerakan", dan kalau panggungnya gagal atau belum jadi dalam 12 detik.
 8. **Lampu disetarakan dengan film** di dua belas titik panggung, dengan anggapan D61 bahwa cahaya Roblox berkurang lurus dengan jarak. Kalau di Studio terlalu gelap atau terang, ubah `lamp` dan `ambient` di `config/caseScenes`.
-9. **Batas kilatan** D64 poin 6 diukur lagi untuk versi ini: paling banyak 2 per detik (batas 3).
+9. **Batas kilatan** D64 poin 6 diukur lagi untuk versi ini: paling banyak 2 per detik (batas 3), juga untuk merah saja.
 10. **Suara:** setiap hentakan memakai suara bawaan Roblox. Musik filmnya bisa dipasang lewat satu unggahan suara yang gratis (`PANDUAN_ROBUX.md` bagian 7).
 11. **Beban:** 860 sampai 1.540 Part terlihat bersamaan, tergantung adegannya. Di komputer ini satu frame butuh rata-rata 2 sampai 7 ms di luar Roblox. Di HP belum diukur.
 12. **Kesalahan lama yang ikut diperbaiki:** di sudut pandang orang pertama kursor tetap terkunci selama kotak dibuka, jadi tombolnya tidak bisa ditekan. Berlaku juga untuk animasi lama.
