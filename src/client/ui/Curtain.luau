@@ -195,6 +195,7 @@ function Curtain.close(from: string, to: string)
 
 	local sink = Instance.new("TextButton") -- keeps taps from reaching the game
 	sink.Name = "Sink"
+	sink:SetAttribute("Quiet", true)
 	sink.Text = ""
 	sink.AutoButtonColor = false
 	sink.BackgroundTransparency = 1

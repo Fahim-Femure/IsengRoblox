@@ -441,6 +441,7 @@ function CaseView.open(gui: ScreenGui, opening: Opening, wait: (seconds: number)
 	end
 	local cover = Instance.new("TextButton")
 	cover.Name = "Opening"
+	cover:SetAttribute("Quiet", true)
 	cover.Text = ""
 	cover.Modal = true -- in first person the mouse is locked, and nobody could reach the keys
 	cover.AutoButtonColor = false

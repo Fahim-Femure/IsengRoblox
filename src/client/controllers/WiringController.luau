@@ -38,6 +38,7 @@ local Room = require(world:WaitForChild("Room") :: ModuleScript) :: any
 local GearTags = require(world:WaitForChild("GearTags") :: ModuleScript) :: any
 local Roofs = require(world:WaitForChild("Roofs") :: ModuleScript) :: any
 local RoomLight = require(world:WaitForChild("RoomLight") :: ModuleScript) :: any
+local Sfx = require(world:WaitForChild("Sfx") :: ModuleScript) :: any
 local SocketTip = require(world:WaitForChild("SocketTip") :: ModuleScript) :: any
 local WireCamera = require(world:WaitForChild("WireCamera") :: ModuleScript) :: any
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
@@ -695,6 +696,7 @@ local function hold(studioId: string, ref: PortRef)
 	setActive(studioId)
 	selected, selectedStudio = ref, studioId
 	showCandidates(studioId, ref)
+	Sfx.play("grab")
 end
 
 -- The cable stays in hand when a tap or drop hits nothing, so a near miss costs nothing.

@@ -10,9 +10,10 @@ local Workspace = game:GetService("Workspace")
 local Assembly = require(
 	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("plot"):WaitForChild("Assembly") :: ModuleScript
 ) :: any
+local Sfx = require(script.Parent:WaitForChild("Sfx") :: ModuleScript) :: any
 
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
-local THUD = "rbxasset://sounds/action_jump_land.mp3"
+local THUD = "rbxasset://sounds/action_jump_land.mp3" -- until there are sounds of our own (config/soundSheet)
 local DUST = Color3.fromHex("#D8CDBB")
 local PUFFS = 14 -- of dust round a studio
 
@@ -34,8 +35,8 @@ function Assemble.isBusy(root: Instance): boolean
 	return jobs[root] ~= nil
 end
 
--- Dust where something large meets the ground, and the sound of it.
-local function dust(cf: CFrame, size: Vector3, puffs: number)
+-- Dust where something large meets the ground, and the sound of it (sound/Cues).
+local function dust(cf: CFrame, size: Vector3, puffs: number, cue: string)
 	local part = Instance.new("Part")
 	part.Name = "Dust"
 	part.Anchored = true
@@ -62,15 +63,19 @@ local function dust(cf: CFrame, size: Vector3, puffs: number)
 	})
 	cloud.Rate = 0
 	cloud.Parent = part
-	local thud = Instance.new("Sound")
-	thud.SoundId = THUD
-	thud.PlaybackSpeed = 0.55
-	thud.Volume = 0.5
-	thud.RollOffMaxDistance = 120
-	thud.Parent = part
 	part.Parent = Workspace
 	cloud:Emit(puffs)
-	thud:Play()
+	if Sfx.has(cue) then
+		Sfx.play(cue, cf.Position)
+	else
+		local thud = Instance.new("Sound")
+		thud.SoundId = THUD
+		thud.PlaybackSpeed = 0.55
+		thud.Volume = 0.5
+		thud.RollOffMaxDistance = 120
+		thud.Parent = part
+		thud:Play()
+	end
 	Debris:AddItem(part, 2)
 end
 
@@ -191,16 +196,16 @@ local function adopt(part: Instance, plots: Instance)
 	table.insert(job.pieces, piece)
 	put(piece, os.clock() - job.began)
 	if kind == "studio" and part.Name == "StudioFloor" then
-		dust(home, part.Size, PUFFS)
+		dust(home, part.Size, PUFFS, "rise")
 		task.delay(Assembly.length("studio") - 0.6, function()
 			if part.Parent then
-				dust(home, part.Size, PUFFS)
+				dust(home, part.Size, PUFFS, "land")
 			end
 		end)
 	elseif kind == "item" and isFirst then
 		task.delay(0.3, function()
 			if part.Parent then
-				dust(home - Vector3.new(0, home.Position.Y - 0.8, 0), Vector3.new(1, 0, 1), 4)
+				dust(home - Vector3.new(0, home.Position.Y - 0.8, 0), Vector3.new(1, 0, 1), 4, "place")
 			end
 		end)
 	end
@@ -230,7 +235,7 @@ local function dismiss(part: Instance, leaving: Instance)
 		turn = Assembly.turn(home.X, home.Z),
 	})
 	if part.Name == "StudioFloor" then
-		dust(home, part.Size, PUFFS)
+		dust(home, part.Size, PUFFS, "leave")
 	end
 end
 

@@ -47,6 +47,7 @@ function CursorController.start()
 
 	local modal = Instance.new("TextButton")
 	modal.Name = "FreeMouse"
+	modal:SetAttribute("Quiet", true)
 	modal.Modal = true
 	modal.Text = ""
 	modal.BackgroundTransparency = 1

@@ -15,6 +15,7 @@ local Walk = require(Shared:WaitForChild("clients"):WaitForChild("Walk") :: Modu
 local PayText =
 	require(script.Parent.Parent:WaitForChild("world"):WaitForChild("PayText") :: ModuleScript) :: any
 local Pose = require(script.Parent.Parent:WaitForChild("world"):WaitForChild("Pose") :: ModuleScript) :: any
+local Sfx = require(script.Parent.Parent:WaitForChild("world"):WaitForChild("Sfx") :: ModuleScript) :: any
 local WireCamera =
 	require(script.Parent.Parent:WaitForChild("world"):WaitForChild("WireCamera") :: ModuleScript) :: any
 local plotConfig = require(Shared:WaitForChild("config"):WaitForChild("plot") :: ModuleScript) :: any
@@ -131,6 +132,7 @@ local function add(model: Instance)
 			and typeof(reputation) == "number"
 		then
 			PayText.show(head, cash, reputation)
+			Sfx.play("paid", head.Position)
 		end
 	end)
 end

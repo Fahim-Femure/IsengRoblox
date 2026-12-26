@@ -6,10 +6,15 @@
 -- change the existing parts in place.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
 local ui = script.Parent.Parent:WaitForChild("ui")
+local Cues = require(
+	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("sound"):WaitForChild("Cues") :: ModuleScript
+) :: any
+local Sfx = require(script.Parent.Parent:WaitForChild("world"):WaitForChild("Sfx") :: ModuleScript) :: any
 local HudView = require(ui:WaitForChild("HudView") :: ModuleScript) :: any
 local Taps = require(ui:WaitForChild("Taps") :: ModuleScript) :: any
 local Theme = require(ui:WaitForChild("Theme") :: ModuleScript) :: any
@@ -859,6 +864,10 @@ function HudController.showMessage(
 )
 	if not parts then
 		return
+	end
+	local cue = Cues.message(kind)
+	if cue then
+		Sfx.play(cue)
 	end
 	-- On a phone a message takes the place of the tutorial, and that has moved on by itself: its next step says
 	-- that the last one worked.
