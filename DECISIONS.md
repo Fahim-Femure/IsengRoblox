@@ -1326,7 +1326,26 @@ Pemilik: "lanjutkan sistem trade antar player yang sudah disepakati". Kesepakata
 12. **Belum dikerjakan:** leaderboard koleksi (GDD 16.4), trade antar server.
 13. **Belum diuji:** semuanya di Studio, dengan dua pemain sungguhan, dan di HP. Paling perlu dicoba: berapa lama "Handing it over" pada DataStore sungguhan, dan apakah kartu undangannya mengganggu saat pemain sedang memasang kabel.
 
-## 2026-12-27 — D69. Suara untuk seluruh game
+## 2026-12-27 — D69. Audit dari sisi pemain, lalu Revisi 9
+
+Pemilik: "jadilah auditor dari pov player nantinya", lalu "lakukan revisi pada bagian yang belum sempurna ... (saya mengikuti saranmu) ... jangan lakukan perubahan yang menyebabkan kerusakan". Temuannya di `AUDIT_PEMAIN.md`, rancangan dan hasilnya di `REVISI_9.md`. Cabang `revisi-9`, dari `m5-trading`. Kali ini **semuanya dicoba di Studio**, di PC, di layar HP tiruan, dan dengan dua pemain.
+
+1. **Server tidak lagi mengukur jarak pemain ke colokan.** Aturan 40 stud itu sisa plot kecil di M1 dan menolak kabel pertama setiap pemain baru, tanpa pesan. Yang tetap dicek: studionya milik pemain itu, colokannya ada, dan aturan kabel.
+2. **Satu daftar "apa yang kurang di ruang ini"** (`studio/Needs`): alat termurah dari Music Store yang membuat klien tujuan ruang itu bisa bermain. Dipakai HUD, toko, daftar klien, menu Admin, dan simulator, jadi tidak bisa saling bertentangan. Practice Room sekarang terisi dengan 486 Cash; sebelumnya pemain diarahkan ke mixer 4 kanal dan ampli yang tidak perlu (901 Cash).
+3. **Satu tombol untuk satu putaran** (`clients/Desk`): kotak di atas layar bergantian menawarkan Accept, Start session, atau Go there, juga untuk studio lain. Sesi boleh diminta mulai selagi klien masih berjalan masuk (`eager`). Setiap klien tetap butuh ketukan pemain, jadi game tidak main sendiri (GDD 7.4), dan pekerjaan resepsionis tetap berguna. Di tutorial jalurnya tetap lewat daftar.
+4. **Angka yang berubah:** teknisi 9.000 menjadi 2.500 Cash, resepsionis 15.000 menjadi 4.000, quest mulai dari studio pertama dengan target lebih pendek (12 sesi, 600 Cash, 8 sesi bagus, 6 klien sejenis), dan alat bisa dijual separuh harga (`economy.gearBack`). Simulator, menit pertama kali: Practice Room 9,3 menjadi 8,4; terisi 18,2 menjadi 11,1; teknisi 53 menjadi 19; Band Room 34 menjadi 35; Recording Studio 72 menjadi 68; Pro Studio 114 menjadi 107; kota pertama 124 menjadi 117. Yang memendek adalah awalnya, tempat pemain paling mudah pergi.
+5. **Masih ada dua jeda panjang:** Band Room terisi 10 menit setelah dibangun, Recording Studio 13 menit. Tidak diubah tanpa hasil playtest; sekarang setidaknya HUD menghitung alatnya satu per satu.
+6. **Satu jendela pada satu waktu** (`ui/Windows`). Jendela baru harus mendaftar di sana. Meja trade menutup yang lain, tetapi tidak bisa ditutup oleh yang lain.
+7. **Gambar yang tetap ada dipindahkan, tidak dibuat ulang** (`ui/Pictures`): `ViewportFrame` baru kosong sekejap.
+8. **Kabel Premium langsung menggantikan semua yang biasa** saat dibeli. Tidak ada alasan memilih yang lebih buruk.
+9. **Di HP, tampilan Wire memperlihatkan dua colokan kabel berikutnya**, bukan seluruh ruangan, selama ada klien. Mencubit keluar memperlihatkan semuanya dan tetap begitu. Dengan teknisi atau Auto-Patch tampilannya selalu utuh, supaya layar tidak meloncat-loncat.
+10. **Not musik saat sesi, tanpa cahaya apa pun** (`world/Show`), karena pemilik dua kali mengeluhkan silau (D61, D62).
+11. **Garage Duo dan Podcast Duo sekarang dua orang.** `several` di `config/archetypes` membolehkan lebih dari satu duo sekaligus; tanpa itu jumlah kliennya akan turun.
+12. **`Enum.Material.Glass` tidak dipakai di Music Store:** Roblox tidak menggambar tulisan di belakangnya.
+13. **Belum dikerjakan, dan sengaja:** musik dan suara (B1; perlu unggahan ke akun pemilik, dan sesi lain sedang membuatnya) beserta pengaturannya (C14), isi baru per kota (E1), klien langganan, papan peringkat, dan lencana (E2).
+14. **Belum diuji:** HP sungguhan, simpan dan muat (API Studio mati), Robux, dan lebih dari dua pemain.
+
+## 2026-12-27 — D70. Suara untuk seluruh game
 
 Pemilik: suara buka kotak kurang bagus dan kurang besar, dan bangun, transaksi, dan lainnya tidak bersuara sama sekali.
 

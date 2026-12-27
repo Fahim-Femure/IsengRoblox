@@ -63,9 +63,9 @@ function ClientGroup.setPlaying(group: Group, playing: boolean)
 	end
 end
 
--- The one who speaks for them pays.
-function ClientGroup.paid(group: Group, userId: number, cash: number, reputation: number)
-	ClientFigures.paid(group.figures[1], userId, cash, reputation)
+-- The one who speaks for them pays. `remark`: what they say about it (clients/Satisfaction).
+function ClientGroup.paid(group: Group, userId: number, cash: number, reputation: number, remark: string)
+	ClientFigures.paid(group.figures[1], userId, cash, reputation, remark)
 end
 
 function ClientGroup.leave(group: Group, blocks: { any }, studio: any?, items: { any }?)

@@ -95,7 +95,7 @@ return function(T)
 
 		T.it("every studio says what it earns, and says it again when that changes", function()
 			local before = board("garage_booth")
-			T.eq(before, "+" .. Money.rate(Income.of(data, ctx, "garage_booth", {})) .. " Cash/s")
+			T.eq(before, "Up to " .. Money.rate(Income.of(data, ctx, "garage_booth", {})) .. " Cash/s")
 			PlotBuilder.refreshIncome(owner, data, ctx, world, { cash2x = true })
 			T.truthy(board("garage_booth") ~= before)
 			for _, item in data.inventory.items do
@@ -106,6 +106,39 @@ return function(T)
 			Admin.furnish(data, ctx)
 			PlotBuilder.build(owner, 1, data, ctx, world, {})
 			T.eq(board("garage_booth"), before)
+		end)
+
+		T.it("the sign comes out of the wall it hangs at, whoever looks from where (audit D3)", function()
+			local HouseSigns = env.require("client/world/HouseSigns")
+			local gui =
+				studios:FindFirstChild("garage_booth"):FindFirstChild("StudioFloor"):FindFirstChild("Income")
+			local size = gui.Size
+			-- How wide it is in studs, from this far, on a screen of 768 pixels with a lens of 70 degrees.
+			local function halfAt(distance)
+				local perStud = 768 / (2 * distance * math.tan(math.rad(35)))
+				return (size.X.Scale + size.X.Offset / perStud) / 2
+			end
+			for _, distance in { 14, 30, 60, 100, 140 } do
+				for angle = 0, 45, 15 do
+					local a = math.rad(angle)
+					local before_ = 0.9 + HouseSigns.towards(distance) * math.cos(a)
+					local into = halfAt(distance) * math.sin(a)
+					T.truthy(before_ >= into - 0.6, distance .. " studs away, " .. angle .. " degrees")
+				end
+			end
+			T.truthy(HouseSigns.towards(5) < 2, "not into the face of whoever stands in front of it")
+		end)
+
+		T.it("the name of a device makes way for whoever stands at it (audit D4)", function()
+			local HouseSigns = env.require("client/world/HouseSigns")
+			local at = roblox.Vector3.new(10, 4, 10)
+			T.eq(HouseSigns.isTaken(at, {}), false)
+			T.eq(HouseSigns.isTaken(at, { roblox.Vector3.new(20, 4, 10) }), false)
+			T.eq(
+				HouseSigns.isTaken(at, { roblox.Vector3.new(20, 4, 10), roblox.Vector3.new(11, 5, 13) }),
+				true
+			)
+			T.eq(HouseSigns.isTaken(at, { roblox.Vector3.new(11, 40, 13) }), false, "on the roof")
 		end)
 
 		T.it(
@@ -125,10 +158,16 @@ return function(T)
 				GearTags.lookInto(studios:FindFirstChild("garage_booth"))
 				for _, tag in tags do
 					T.eq(tag.MaxDistance, GearTags.FAR)
+					T.eq(
+						tag.Enabled,
+						tag.Name ~= "Gain",
+						"only the names, the sockets are what matters there"
+					)
 				end
 				GearTags.lookInto(nil)
 				for _, tag in tags do
 					T.eq(tag.MaxDistance, reach)
+					T.eq(tag.Enabled, true)
 				end
 			end
 		)

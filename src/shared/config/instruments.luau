@@ -43,7 +43,7 @@ local kinds: { Kind } = {
 		base = "guitar_basic",
 		name = "Electric Guitar",
 		short = "Guitar",
-		use = "Electric guitar. Plays through a guitar amp.",
+		use = "Electric guitar. Into an amp, or a mixer with a Hi-Z input.",
 	},
 	{
 		id = "acoustic",

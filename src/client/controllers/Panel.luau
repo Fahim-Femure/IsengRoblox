@@ -12,7 +12,9 @@ local ui = script.Parent.Parent:WaitForChild("ui")
 local Gain = require(ui:WaitForChild("Gain") :: ModuleScript) :: any
 local Icons = require(ui:WaitForChild("Icons") :: ModuleScript) :: any
 local ModelThumb = require(ui:WaitForChild("ModelThumb") :: ModuleScript) :: any
+local Pictures = require(ui:WaitForChild("Pictures") :: ModuleScript) :: any
 local Theme = require(ui:WaitForChild("Theme") :: ModuleScript) :: any
+local Windows = require(ui:WaitForChild("Windows") :: ModuleScript) :: any
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 
 local color = Theme.color
@@ -44,7 +46,8 @@ export type Row = {
 }
 
 -- All in design pixels (ui/Theme).
-local MIN_W, MAX_W, MIN_H, MAX_H = 490, 660, 260, 560 -- a row has room for its text on a small phone
+local MIN_W, MAX_W, MIN_H, MAX_H = 490, 660, 210, 560 -- a row has room for its text on a small phone
+local HEAD_H, ROW_GAP = 72, 7
 local BUTTON_W, SECOND_W, BUTTON_H = 106, 84, 48
 local GAP = 8
 local ROW_H, PILL_ROW_H = 66, 95
@@ -165,9 +168,14 @@ local function rowKey(
 	return b
 end
 
--- `wide`: of the panel, in design pixels.
-local function addRow(list: ScrollingFrame, index: number, row: Row, wide: number)
-	local pills = row.cash ~= nil or row.reputation ~= nil or row.gain ~= nil
+-- The pills and plates of a row need a line of their own.
+local function hasPills(row: Row): boolean
+	return row.cash ~= nil or row.reputation ~= nil or row.gain ~= nil
+end
+
+-- `wide`: of the panel, in design pixels. `kept`: the pictures of the list this one takes the place of.
+local function addRow(list: ScrollingFrame, index: number, row: Row, wide: number, kept: any)
+	local pills = hasPills(row)
 	local h = if pills then PILL_ROW_H else ROW_H
 	local r = Theme.box(list, "Row" .. index, 0, 0, 0, h, color.raised, 10)
 	r.LayoutOrder = index
@@ -177,7 +185,9 @@ local function addRow(list: ScrollingFrame, index: number, row: Row, wide: numbe
 		local size = if pills then 62 else 52
 		local picture = Theme.box(r, "PictureBox", 7, (h - size) / 2, size, size, color.faceShade, 8)
 		if row.model then
-			ModelThumb.new(picture, row.model, row.dark)
+			Pictures.put(kept, row.model .. (if row.dark then "/dark" else ""), picture, function()
+				return ModelThumb.new(picture, row.model, row.dark)
+			end)
 		else
 			local room = if Icons.isSticker(row.icon) then 2 else 8
 			Icons.draw(picture, row.icon, room, room, size - 2 * room, color.ink, color.faceShade)
@@ -263,19 +273,31 @@ local function addRow(list: ScrollingFrame, index: number, row: Row, wide: numbe
 end
 
 -- Opening the panel that is already open refreshes it in place: no animation, same scroll.
--- `onClosed` runs when the player closes it with the X.
-function Panel.open(title: string, rows: { Row }, onClosed: (() -> ())?)
+-- `onClosed` runs when the player closes it with the X. `keep`: the window it is about, which stays behind it
+-- (ui/Windows).
+function Panel.open(title: string, rows: { Row }, onClosed: (() -> ())?, keep: string?)
+	Windows.opening("Panel", keep)
 	local refresh = current ~= nil and currentTitle == title
 	local scroll = if refresh and currentList then currentList.CanvasPosition else Vector2.zero
-	Panel.close()
+	local before = if refresh then current else nil
+	if not refresh then
+		Panel.close()
+	end
+	local kept = Pictures.of(before)
 	local frame = Theme.box(nil, "Panel", 0, 0, 0, 0, color.panel, 16)
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
 	frame.Position = UDim2.fromScale(0.5, 0.5)
-	frame.Size = UDim2.fromScale(0.62, 0.86)
+	-- As high as its rows, up to most of the screen; then they can be pushed.
+	local high = HEAD_H + 6
+	for _, row in rows do
+		high += (if hasPills(row) then PILL_ROW_H else ROW_H) + ROW_GAP
+	end
+	local most = math.min(px(MAX_H), 0.86 * HudController.gui().AbsoluteSize.Y)
+	frame.Size = UDim2.new(0.62, 0, 0, math.clamp(px(high), math.min(px(MIN_H), most), most))
 	Theme.stroke(frame, color.line)
 	local size = Instance.new("UISizeConstraint")
-	size.MinSize = Vector2.new(math.min(px(MIN_W), HudController.gui().AbsoluteSize.X - 24), px(MIN_H))
-	size.MaxSize = Vector2.new(px(MAX_W), px(MAX_H))
+	size.MinSize = Vector2.new(math.min(px(MIN_W), HudController.gui().AbsoluteSize.X - 24), 0)
+	size.MaxSize = Vector2.new(px(MAX_W), math.huge)
 	size.Parent = frame
 	local scale = Instance.new("UIScale")
 	scale.Scale = if refresh then 1 else 0.85
@@ -297,7 +319,7 @@ function Panel.open(title: string, rows: { Row }, onClosed: (() -> ())?)
 
 	local list = Instance.new("ScrollingFrame")
 	list.Position = UDim2.fromOffset(px(12), px(62))
-	list.Size = UDim2.new(1, -px(20), 1, -px(72))
+	list.Size = UDim2.new(1, -px(20), 1, -px(HEAD_H))
 	list.BackgroundTransparency = 1
 	list.BorderSizePixel = 0
 	list.ScrollBarThickness = px(5)
@@ -305,7 +327,7 @@ function Panel.open(title: string, rows: { Row }, onClosed: (() -> ())?)
 	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	list.CanvasSize = UDim2.new()
 	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, px(7))
+	layout.Padding = UDim.new(0, px(ROW_GAP))
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = list
 	list.Parent = frame
@@ -314,15 +336,14 @@ function Panel.open(title: string, rows: { Row }, onClosed: (() -> ())?)
 		fitted(list, "Nothing here yet.", "item", color.textMuted, 4, 0, 10, 40)
 	end
 	local wide = math.clamp(0.62 * HudController.gui().AbsoluteSize.X / Theme.scale(), MIN_W, MAX_W)
-	for index, row in rows do
-		addRow(list, index, row, wide)
+	if refresh then
+		frame.Parent = HudController.gui() -- before its pictures move in
 	end
-
-	for _, name in { "Offer", "Shop" } do -- the card of BandGearController, and ui/ShopView
-		local other = HudController.gui():FindFirstChild(name)
-		if other then
-			other:Destroy()
-		end
+	for index, row in rows do
+		addRow(list, index, row, wide, kept)
+	end
+	if before then
+		before:Destroy()
 	end
 	frame.Parent = HudController.gui()
 	if refresh then
@@ -345,5 +366,12 @@ end
 function Panel.isOpen(title: string?): boolean
 	return current ~= nil and (title == nil or currentTitle == title)
 end
+
+Windows.register("Panel", {
+	close = Panel.close,
+	isOpen = function()
+		return current ~= nil
+	end,
+})
 
 return Panel

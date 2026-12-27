@@ -18,6 +18,8 @@ local Pose = require(script.Parent.Parent:WaitForChild("world"):WaitForChild("Po
 local Sfx = require(script.Parent.Parent:WaitForChild("world"):WaitForChild("Sfx") :: ModuleScript) :: any
 local WireCamera =
 	require(script.Parent.Parent:WaitForChild("world"):WaitForChild("WireCamera") :: ModuleScript) :: any
+local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
+local messages = require(Shared:WaitForChild("config"):WaitForChild("messages") :: ModuleScript) :: any
 local plotConfig = require(Shared:WaitForChild("config"):WaitForChild("plot") :: ModuleScript) :: any
 
 local VIEW_DISTANCE = 220
@@ -47,7 +49,7 @@ type Figure = {
 	watches: number?, -- the id of the figure it takes pictures of
 	photo: number, -- 0..1, how far its phone is up
 	nextFlash: number,
-	ghost: boolean, -- see-through, so it does not hide the ports in the close-up
+	ghost: boolean, -- see-through, so it does not hide the ports in the close-up while there is something to connect
 }
 
 local NpcController = {}
@@ -131,8 +133,16 @@ local function add(model: Instance)
 			and typeof(cash) == "number"
 			and typeof(reputation) == "number"
 		then
-			PayText.show(head, cash, reputation)
+			local remark = model:GetAttribute("PaidRemark")
+			local advice = messages.advice[remark or ""]
+			if advice and HudController.isTeaching() then
+				remark, advice = nil, nil -- the first one is a success, and every step has its own words
+			end
+			PayText.show(head, cash, reputation, if typeof(remark) == "string" then remark else nil)
 			Sfx.play("paid", head.Position)
+			if advice then -- what would bring more, twice at most
+				HudController.hint("remark_" .. remark, advice)
+			end
 		end
 	end)
 end
@@ -204,7 +214,7 @@ local function step(dt: number)
 			local distance = math.max(0, serverNow - f.startsAt) * SPEED
 			local p, direction = Walk.at(walk, distance)
 			local at = Vector3.new(p.x, p.y, p.z)
-			setGhost(f, closeUp)
+			setGhost(f, closeUp and model:GetAttribute("Playing") ~= true) -- a show is there to be seen
 			f.at = at
 			if (at - camera.CFrame.Position).Magnitude < VIEW_DISTANCE then
 				local walking = distance < walk.length and direction ~= nil

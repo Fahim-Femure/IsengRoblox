@@ -5,16 +5,17 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GuideController = require(script.Parent:WaitForChild("GuideController") :: ModuleScript) :: any
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
+local WiringController = require(script.Parent:WaitForChild("WiringController") :: ModuleScript) :: any
 
 local TutorialController = {}
 
 function TutorialController.start()
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	local request = remotes:WaitForChild("RequestSetUp") :: RemoteEvent
-	local function setUp()
+	HudController.onSetUp(function()
+		WiringController.watch() -- the gear appears in the studio, and the player sees it (audit D6)
 		request:FireServer()
-	end
-	HudController.onSetUp(setUp)
+	end)
 	local state = remotes:WaitForChild("TutorialState") :: RemoteEvent
 	state.OnClientEvent:Connect(function(step: any)
 		GuideController.setStep(if typeof(step) == "table" then step else nil)

@@ -7,7 +7,9 @@ local Inventory = require("../src/shared/studio/Inventory")
 local Layout = require("../src/shared/studio/Layout")
 local Schema = require("../src/shared/save/Schema")
 local Stage = require("../src/shared/clients/Stage")
+local Starter = require("./lib/Starter")
 local Stock = require("../src/shared/studio/Stock")
+local Store = require("../src/shared/store/Store")
 local Studios = require("../src/shared/studio/Studios")
 local archetypes = require("../src/shared/config/archetypes")
 local sections = require("../src/shared/config/gearSections")
@@ -103,6 +105,70 @@ return function(T)
 			T.eq(#here, 1)
 			T.eq(here[1].id, "i2")
 			T.eq(#Stock.placedIn(told(data), "band_room"), 0)
+		end)
+	end)
+
+	T.describe("Selling gear (audit C14)", function()
+		local function rich()
+			local data = Starter.furnished(ctx)
+			data.cash, data.reputation, data.city.sessions = 1e9, 1e6, 3
+			return data
+		end
+		-- What the screen of this player knows (EconomyService).
+		local function screenOf(data)
+			return {
+				cash = data.cash,
+				reputation = data.reputation,
+				items = told(data),
+				cables = {},
+				shop = {},
+				priceCut = 0,
+			}
+		end
+
+		T.it("brings half of what the last ones cost, whatever and however many", function()
+			for shopId, item in ctx.shop do
+				if item.kind ~= "cable" then
+					local data = rich()
+					local before = data.cash
+					local had = 0
+					for _, one in data.inventory.items do
+						had += if one.defId == item.refId then 1 else 0
+					end
+					local paid = assert(Actions.buy(data, ctx, shopId, 3)).cost
+					T.eq(
+						Store.sellPrice(item.refId, screenOf(data), 2),
+						Actions.gearValue(data, ctx, item.refId, 2),
+						shopId
+					)
+					local one = assert(Actions.sellGear(data, ctx, item.refId, 1))
+					local two = assert(Actions.sellGear(data, ctx, item.refId, 2))
+					T.truthy(one > two / 2, "the last one was the dearest")
+					T.truthy(one + two <= paid / 2, shopId)
+					T.eq(data.cash, before - paid + one + two)
+					T.eq(Inventory.count(data.inventory, item.refId), had)
+				end
+			end
+		end)
+
+		T.it("only what stands nowhere, and not before the first session of a city", function()
+			local data = rich()
+			T.eq(
+				select(2, Actions.sellGear(data, ctx, "mic_dynamic", 1)),
+				"NOT_OWNED",
+				"it stands in the garage"
+			)
+			T.eq(select(2, Actions.sellGear(data, ctx, "piano", 1)), "NOT_OWNED")
+			T.eq(select(2, Actions.sellGear(data, ctx, "nonsense", 1)), "NOT_OWNED")
+			assert(Actions.buy(data, ctx, "buy_mic_dynamic"))
+			T.eq(select(2, Actions.sellGear(data, ctx, "mic_dynamic", 2)), "NOT_OWNED")
+			T.eq(select(2, Actions.sellGear(data, ctx, "mic_dynamic", 0)), "NOT_OWNED")
+			T.eq(select(2, Actions.sellGear(data, ctx, "mic_dynamic", -1)), "NOT_OWNED")
+			data.city.sessions = 0
+			local cash = data.cash
+			T.eq(select(2, Actions.sellGear(data, ctx, "mic_dynamic", 1)), "SAVE_FOR_FIRST_CLIENT")
+			T.eq(data.cash, cash)
+			T.eq(data.inventory.items.i1.defId, "mic_dynamic", "what stands there stays")
 		end)
 	end)
 

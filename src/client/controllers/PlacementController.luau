@@ -64,6 +64,7 @@ local MESSAGES: { [string]: string } = {
 	BAD_STATE = "Not now.",
 	NOT_HERE = "Your client is still walking in.",
 	NOT_READY = "Not everything reaches the speaker yet. Tap Suggest.",
+	SILENT = "Nothing is connected yet, nobody would hear them. Tap Suggest.",
 	SOLD_OUT = "They are all sold. There will be no more of these.",
 	OFFLINE = "The sale did not go through, and you paid nothing. Try again.",
 	ONE_PER_VISIT = "They sell one piece per visit.",
@@ -416,7 +417,7 @@ function PlacementController.onItemTapped(itemId: string)
 				remote("RequestUnplace"):FireServer(itemId)
 			end,
 		},
-	})
+	}, nil, "Inventory")
 end
 
 function PlacementController.onDone(callback: (

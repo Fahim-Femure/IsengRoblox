@@ -18,11 +18,11 @@ local CaseScene = require(client:WaitForChild("world"):WaitForChild("CaseScene")
 local CaseView = require(client:WaitForChild("ui"):WaitForChild("CaseView") :: ModuleScript) :: any
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 local OwnPlot = require(client:WaitForChild("world"):WaitForChild("OwnPlot") :: ModuleScript) :: any
-local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
 local Prompts = require(client:WaitForChild("world"):WaitForChild("Prompts") :: ModuleScript) :: any
 local RobuxController = require(script.Parent:WaitForChild("RobuxController") :: ModuleScript) :: any
 local ShopView = require(client:WaitForChild("ui"):WaitForChild("ShopView") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
+local Windows = require(client:WaitForChild("ui"):WaitForChild("Windows") :: ModuleScript) :: any
 
 local ODDS_NOTE =
 	"One instrument in every case. Each one you own raises the reputation you earn. You never get the same one twice."
@@ -209,7 +209,7 @@ render = function()
 	end
 	local tabs = { TABS[1], if CaseController.hasAny() then TABS[2] else nil }
 	drawnFor = signOf()
-	Panel.close()
+	Windows.opening(WINDOW)
 	local shop: any = page
 	shop.name, shop.title, shop.tabs, shop.tab, shop.page = WINDOW, "Encore", tabs, tab, looking
 	shop.onTab = function(id: string)
@@ -299,5 +299,12 @@ function CaseController.start()
 		CaseController.open("cases", caseId)
 	end)
 end
+
+Windows.register(WINDOW, {
+	close = function()
+		ShopView.close(HudController.gui(), WINDOW)
+	end,
+	isOpen = isOpen,
+})
 
 return CaseController

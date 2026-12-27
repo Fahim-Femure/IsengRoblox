@@ -3,9 +3,14 @@
 -- Display only: the server decides everything.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Needs = require(
+	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("studio"):WaitForChild("Needs") :: ModuleScript
+) :: any
+
 local StateController = {}
 
 local state: any = nil
+local needs: any = nil -- Needs.Goal
 local listeners: { (any) -> () } = {}
 
 function StateController.get(): any
@@ -17,6 +22,11 @@ function StateController.onChanged(callback: (any) -> ())
 	if state then
 		task.spawn(callback, state)
 	end
+end
+
+-- The studio that stands empty and what it still takes (studio/Needs); nil if there is none.
+function StateController.needs(): any?
+	return needs
 end
 
 function StateController.ownsCable(cableId: string): boolean
@@ -36,6 +46,14 @@ function StateController.start()
 	remote.OnClientEvent:Connect(function(newState)
 		if typeof(newState) ~= "table" then
 			return
+		end
+		-- The opening has a list of its own (economy.firstGear), and the store marks one thing at a time.
+		needs = if newState.tutorialDone then Needs.goal(newState) else nil
+		if needs then
+			newState.wanted = {}
+			for _, defId in needs.buy do
+				newState.wanted[defId] = needs.name
+			end
 		end
 		state = newState
 		for _, callback in listeners do

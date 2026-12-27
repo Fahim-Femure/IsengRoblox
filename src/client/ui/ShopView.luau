@@ -21,6 +21,7 @@ local W, H = 768, 500 -- at most
 local HEAD, TABS = 58, 44
 local GAP = 10
 local KEY_H = 40
+local LEAST_H = 186 -- of a card
 local OPEN = TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 local DEEP = Color3.fromHex("#141316")
 
@@ -75,24 +76,7 @@ local function centred(
 	return label
 end
 
--- Text over several lines.
-function ShopView.paragraph(
-	parent: Instance,
-	value: string,
-	style: string,
-	tint: Color3,
-	x: number,
-	y: number,
-	w: number,
-	h: number
-): TextLabel
-	local t = Theme.textAt(parent, value, style, tint, x, y, w, h)
-	t.TextWrapped = true
-	t.TextTruncate = Enum.TextTruncate.None
-	t.TextYAlignment = Enum.TextYAlignment.Top
-	t.LineHeight = 0.86
-	return t
-end
+ShopView.paragraph = Theme.paragraph
 
 -- "[Robux] 249", in the middle of `w` design pixels.
 function ShopView.robux(parent: Instance, amount: string, tint: Color3, y: number, w: number, h: number)
@@ -308,8 +292,8 @@ function ShopView.open(gui: ScreenGui, shop: Shop): Frame
 	local cardW = (w - 24 - 8 - (columns - 1) * GAP) / columns
 	local rows = math.ceil(#shop.cards / columns)
 	local cardH = shop.cardH or 240
-	if rows == 1 then -- a single row uses the room there is
-		cardH = math.clamp(h - top - 16, cardH, 1.4 * cardH)
+	if rows == 1 then -- a single row uses the room there is, or makes do with less, so that its keys can be seen
+		cardH = math.clamp(h - top - 16, math.min(cardH, LEAST_H), 1.4 * cardH)
 	end
 	for i, card in shop.cards do
 		local column, row = (i - 1) % columns, (i - 1) // columns

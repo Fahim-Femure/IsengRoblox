@@ -1,0 +1,34 @@
+# A new player on a computer (window of 1365 x 768) up to the first client. The rest is by hand: connect and start.
+stop
+wait 1
+edit =game:GetService('StudioDeviceSimulatorService'):SetDeviceAsync('average_windows')
+wait 1
+play
+wait 8
+tap Build here
+wait 4
+click 420 330
+wait 3
+shot 1_built
+tap Teleport
+wait 1
+tap Go_store
+wait 6
+client =for _, id in { "power_strip_4", "speaker_small", "mic_dynamic", "guitar_acoustic", "mixer_2ch" } do game.ReplicatedStorage.Remotes.RequestBuy:FireServer("buy_" .. id, 1) task.wait(0.45) end return "bought"
+wait 1
+tap Teleport
+wait 1
+tap Go_home
+wait 6
+tap Set up
+wait 2.5
+shot 2_set_up
+tap Clients
+wait 1
+tap Accept
+wait 2.5
+shot 3_first_client
+ui
+console 10
+stop
+edit =game:GetService('StudioDeviceSimulatorService'):StopSimulationAsync()

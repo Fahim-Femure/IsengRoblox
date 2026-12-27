@@ -24,14 +24,18 @@ local HudController = require(script.Parent:WaitForChild("HudController") :: Mod
 local HudView =
 	require(script.Parent.Parent:WaitForChild("ui"):WaitForChild("HudView") :: ModuleScript) :: any
 local Modes = require(world:WaitForChild("Modes") :: ModuleScript) :: any
+local NeedsController = require(script.Parent:WaitForChild("NeedsController") :: ModuleScript) :: any
 local OwnPlot = require(world:WaitForChild("OwnPlot") :: ModuleScript) :: any
 local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
 local Pointer = require(world:WaitForChild("Pointer") :: ModuleScript) :: any
 local PlacementController = require(script.Parent:WaitForChild("PlacementController") :: ModuleScript) :: any
 local Prompts = require(world:WaitForChild("Prompts") :: ModuleScript) :: any
 local Room = require(world:WaitForChild("Room") :: ModuleScript) :: any
+local StaffController = require(script.Parent:WaitForChild("StaffController") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
 local StudioGhost = require(world:WaitForChild("StudioGhost") :: ModuleScript) :: any
+local Windows =
+	require(script.Parent.Parent:WaitForChild("ui"):WaitForChild("Windows") :: ModuleScript) :: any
 local WireCamera = require(world:WaitForChild("WireCamera") :: ModuleScript) :: any
 local WiringController = require(script.Parent:WaitForChild("WiringController") :: ModuleScript) :: any
 
@@ -81,7 +85,7 @@ local lawnPart: BasePart? = nil
 local hand: InHand? = nil
 local watchUntil = 0 -- the view from above is still open
 local offered = false -- the first studio was put into a new player's hand
-local goal: any = nil
+local goal: any, hiring: any = nil, nil -- what the banner says is next (NextStudio, StaffController)
 
 local function remote(name: string): RemoteEvent
 	return ReplicatedStorage:WaitForChild("Remotes"):WaitForChild(name) :: RemoteEvent
@@ -203,7 +207,7 @@ local function begin(studioId: string, typeId: string?, wish: any)
 		HudController.showMessage("There is no room left on your plot. Move or sell something first.", "warn")
 		return
 	end
-	Panel.close()
+	Windows.opening("Build")
 	openView(lawn)
 	local def = Studios.def(studioId)
 	local h: InHand = {
@@ -481,7 +485,7 @@ function BuildController.openList()
 		local at = state.sites[studioId]
 		table.insert(rows, {
 			text = "Your " .. Studios.def(studioId).displayName,
-			gain = if (at.income or 0) > 0 then "+" .. Money.rate(at.income) .. " Cash/s" else nil,
+			gain = if (at.income or 0) > 0 then "Up to " .. Money.rate(at.income) .. " Cash/s" else nil,
 			sub = "Everything in it moves along",
 			model = UiModels.studio(Studios.typeOf(studioId)),
 			button = "Move",
@@ -503,7 +507,11 @@ end
 -- What the banner says is next.
 local function buildNext()
 	local g = goal
-	if not g then
+	if StateController.needs() then
+		NeedsController.press()
+	elseif hiring then
+		StaffController.open()
+	elseif not g then
 		BuildController.openList()
 	elseif g.ready then
 		BuildController.begin(g.typeId)
@@ -532,7 +540,11 @@ end
 
 local function onState(state: any)
 	goal = NextStudio.goal(state)
-	HudController.setGoal(goal)
+	-- First fill what is there, then somebody who helps, unless the Cash for the next room is there already.
+	hiring = if goal and goal.ready
+		then nil
+		else StaffController.card(state, if goal then goal.price else math.huge)
+	HudController.setGoal(NeedsController.card(state) or hiring or goal)
 	if Panel.isOpen(TITLE) then
 		BuildController.openList()
 	end

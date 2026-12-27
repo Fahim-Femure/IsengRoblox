@@ -10,11 +10,13 @@ local Fame = require("../clients/Fame")
 local Cases = require("../cases/Cases")
 local City = require("../city/City")
 local Collection = require("../collection/Collection")
+local Comfort = require("../studio/Comfort")
 local Economy = require("../economy/Economy")
 local Fit = require("../clients/Fit")
 local Graph = require("../signal/Graph")
 local Inventory = require("../studio/Inventory")
 local Layout = require("../studio/Layout")
+local Needs = require("../studio/Needs")
 local Quests = require("../quests/Quests")
 local Robux = require("../robux/Robux")
 local Satisfaction = require("../clients/Satisfaction")
@@ -192,7 +194,24 @@ function Actions.claim(data: any, ctx: Context, plotIndex: number): number
 	return ctx.economy.startingCash
 end
 
-export type BuyResult = { cost: number, itemId: string? } -- itemId: the first of them
+export type BuyResult = { cost: number, itemId: string?, swapped: number? } -- itemId: the first of them; swapped: cables
+
+-- A better cable takes the place of every plainer one with the same plugs, in all studios: nobody would want it any
+-- other way (audit C9). Returns how many.
+local function swapCables(data: any, ctx: Context, cableId: string): number
+	local new, count = ctx.catalog.cables[cableId], 0
+	for _, studio in data.studios do
+		for _, conn in studio.connections do
+			local old = ctx.catalog.cables[conn.cableId]
+			local same = old and old.connectorA == new.connectorA and old.connectorB == new.connectorB
+			if same and old.tier < new.tier then
+				conn.cableId = cableId
+				count += 1
+			end
+		end
+	end
+	return count
+end
 
 -- Buys `count` (1) of something, all or none.
 function Actions.buy(data: any, ctx: Context, shopItemId: string, count: number?): (BuyResult?, ActionError?)
@@ -212,13 +231,54 @@ function Actions.buy(data: any, ctx: Context, shopItemId: string, count: number?
 	data.stats.purchases += amount
 	if item.kind == "cable" then
 		data.cables[item.refId] = true
-		return { cost = cost, itemId = nil }, nil
+		return { cost = cost, itemId = nil, swapped = swapCables(data, ctx, item.refId) }, nil
 	end
 	local first = Inventory.add(data.inventory, item.refId)
 	for _ = 2, amount do
 		Inventory.add(data.inventory, item.refId)
 	end
 	return { cost = cost, itemId = first }, nil
+end
+
+-- What the Music Store gives for `count` (1) of these, the last ones bought first: half of what they cost, so buying and
+-- selling never earns anything. Nil for what it does not sell.
+function Actions.gearValue(data: any, ctx: Context, defId: string, count: number?): number?
+	for _, item in ctx.shop do
+		if item.refId == defId and item.kind ~= "cable" then
+			local n = math.max(1, math.floor(count or 1))
+			local before = math.max(0, Inventory.count(data.inventory, defId) - n)
+			local base = item.baseCost * City.scale(data.city)
+			local cost = Economy.itemsCost(base, item.growth, before, n, City.priceCut(data.city))
+			return math.floor(cost * ctx.economy.gearBack)
+		end
+	end
+	return nil
+end
+
+-- Sells `count` pieces that stand nowhere (audit C14). Returns the Cash for them. Not before the first session of a city:
+-- without the first gear nothing earns.
+function Actions.sellGear(data: any, ctx: Context, defId: string, count: number): (number?, ActionError?)
+	if data.city.sessions == 0 then
+		return nil, "SAVE_FOR_FIRST_CLIENT"
+	end
+	local loose: { string } = {}
+	for itemId, item in data.inventory.items do
+		if item.defId == defId and not item.spot then
+			table.insert(loose, itemId)
+		end
+	end
+	if count < 1 or #loose < count then
+		return nil, "NOT_OWNED"
+	end
+	local value = Actions.gearValue(data, ctx, defId, count)
+	if not value then
+		return nil, "UNKNOWN_ITEM"
+	end
+	for i = 1, count do
+		data.inventory.items[loose[i]] = nil
+	end
+	data.cash += value
+	return value, nil
 end
 
 -- Studios (D54) --------------------------------------------------------------------
@@ -736,6 +796,39 @@ end
 
 export type PlacedAll = { placed: number, left: number } -- left: found no room
 
+-- The oldest first.
+local function byNumber(itemIds: { string })
+	table.sort(itemIds, function(a, b)
+		return Inventory.numberOf(a) < Inventory.numberOf(b)
+	end)
+end
+
+-- Puts these pieces into a studio, next to `placed` that were put there before.
+local function putAll(
+	data: any,
+	ctx: Context,
+	studio: Types.StudioDef,
+	loose: { string },
+	placed: number
+): (PlacedAll?, ActionError?)
+	byNumber(loose)
+	local defIds = {}
+	for i = 1, math.min(#loose, ctx.economy.placeMost) do
+		defIds[i] = data.inventory.items[loose[i]].defId
+	end
+	local left = #loose
+	for i, spot in Arrange.spots(studio, defIds, gearIn(data, studio.id, nil)) do
+		if Actions.place(data, ctx, loose[i], studio.id, spot.x, spot.z, spot.r) then
+			placed += 1
+			left -= 1
+		end
+	end
+	if placed == 0 then
+		return nil, "NO_ROOM"
+	end
+	return { placed = placed, left = left }, nil
+end
+
 -- Puts everything from the inventory into a studio (studio/Arrange), or only what is in one section of it
 -- (config/gearSections). What stands there stays where it is.
 function Actions.placeAll(
@@ -763,24 +856,34 @@ function Actions.placeAll(
 	if #loose == 0 and placed == 0 then
 		return nil, "NOTHING_LOOSE"
 	end
-	table.sort(loose, function(a, b)
-		return Inventory.numberOf(a) < Inventory.numberOf(b)
-	end)
-	local defIds = {}
-	for i = 1, math.min(#loose, ctx.economy.placeMost) do
-		defIds[i] = data.inventory.items[loose[i]].defId
+	return putAll(data, ctx, studio, loose, placed)
+end
+
+-- The same with only what the studio still lacks for the client it is meant for (studio/Needs).
+function Actions.fill(data: any, ctx: Context, studioId: string): (PlacedAll?, ActionError?)
+	local studio = ctx.studios[studioId]
+	if not studio or not studioUnlocked(data, studioId) then
+		return nil, "STUDIO_LOCKED"
 	end
-	local left = #loose
-	for i, spot in Arrange.spots(studio, defIds, gearIn(data, studioId, nil)) do
-		if Actions.place(data, ctx, loose[i], studioId, spot.x, spot.z, spot.r) then
-			placed += 1
-			left -= 1
+	local ids: { string }, defIds: { string } = {}, {}
+	for itemId, item in data.inventory.items do
+		if ctx.catalog.devices[item.defId] and not item.spot then
+			table.insert(ids, itemId)
 		end
 	end
-	if placed == 0 then
-		return nil, "NO_ROOM"
+	byNumber(ids)
+	for i, itemId in ids do
+		defIds[i] = data.inventory.items[itemId].defId
 	end
-	return { placed = placed, left = left }, nil
+	local archetype = Needs.clientOf(studio)
+	local loose: { string } = {}
+	for _, i in if archetype then Needs.choose(Actions.placedDefs(data, studioId), defIds, archetype) else {} do
+		table.insert(loose, ids[i])
+	end
+	if #loose == 0 then
+		return nil, "NOTHING_LOOSE"
+	end
+	return putAll(data, ctx, studio, loose, 0)
 end
 
 -- Take an item back into the player's gear, unplugging its cables. Returns the studio it stood in.
@@ -972,6 +1075,16 @@ function Actions.isReady(evaluation: Types.Evaluation): boolean
 	return #evaluation.items > 0
 end
 
+-- True when at least one of them reaches the output.
+function Actions.isHeard(evaluation: Types.Evaluation): boolean
+	for _, item in evaluation.items do
+		if item.path and item.path.complete then
+			return true
+		end
+	end
+	return false
+end
+
 export type Settlement = {
 	pay: number,
 	reputationDelta: number, -- the change that really happened (reputation stops at 0)
@@ -980,6 +1093,7 @@ export type Settlement = {
 	signalFit: number,
 	equipmentFit: number,
 	environmentFit: number,
+	remark: Satisfaction.Remark,
 }
 
 -- Pays a finished session (GDD 4.2, 7.2): satisfaction from the studio's evaluation for this
@@ -1022,6 +1136,7 @@ function Actions.settle(
 		signalFit = r.signalFit,
 		equipmentFit = r.equipmentFit,
 		environmentFit = r.environmentFit,
+		remark = Satisfaction.remark(r, ctx.economy.weights),
 	}
 end
 
@@ -1078,15 +1193,8 @@ function Actions.guideFor(
 end
 
 -- Comfort points of the decor placed in a studio (GDD 4.2 environmentFit).
-function Actions.comfort(data: any, ctx: Context, studioId: string): number
-	local total = 0
-	for _, placed in Inventory.placedIn(data.inventory, studioId) do
-		local d = ctx.decor[placed.defId]
-		if d then
-			total += d.comfort
-		end
-	end
-	return total
+function Actions.comfort(data: any, _ctx: Context, studioId: string): number
+	return Comfort.of(Actions.placedDefs(data, studioId))
 end
 
 return Actions

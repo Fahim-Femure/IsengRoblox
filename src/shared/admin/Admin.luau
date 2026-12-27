@@ -9,6 +9,7 @@ local Collection = require("../collection/Collection")
 local Fit = require("../clients/Fit")
 local Inventory = require("../studio/Inventory")
 local Layout = require("../studio/Layout")
+local Needs = require("../studio/Needs")
 local Quests = require("../quests/Quests")
 local Site = require("../plot/Site")
 local Studios = require("../studio/Studios")
@@ -18,8 +19,6 @@ local config = require("../config/admin")
 local plot = require("../config/plot")
 
 export type Place = { creatorId: number, creatorIsUser: boolean, studio: boolean }
-
-local MOST_AMPS, MOST_STRIPS = 3, 4 -- in a room that `furnish` fills
 
 local Admin = {}
 
@@ -114,52 +113,6 @@ local function count(list: { string }, value: string): number
 	return n
 end
 
--- The devices of a kind, the smallest first.
-local function kinds(ctx: any, wanted: { [string]: boolean }): { string }
-	local list = {}
-	for defId, def in ctx.catalog.devices do
-		if wanted[def.kind] then
-			table.insert(list, defId)
-		end
-	end
-	table.sort(list, function(a, b)
-		local pa, pb = #ctx.catalog.devices[a].ports, #ctx.catalog.devices[b].ports
-		return if pa ~= pb then pa < pb else a < b
-	end)
-	return list
-end
-
--- The shortest list of gear that is fit for this client: what they play, one mixer, one speaker, and as few amps
--- and power strips as it takes. Nil if there is none.
-local function recipe(ctx: any, archetype: any): { string }?
-	local speaker = kinds(ctx, { output = true })[1]
-	local amp = kinds(ctx, { processor = true })[1]
-	for _, mixer in kinds(ctx, { mixer = true }) do
-		for amps = 0, MOST_AMPS do
-			for strips = 1, MOST_STRIPS do
-				for _, strip in kinds(ctx, { power = true }) do
-					local list = {}
-					for _, item in archetype.items do
-						table.insert(list, item.defId)
-					end
-					for _ = 1, amps do
-						table.insert(list, amp)
-					end
-					table.insert(list, mixer)
-					table.insert(list, speaker)
-					for _ = 1, strips do
-						table.insert(list, strip)
-					end
-					if Fit.check(list, archetype) == "OK" then
-						return list
-					end
-				end
-			end
-		end
-	end
-	return nil
-end
-
 -- Fills every open room with what its usual client needs (config/studios `guide`), with some decor. What stands
 -- there already stays and counts. Returns the rooms that are fit for that client now.
 function Admin.furnish(data: any, ctx: any): number
@@ -172,7 +125,7 @@ function Admin.furnish(data: any, ctx: any): number
 		local w, d = studio.size[1], studio.size[2]
 		local wanted: { [string]: number }, used: { [string]: number } = {}, {}
 		local missing = Fit.check(Actions.placedDefs(data, studio.id), archetype) ~= "OK"
-		for _, defId in if missing then recipe(ctx, archetype) or {} else {} do
+		for _, defId in if missing then Needs.recipe(archetype) or {} else {} do
 			wanted[defId] = (wanted[defId] or 0) + 1
 			local kind = ctx.catalog.devices[defId].kind
 			used[kind] = (used[kind] or 0) + 1

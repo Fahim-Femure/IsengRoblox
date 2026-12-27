@@ -13,7 +13,6 @@ local store = require(Shared:WaitForChild("config"):WaitForChild("store") :: Mod
 local ui = script.Parent.Parent:WaitForChild("ui")
 local world = script.Parent.Parent:WaitForChild("world")
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
-local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
 local PlacementController = require(script.Parent:WaitForChild("PlacementController") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
 local StoreHall = require(world:WaitForChild("StoreHall") :: ModuleScript) :: any
@@ -21,6 +20,7 @@ local StoreView = require(ui:WaitForChild("StoreView") :: ModuleScript) :: any
 local StoreWorld = require(world:WaitForChild("StoreWorld") :: ModuleScript) :: any
 local Taps = require(ui:WaitForChild("Taps") :: ModuleScript) :: any
 local Theme = require(ui:WaitForChild("Theme") :: ModuleScript) :: any
+local Windows = require(ui:WaitForChild("Windows") :: ModuleScript) :: any
 local WiringController = require(script.Parent:WaitForChild("WiringController") :: ModuleScript) :: any
 
 local LOOK_SECONDS = 0.15 -- how often the player's place is checked
@@ -110,7 +110,7 @@ local function drawBrowse()
 end
 
 local function drawCard()
-	clear(cardFrame)
+	local before = cardFrame
 	cardFrame = nil
 	local which = item
 	if which and not section then
@@ -129,7 +129,8 @@ local function drawCard()
 				dismissed = which.id
 				StoreController.show(nil)
 			end,
-			setCount
+			setCount,
+			before
 		)
 		if short then
 			-- Between the thumbstick and the jump button.
@@ -145,6 +146,7 @@ local function drawCard()
 		end
 		cardFrame = frame
 	end
+	clear(before)
 	drawBrowse()
 end
 
@@ -155,13 +157,13 @@ local function drawPanel()
 		then panelFrame:FindFirstChild("Cards") :: ScrollingFrame?
 		else nil
 	local scroll = if list then list.CanvasPosition else Vector2.zero
-	clear(panelFrame)
+	local before = panelFrame
 	panelFrame = nil
 	shownSection = section
 	local which = section
 	if which then
 		local size = gui.AbsoluteSize / Theme.scale()
-		local left, right = HudController.sectionRoom()
+		local left, right, top = HudController.sectionRoom()
 		local tabs = Store.tabs(cashier)
 		panelFrame = StoreView.panel(layer, which, tabs, lookOf, me(), HudController.isShort(), size, {
 			open = StoreController.browse,
@@ -171,10 +173,11 @@ local function drawPanel()
 			end,
 			count = count,
 			setCount = setCount,
-		}, left, right)
+		}, left, right, top, before)
 		local cards = (panelFrame :: Frame):FindFirstChild("Cards") :: ScrollingFrame
 		cards.CanvasPosition = scroll
 	end
+	clear(before)
 	HudController.setStorePanel(panelFrame)
 end
 
@@ -209,7 +212,7 @@ function StoreController.browse(sectionId: string?)
 		count = 1
 	end
 	if was == nil and section then
-		Panel.close()
+		Windows.opening("Store")
 	end
 	redraw()
 	if section and not was and panelFrame then
@@ -320,7 +323,12 @@ local function look()
 		here = zone
 		drawBrowse()
 	end
-	if not section then
+	if Windows.isCovered("Store") then
+		-- A list is open: no card comes up behind it.
+		if item then
+			StoreController.show(nil)
+		end
+	elseif not section then
 		local near, distance, wanted = offered(x, z)
 		if dismissed and (near.id ~= dismissed or distance > store.near) then
 			dismissed = nil
@@ -430,7 +438,7 @@ function StoreController.start()
 		HudController.hint(
 			if which.prop == "coil" then "boughtCable" else "bought",
 			if which.prop == "coil"
-				then which.name .. " bought. All your cables of that kind can use it."
+				then which.name .. " bought. It took the place of all your plain ones."
 				elseif request.count > 1 then string.format(
 					"%dx %s bought. They wait in your Inventory.",
 					request.count,
@@ -477,5 +485,15 @@ function StoreController.start()
 		end
 	end)
 end
+
+Windows.register("Store", {
+	close = function()
+		item, section = nil, nil
+		redraw()
+	end,
+	isOpen = function()
+		return item ~= nil or section ~= nil
+	end,
+})
 
 return StoreController

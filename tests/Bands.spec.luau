@@ -217,6 +217,12 @@ return function(T)
 				"solo_acoustic"
 			)
 			T.eq(names(Queue.others(line, { byId.punk_trio }, {})), "punk_trio")
+			-- There are enough people for more than one of these.
+			local duos = { { id = 1, archetypeId = "garage_duo", arrivedAt = 0 } }
+			T.eq(
+				names(Queue.others(duos, { byId.garage_duo, byId.podcast_duo }, { podcast_duo = true })),
+				"garage_duo,podcast_duo"
+			)
 			T.eq(names(Queue.others(line, pool, {})), "cover_band,solo_acoustic", "nothing is remembered")
 		end)
 	end)
@@ -276,6 +282,20 @@ return function(T)
 					end
 				end
 			end
+		end)
+
+		T.it("a duo is two people (audit D5)", function()
+			for _, a in archetypes do
+				if string.find(a.displayName, "Duo") then
+					T.eq(#(a.members or {}), 2, a.id)
+					if a.several then -- two of them can be here at once, and nobody twice
+						for _, member in a.members do
+							T.truthy(#member.npcs >= 2, a.id .. " at " .. member.at)
+						end
+					end
+				end
+			end
+			T.truthy(byId.garage_duo.several and byId.podcast_duo.several)
 		end)
 
 		T.it("each have a place of their own, near their instrument", function()

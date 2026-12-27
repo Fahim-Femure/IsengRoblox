@@ -333,8 +333,9 @@ local function buildPartition(sframe: CFrame, studio: any, folder: Instance)
 end
 
 -- What the studio earns (PlotBuilder writes it): at the top of the doorway, under the sign with the style. That is the only
--- place that no house has anything in, and one looks at it from the yard. Never smaller than can be read.
-local INCOME = { y = GROUND + 8.45, z = -0.9, w = 7.6, h = 1.5, leastW = 74, leastH = 15 }
+-- place that no house has anything in, and one looks at it from the yard. Never smaller than can be read; from the side
+-- it comes out of the wall (client/world/HouseSigns).
+local INCOME = { y = GROUND + 8.45, z = -0.9, w = 4.6, h = 0.85, leastW = 84, leastH = 15 }
 local function incomeSign(sframe: CFrame, w: number, floor: BasePart)
 	local spot = Instance.new("Attachment")
 	spot.Name = "IncomeSpot"

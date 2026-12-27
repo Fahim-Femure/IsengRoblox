@@ -7,10 +7,13 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catalog = require(Shared:WaitForChild("signal"):WaitForChild("Catalog") :: ModuleScript) :: any
+local Comfort = require(Shared:WaitForChild("studio"):WaitForChild("Comfort") :: ModuleScript) :: any
+local Desk = require(Shared:WaitForChild("clients"):WaitForChild("Desk") :: ModuleScript) :: any
 local Fame = require(Shared:WaitForChild("clients"):WaitForChild("Fame") :: ModuleScript) :: any
-local Fit = require(Shared:WaitForChild("clients"):WaitForChild("Fit") :: ModuleScript) :: any
 local Assign = require(Shared:WaitForChild("clients"):WaitForChild("Assign") :: ModuleScript) :: any
 local Bands = require(Shared:WaitForChild("clients"):WaitForChild("Bands") :: ModuleScript) :: any
+local Money = require(Shared:WaitForChild("economy"):WaitForChild("Money") :: ModuleScript) :: any
+local Needs = require(Shared:WaitForChild("studio"):WaitForChild("Needs") :: ModuleScript) :: any
 local Quote = require(Shared:WaitForChild("clients"):WaitForChild("Quote") :: ModuleScript) :: any
 local Rent = require(Shared:WaitForChild("clients"):WaitForChild("Rent") :: ModuleScript) :: any
 local Style = require(Shared:WaitForChild("clients"):WaitForChild("Style") :: ModuleScript) :: any
@@ -24,11 +27,14 @@ local HudController = require(script.Parent:WaitForChild("HudController") :: Mod
 local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
 local StaffController = require(script.Parent:WaitForChild("StaffController") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
+local Windows =
+	require(script.Parent.Parent:WaitForChild("ui"):WaitForChild("Windows") :: ModuleScript) :: any
 local WiringController = require(script.Parent:WaitForChild("WiringController") :: ModuleScript) :: any
 
 local TITLE, BANDS_TITLE = "Clients waiting", "Special bands"
 local HURRY_SECONDS = 20 -- so little time left shows in red
 local BAND_SECONDS = 8 -- how long the news of a special band stays up
+local FEW = 2 -- pieces: with no more than that missing, a better studio is worth a word
 
 local ClientPanelController = {}
 
@@ -37,6 +43,11 @@ local archetypes: { [string]: any } = Bands.directory
 local clientState: any = { waiting = {}, active = {} }
 local panelOpen = false
 local lastWaitingIds: { [number]: boolean } = {}
+local empty: { [string]: boolean } = {} -- studios nobody can play in, they lack gear
+local comfort: { [string]: number } = {} -- by studio
+local offers: { any } = {} -- who could come in now (clients/Desk.Offer), each with its `client`
+local accepted: { [number]: boolean } = {} -- let in with the key of the banner; the server has not said so yet
+local act: (() -> ())? = nil -- what the key of the banner does
 
 local endsAt: { [string]: number } = {} -- local clock time the session in a studio ends
 
@@ -56,7 +67,7 @@ local function needsText(archetype: any): string
 	for _, defId in order do
 		local def = catalog.devices[defId]
 		local name = if def then def.displayName else defId
-		if archetype.members and def then
+		if archetype.members and #archetype.members > 2 and def then
 			name = def.short or name -- a band needs a long list
 		end
 		table.insert(parts, if counts[defId] > 1 then string.format("%d× %s", counts[defId], name) else name)
@@ -84,17 +95,10 @@ local function ownStudios(): { any }
 	return list
 end
 
--- Why no studio is fit for a client, in a few words.
-local function whyNot(defIds: { string }, archetype: any): string
-	local verdict, defId = Fit.check(defIds, archetype)
-	if verdict == "INPUT" and defId then
-		return "no input for the " .. catalog.devices[defId].displayName
-	elseif verdict == "SPEAKER" then
-		return "no speaker"
-	elseif verdict == "POWER" then
-		return "no free socket"
-	end
-	return "missing gear"
+-- What a studio lacks for a client, by name.
+local function lacks(defIds: { string }, archetype: any): string
+	local words = Needs.words(Needs.missing(defIds, archetype) or {}, defIds)
+	return if words == "" then "needs other gear" else "needs " .. words
 end
 
 local function styleOf(studioId: string?): string?
@@ -129,6 +133,18 @@ local function shortName(studioId: string): string
 	return if def then def.short else studioId
 end
 
+-- Where a client whom no studio is fit for would pay most.
+local function bestFor(rooms: { any }, archetype: any): string?
+	local best: string?, most = nil, 0
+	for _, room in rooms do
+		local pay = Assign.payIn(rooms, archetype, room.id)
+		if pay > most then
+			best, most = room.id, pay
+		end
+	end
+	return best
+end
+
 -- Which studio a client goes to, or waits for, and what a better one lacks for them.
 local function whereText(
 	place: any,
@@ -142,8 +158,8 @@ local function whereText(
 		return if holds or not clientIn(place.studioId) then "Waits for " .. name else name .. " is taken"
 	end
 	local better = Assign.better(rooms, archetype, place.studioId)
-	if better then
-		return string.format("To %s. %s: %s", name, shortName(better), whyNot(gear[better], archetype))
+	if better and #(Needs.missing(gear[better], archetype) or {}) <= FEW then
+		return string.format("To %s. %s %s", name, shortName(better), lacks(gear[better], archetype))
 	end
 	return "To " .. name
 end
@@ -210,8 +226,17 @@ local function defsIn(rooms: { any }, studioId: string?): { string }
 	return {}
 end
 
+-- What a client pays in this studio.
+local function cashOf(archetype: any, studioId: string?, rooms: { any }): number
+	local state, there = StateController.get(), Style.apply(archetype, styleOf(studioId), studioId)
+	if not state then
+		return there.basePay
+	end
+	local rent = Rent.best(defsIn(rooms, studioId), archetype.items)
+	return Quote.cash(there, economy, state.city, state.perks, state.boosts, rent)
+end
+
 local function render()
-	local state = StateController.get()
 	local rows: { any } = {}
 	local several = #ownStudios() > 1
 	local waiting = table.clone(clientState.waiting)
@@ -247,15 +272,16 @@ local function render()
 		if archetype then
 			local place = places[w.id]
 			local studioId, verdict = place.studioId, place.verdict
-			local offered = if verdict == "OK" then studioId else nil
+			-- Where they would play, also if they have to wait for it: what they pay depends on it.
+			local offered = if verdict ~= "UNFIT" then studioId else nil
 			local where = ""
 			if verdict == "UNFIT" then
-				where = "\n" .. whyNot(gear[studioId] or {}, archetype)
+				local best = bestFor(rooms, archetype) or studioId
+				where = "\n" .. shortName(best) .. " " .. lacks(gear[best] or {}, archetype)
 			elseif several then
 				where = "\n" .. whereText(place, w.holds == true, rooms, gear, archetype)
 			end
 			local style = styleOf(offered)
-			local there = Style.apply(archetype, style, offered)
 			local match = if Style.isLiked(style, archetype.id)
 				then " (" .. Style.get(style).displayName .. ")"
 				else ""
@@ -266,16 +292,7 @@ local function render()
 				text = if grade
 					then archetype.displayName
 					else string.format("%s, %s", w.name, archetype.displayName),
-				cash = if state
-					then Quote.cash(
-						there,
-						economy,
-						state.city,
-						state.perks,
-						state.boosts,
-						Rent.best(defsIn(rooms, offered), archetype.items)
-					)
-					else there.basePay,
+				cash = cashOf(archetype, offered, rooms),
 				-- Said only where it is more than usual.
 				reputation = if Fame.more(archetype, economy) > 0
 					then Fame.of(archetype, "bonus", economy)
@@ -290,9 +307,12 @@ local function render()
 				hurry = not w.walking and leaves <= HURRY_SECONDS,
 				sub = needsText(archetype) .. where .. (if verdict == "OK" and several then match else ""),
 				model = UiModels.npc(w.name, w.archetypeId),
-				button = if verdict == "BUSY" then "Busy" else "Accept",
+				button = if verdict == "BUSY"
+					then "Busy"
+					elseif verdict == "UNFIT" then "Not yet"
+					else "Accept",
 				mark = if verdict == "OK" then "PanelAccept" else nil,
-				enabled = verdict ~= "BUSY" and studioId ~= nil,
+				enabled = verdict == "OK" and studioId ~= nil,
 				onClick = function()
 					Panel.close()
 					panelOpen = false
@@ -335,46 +355,168 @@ local function titleOf(a: any): string
 	return if archetype and archetype.members then archetype.displayName else a.name
 end
 
-local function updateBanner()
-	local a = clientIn(HudController.currentStudio())
-	if not a then
-		HudController.setClientBanner(nil)
+-- Who could come in right now. In the opening the tutorial leads to the list instead.
+local function refreshOffers()
+	offers = {}
+	if HudController.isTeaching() or not StateController.get() then
 		return
 	end
+	local rooms, line, still = ownRooms(), {}, {}
+	for _, w in clientState.waiting do
+		if archetypes[w.archetypeId] then
+			table.insert(line, w)
+			still[w.id] = accepted[w.id]
+		end
+	end
+	accepted = still
+	local places = Assign.plan(line, rooms, archetypes, HudController.currentStudio())
+	for _, w in line do
+		local place = places[w.id]
+		if place.verdict == "OK" and place.studioId and not accepted[w.id] then
+			local cash = cashOf(archetypes[w.archetypeId], place.studioId, rooms)
+			table.insert(offers, { id = w.id, studioId = place.studioId, cash = cash, client = w })
+		end
+	end
+end
+
+local function startIn(studioId: string): () -> ()
+	return function()
+		remote("RequestStartSession"):FireServer(studioId)
+	end
+end
+
+-- Somebody else plugs in the cables; their name for it.
+local function helper(): string?
+	local state = StateController.get()
+	return if StaffController.isOnDuty("technician")
+		then "The technician"
+		elseif state and state.autoWire then "Auto-Patch"
+		else nil
+end
+
+-- The banner about the client in the studio on the screen, and what its key does.
+local function bannerHere(a: any): (any, (() -> ())?)
 	local left, progress = playingIn(a)
 	if left then
-		HudController.setClientBanner({
+		return {
 			title = titleOf(a) .. " is playing",
 			progress = progress,
 			timeLeft = clock(left),
-		})
-		return
-	end
-	if a.state == "waiting" then
-		local state = StateController.get()
-		HudController.setClientBanner({
-			title = titleOf(a) .. " is walking in",
-			hint = if StaffController.isOnDuty("technician")
-				then "The technician plugs everything in"
-				elseif state and state.autoWire then "Auto-Patch plugs everything in"
-				else "Check the cables meanwhile",
-			walking = true,
-		})
-		return
+			here = true,
+		},
+			nil
 	end
 	local score, goal = HudController.signal()
 	local ready = score >= goal
-	HudController.setClientBanner({
+	if a.state == "waiting" then
+		-- With the cables in place the start can be asked for already.
+		local early = ready and not a.eager and not HudController.isTeaching()
+		local who = helper()
+		return {
+			title = titleOf(a) .. " is walking in",
+			hint = if a.eager
+				then "They start as soon as they are there"
+				elseif early then "The cables are fine"
+				elseif who then who .. " plugs everything in"
+				else "Check the cables meanwhile",
+			walking = true,
+			ready = early or nil,
+			here = true,
+		},
+			if early then startIn(a.studioId) else nil
+	end
+	-- With a good signal the room is what is left to do better.
+	local cosy, archetype = comfort[a.studioId] or 0, archetypes[a.archetypeId]
+	local wish = if archetype
+		then Style.apply(archetype, styleOf(a.studioId), a.studioId).environmentTarget
+		else 0
+	return {
 		title = titleOf(a) .. (if ready then " is ready" else " is here"),
-		hint = string.format("Signal %d, goal %d", math.floor(score), goal),
+		hint = if ready
+				and cosy < wish
+				and not HudController.isTeaching()
+			then string.format("Comfort %d of %d", cosy, wish)
+			else string.format("Signal %d, goal %d", math.floor(score), goal),
 		ready = ready,
-	})
+		here = true,
+	},
+		startIn(a.studioId)
+end
+
+-- One key for the whole round (D69): let somebody in, start them, and the same in every other studio, without a list and
+-- without walking there.
+local function updateBanner()
+	local teaching = HudController.isTeaching()
+	-- In the Music Store the player is in none of their studios, whichever was on the screen last.
+	local isAway = HudController.isInStore() and not teaching
+	local current = if isAway then nil else HudController.currentStudio()
+	local guests = {}
+	for _, a in clientState.active do
+		if a.studioId == current or not teaching then
+			local score, goal = WiringController.signalOf(a.studioId)
+			table.insert(guests, {
+				studioId = a.studioId,
+				state = a.state,
+				eager = a.eager,
+				score = score,
+				goal = goal,
+				client = a,
+			})
+		end
+	end
+	local next_ = Desk.next(guests, offers, current, helper() ~= nil)
+	local banner: any = nil
+	act = nil
+	if not next_ then
+		local a = if isAway then clientIn(HudController.currentStudio()) else nil
+		if a then
+			banner, act = bannerHere(a) -- how far the song is
+		end
+	elseif next_.kind == "here" then
+		banner, act = bannerHere(next_.guest.client)
+	elseif next_.kind == "offer" then
+		local w = next_.offer.client
+		local archetype = archetypes[w.archetypeId]
+		banner = {
+			title = if archetype.members
+				then archetype.displayName
+				else w.name .. ", " .. archetype.displayName,
+			hint = "Pays " .. Money.short(next_.offer.cash) .. (if #ownStudios() > 1
+				then " (" .. shortName(next_.offer.studioId) .. ")"
+				else ""),
+			offer = true,
+		}
+		act = function()
+			accepted[w.id] = true
+			remote("RequestAccept"):FireServer(w.id, HudController.currentStudio())
+			refreshOffers()
+			updateBanner()
+		end
+	else
+		local a = next_.guest.client
+		local isStart, coming = next_.kind == "start", a.state == "waiting"
+		banner = {
+			title = titleOf(a)
+				.. (if not isStart then " needs cables" elseif coming then " is walking in" else " is ready"),
+			hint = "In the " .. Studios.def(a.studioId).displayName,
+			ready = isStart or nil,
+			away = not isStart or nil,
+		}
+		act = if isStart
+			then startIn(a.studioId)
+			else function()
+				Windows.opening("Visit", "Inventory")
+				WiringController.visit(a.studioId)
+			end
+	end
+	HudController.setClientBanner(banner)
 end
 
 local function updateStudios()
 	local list = {}
 	for _, studio in ownStudios() do
-		local key: any = { id = studio.id, name = studio.short, status = "free" }
+		local key: any =
+			{ id = studio.id, name = studio.short, status = if empty[studio.id] then "empty" else "free" }
 		local a = clientIn(studio.id)
 		local left, progress = nil, 0
 		if a then
@@ -391,6 +533,11 @@ local function updateStudios()
 		table.insert(list, key)
 	end
 	HudController.setStudios(list)
+end
+
+local function refresh()
+	refreshOffers()
+	updateBanner()
 end
 
 local function update()
@@ -439,6 +586,7 @@ local function onClientState(state: any)
 	end
 	lastWaitingIds = ids
 	HudController.setClientsCount(#state.waiting)
+	refreshOffers()
 	endsAt = {}
 	for _, a in state.active do
 		endsAt[a.studioId] = if a.remaining then os.clock() + a.remaining else nil
@@ -479,16 +627,39 @@ end
 
 function ClientPanelController.start()
 	HudController.onStartSession(function()
-		remote("RequestStartSession"):FireServer(HudController.currentStudio())
+		if act then
+			act()
+		end
 	end)
-	HudController.onStudio(WiringController.visit)
-	HudController.onSignal(updateBanner)
-	StateController.onChanged(updateStudios)
+	HudController.onStudio(function(studioId: string)
+		Windows.opening("Visit", "Inventory") -- the shelf shows the gear of that one then
+		WiringController.visit(studioId)
+	end)
+	HudController.onSignal(function()
+		refresh()
+		updateStudios() -- the keys of the studios say the same as the banner
+	end)
+	StateController.onChanged(function()
+		local _, gear = ownRooms()
+		empty, comfort = {}, {}
+		for studioId, defIds in gear do
+			empty[studioId] = not Needs.serves(defIds)
+			comfort[studioId] = Comfort.of(defIds)
+		end
+		refresh()
+		updateStudios()
+	end)
 	HudController.onClients(function()
 		panelOpen = true
 		render()
 	end)
 	remote("ClientState").OnClientEvent:Connect(onClientState)
+	remote("ActionResult").OnClientEvent:Connect(function(action: string, ok: boolean)
+		if action == "accept" and not ok then
+			accepted = {} -- they can be asked in again
+			refresh()
+		end
+	end)
 	RunService.Heartbeat:Connect(function()
 		if next(endsAt) then
 			update()

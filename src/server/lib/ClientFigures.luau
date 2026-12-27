@@ -281,12 +281,13 @@ end
 
 -- What it paid, for the screen of the player who got it (client/world/PayText). `PaidId` last: that is what the
 -- screen listens to.
-function ClientFigures.paid(f: Figure, userId: number, cash: number, reputation: number)
+function ClientFigures.paid(f: Figure, userId: number, cash: number, reputation: number, remark: string)
 	local model = f.model
 	if model then
 		model:SetAttribute("PaidTo", userId)
 		model:SetAttribute("PaidCash", cash)
 		model:SetAttribute("PaidReputation", reputation)
+		model:SetAttribute("PaidRemark", remark)
 		model:SetAttribute("PaidId", nextId())
 	end
 end

@@ -53,6 +53,7 @@ local DONE: { [string]: string } = {
 	questsPaid = "reward",
 	robux = "robux",
 	sell = "sell",
+	sellGear = "sell",
 	setUp = "good",
 	start = "session",
 	style = "upgrade",

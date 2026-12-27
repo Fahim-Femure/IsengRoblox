@@ -18,6 +18,7 @@ local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: an
 local Prompts = require(client:WaitForChild("world"):WaitForChild("Prompts") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
 local TradeView = require(client:WaitForChild("ui"):WaitForChild("TradeView") :: ModuleScript) :: any
+local Windows = require(client:WaitForChild("ui"):WaitForChild("Windows") :: ModuleScript) :: any
 
 local TITLE = "Trade band gear"
 local REACH = 13 -- studs to the desk at the Trading Post
@@ -174,7 +175,7 @@ local function renderSeat()
 		setWait = nil
 		return
 	end
-	Panel.close()
+	Windows.opening("Trade")
 	watch(false)
 	local spare = spareOf(seat)
 	shownSpare = keysOf(spare)

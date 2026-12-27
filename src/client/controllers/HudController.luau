@@ -18,6 +18,7 @@ local Sfx = require(script.Parent.Parent:WaitForChild("world"):WaitForChild("Sfx
 local HudView = require(ui:WaitForChild("HudView") :: ModuleScript) :: any
 local Taps = require(ui:WaitForChild("Taps") :: ModuleScript) :: any
 local Theme = require(ui:WaitForChild("Theme") :: ModuleScript) :: any
+local Windows = require(ui:WaitForChild("Windows") :: ModuleScript) :: any
 local Pointer =
 	require(script.Parent.Parent:WaitForChild("world"):WaitForChild("Pointer") :: ModuleScript) :: any
 local Words = require(
@@ -32,6 +33,7 @@ local MARGIN = 12
 local GAP = HudView.GAP
 local TOPBAR = 58 -- screen pixels, used when Roblox reports no top bar
 local WALLET_H = 44
+local BROWSE_H = 46 -- of the key at the bottom of the Music Store
 local WALLET_ROOM = 160 -- kept free for the wallet beside the banners, or more if it is wider
 local BANNER_W = 300
 local HINT_TIMES = 2
@@ -67,6 +69,7 @@ local hud: any = {
 	view = "Wire", -- what the view button does next
 	rack = false,
 	inStore = false, -- in the Music Store: no studio tools
+	atStudio = false, -- in one of the player's studios
 	storeHot = false, -- its key is the next step
 	storePanel = false, -- a section of the store is open
 	keysCovered = false, -- and it needs the width of the keys
@@ -144,7 +147,7 @@ local function renderStudios()
 		parts.studioHolder:ClearAllChildren()
 		parts.setStudios = HudView.studios(parts.studioHolder, list, current, function(studioId: string)
 			press("Studio", studioId)
-		end)
+		end, parts.studiosW)
 	else
 		parts.setStudios(list)
 	end
@@ -173,12 +176,27 @@ local function renderLeft()
 	parts.left.setQuests(hud.quests or 0)
 end
 
+-- The close-up on a phone: every line on the screen makes the sockets smaller (audit C1).
+local function isTight(): boolean
+	return hud.rack and gui.AbsoluteSize.Y < PHONE_HEIGHT
+end
+
+-- While the tutorial tells which cable is next, the banner of the client has nothing to add until they can start.
+local function isSaidTwice(banner: any): boolean
+	return isTight() and hud.tutorial ~= nil and not (banner.ready or banner.progress)
+end
+
+-- In the close-up on a phone the tutorial names every cable: no bar to choose cables or to ask for one.
+local function isTaught(): boolean
+	return isTight() and hud.tutorial ~= nil
+end
+
 local function renderClientBanner()
 	if not parts then
 		return
 	end
 	local banner = hud.banner
-	parts.clientHolder.Visible = banner ~= nil and hud.placing == nil
+	parts.clientHolder.Visible = banner ~= nil and hud.placing == nil and not isSaidTwice(banner)
 	if not banner then
 		parts.bannerKind = nil
 		return
@@ -200,13 +218,22 @@ local function renderTutorial()
 	end
 	local step, goal = hud.tutorial, hud.goal
 	local holder = parts.tutorialHolder
-	local showGoal = step == nil and goal ~= nil and hud.picker == nil and not hud.inStore
+	local showGoal = step == nil
+		and goal ~= nil
+		and hud.picker == nil
+		and (not hud.inStore or goal.keyInStore ~= nil)
+		and not isTight()
 	-- While something is in the player's hand only the tutorial speaks: it says what to do with it.
 	parts.hasTutorial = step ~= nil or (showGoal and hud.placing == nil)
 	holder.Visible = parts.hasTutorial and not messageCovers()
 	holder:ClearAllChildren()
 	if showGoal then
-		local h = HudView.goal(holder, goal, parts.bannerW, function()
+		local shown = goal
+		if hud.inStore then
+			shown = table.clone(goal)
+			shown.key = goal.keyInStore
+		end
+		local h = HudView.goal(holder, shown, parts.bannerW, function()
 			press("Upgrade", nil)
 		end)
 		holder.Size = UDim2.fromOffset(px(parts.bannerW), px(h))
@@ -236,11 +263,19 @@ local function scaleFor(size: Vector2): number
 end
 
 -- The column a section of the store may use on a phone, in design pixels from the left and right edge:
--- right of Roblox's own buttons, and left of the keys unless the screen is too narrow for both.
-function HudController.sectionRoom(): (number, number)
+-- right of Roblox's own buttons, and left of the keys unless the screen is too narrow for both. The third one is for
+-- larger screens: how much the wallet and the banners take at the top.
+function HudController.sectionRoom(): (number, number, number)
 	local left = math.max(8, GuiService.TopbarInset.Min.X / Theme.scale() + 6)
 	local tight = gui.AbsoluteSize.X / Theme.scale() - left - KEYS_ROOM < SECTION_W
-	return left, if tight then 8 else KEYS_ROOM
+	local corner = gui.AbsolutePosition.Y + GuiService:GetGuiInset().Y
+	local top = (HudController.freeArea().top - corner) / Theme.scale()
+	return left, if tight then 8 else KEYS_ROOM, top
+end
+
+-- How wide the row of the studios may be, in design pixels: up to the banners in the middle of the screen.
+local function studiosRoom(size: Vector2): number
+	return (size.X / 2 - px(BANNER_W) / 2 - px(GAP) - px(MARGIN)) / Theme.scale()
 end
 
 local function build()
@@ -286,7 +321,7 @@ local function build()
 
 	-- On the left the studios, and under them the keys to the shop, the quests and new studios.
 	local leftY = topbar + gap
-	local studiosW = HudView.studiosWidth(#hud.studios)
+	local studiosW = HudView.studiosWidth(#hud.studios, studiosRoom(size))
 	p.studioHolder = Theme.box(root, "StudioKeys", 0, 0, studiosW, HudView.STUDIOS_H)
 	p.studiosW = studiosW
 	p.studioHolder.Position = UDim2.fromOffset(margin, leftY)
@@ -358,7 +393,9 @@ local function build()
 		bottom += bar.Size.Y.Offset + gap
 	elseif hud.shelf then
 		bottom += px(hud.shelf) + gap -- InventoryController draws it there
-	elseif not p.compact and not hud.inStore then
+	elseif hud.inStore and not hud.storePanel then
+		bottom += px(BROWSE_H) + gap -- the key to browse a section (StoreView.browse)
+	elseif not p.compact and (hud.rack or hud.atStudio) and not isTaught() then
 		local bar: Frame
 		bar, p.setPremium = HudView.wiringBar(root, hud.premiumOwned, function(premium: boolean)
 			press("Cable", premium)
@@ -530,6 +567,12 @@ end
 
 -- State ----------------------------------------------------------------------------
 
+local function tellListeners()
+	for _, callback in signalListeners do
+		task.spawn(callback)
+	end
+end
+
 function HudController.setClientsCount(count: number)
 	hud.waiting = count
 	if parts then
@@ -615,8 +658,13 @@ end
 
 function HudController.setTutorial(step: any)
 	local isNew = step ~= nil and (hud.tutorial == nil or hud.tutorial.id ~= step.id)
+	local before = isTaught()
 	hud.tutorial = step
+	if before ~= isTaught() then
+		queueBuild() -- the bar for the cables comes or goes
+	end
 	renderTutorial()
+	renderClientBanner()
 	if isNew and parts then
 		Theme.pop(parts.tutorialHolder)
 	end
@@ -641,10 +689,21 @@ function HudController.setPicker(picker: any)
 	end
 end
 
+-- The player is in one of their studios: there the cables can be reached without the close-up (audit C5).
+function HudController.setAtStudio(on: boolean)
+	if hud.atStudio ~= on then
+		hud.atStudio = on
+		if not isCompact() then
+			queueBuild()
+		end
+	end
+end
+
 function HudController.setInStore(on: boolean)
 	if hud.inStore ~= on then
 		hud.inStore = on
 		queueBuild()
+		tellListeners() -- the banner speaks of all studios while the player is away
 	end
 end
 
@@ -701,6 +760,11 @@ function HudController.isTeaching(): boolean
 	return hud.tutorial ~= nil
 end
 
+-- Somebody is in the studio on the screen, or on the way there, and does not play yet.
+function HudController.hasClient(): boolean
+	return hud.banner ~= nil and hud.banner.here == true and hud.banner.progress == nil
+end
+
 function HudController.isPicking(): boolean
 	return hud.picker ~= nil
 end
@@ -746,8 +810,7 @@ function HudController.needsCursor(): boolean
 	return hud.picker ~= nil
 		or hud.rack
 		or hud.storePanel
-		or panels:FindFirstChild("Panel") ~= nil
-		or panels:FindFirstChild("Offer") ~= nil
+		or Windows.isCovered()
 		or panels:FindFirstChild("TradeTable") ~= nil -- ui/TradeView
 		or panels:FindFirstChild("TradeInvite") ~= nil
 end
@@ -756,15 +819,13 @@ end
 function HudController.setSignal(signal: { studioId: string, score: number, goal: number }?)
 	hud.signal = signal
 	renderStudios()
-	for _, callback in signalListeners do
-		task.spawn(callback)
-	end
+	tellListeners()
 end
 
 -- The player's studios and what goes on in them (HudView.StudioKey).
 function HudController.setStudios(list: { any })
 	hud.studios = list
-	local width = HudView.studiosWidth(#list)
+	local width = HudView.studiosWidth(#list, studiosRoom(gui.AbsoluteSize))
 	if parts and (parts.hasStudios ~= (#list > 1) or parts.studiosW ~= width) then
 		queueBuild()
 	else
@@ -780,7 +841,7 @@ function HudController.currentStudio(): string?
 	return hud.signal and hud.signal.studioId
 end
 
--- Its signal score and goal; `onSignal` fires when they change.
+-- Its signal score and goal; `onSignal` fires when they change, and when the player goes into the Music Store or out.
 function HudController.signal(): (number, number)
 	local signal = hud.signal
 	if signal then
@@ -804,13 +865,14 @@ end
 -- they are hidden there; in the walking view the wiring bar goes instead.
 function HudController.setRackControls(rack: boolean)
 	GuiService.TouchControlsEnabled = not rack
+	local changed = hud.rack ~= rack
 	hud.rack = rack
 	renderLeft()
 	if parts then
 		parts.keys.setRoof(roofShown())
 	end
-	if parts and parts.compact ~= isCompact() then
-		queueBuild()
+	if parts and (parts.compact ~= isCompact() or changed) then
+		queueBuild() -- the bar for the cables comes or goes
 	end
 end
 
@@ -834,7 +896,8 @@ function HudController.freeArea(): { left: number, top: number, right: number, b
 		end
 		top = math.max(top, parts.bannersY + px(WALLET_H) + gap) -- below the wallet and Roblox's buttons
 	end
-	local under = size.Y - margin - px(hud.shelf or HudView.BAR_H) - gap
+	local bar = if hud.shelf then px(hud.shelf) + gap elseif isTaught() then 0 else px(HudView.BAR_H) + gap
+	local under = size.Y - margin - bar
 	if hud.shelf then -- on a phone little is left between the banners and the shelf: the room goes behind the banners
 		top = math.min(top, under - px(ROOM_OVER_SHELF))
 	end

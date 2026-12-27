@@ -473,7 +473,7 @@ local function buildStyleSign(
 	boardText(board, if style then string.upper(style.displayName) else "PICK A STYLE")
 end
 
--- What a studio earns with what stands in it, over its roof.
+-- What a studio earns with what stands in it, in its doorway.
 local EARNS, IDLE = hex("#FFD27A"), hex("#C4BEB6")
 local function writeIncome(studio: Instance, data: any, ctx: any, perks: { [string]: boolean })
 	local floor = studio:FindFirstChild("StudioFloor")
@@ -481,7 +481,8 @@ local function writeIncome(studio: Instance, data: any, ctx: any, perks: { [stri
 	local words = gui and gui:FindFirstChildOfClass("TextLabel")
 	if words then
 		local rate = Income.of(data, ctx, studio.Name, perks)
-		local text = if rate > 0 then "+" .. Money.rate(rate) .. " Cash/s" else "No income yet"
+		-- "Up to": it earns while somebody plays, not by itself (audit D3).
+		local text = if rate > 0 then "Up to " .. Money.rate(rate) .. " Cash/s" else "No income yet"
 		if words.Text ~= text then
 			words.Text = text
 			words.TextColor3 = if rate > 0 then EARNS else IDLE

@@ -7,6 +7,9 @@ local Types = require("../types")
 
 export type Fits = { signal: number, equipment: number, environment: number }
 export type Tier = "bonus" | "normal" | "poor"
+-- great: they liked it. The others say what held the studio back: not everything they played was heard, a weak signal,
+-- a bare room.
+export type Remark = "great" | "cables" | "signal" | "room"
 export type Result = {
 	signalFit: number,
 	equipmentFit: number,
@@ -108,6 +111,17 @@ function Satisfaction.evaluate(
 		satisfaction = satisfaction,
 		tier = Satisfaction.tier(satisfaction, economy.thresholds),
 	}
+end
+
+-- What the client says about it, for the player to see what would bring more (audit B4). `weights`: config/economy.
+function Satisfaction.remark(r: Result, weights: { signal: number, environment: number }): Remark
+	if r.tier == "bonus" then
+		return "great"
+	elseif r.equipmentFit < 1 then
+		return "cables"
+	end
+	local signal, room = weights.signal * (1 - r.signalFit), weights.environment * (1 - r.environmentFit)
+	return if signal > room then "signal" else "room"
 end
 
 return Satisfaction

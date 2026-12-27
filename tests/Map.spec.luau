@@ -331,6 +331,23 @@ return function(T)
 			end
 		end
 
+		T.it("every sign of the Music Store can be drawn and read (audit D1, D2)", function()
+			local Icons = env.require("client/ui/Icons")
+			local signs = 0
+			for _, inst in world:GetDescendants() do
+				local icon = inst:GetAttribute("SignIcon") or inst:GetAttribute("PanelIcon")
+				if icon then
+					signs += 1
+					T.truthy(Icons.isFlat(icon), icon .. " has a flat drawing")
+				end
+				if inst.Name == "WindowGlass" or inst.Name == "RoofGlass" then
+					T.truthy(inst.Material.Name ~= "Glass", "Roblox draws no writing behind Glass")
+					T.truthy(inst.Transparency > 0.5)
+				end
+			end
+			T.truthy(signs >= 12, signs .. " signs")
+		end)
+
 		T.it("is not more than a phone can take", function()
 			-- More of them since the street got its new style (D58), but without textures, and with no more shadows than
 			-- before. If it is too much, config/town says how far apart the seams, tiles and level marks lie.

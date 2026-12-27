@@ -68,7 +68,7 @@ local sections: { Section } = {
 				ref = "guitar_basic",
 				group = "guitar",
 				name = "Electric Guitar",
-				use = "Plays through a guitar amp.",
+				use = "Into an amp, or a mixer with a Hi-Z input.",
 				at = { 6.85, 1.1, 32 },
 				turn = 90,
 				scale = 1.4,
@@ -146,7 +146,7 @@ local sections: { Section } = {
 				ref = "mixer_2ch",
 				gain = "2 inputs",
 				name = "2-Channel Mixer",
-				use = "Mixes 2 sources into one speaker feed.",
+				use = "Takes a mic and a guitar or bass, without an amp.",
 				at = { 20, 2.9, 57.4 },
 				turn = 0,
 				scale = 2.2,
@@ -157,7 +157,7 @@ local sections: { Section } = {
 				ref = "mixer_4ch",
 				gain = "4 inputs",
 				name = "4-Channel Mixer",
-				use = "Mixes up to 4 sources at once.",
+				use = "Takes 2 mics and 2 lines. A guitar needs an amp here.",
 				at = { 28, 2.9, 57.4 },
 				turn = 0,
 				scale = 1.8,
@@ -622,16 +622,19 @@ end
 -- In a panel everything of one kind stands together, the first one of it before the better ones.
 for _, section in sections do
 	local rank: { [string]: number } = {}
+	local before: { [any]: number } = {} -- table.sort does not keep the order of equals
 	for i, item in section.items do
 		local group = item.group or "all"
 		rank[group] = rank[group] or i
+		before[item] = i
 	end
 	table.sort(section.items, function(a, b)
 		local ra, rb = rank[a.group or "all"], rank[b.group or "all"]
 		if ra ~= rb then
 			return ra < rb
 		end
-		return (a.level or 0) < (b.level or 0)
+		local la, lb = a.level or 0, b.level or 0
+		return if la ~= lb then la < lb else before[a] < before[b]
 	end)
 end
 

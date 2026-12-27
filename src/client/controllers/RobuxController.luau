@@ -14,9 +14,9 @@ local config = require(Shared:WaitForChild("config"):WaitForChild("robux") :: Mo
 local ui = script.Parent.Parent:WaitForChild("ui")
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 local HudView = require(ui:WaitForChild("HudView") :: ModuleScript) :: any
-local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
 local ShopView = require(ui:WaitForChild("ShopView") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
+local Windows = require(ui:WaitForChild("Windows") :: ModuleScript) :: any
 
 local NEWS_SECONDS = 7
 local TABS = {
@@ -204,8 +204,9 @@ render = function()
 		note = ADMIN_NOTE
 	end
 	drawnFor = signOf(state)
-	Panel.close()
+	Windows.opening("Shop")
 	ShopView.open(HudController.gui(), {
+		title = "Robux shop",
 		tabs = tabs,
 		tab = tab,
 		note = note,
@@ -290,5 +291,12 @@ function RobuxController.start()
 		end
 	end)
 end
+
+Windows.register("Shop", {
+	close = function()
+		ShopView.close(HudController.gui(), "Shop")
+	end,
+	isOpen = isOpen,
+})
 
 return RobuxController

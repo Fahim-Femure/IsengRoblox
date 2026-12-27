@@ -19,6 +19,7 @@ local HudController = require(script.Parent:WaitForChild("HudController") :: Mod
 local InventoryController = require(script.Parent:WaitForChild("InventoryController") :: ModuleScript) :: any
 local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
 local PlacementController = require(script.Parent:WaitForChild("PlacementController") :: ModuleScript) :: any
+local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
 local StoreController = require(script.Parent:WaitForChild("StoreController") :: ModuleScript) :: any
 local Pointer = require(world:WaitForChild("Pointer") :: ModuleScript) :: any
 local StoreWorld = require(world:WaitForChild("StoreWorld") :: ModuleScript) :: any
@@ -75,6 +76,7 @@ local SIDES: { [string]: string } = {
 local SHORT_SIDES: { [string]: string } = { Buy = "right", SectionTab = "left" } -- on a phone
 -- The end of the tutorial says so, and points at what comes next. On a phone one after the other.
 local OPEN_SECONDS, GOAL_SECONDS = 5, 11
+local PAID_SECONDS = 2.5 -- to see what the first client paid
 
 local GuideController = {}
 
@@ -84,6 +86,7 @@ local shownText: string? = nil
 local lastKey = ""
 local lastLook = 0
 local goalUntil = 0
+local filling: string? = nil -- the empty studio the goal is about
 local heading: string? = nil -- the store item the player was sent to; it stays until they have it
 
 local function isShown(object: GuiObject): boolean
@@ -292,7 +295,20 @@ local function drawGoal()
 	elseif object and isShown(object) then
 		local at, size = object.AbsolutePosition, object.AbsoluteSize
 		GuideView.mark({ x = at.X, y = at.Y, w = size.X, h = size.Y }, "Your next goal", true)
+	else
+		GuideView.hide()
 	end
+end
+
+-- A studio stands empty for the first time: the box on the HUD says what it takes (NeedsController).
+local function onState()
+	local needs = StateController.needs()
+	local id = if needs then needs.studioId else nil
+	if id and id ~= filling and not step then
+		goalUntil = os.clock() + GOAL_SECONDS
+		GuideView.fresh()
+	end
+	filling = id
 end
 
 -- The step the server says the player is on, nil once the tutorial is over.
@@ -308,6 +324,11 @@ function GuideController.setStep(new: any?)
 	HudController.setTutorial(nil)
 	if isOver then
 		goalUntil = os.clock() + GOAL_SECONDS
+		task.delay(PAID_SECONDS, function()
+			if not step then
+				WiringController.leaveCloseUp() -- they were paid: out of the studio, to what comes next
+			end
+		end)
 		GuideView.fresh()
 		HudController.showMessage(
 			"Your studio is open! A few more sessions pay for your second room.",
@@ -318,6 +339,7 @@ function GuideController.setStep(new: any?)
 end
 
 function GuideController.start()
+	StateController.onChanged(onState)
 	RunService.RenderStepped:Connect(function()
 		if not step then
 			if goalUntil > 0 then

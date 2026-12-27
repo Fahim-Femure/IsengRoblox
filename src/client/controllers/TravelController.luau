@@ -14,11 +14,10 @@ local CameraAim = require(world:WaitForChild("CameraAim") :: ModuleScript) :: an
 local Curtain = require(ui:WaitForChild("Curtain") :: ModuleScript) :: any
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 local OwnPlot = require(world:WaitForChild("OwnPlot") :: ModuleScript) :: any
-local Panel = require(script.Parent:WaitForChild("Panel") :: ModuleScript) :: any
 local PlacementController = require(script.Parent:WaitForChild("PlacementController") :: ModuleScript) :: any
-local ShopView = require(ui:WaitForChild("ShopView") :: ModuleScript) :: any
 local StoreController = require(script.Parent:WaitForChild("StoreController") :: ModuleScript) :: any
 local TravelView = require(ui:WaitForChild("TravelView") :: ModuleScript) :: any
+local Windows = require(ui:WaitForChild("Windows") :: ModuleScript) :: any
 local WiringController = require(script.Parent:WaitForChild("WiringController") :: ModuleScript) :: any
 
 local TRAVEL_SECONDS = 4 -- give up waiting for the server's move after this
@@ -82,8 +81,7 @@ local function ride(place: any)
 	end
 	travelling = true
 	answeredAt = nil
-	Panel.close()
-	ShopView.close(HudController.gui())
+	Windows.opening("Ride")
 	StoreController.setTravelling(true)
 	WiringController.leaveCloseUp()
 	local stop = "Main Street"
@@ -109,6 +107,15 @@ local function ride(place: any)
 	Curtain.open()
 	if not arrived then
 		HudController.showMessage("Can't go there right now. Try again.", "error")
+	end
+end
+
+-- Rides to one of the places without the list (NeedsController).
+function TravelController.go(id: string)
+	for _, place in PLACES do
+		if place.id == id then
+			ride(place)
+		end
 	end
 end
 
@@ -138,19 +145,14 @@ function TravelController.open()
 		HudController.showMessage("Put that down first.", "info")
 		return
 	end
-	Panel.close()
-	ShopView.close(HudController.gui())
+	Windows.opening("Travel")
 	local at, cards = here(), {}
 	for _, place in PLACES do
 		table.insert(cards, { id = place.id, name = place.name, about = place.about, here = place.id == at })
 	end
 	TravelView.open(HudController.gui(), cards, function(id: string)
 		TravelController.close()
-		for _, place in PLACES do
-			if place.id == id then
-				ride(place)
-			end
-		end
+		TravelController.go(id)
 	end, TravelController.close)
 end
 
@@ -165,5 +167,7 @@ function TravelController.start()
 		end
 	end)
 end
+
+Windows.register("Travel", { close = TravelController.close, isOpen = TravelController.isOpen })
 
 return TravelController

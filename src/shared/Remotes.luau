@@ -11,7 +11,9 @@
 --   RequestTravel(where)              "store", "cases", "trade", "home" or the id of an own studio
 --   RequestPlace(itemId, studioId, x, z, turn)   also moves an item that is placed already
 --   RequestUnplace(itemId)
---   RequestPlaceAll(studioId, sectionId?)   everything from the inventory, or one section of it (config/gearSections)
+--   RequestPlaceAll(studioId, sectionId?)   everything from the inventory, or one section of it (config/gearSections), or
+--                                     "needed": what the studio lacks for its client (studio/Needs)
+--   RequestSellGear(defId, count)     pieces that stand nowhere, for half their price
 --   RequestAccept(clientId, studioId on screen), RequestDecline(clientId), RequestStartSession(studioId)
 --   RequestSetUp()                    places the first gear, before the first session
 --   RequestClaimPlot(plotIndex)       0-based; only while the player has no plot
@@ -55,6 +57,7 @@ export type RemoteName =
 	| "RequestPlace"
 	| "RequestUnplace"
 	| "RequestPlaceAll"
+	| "RequestSellGear"
 	| "SignalState"
 	| "HintResult"
 	| "PlayerState"
@@ -97,6 +100,7 @@ local NAMES: { RemoteName } = {
 	"RequestPlace",
 	"RequestUnplace",
 	"RequestPlaceAll",
+	"RequestSellGear",
 	"SignalState",
 	"HintResult",
 	"PlayerState",

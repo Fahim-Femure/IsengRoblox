@@ -4,6 +4,8 @@
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 
+local Bands = require("../src/shared/clients/Bands")
+local Needs = require("../src/shared/studio/Needs")
 local Offline = require("./lib/Offline")
 
 local STATE = {
@@ -355,6 +357,7 @@ return function(T)
 			env.task.defer = function(run, ...)
 				run(...)
 			end
+			env.task.spawn = env.task.defer
 			local Hud = env.require("client/controllers/HudController")
 			Hud.init()
 			Hud.setTutorial(STEP)
@@ -387,9 +390,205 @@ return function(T)
 			Hud.setPlacing(nil)
 			T.eq(root:FindFirstChild("Banners"):FindFirstChild("Tutorial").Visible, true)
 		end)
+
+		T.it(
+			"the bar for the cables is there where cables are (audit C5), and no message under a key (C10)",
+			function()
+				local Hud, root = placing(true, { 1366, 768 })
+				Hud.setPlacing(nil)
+				local function bar()
+					return root:FindFirstChild("WiringBar") ~= nil
+				end
+				T.eq(bar(), false, "not on the street")
+				Hud.setAtStudio(true)
+				T.eq(bar(), true)
+				Hud.setAtStudio(false)
+				T.eq(bar(), false)
+				Hud.setRackControls(true)
+				T.eq(bar(), true, "the close-up has it wherever the player stands")
+				Hud.setRackControls(false)
+				T.eq(bar(), false)
+				local function under()
+					return -root:FindFirstChild("Message").Position.Y.Offset
+				end
+				local before = under()
+				Hud.setInStore(true)
+				T.truthy(under() >= before + 46, "over the key to browse")
+			end
+		)
+
+		T.it(
+			"in the close-up on a phone only what helps with the cables is on the screen (audit C1)",
+			function()
+				for _, isPhone in { true, false } do
+					local before = Offline.screen
+					local Hud, root = placing(false, if isPhone then { 800, 360 } else { 1366, 768 })
+					Offline.screen = if isPhone
+						then roblox.Vector2.new(800, 360)
+						else roblox.Vector2.new(1366, 768)
+					Hud.setPlacing(nil)
+					local function shown(name)
+						return root:FindFirstChild("Banners"):FindFirstChild(name).Visible
+					end
+					Hud.setClientBanner({ title = "Ava is here", hint = "Signal 0, goal 55" })
+					T.eq(shown("ActiveClient"), true, "while walking")
+					Hud.setRackControls(true)
+					T.eq(shown("Tutorial"), true)
+					T.eq(shown("ActiveClient"), not isPhone, "the tutorial says what to do")
+					T.eq(root:FindFirstChild("WiringBar") == nil, isPhone, "and which cable")
+					Hud.setClientBanner({ title = "Ava is ready", hint = "Signal 60, goal 55", ready = true })
+					T.eq(shown("ActiveClient"), true, "with the key to start")
+					Hud.setClientBanner({ title = "Ava is here", hint = "Signal 0, goal 55" })
+					Hud.setTutorial(nil)
+					T.eq(shown("ActiveClient"), true)
+					T.truthy(root:FindFirstChild("WiringBar"))
+					Hud.setGoal({ name = "Practice Room", price = 400, cash = 10, ready = false })
+					T.eq(shown("Tutorial"), not isPhone, "the goal waits until they walk again")
+					Hud.setRackControls(false)
+					T.eq(shown("Tutorial"), true)
+					Offline.screen = before
+				end
+			end
+		)
+
+		T.it("a room to fill is a goal in the Music Store too, the next building is not", function()
+			local Hud, root = placing(true, { 1366, 768 })
+			Hud.setPlacing(nil)
+			Hud.setTutorial(nil)
+			local box = root:FindFirstChild("Banners"):FindFirstChild("Tutorial")
+			local pressed = 0
+			Hud.onUpgrade(function()
+				pressed += 1
+			end)
+			Hud.setGoal({
+				title = "Fill the Practice Room",
+				value = "It is all in your Inventory",
+				good = true,
+				key = "Place it",
+				keyInStore = "Go home",
+			})
+			T.eq(box.Visible, true)
+			T.contains(texts(box), "Fill the Practice Room")
+			T.contains(texts(box), "Place it")
+			Offline.tap(box:FindFirstChild("Upgrade", true))
+			T.eq(pressed, 1)
+			local told = 0
+			Hud.onSignal(function()
+				told += 1
+			end)
+			Hud.setInStore(true)
+			T.eq(told, 1, "the banner of the clients looks again")
+			box = root.Parent:FindFirstChild("Root"):FindFirstChild("Banners"):FindFirstChild("Tutorial")
+			T.eq(box.Visible, true)
+			T.contains(texts(box), "Go home")
+			T.notContains(texts(box), "Place it")
+			Hud.setGoal({ name = "Band Room", price = 16000, cash = 10, ready = false })
+			T.eq(box.Visible, false)
+		end)
+	end)
+
+	T.describe("One window at a time (audit C3)", function()
+		T.it("whoever opens one closes the others, but not what it stands in front of", function()
+			local env = client({})
+			local Windows = env.require("client/ui/Windows")
+			local open = {}
+			for _, name in { "List", "Map", "Shelf" } do
+				Windows.register(name, {
+					close = function()
+						open[name] = nil
+					end,
+					isOpen = function()
+						return open[name] == true
+					end,
+				})
+			end
+			local function show(name, keep)
+				Windows.opening(name, keep)
+				open[name] = true
+				local names = {}
+				for one in open do
+					table.insert(names, one)
+				end
+				table.sort(names)
+				return table.concat(names, " ")
+			end
+			T.eq(Windows.isCovered(), false)
+			T.eq(show("List"), "List")
+			T.eq(show("Map"), "Map")
+			T.eq(Windows.isCovered(), true)
+			T.eq(Windows.isCovered("Map"), false, "only by itself")
+			T.eq(show("Shelf"), "Shelf")
+			T.eq(show("List", "Shelf"), "List Shelf")
+			T.eq(show("List", "Shelf"), "List Shelf", "drawn again")
+			T.eq(show("Map"), "Map")
+		end)
 	end)
 
 	T.describe("The lists", function()
+		T.it("keep their pictures when only the words change (audit C11)", function()
+			local made = 0
+			local fakes = {
+				ModelThumb = {
+					new = function(parent)
+						made += 1
+						local view = roblox.Instance.new("ViewportFrame")
+						view.Parent = parent
+						return view
+					end,
+				},
+			}
+			local env, gui = client(fakes)
+			local fake, panels = hud(gui)
+			fakes.HudController = fake
+			local Panel = env.require("client/controllers/Panel")
+			Panel.open(
+				"Studios",
+				{ { text = "Garage", model = "garage" }, { text = "Hall", model = "hall" } }
+			)
+			local before = panels:FindFirstChild("ViewportFrame", true)
+			T.eq(made, 2)
+			Panel.open(
+				"Studios",
+				{ { text = "Garage, taken", model = "garage" }, { text = "Hall", model = "hall" } }
+			)
+			T.eq(made, 2, "nothing is drawn twice")
+			T.contains(texts(panels), "Garage, taken")
+			T.eq(panels:FindFirstChild("ViewportFrame", true), before)
+			Panel.open(
+				"Studios",
+				{ { text = "Garage", model = "garage" }, { text = "Tower", model = "tower" } }
+			)
+			T.eq(made, 3, "only the new one")
+			Panel.open("Others", { { text = "Garage", model = "garage" } })
+			T.eq(made, 4, "another list has its own")
+			local lists = 0
+			for _, child in panels:GetChildren() do
+				lists += if child.Name == "Panel" then 1 else 0
+			end
+			T.eq(lists, 1)
+		end)
+
+		T.it("are as high as what is in them, and never higher than the screen", function()
+			local fakes = { ModelThumb = { new = function() end } }
+			local env, gui = client(fakes)
+			local fake, panels = hud(gui)
+			fakes.HudController = fake
+			local Panel = env.require("client/controllers/Panel")
+			local function high(count)
+				local rows = {}
+				for i = 1, count do
+					rows[i] = { text = "Row " .. i, sub = "x" }
+				end
+				Panel.open("List of " .. count, rows)
+				return panels:FindFirstChild("Panel").Size.Y.Offset
+			end
+			local two, four, many = high(2), high(4), high(40)
+			T.truthy(two < four and four < many)
+			T.truthy(two >= 72 + 2 * 66, "both rows can be seen")
+			T.truthy(four >= 72 + 4 * 66)
+			T.truthy(many <= 0.87 * Offline.screen.Y)
+		end)
+
 		T.it("show the Cash of a client, and keep their place when they are refreshed", function()
 			local fakes = {}
 			local env, gui = client(fakes)
@@ -702,6 +901,41 @@ return function(T)
 				Offline.screen = roblox.Vector2.new(1280, 720)
 			end
 		)
+
+		T.it("an open section of the store leaves the wallet and the banners alone (audit C2)", function()
+			local env, gui = client({})
+			local _, panels = hud(gui)
+			local StoreView = env.require("client/ui/StoreView")
+			local Store = env.require("shared/store/Store")
+			local none = function() end
+			local player = { cash = 100, reputation = 0, items = {}, cables = {}, shop = {}, priceCut = 0 }
+			for _, top in { 60, 132 } do
+				for _, size in { { 1067, 600 }, { 1200, 675 } } do
+					for _, section in Store.tabs(true) do
+						local panel = StoreView.panel(
+							panels,
+							section,
+							Store.tabs(true),
+							function(item)
+								return { state = Store.stateOf(item, player), player = player, count = 1 }
+							end,
+							player,
+							false,
+							roblox.Vector2.new(size[1], size[2]),
+							{ open = none, buy = none, close = none, count = 1, setCount = none },
+							60,
+							104,
+							top
+						)
+						local _, y, _, h = Offline.place(panel)
+						T.truthy(y >= top, section.name .. " begins below them")
+						T.truthy(y + h <= size[2], section.name .. " ends on the screen")
+						T.truthy(h > 330, "a whole card can be seen")
+						panel:Destroy()
+					end
+				end
+			end
+		end)
 
 		T.it("the store sells several at once: the number goes up and down, and the price with it", function()
 			local env, gui = client({})
@@ -1022,6 +1256,11 @@ return function(T)
 					table.insert(views, callback)
 				end,
 			}
+			fakes.TravelController = {
+				go = function(where)
+					seen.went = where
+				end,
+			}
 			local Placement = env.require("client/controllers/PlacementController")
 			local Inventory = env.require("client/controllers/InventoryController")
 			Inventory.init()
@@ -1047,6 +1286,7 @@ return function(T)
 				said = screen.said,
 				tell = tell,
 				look = look,
+				env = env,
 				gui = gui:FindFirstChild("Inventory"),
 				panels = screen.gui(),
 			}
@@ -1096,6 +1336,25 @@ return function(T)
 			end
 			return here
 		end
+
+		T.it(
+			"makes way for another window, but not for the question about one of its pieces (audit C3)",
+			function()
+				local h = setup({ "speaker_small", "mic_dynamic" })
+				local item = h.state.items[1]
+				h.Inventory.toggle()
+				h.Placement.onItemTapped(item.id)
+				T.truthy(h.panels:FindFirstChild("Panel"))
+				T.truthy(h.shelf(), "the question stands in front of it")
+				local Panel = h.env.require("client/controllers/Panel")
+				Panel.open("Clients waiting", {})
+				T.eq(h.shelf(), nil)
+				T.falsy(h.seen.closeUp)
+				h.Inventory.toggle()
+				T.eq(h.panels:FindFirstChild("Panel"), nil)
+				T.truthy(h.shelf())
+			end
+		)
 
 		T.it("the key opens the close-up with everything that stands nowhere, by section", function()
 			local h = setup({ "speaker_small", "mic_dynamic", "guitar_hall", "mic_dynamic", "rug_round" })
@@ -1205,6 +1464,32 @@ return function(T)
 			T.truthy(string.find(h.said[#h.said][1], "no room left", 1, true))
 		end)
 
+		T.it("Sell asks first, and with nothing left there is a way to the store (audit C4, C14)", function()
+			local h = setup({ "speaker_small", "mic_dynamic", "mic_dynamic" })
+			h.Inventory.toggle()
+			h.tap("Sell")
+			T.contains(texts(h.shelf()), "Done")
+			T.eq(h.shelf():FindFirstChild("PlaceAll"), nil)
+			h.tap("Tiles", "mic_dynamic")
+			T.eq(h.seen.placing, nil, "nothing is taken in the hand")
+			local panel = h.panels:FindFirstChild("Panel")
+			T.contains(texts(panel), "Sell all 2")
+			T.truthy(h.shelf(), "the shelf stays behind it")
+			Offline.tap(panel:FindFirstChild("Row2", true):FindFirstChildWhichIsA("TextButton"))
+			T.eq(table.concat(h.sent[#h.sent], " "), "RequestSellGear mic_dynamic 2")
+			h.tell("ActionResult", "sellGear", true, nil, 62)
+			T.eq(h.said[#h.said][1], "Sold for 62 Cash.")
+			h.tap("Sell")
+			h.tap("Tiles", "speaker_small")
+			T.truthy(h.seen.placing, "and now it is in the hand again")
+			local empty = setup({})
+			empty.Inventory.toggle()
+			T.eq(empty.shelf():FindFirstChild("Sell"), nil)
+			empty.tap("GoStore")
+			T.eq(empty.seen.went, "store")
+			T.falsy(empty.Inventory.isOpen())
+		end)
+
 		T.it("the last tab has what stands in this room, to move it or put it away", function()
 			local at = { studio = "garage_booth", x = 10, z = 20, r = 0 }
 			local away = { studio = "practice_room", x = 10, z = 20, r = 0 }
@@ -1293,6 +1578,9 @@ return function(T)
 			fake.onPlacer = function(callback)
 				table.insert(placers, callback)
 			end
+			fake.onUpgrade = function(callback)
+				fake.next = callback
+			end
 			fakes.ModelThumb = { new = function() end }
 			fakes.PlacementController = { cancel = function() end }
 			fakes.WiringController = { leaveCloseUp = function() end }
@@ -1307,6 +1595,9 @@ return function(T)
 			fakes.StateController = {
 				get = function()
 					return state
+				end,
+				needs = function()
+					return if state.tutorialDone then Needs.goal(state) else nil
 				end,
 				onChanged = function(callback)
 					table.insert(changed, callback)
@@ -1334,6 +1625,9 @@ return function(T)
 					hud = fake,
 					panels = panels,
 					sent = sent,
+					pressNext = function()
+						fake.next()
+					end,
 					press = function(action)
 						for _, callback in placers do
 							callback(action)
@@ -1360,6 +1654,54 @@ return function(T)
 				T.contains(said, text)
 			end
 			T.eq(#on.sent, 0)
+		end)
+
+		T.it("what is next: fill the room, hire somebody, then the next room (audit B3, B6)", function()
+			local function person(id, price, hired)
+				return { id = id, price = price, hired = hired, on = hired, level = if hired then 1 else 0 }
+			end
+			local items = {}
+			for i, defId in Needs.recipe(Bands.directory.garage_duo) do
+				items[i] = {
+					id = "i" .. i,
+					defId = defId,
+					spot = { studio = "practice_room", x = 5, z = 5, r = 0 },
+				}
+			end
+			local function goalOf(changes)
+				local _, on = builder(stateWith(changes))
+				return on.hud.goal, on
+			end
+			T.eq(goalOf({}).title, "Fill the Practice Room")
+			local crew = { person("technician", 2500, false), person("receptionist", 4000, false) }
+			local goal = goalOf({ items = items, staff = crew, cash = 900 })
+			T.eq(goal.title, "Hire a Technician")
+			T.eq(goal.value, "900 / 2.5K")
+			T.eq(goal.key, nil, "not before the Cash is there")
+			local on
+			goal, on = goalOf({ items = items, staff = crew, cash = 2600 })
+			T.eq(goal.good, true)
+			T.eq(goal.key, "Hire")
+			on.pressNext()
+			T.contains(texts(on.panels), "Your staff")
+			crew[1] = person("technician", 2500, true)
+			T.eq(goalOf({ items = items, staff = crew, cash = 100 }).title, "Hire a Receptionist")
+			-- With enough for the next room that comes first, and so it does if somebody costs more than the room.
+			T.eq(goalOf({ items = items, staff = crew, cash = 7000 }).name, "Band Room")
+			crew[2].price = 7000
+			T.eq(goalOf({ items = items, staff = crew, cash = 100 }).name, "Band Room")
+			T.eq(goalOf({ items = items, staff = {}, cash = 100 }).name, "Band Room")
+			-- There is no reception desk with one studio.
+			crew[2].price = 4000
+			local alone = {}
+			for i, item in items do
+				alone[i] = table.clone(item)
+				alone[i].spot = { studio = "garage_booth", x = 5, z = 5, r = 0 }
+			end
+			T.eq(
+				goalOf({ items = alone, studios = { "garage_booth" }, staff = crew, cash = 100 }).name,
+				"Practice Room"
+			)
 		end)
 
 		T.it("a new studio is put down where it was offered, turned, or put back", function()
@@ -1526,6 +1868,68 @@ return function(T)
 			T.truthy(shown.StudsOffsetWorldSpace.Y > 3, "it rises")
 			T.contains(texts(PayText.show(head, 90, -2)), "-2")
 			T.eq(#texts(PayText.show(head, 90, 0)), 1, "nothing about reputation that stays")
+		end)
+
+		T.it("and under it how they liked it (audit B4)", function()
+			local env = client()
+			local PayText = env.require("client/world/PayText")
+			local head = roblox.Instance.new("Part")
+			local plain = PayText.show(head, 90, 1)
+			local great, bare = PayText.show(head, 90, 3, "great"), PayText.show(head, 90, 1, "room")
+			T.contains(texts(great), "Loved it!")
+			T.contains(texts(bare), "Bare room")
+			T.eq(#texts(PayText.show(head, 90, 1, "nonsense")), #texts(plain))
+			T.truthy(great.Size.Y.Offset > plain.Size.Y.Offset)
+			-- Everything lies on the plate.
+			for _, shown in { plain, great, bare } do
+				local px, py, pw, ph = Offline.place(shown:FindFirstChild("Plate"))
+				for _, inst in shown:GetDescendants() do
+					if inst:IsA("TextLabel") then
+						local x, y, w, h = Offline.place(inst)
+						T.truthy(x >= px and x + w <= px + pw + 8, inst.Text)
+						T.truthy(y >= py and y + h <= py + ph, inst.Text)
+					end
+				end
+			end
+		end)
+	end)
+
+	T.describe("A session (audit B2)", function()
+		T.it("sends up more notes the better it sounds, in the colour of the plug", function()
+			local env = client()
+			local Show = env.require("client/world/Show")
+			T.truthy(Show.rate(10, 55) < Show.rate(40, 55))
+			T.truthy(Show.rate(40, 55) < Show.rate(55, 55))
+			T.eq(Show.rate(90, 55), Show.rate(55, 55))
+			local mic, guitar, synth =
+				Show.colorOf("mic_dynamic"), Show.colorOf("guitar_basic"), Show.colorOf("synth")
+			T.truthy(mic.R > 0.9 and mic.B < 0.6, "yellow like XLR")
+			T.truthy(guitar.G > guitar.R and guitar.G > guitar.B, "green like TS")
+			T.truthy(synth.B > synth.R, "blue like TRS")
+			T.truthy(Show.colorOf("nothing"))
+		end)
+
+		T.it("a note comes and goes, rises all the time, and is in nobody's way", function()
+			local env = client()
+			local Show = env.require("client/world/Show")
+			local last = -1
+			for share = 0, 1, 0.05 do
+				local at, seen = Show.path(share, 1)
+				T.truthy(at.Y > last)
+				last = at.Y
+				T.truthy(seen >= 0 and seen <= 1)
+			end
+			T.eq(select(2, Show.path(0, 1)), 0)
+			T.near(select(2, Show.path(1, 1)), 0)
+			T.eq(select(2, Show.path(0.5, -1)), 1)
+			local parts = 0
+			for _, part in Show.note(Show.colorOf("bass")):GetChildren() do
+				parts += 1
+				T.falsy(part.CanCollide or part.CanQuery or part.CanTouch or part.CastShadow)
+				T.truthy(part.Anchored)
+				T.eq(part.Material.Name, "SmoothPlastic", "no light")
+			end
+			T.eq(parts, 3)
 		end)
 	end)
 

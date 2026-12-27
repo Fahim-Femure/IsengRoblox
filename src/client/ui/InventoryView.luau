@@ -5,6 +5,7 @@
 local Gain = require(script.Parent:WaitForChild("Gain") :: ModuleScript) :: any
 local Icons = require(script.Parent:WaitForChild("Icons") :: ModuleScript) :: any
 local ModelThumb = require(script.Parent:WaitForChild("ModelThumb") :: ModuleScript) :: any
+local Pictures = require(script.Parent:WaitForChild("Pictures") :: ModuleScript) :: any
 local Theme = require(script.Parent:WaitForChild("Theme") :: ModuleScript) :: any
 
 local color, px = Theme.color, Theme.px
@@ -25,11 +26,15 @@ export type Shelf = {
 	grouped: boolean, -- several sections on one shelf: each begins with its symbol
 	empty: string, -- instead of tiles, if there are none
 	placeAll: boolean?, -- the key that places all of it; false if it has nothing to do, nil without one
+	sell: boolean?, -- the key to sell gear: whether a tap sells right now; nil without one
+	store: boolean?, -- with nothing on it: a key to the Music Store
 }
 export type Calls = {
 	open: (tabId: string) -> (),
 	pick: (key: string) -> (),
 	placeAll: () -> (),
+	sell: () -> (),
+	store: () -> (),
 	close: () -> (),
 }
 
@@ -41,7 +46,7 @@ local TILE_W, TILE_H = 92, 102
 local PICTURE_H = 49
 local GAP = 6
 local MARK_W = 26 -- the symbol of a section before its tiles
-local ALL_W = 100
+local ALL_W, SELL_W, STORE_W = 100, 58, 190
 InventoryView.H = 3 * PAD + KEY_H + TILE_H
 
 local function widthOf(value: string, style: string): number
@@ -166,7 +171,7 @@ local function drawTabs(parent: Instance, shelf: Shelf, room: number, open: (tab
 end
 
 -- One pile: a picture, its name, how many, and what it brings. Returns what draws the picture.
-local function drawTile(parent: Instance, tile: Tile, x: number, pick: () -> ()): () -> ()
+local function drawTile(parent: Instance, tile: Tile, x: number, pick: () -> (), kept: any): () -> ()
 	local b, face = Theme.key(parent, tile.key, color.raised, color.well, 10)
 	b.Position = UDim2.fromOffset(px(x), 0)
 	b.Size = UDim2.fromOffset(px(TILE_W), px(TILE_H - 8))
@@ -181,9 +186,10 @@ local function drawTile(parent: Instance, tile: Tile, x: number, pick: () -> ())
 		local w = math.min(TILE_W - 6, Gain.width(tile.gain, "small"))
 		Gain.plate(face, tile.gain, (TILE_W - w) / 2, PICTURE_H + 19, "small", w)
 	else
-		local label = centred(tile.name, "small", PICTURE_H + 4, 32)
-		label.TextWrapped = true
-		label.LineHeight = 0.82
+		local label = Theme.paragraph(face, tile.name, "small", color.text, 3, PICTURE_H + 3, TILE_W - 6, 34)
+		label.TextXAlignment = Enum.TextXAlignment.Center
+		label.TextYAlignment = Enum.TextYAlignment.Center
+		label.FontFace = Theme.font.bold
 	end
 	if tile.count > 1 then
 		local value = "x" .. tile.count
@@ -199,14 +205,17 @@ local function drawTile(parent: Instance, tile: Tile, x: number, pick: () -> ())
 	end)
 	return function()
 		local box = Theme.box(face, "PictureBox", 3, 3, TILE_W - 6, PICTURE_H - 3, color.face, 8)
-		ModelThumb.new(box, tile.model)
+		Pictures.put(kept, tile.model or "none", box, function()
+			return ModelThumb.new(box, tile.model)
+		end)
 	end
 end
 
-local function drawTiles(parent: Instance, shelf: Shelf, w: number, pick: (key: string) -> ())
+local function drawTiles(parent: Instance, shelf: Shelf, w: number, pick: (key: string) -> (), kept: any)
 	local y = 2 * PAD + KEY_H
 	if #shelf.tiles == 0 then
-		local label = Theme.textAt(parent, shelf.empty, "body", color.textMuted, 20, y, w - 40, TILE_H - 8)
+		local high = if shelf.store then 40 else TILE_H - 8
+		local label = Theme.textAt(parent, shelf.empty, "body", color.textMuted, 20, y, w - 40, high)
 		label.Name = "Empty"
 		label.TextWrapped = true
 		label.TextXAlignment = Enum.TextXAlignment.Center
@@ -233,7 +242,7 @@ local function drawTiles(parent: Instance, shelf: Shelf, w: number, pick: (key: 
 		at[i] = x
 		draw[i] = drawTile(list, tile, x, function()
 			pick(tile.key)
-		end)
+		end, kept)
 		x += TILE_W + GAP
 	end
 	list.CanvasSize = UDim2.fromOffset(px(x - GAP), 0)
@@ -255,9 +264,9 @@ local function drawTiles(parent: Instance, shelf: Shelf, w: number, pick: (key: 
 	look()
 end
 
--- The whole shelf, `w` wide and InventoryView.H high.
-function InventoryView.draw(parent: Instance, shelf: Shelf, w: number, calls: Calls): Frame
-	local frame = Theme.box(nil, "Shelf", 0, 0, w, InventoryView.H, color.panel, 14)
+-- The whole shelf, `w` wide and InventoryView.H high. `old`: the one it takes the place of; its pictures move over.
+function InventoryView.draw(parent: Instance, shelf: Shelf, w: number, calls: Calls, old: Frame?): Frame
+	local frame = Theme.box(if old then parent else nil, "Shelf", 0, 0, w, InventoryView.H, color.panel, 14)
 	frame.Active = true -- what lies behind it takes no taps through it
 	Theme.stroke(frame, color.line)
 	local right = w - PAD - KEY_H
@@ -298,8 +307,39 @@ function InventoryView.draw(parent: Instance, shelf: Shelf, w: number, calls: Ca
 			all.Interactable = false
 		end
 	end
+	if shelf.sell ~= nil then
+		local on = shelf.sell
+		right -= SELL_W + PAD
+		local sell, face = Theme.key(
+			frame,
+			"Sell",
+			if on then color.accent else color.raised,
+			if on then color.accentShade else color.well,
+			8
+		)
+		sell.Position = UDim2.fromOffset(px(right), px(PAD))
+		sell.Size = UDim2.fromOffset(px(SELL_W), px(KEY_H))
+		local tint = if on then color.ink else color.text
+		local label = Theme.textAt(face, if on then "Done" else "Sell", "item", tint, 0, 0, SELL_W, KEY_H - 3)
+		label.TextXAlignment = Enum.TextXAlignment.Center
+		sell.Activated:Connect(function()
+			Theme.pop(sell)
+			calls.sell()
+		end)
+	end
 	drawTabs(frame, shelf, right - 2 * PAD, calls.open)
-	drawTiles(frame, shelf, w, calls.pick)
+	drawTiles(frame, shelf, w, calls.pick, Pictures.of(old))
+	if shelf.store and #shelf.tiles == 0 then
+		local go, face = Theme.key(frame, "GoStore", color.accent, color.accentShade, 8)
+		go.Position = UDim2.fromOffset(px((w - STORE_W) / 2), px(2 * PAD + KEY_H + 44))
+		go.Size = UDim2.fromOffset(px(STORE_W), px(KEY_H))
+		local label = Theme.textAt(face, "Go to the Music Store", "item", color.ink, 0, 0, STORE_W, KEY_H - 3)
+		label.TextXAlignment = Enum.TextXAlignment.Center
+		go.Activated:Connect(function()
+			Theme.pop(go)
+			calls.store()
+		end)
+	end
 	frame.Parent = parent
 	return frame
 end

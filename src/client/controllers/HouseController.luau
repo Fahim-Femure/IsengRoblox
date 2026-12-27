@@ -1,17 +1,23 @@
 --!strict
 -- What happens to the plots on this screen: new things are put together (world/Assemble), roofs step aside for
--- whoever is inside (world/Roofs), its lamps come on (world/RoomLight), and rare gear on a pedestal has its aura
--- (world/Aura). Also the key with which a player takes the roofs off their own studios, for good.
+-- whoever is inside (world/Roofs), its lamps come on (world/RoomLight), what is written in the air can be read
+-- (world/HouseSigns), notes rise while somebody plays (world/Show), and rare gear on a pedestal has its aura
+-- (world/Aura). Also the key with which a player takes
+-- the roofs off their own studios, for good.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local world = script.Parent.Parent:WaitForChild("world")
 local Assemble = require(world:WaitForChild("Assemble") :: ModuleScript) :: any
 local Aura = require(world:WaitForChild("Aura") :: ModuleScript) :: any
+local GearTags = require(world:WaitForChild("GearTags") :: ModuleScript) :: any
+local HouseSigns = require(world:WaitForChild("HouseSigns") :: ModuleScript) :: any
 local RoomLight = require(world:WaitForChild("RoomLight") :: ModuleScript) :: any
 local Roofs = require(world:WaitForChild("Roofs") :: ModuleScript) :: any
+local Show = require(world:WaitForChild("Show") :: ModuleScript) :: any
 
 local HudController = require(script.Parent:WaitForChild("HudController") :: ModuleScript) :: any
 local StateController = require(script.Parent:WaitForChild("StateController") :: ModuleScript) :: any
+local WiringController = require(script.Parent:WaitForChild("WiringController") :: ModuleScript) :: any
 
 local HouseController = {}
 
@@ -44,6 +50,8 @@ function HouseController.start()
 	task.spawn(Roofs.start)
 	task.spawn(RoomLight.start)
 	task.spawn(Aura.start)
+	task.spawn(HouseSigns.start, GearTags.studio)
+	Show.start(WiringController.signalOf)
 	Assemble.start()
 end
 

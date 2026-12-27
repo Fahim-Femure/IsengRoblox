@@ -15,9 +15,13 @@ local EconomyService = require(script.Parent:WaitForChild("EconomyService") :: M
 local PlotService = require(script.Parent:WaitForChild("PlotService") :: ModuleScript) :: any
 local SaveService = require(script.Parent:WaitForChild("SaveService") :: ModuleScript) :: any
 local StoreService = require(script.Parent:WaitForChild("StoreService") :: ModuleScript) :: any
+local StudioService = require(script.Parent:WaitForChild("StudioService") :: ModuleScript) :: any
 local TelemetryService = require(script.Parent:WaitForChild("TelemetryService") :: ModuleScript) :: any
 
 local MAX_ROOM = 100 -- studs; larger than any studio
+local MAX_SOLD = 200 -- of one kind at once
+
+local NEEDED = "needed" -- instead of a section of the inventory: what the studio lacks (studio/Needs)
 
 local ShopService = {}
 
@@ -46,6 +50,9 @@ local function onBuy(player: Player, shopItem: unknown, count: unknown)
 	end
 	EconomyService.logCash(player, true, result.cost, data.cash, "Shop", id)
 	EconomyService.push(player)
+	if result.swapped then
+		StudioService.pushAll(player) -- better cables are in already
+	end
 	reply(player, "buy", true, nil)
 end
 
@@ -85,7 +92,7 @@ local function onUnplace(player: Player, item: unknown)
 	reply(player, "unplace", studioId ~= nil, if studioId then nil else "NOT_PLACED")
 end
 
--- "Place all" in the inventory. `section`: only this one.
+-- "Place all" in the inventory. `section`: only this one, or NEEDED.
 local function onPlaceAll(player: Player, studio: unknown, section: unknown)
 	if not RateLimit.allow(player, "RequestPlaceAll", 1, 2) then
 		return
@@ -97,7 +104,12 @@ local function onPlaceAll(player: Player, studio: unknown, section: unknown)
 	end
 	local ctx = EconomyService.context()
 	local isFirst = Actions.canSetUp(data, ctx)
-	local result, err = Actions.placeAll(data, ctx, s, only)
+	local result, err
+	if only == NEEDED then
+		result, err = Actions.fill(data, ctx, s)
+	else
+		result, err = Actions.placeAll(data, ctx, s, only)
+	end
 	if result then
 		if isFirst then
 			TelemetryService.note(player, "setUp")
@@ -106,6 +118,23 @@ local function onPlaceAll(player: Player, studio: unknown, section: unknown)
 		EconomyService.push(player)
 	end
 	reply(player, "placeAll", result ~= nil, err, result)
+end
+
+local function onSellGear(player: Player, device: unknown, count: unknown)
+	if not RateLimit.allow(player, "RequestSellGear", 2, 4) then
+		return
+	end
+	local data = SaveService.get(player)
+	local defId, n = Guard.id(device), Guard.int(count, 1, MAX_SOLD)
+	if not (data and defId and n) then
+		return
+	end
+	local value, err = Actions.sellGear(data, EconomyService.context(), defId, n)
+	if value then
+		EconomyService.logCash(player, false, value, data.cash, "Shop", "sold_" .. defId)
+		EconomyService.push(player)
+	end
+	reply(player, "sellGear", value ~= nil, err, value)
 end
 
 -- "Set up" in the opening: places the first gear for the player.
@@ -131,6 +160,7 @@ function ShopService.start()
 	Net.remote("RequestPlace").OnServerEvent:Connect(onPlace)
 	Net.remote("RequestUnplace").OnServerEvent:Connect(onUnplace)
 	Net.remote("RequestPlaceAll").OnServerEvent:Connect(onPlaceAll)
+	Net.remote("RequestSellGear").OnServerEvent:Connect(onSellGear)
 	Net.remote("RequestSetUp").OnServerEvent:Connect(onSetUp)
 end
 

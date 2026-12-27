@@ -160,6 +160,7 @@ export type Archetype = {
 	sessionSeconds: number,
 	minReputation: number,
 	members: { Member }?, -- of a band, the one who speaks for it first; without: one client
+	several: boolean?, -- a band there are enough people for to come more than once at a time (clients/Queue)
 	base: string?, -- of a special band: the kind of client it plays like (clients/Bands)
 	-- Extra pay for a signal above the goal: a share per point, up to a limit (clients/Style).
 	overshoot: { perPoint: number, max: number }?,
