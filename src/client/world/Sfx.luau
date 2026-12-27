@@ -114,15 +114,15 @@ function Sfx.play(name: string, at: Vector3?, own: boolean?)
 		s.RollOffMinDistance = cue.near or NEAR
 	end
 	local take = takeOf(name)
-	local speed = 1 + (math.random() * 2 - 1) * cue.pitch
+	local speed = (cue.speed or 1) * (1 + (math.random() * 2 - 1) * cue.pitch)
 	player.turn += 1
 	local turn = player.turn
 	s:Stop()
 	s.PlaybackSpeed = speed
 	s.Volume = config.volume * cue.volume
-	s.TimePosition = math.max(0, take.at - LEAD)
+	s.TimePosition = math.max(0, take.at - LEAD * speed)
 	s:Play()
-	task.delay((LEAD + take.length + TAIL) / speed, function()
+	task.delay(LEAD + (take.length + TAIL) / speed, function()
 		if player.turn == turn then
 			s:Stop()
 		end
