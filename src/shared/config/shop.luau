@@ -75,7 +75,7 @@ local shop: { Types.ShopItem } = {
 		id = "buy_drum_kit",
 		kind = "device",
 		refId = "drum_kit",
-		baseCost = 3000,
+		baseCost = 2200,
 		growth = 1.3,
 		minReputation = 150,
 	},
@@ -83,7 +83,7 @@ local shop: { Types.ShopItem } = {
 		id = "buy_bass",
 		kind = "device",
 		refId = "bass",
-		baseCost = 1000,
+		baseCost = 800,
 		growth = 1.25,
 		minReputation = 150,
 	},
@@ -99,7 +99,7 @@ local shop: { Types.ShopItem } = {
 		id = "buy_mixer_8ch",
 		kind = "device",
 		refId = "mixer_8ch",
-		baseCost = 3500,
+		baseCost = 2400,
 		growth = 1.3,
 		minReputation = 150,
 	},
@@ -159,7 +159,7 @@ local shop: { Types.ShopItem } = {
 		refId = "monitor",
 		baseCost = 20000,
 		growth = 1.25,
-		minReputation = 700,
+		minReputation = 550,
 	},
 	{
 		id = "buy_mixer_16ch",
@@ -167,7 +167,7 @@ local shop: { Types.ShopItem } = {
 		refId = "mixer_16ch",
 		baseCost = 120000,
 		growth = 1.3,
-		minReputation = 700,
+		minReputation = 550,
 	},
 	{
 		id = "buy_backing_player",
@@ -175,7 +175,7 @@ local shop: { Types.ShopItem } = {
 		refId = "backing_player",
 		baseCost = 16000,
 		growth = 1.25,
-		minReputation = 700,
+		minReputation = 550,
 	},
 	{
 		id = "buy_patch_panel",
@@ -233,7 +233,7 @@ local shop: { Types.ShopItem } = {
 		refId = "bass_trap",
 		baseCost = 14000,
 		growth = 1.15,
-		minReputation = 700,
+		minReputation = 550,
 	},
 	{
 		id = "buy_diffuser",
@@ -241,7 +241,7 @@ local shop: { Types.ShopItem } = {
 		refId = "diffuser",
 		baseCost = 12000,
 		growth = 1.15,
-		minReputation = 700,
+		minReputation = 550,
 	},
 }
 

@@ -213,7 +213,7 @@ local archetypes: { Types.Archetype } = {
 		environmentTarget = 8,
 		basePay = 650,
 		sessionSeconds = 20,
-		minReputation = 700,
+		minReputation = 550,
 		members = {
 			{ at = "mic_dynamic", npcs = { "c38" } },
 			{ at = "mic_dynamic", npcs = { "c39" } },

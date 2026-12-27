@@ -136,12 +136,16 @@ local ROUTE = {
 		name = "Recording Studio: for a pop group",
 		studio = "recording_studio",
 		for_ = "pop_group",
+		buy = Needs.recipe(Bands.directory.pop_group), -- what the HUD asks for (D71)
+	},
+	{
+		name = "Recording Studio: better gear",
+		studio = "recording_studio",
+		for_ = "pop_group",
 		buy = {
 			"mixer_16ch",
 			"monitor",
 			"power_strip_6",
-			"keyboard",
-			"backing_player",
 			"mic_broadcast",
 			"mic_broadcast",
 			"mic_broadcast",
