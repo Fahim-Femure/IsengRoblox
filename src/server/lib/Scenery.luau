@@ -13,6 +13,7 @@ local plotConfig = require(Shared:WaitForChild("config"):WaitForChild("plot") ::
 local storeConfig = require(Shared:WaitForChild("config"):WaitForChild("store") :: ModuleScript) :: any
 local town = require(Shared:WaitForChild("config"):WaitForChild("town") :: ModuleScript) :: any
 
+local ChartBoard = require(script.Parent:WaitForChild("ChartBoard") :: ModuleScript) :: any
 local EncoreHall = require(script.Parent:WaitForChild("EncoreHall") :: ModuleScript) :: any
 local Fence = require(script.Parent:WaitForChild("Fence") :: ModuleScript) :: any
 local Kit = require(script.Parent:WaitForChild("Kit") :: ModuleScript) :: any
@@ -314,9 +315,13 @@ local function buildPark()
 	local west, east = STREET_START + 30, STREET_END - 44
 	local clearOf = plotConfig.street.hall + 12
 	local benches, hedges, pots = kitAt("Bench", GROUND), kitAt("Hedge", GROUND), kitAt("Pot", GROUND)
-	local post = plotConfig.street.post
 	local function free(x0: number, x1: number): boolean
-		return x1 < post.x - post.half - 3 or x0 > post.x + post.half + 3
+		for _, place in { plotConfig.street.post, plotConfig.street.charts } do
+			if x1 >= place.x - place.half - 3 and x0 <= place.x + place.half + 3 then
+				return false
+			end
+		end
+		return true
 	end
 	local n = 0
 	for x = west + 14, east - 14, 38 do
@@ -596,6 +601,7 @@ function Scenery.build(parent: Instance)
 	buildPark()
 	EncoreHall.build(folder)
 	TradingPost.build(folder)
+	ChartBoard.build(folder)
 	buildStations()
 	buildGardens()
 	Fence.build(WEST, STREET_END, EDGE, folder)

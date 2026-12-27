@@ -37,7 +37,7 @@ Perkiraan ukuran plot: **±120 × 100 stud**. Denah harus memastikan:
 |---|---|---|
 | Jalan utama | menghubungkan 6 plot; jalur kedatangan klien NPC (halte, mobil van band) | M1 |
 | Plaza spawn | titik masuk server, papan petunjuk ke plot | M1 |
-| Papan leaderboard | pendapatan mingguan, "Koleksi dengan valuasi tertinggi" (GDD 16.4) | M5 |
+| Papan peringkat (D71) | kaset raksasa di taman tengah, x -62, panjang 26: sisi A "Koleksi dengan valuasi tertinggi" (GDD 16.4), sisi B sesi terbanyak minggu ini | M5, sudah dibangun |
 | Trading Post (D68) | tempat bertemu untuk trading (GDD 16.3): di taman tengah, x 62, panjang 37, lebar 17 | M5, sudah dibangun |
 | Panggung kedatangan band istimewa | momen dramatis saat band Rare/Epic/Legendary/Mythical datang (efek per grade, D17) | M5 (ditunda dari M3, D47) |
 

@@ -2,7 +2,9 @@
 -- Player save data, version 11 (GDD 4.3, 12.3, 16.3, D35, D36, D38, D47, D54, D56, D57, D63, D71). `template()` is a fresh player; `migrate(raw)` turns
 -- whatever the data store returned into valid current data, or refuses data from a newer version
 -- so an older server never overwrites it.
+local Achievements = require("../collection/Achievements")
 local Cases = require("../cases/Cases")
+local Charts = require("../collection/Charts")
 local City = require("../city/City")
 local Collection = require("../collection/Collection")
 local Encore = require("../clients/Encore")
@@ -59,6 +61,8 @@ export type Data = {
 	roof: boolean, -- whether they want to see roofs on their studios (version 9)
 	trades: Swap.State, -- with other players: what is held right now, and today's share (version 10)
 	regulars: Regulars.State, -- who comes back because they liked it here, in this city (version 11)
+	achieved: Achievements.State, -- what they can be proud of (version 11)
+	week: Charts.Week, -- sessions this week, for the board in the park (version 11)
 }
 
 local CURRENT_VERSION = 11
@@ -94,6 +98,8 @@ function Schema.template(): Data
 		roof = true,
 		trades = Swap.new(),
 		regulars = Regulars.new(),
+		achieved = Achievements.new(),
+		week = Charts.new(),
 	}
 end
 
@@ -264,6 +270,8 @@ function Schema.migrate(raw: any): (Data?, string?)
 		roof = raw.roof ~= false,
 		trades = Swap.restore(raw.trades),
 		regulars = Regulars.restore(raw.regulars),
+		achieved = Achievements.restore(raw.achieved),
+		week = Charts.restore(raw.week),
 	}
 
 	local inv = raw.inventory

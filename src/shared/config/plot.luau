@@ -17,6 +17,7 @@ local plot = {
 		park = 19,
 		hall = 18,
 		post = { x = 62, half = 18.4 }, -- the Trading Post beside it (lib/TradingPost): its middle, and half its length
+		charts = { x = -62, half = 13 }, -- the cassette with the charts on the other side (lib/ChartBoard)
 	},
 	middle = MIDDLE,
 	-- Zones: position = x, z of the front-left corner; size = x, z.
