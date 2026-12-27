@@ -18,7 +18,7 @@ local function client(takes, id)
 			volume = 0.5,
 			cues = {
 				click = { volume = 1, pitch = 0, apart = 0.05 },
-				land = { volume = 0.8, pitch = 0.1, apart = 0.05 },
+				land = { volume = 0.8, pitch = 0.1, apart = 0.05, near = 40 },
 			},
 		},
 	})
@@ -32,6 +32,9 @@ local function client(takes, id)
 	env.services.Workspace = world
 	local real = roblox.Instance.new
 	local Sfx = env.require("client/world/Sfx")
+	Sfx.ears = function() -- no camera, and nobody there
+		return nil, nil
+	end
 	Sfx.newSound = function(parent)
 		local s = { parent = parent, plays = {}, IsLoaded = true, playing = false }
 		function s.Play(self)
@@ -194,7 +197,12 @@ return function(T)
 			c.Sfx.play("click")
 			local p = c.plays()
 			T.eq(#p, 1)
-			T.eq(p[1].at, 1)
+			T.near(
+				p[1].at,
+				0.97,
+				1e-6,
+				"a little early: Roblox swallows the first moment of a player used again"
+			)
 			T.near(p[1].volume, 0.5)
 			T.truthy(p[1].sound.playing)
 			c.pass(0.25)
@@ -277,6 +285,54 @@ return function(T)
 			T.eq(part.Transparency, 1)
 			T.near(part.CFrame.Position.Y, 5)
 		end)
+
+		T.it(
+			"what goes up is heard as far as the player stands from it, however high the camera is",
+			function()
+				local V = roblox.Vector3.new
+				local c = client(TAKES)
+				c.Sfx.ears = function()
+					return V(0, 300, 0), V(30, 0, 0)
+				end
+				c.Sfx.play("land", V(0, 0, 0))
+				local s = c.plays()[1].sound
+				T.near((s.parent.CFrame.Position - V(0, 300, 0)).Magnitude, 30, 1e-3)
+				T.near(s.parent.CFrame.Position.X, 0, 1e-3, "still from the same side")
+				T.eq(s.RollOffMinDistance, 40, "a building carries further than a plug")
+			end
+		)
+
+		T.it("next to the camera, and far from both, it stays where it is", function()
+			local V = roblox.Vector3.new
+			T.eq(Cues.heardAt(V(5, 0, 0), V(0, 0, 0), V(50, 0, 0)), V(5, 0, 0))
+			T.eq(
+				Cues.heardAt(V(500, 0, 0), V(0, 0, 0), V(0, 0, 0)),
+				V(500, 0, 0),
+				"the neighbours are not heard"
+			)
+			T.eq(Cues.heardAt(V(5, 0, 0), nil, V(5, 0, 0)), V(5, 0, 0))
+			T.eq(Cues.heardAt(V(5, 0, 0), V(9, 0, 0), nil), V(5, 0, 0))
+			T.eq(Cues.heardAt(V(5, 0, 0), V(5, 0, 0), V(5, 0, 0)), V(5, 0, 0))
+		end)
+
+		T.it(
+			"what is the player's own is heard from the other end of the plot too, 400 studs away",
+			function()
+				local V = roblox.Vector3.new
+				local c = client(TAKES)
+				c.Sfx.ears = function()
+					return V(0, 0, 0), V(0, 0, 0)
+				end
+				c.Sfx.play("land", V(400, 0, 0), true)
+				T.near(c.plays()[1].sound.parent.CFrame.Position.X, 30, 1e-3)
+				c.pass(2)
+				c.Sfx.play("land", V(12, 0, 0), true)
+				T.near(c.made[10].parent.CFrame.Position.X, 12, 1e-3, "near by it comes from where it is")
+				c.pass(2)
+				c.Sfx.play("land", V(400, 0, 0))
+				T.near(c.made[11].parent.CFrame.Position.X, 400, 1e-3, "not what is somebody else's")
+			end
+		)
 
 		T.it("is silent without a sheet, and for a sound that is not on it", function()
 			local c = client(TAKES, 0)
@@ -400,18 +456,18 @@ return function(T)
 
 	T.describe("Building", function()
 		-- What a client hears while a studio goes up. `has`: whether there is a sheet.
-		local function heardWhile(has)
+		local function heardWhile(has, owner)
 			local heard = {}
 			local env = Offline.new({
 				Sfx = {
 					has = function()
 						return has
 					end,
-					play = function(name, at)
-						table.insert(heard, { name = name, at = at })
+					play = function(name, at, own)
+						table.insert(heard, { name = name, at = at, own = own })
 					end,
 				},
-			})
+			}, { Players = { LocalPlayer = { UserId = 7 } } })
 			local later = {}
 			env.task.delay = function(_, call)
 				table.insert(later, call)
@@ -422,7 +478,10 @@ return function(T)
 			plots.Parent = world
 			local studios = roblox.Instance.new("Folder")
 			studios.Name = "Studios"
-			studios.Parent = plots
+			local lot = roblox.Instance.new("Folder")
+			lot:SetAttribute("OwnerUserId", owner)
+			lot.Parent = plots
+			studios.Parent = lot
 			local studio = roblox.Instance.new("Folder")
 			studio:SetAttribute("Born", 1000)
 			studio.Parent = studios
@@ -451,6 +510,12 @@ return function(T)
 			T.eq(heard[2].name, "land")
 			T.near(heard[2].at.X, 7)
 			T.eq(old, 0)
+		end)
+
+		T.it("knows whether the studio is the player's own", function()
+			T.eq(heardWhile(true, 7)[1].own, true)
+			T.eq(heardWhile(true, 8)[1].own, false)
+			T.eq(heardWhile(true)[1].own, false)
 		end)
 
 		T.it("keeps the thud of before as long as there is no sheet", function()

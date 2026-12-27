@@ -6,13 +6,19 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
-local shared = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("config")
-local config = require(shared:WaitForChild("sounds") :: ModuleScript) :: any
-local sheet = require(shared:WaitForChild("soundSheet") :: ModuleScript) :: any
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Cues = require(Shared:WaitForChild("sound"):WaitForChild("Cues") :: ModuleScript) :: any
+local config = require(Shared:WaitForChild("config"):WaitForChild("sounds") :: ModuleScript) :: any
+local sheet = require(Shared:WaitForChild("config"):WaitForChild("soundSheet") :: ModuleScript) :: any
 
 local SCREEN, WORLD = 8, 8 -- sounds at the same time
+-- Roblox swallows the first 10 to 20 ms when a player that has played before jumps to another place (measured in Studio on
+-- 2026-12-27): all of a click. So it begins this much earlier, in the silence before the sound.
+local LEAD = 0.03
 local TAIL = 0.2 -- seconds of the silence behind a sound: it may begin a little late. The sheet has 0.5
 local NEAR, FAR = 14, 160 -- studs: from where on a sound in the world gets quieter, and where it is gone
+
+local OWN = 30 -- studs: what is the player's own never sounds farther away. A plot is 400 wide
 
 type Player = { sound: any, part: BasePart?, turn: number }
 
@@ -32,6 +38,14 @@ function Sfx.newSound(parent: Instance): any
 	s.RollOffMaxDistance = FAR
 	s.Parent = parent
 	return s
+end
+
+-- Where the camera is, and the player.
+function Sfx.ears(): (Vector3?, Vector3?)
+	local camera = Workspace.CurrentCamera
+	local character = Players.LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if camera then camera.CFrame.Position else nil, if root then (root :: BasePart).Position else nil
 end
 
 local function make()
@@ -75,8 +89,8 @@ local function takeOf(name: string): { at: number, length: number }
 	return takes[i]
 end
 
--- `at`: where in the world; without it the sound is simply there.
-function Sfx.play(name: string, at: Vector3?)
+-- `at`: where in the world; without it the sound is simply there. `own`: it is about something of this player.
+function Sfx.play(name: string, at: Vector3?, own: boolean?)
 	local cue = config.cues[name]
 	if not cue or not Sfx.has(name) then
 		return
@@ -95,7 +109,9 @@ function Sfx.play(name: string, at: Vector3?)
 	end
 	lastTime[name] = now
 	if at and player.part then
-		player.part.CFrame = CFrame.new(at)
+		local camera, me = Sfx.ears()
+		player.part.CFrame = CFrame.new(Cues.heardAt(at, camera, me, if own then OWN else nil))
+		s.RollOffMinDistance = cue.near or NEAR
 	end
 	local take = takeOf(name)
 	local speed = 1 + (math.random() * 2 - 1) * cue.pitch
@@ -104,9 +120,9 @@ function Sfx.play(name: string, at: Vector3?)
 	s:Stop()
 	s.PlaybackSpeed = speed
 	s.Volume = config.volume * cue.volume
-	s.TimePosition = take.at
+	s.TimePosition = math.max(0, take.at - LEAD)
 	s:Play()
-	task.delay((take.length + TAIL) / speed, function()
+	task.delay((LEAD + take.length + TAIL) / speed, function()
 		if player.turn == turn then
 			s:Stop()
 		end

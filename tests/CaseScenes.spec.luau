@@ -933,6 +933,48 @@ return function(T)
 			T.eq(find(c.gui, "CaseScene").Black.Visible, false)
 		end)
 
+		-- The close-up of a studio is open when the case arrives.
+		local function closeUp(c)
+			local WireCamera = c.env.require("client/world/WireCamera")
+			local floor = roblox.Instance.new("Part")
+			floor.Parent = roblox.Instance.new("Folder")
+			WireCamera.open(floor, function()
+				return { roblox.Vector3.new() }
+			end, function()
+				return { left = 0, top = 0, right = 800, bottom = 400 }
+			end)
+			return WireCamera
+		end
+
+		T.it("is seen from the close-up of a studio too, which goes on afterwards", function()
+			local c = client()
+			local WireCamera = closeUp(c)
+			local _, CaseScene = play(c, "forgefire", function(seen)
+				if seen.started then
+					WireCamera.update(0.05) -- runs after the scene has set the camera
+					T.truthy(c.camera.CFrame.Y > 2900, "it looks at the set")
+				end
+			end)
+			CaseScene.rest()
+			for _ = 1, 20 do
+				c.pass(0.05)
+			end
+			T.eq(c.camera.CameraType.Name, "Scriptable", "the close-up has it again")
+			T.eq(c.env.require("client/world/Modes").scene, false)
+		end)
+
+		T.it("does not leave the camera stuck when the close-up was closed meanwhile", function()
+			local c = client()
+			local WireCamera = closeUp(c)
+			local _, CaseScene = play(c, "forgefire")
+			WireCamera.close()
+			CaseScene.rest()
+			for _ = 1, 20 do
+				c.pass(0.05)
+			end
+			T.eq(c.camera.CameraType.Name, "Custom")
+		end)
+
 		T.it("does not turn on a screen that was off before", function()
 			local c = client()
 			c.hud.Enabled = false

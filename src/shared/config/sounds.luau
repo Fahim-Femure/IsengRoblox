@@ -1,11 +1,11 @@
 --!strict
 -- How loud the sounds of the game are (PLAN_SUARA.md). `volume` of a cue: next to the others; `pitch`: how much faster or
 -- slower it may be played, so that a sound that is often heard is never quite the same; `apart`: seconds within which
--- it is not played again.
-export type Cue = { volume: number, pitch: number, apart: number }
+-- it is not played again; `near`: studs up to which it is at its loudest in the world, if not those of world/Sfx.
+export type Cue = { volume: number, pitch: number, apart: number, near: number? }
 
-local function cue(volume: number, pitch: number?, apart: number?): Cue
-	return { volume = volume, pitch = pitch or 0.03, apart = apart or 0.08 }
+local function cue(volume: number, pitch: number?, apart: number?, near: number?): Cue
+	return { volume = volume, pitch = pitch or 0.03, apart = apart or 0.08, near = near }
 end
 
 return {
@@ -21,18 +21,18 @@ return {
 		-- Cash
 		buy = cue(0.9, 0.04),
 		sell = cue(0.9, 0.04),
-		paid = cue(1, 0.05),
+		paid = cue(1, 0.05, nil, 20),
 		reward = cue(1, 0, 0.3),
 		upgrade = cue(0.9, 0.02),
 		hire = cue(0.8, 0.02),
 		rare = cue(1, 0, 0.3),
 		robux = cue(1, 0, 0.3),
 		-- Building
-		rise = cue(1, 0.05, 0.2),
-		land = cue(1.2, 0.05, 0.2),
+		rise = cue(1, 0.05, 0.2, 45),
+		land = cue(1.2, 0.05, 0.2, 45),
 		place = cue(0.8, 0.08),
 		lift = cue(0.6, 0.06),
-		leave = cue(0.9, 0.04, 0.2),
+		leave = cue(0.9, 0.04, 0.2, 45),
 		-- Cables
 		grab = cue(0.5, 0.06),
 		plug = cue(0.9, 0.05),

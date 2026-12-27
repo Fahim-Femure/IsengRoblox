@@ -19,6 +19,8 @@ local caseConfig = require(Shared:WaitForChild("config"):WaitForChild("cases") :
 
 local CaseSet = require(script.Parent:WaitForChild("CaseSet") :: ModuleScript) :: any
 local CaseSound = require(script.Parent:WaitForChild("CaseSound") :: ModuleScript) :: any
+local Modes = require(script.Parent:WaitForChild("Modes") :: ModuleScript) :: any
+local WireCamera = require(script.Parent:WaitForChild("WireCamera") :: ModuleScript) :: any
 local Taps = require(script.Parent.Parent:WaitForChild("ui"):WaitForChild("Taps") :: ModuleScript) :: any
 
 local STEP = 0.05 -- seconds between two looks at how far a scene is
@@ -198,6 +200,7 @@ end
 local function takeOver(): { camera: Camera, blur: any }
 	local camera = Workspace.CurrentCamera :: Camera
 	local undo: { () -> () } = {}
+	Modes.scene = true
 	table.insert(undo, change(camera, { CameraType = Enum.CameraType.Scriptable, FieldOfView = 40 }))
 	table.insert(
 		undo,
@@ -247,6 +250,10 @@ local function takeOver(): { camera: Camera, blur: any }
 		blur:Destroy()
 		for i = #undo, 1, -1 do
 			undo[i]()
+		end
+		Modes.scene = false
+		if camera.CameraType == Enum.CameraType.Scriptable and not WireCamera.isOpen() then
+			camera.CameraType = Enum.CameraType.Custom -- the close-up it belonged to was closed meanwhile
 		end
 	end
 	return { camera = camera, blur = blur }

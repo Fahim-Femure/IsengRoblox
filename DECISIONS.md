@@ -1355,4 +1355,9 @@ Pemilik: suara buka kotak kurang bagus dan kurang besar, dan bangun, transaksi, 
 4. **Yang ditolak hanya berbunyi sekali,** lewat pesannya di HUD.
 5. **Trek buka kotak versi 2** (nomor aset 96885334020641): dentuman, gembok, hembusan, kaca, api, petir, dan penonton diganti; melodi tetap. -9,8 LUFS (sebelumnya -12,4), dan volumenya di game 1 (sebelumnya 0,6).
 6. **Lisensi:** Stability AI Community License. Untuk pemakaian komersial pemilik perlu mendaftar di stability.ai/license sebelum game terbit. "Powered by Stability AI" ditulis di deskripsi game; lisensinya tidak jelas untuk game yang hanya memakai hasil suaranya.
-7. **Belum diuji:** semuanya di Studio dan di HP. Claude tidak bisa mendengar; yang diperiksa hanya grafik, keras, dan letaknya.
+7. **Diuji di Studio 27 Des 2026** (`tools/studio/play.py`, mencatat `PlaybackLoudness` setiap suara): membangun, membeli, kabel, klien, sesi, bayaran, teleport, dan buka kotak berbunyi. Empat cacat ditemukan dan diperbaiki:
+   - Roblox menelan 10 sampai 20 ms pertama kalau pemutar yang sama melompat lagi, jadi klik kedua dan seterusnya hilang. `Sfx` mulai 0,03 detik lebih awal, di bagian senyap.
+   - Gedung naik tanpa suara, karena kamera saat membangun lebih jauh dari batas dengar. Suara di dunia kini mengikuti jarak pemain kalau itu lebih dekat.
+   - Bayaran klien hilang di studio yang jauh, karena plot 400 studs lebarnya. Yang milik pemain sendiri tidak pernah terdengar lebih jauh dari 30 studs; milik tetangga tetap memudar.
+   - Kotak yang dibuka dari tampilan kabel hanya memperlihatkan kabelnya: `WireCamera` menimpa kamera animasi. Kini ia diam selama animasi (`Modes.scene`).
+8. **Belum diuji:** HP, trading antar dua pemain, menjual, dan bunyi pembelian Robux. Claude tidak bisa mendengar; enak atau tidaknya dinilai pemilik.

@@ -139,7 +139,7 @@ local function add(model: Instance)
 				remark, advice = nil, nil -- the first one is a success, and every step has its own words
 			end
 			PayText.show(head, cash, reputation, if typeof(remark) == "string" then remark else nil)
-			Sfx.play("paid", head.Position)
+			Sfx.play("paid", head.Position, true)
 			if advice then -- what would bring more, twice at most
 				HudController.hint("remark_" .. remark, advice)
 			end

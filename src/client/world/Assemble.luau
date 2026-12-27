@@ -3,6 +3,7 @@
 -- Assembly has the timing). The server marks new sections with `Born`, its own time, and moves what goes into the
 -- folder "Leaving" (lib/PlotBuilder). Only on this screen: the parts are where they belong for the server at once.
 local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -10,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 local Assembly = require(
 	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("plot"):WaitForChild("Assembly") :: ModuleScript
 ) :: any
+local Modes = require(script.Parent:WaitForChild("Modes") :: ModuleScript) :: any
 local Sfx = require(script.Parent:WaitForChild("Sfx") :: ModuleScript) :: any
 
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
@@ -35,8 +37,21 @@ function Assemble.isBusy(root: Instance): boolean
 	return jobs[root] ~= nil
 end
 
--- Dust where something large meets the ground, and the sound of it (sound/Cues).
-local function dust(cf: CFrame, size: Vector3, puffs: number, cue: string)
+-- Whether it stands on the plot of this player.
+local function isOwn(inst: Instance): boolean
+	local at: Instance? = inst
+	while at do
+		local owner = at:GetAttribute("OwnerUserId")
+		if owner ~= nil then
+			return owner == Players.LocalPlayer.UserId
+		end
+		at = at.Parent
+	end
+	return false
+end
+
+-- Dust where something large meets the ground, and the sound of it (sound/Cues). `own`: it is this player's.
+local function dust(cf: CFrame, size: Vector3, puffs: number, cue: string, own: boolean)
 	local part = Instance.new("Part")
 	part.Name = "Dust"
 	part.Anchored = true
@@ -66,7 +81,7 @@ local function dust(cf: CFrame, size: Vector3, puffs: number, cue: string)
 	part.Parent = Workspace
 	cloud:Emit(puffs)
 	if Sfx.has(cue) then
-		Sfx.play(cue, cf.Position)
+		Sfx.play(cue, cf.Position, own)
 	else
 		local thud = Instance.new("Sound")
 		thud.SoundId = THUD
@@ -196,16 +211,22 @@ local function adopt(part: Instance, plots: Instance)
 	table.insert(job.pieces, piece)
 	put(piece, os.clock() - job.began)
 	if kind == "studio" and part.Name == "StudioFloor" then
-		dust(home, part.Size, PUFFS, "rise")
+		dust(home, part.Size, PUFFS, "rise", isOwn(part))
 		task.delay(Assembly.length("studio") - 0.6, function()
 			if part.Parent then
-				dust(home, part.Size, PUFFS, "land")
+				dust(home, part.Size, PUFFS, "land", isOwn(part))
 			end
 		end)
 	elseif kind == "item" and isFirst then
 		task.delay(0.3, function()
 			if part.Parent then
-				dust(home - Vector3.new(0, home.Position.Y - 0.8, 0), Vector3.new(1, 0, 1), 4, "place")
+				dust(
+					home - Vector3.new(0, home.Position.Y - 0.8, 0),
+					Vector3.new(1, 0, 1),
+					4,
+					"place",
+					isOwn(part)
+				)
 			end
 		end)
 	end
@@ -235,7 +256,8 @@ local function dismiss(part: Instance, leaving: Instance)
 		turn = Assembly.turn(home.X, home.Z),
 	})
 	if part.Name == "StudioFloor" then
-		dust(home, part.Size, PUFFS, "leave")
+		-- What leaves has no owner any more. Whoever is planning their own plot has just taken it away.
+		dust(home, part.Size, PUFFS, "leave", Modes.building)
 	end
 end
 

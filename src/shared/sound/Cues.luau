@@ -141,6 +141,17 @@ function Cues.tutorial(before: any?, after: any?): string?
 	return if after.index > before.index then "step" else nil
 end
 
+-- Where a sound of the world is played. While somebody builds, the camera is high above the plot, out of earshot: it is
+-- heard from the same side, but as far as the player stands from it when that is nearer. `most`: never farther than that.
+function Cues.heardAt(at: any, camera: any?, player: any?, most: number?): any
+	if not camera then
+		return at
+	end
+	local far = (at - camera).Magnitude
+	local near = math.min(far, if player then (at - player).Magnitude else far, most or far)
+	return if near < far then camera + (at - camera) * (near / far) else at
+end
+
 -- By the kind of a message on the HUD. Good news has a sound of its own already.
 function Cues.message(kind: string): string?
 	return if kind == "error" then "wrong" elseif kind == "warn" then "warn" else nil

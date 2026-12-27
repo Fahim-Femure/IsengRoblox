@@ -9,6 +9,8 @@ local FitView = require(
 	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ui"):WaitForChild("FitView") :: ModuleScript
 ) :: any
 
+local Modes = require(script.Parent:WaitForChild("Modes") :: ModuleScript) :: any
+
 local PITCH = math.rad(56) -- steep enough to see the ports behind a mic stand
 local PITCH_MIN, PITCH_MAX = math.rad(32), math.rad(86)
 local TURN = 0.0065 -- radians per pixel of drag
@@ -153,7 +155,7 @@ end
 
 function WireCamera.update(dt: number)
 	local camera = Workspace.CurrentCamera
-	if not (open and camera and floor.Parent) then
+	if Modes.scene or not (open and camera and floor.Parent) then
 		return
 	end
 	local target = goal(camera)
