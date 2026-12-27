@@ -51,6 +51,7 @@ export type SavedConnection = { from: Types.PortRef, to: Types.PortRef, cableId:
 export type ActionError =
 	"UNKNOWN_ITEM"
 	| "LOCKED"
+	| "OTHER_CITY"
 	| "ALREADY_OWNED"
 	| "NOT_ENOUGH_CASH"
 	| "SAVE_FOR_FIRST_CLIENT"
@@ -135,7 +136,9 @@ function Actions.price(data: any, ctx: Context, shopItemId: string, count: numbe
 	if not item then
 		return nil, "UNKNOWN_ITEM"
 	end
-	if data.reputation < item.minReputation then
+	if item.city and item.city ~= data.city.id then
+		return nil, "OTHER_CITY"
+	elseif data.reputation < item.minReputation then
 		return nil, "LOCKED"
 	end
 	if item.kind == "cable" then

@@ -31,8 +31,8 @@ export type Queue = {
 -- What decides who comes next. `force`: this archetype, for the tutorial. `gap`: seconds from one arrival
 -- to the next, instead of the one for a single studio. `servable`: the archetypes the player has the gear
 -- for; the line is never full of clients who have to be sent away: if nobody in it can be served, the next
--- one can. `playing`: the ones in a studio now (Queue.others). `drawn`: the ones who like a studio's style;
--- they come `draw` times as often. `extra`: places in the line on top of the usual ones.
+-- one can. `playing`: the ones in a studio now (Queue.others). `drawn`: the ones who like a studio's style or the city;
+-- they come `draw` times as often once they can be served. `extra`: places in the line on top of the usual ones.
 export type Options = {
 	extra: number?,
 	force: string?,
@@ -155,11 +155,13 @@ end
 local function tickets(
 	pool: { Types.Archetype },
 	drawn: { [string]: boolean },
-	draw: number
+	draw: number,
+	servable: { [string]: boolean }?
 ): { Types.Archetype }
 	local list = {}
 	for _, archetype in pool do
-		for _ = 1, if drawn[archetype.id] then draw else 1 do
+		local likely = drawn[archetype.id] and (servable == nil or servable[archetype.id])
+		for _ = 1, if likely then draw else 1 do
 			table.insert(list, archetype)
 		end
 	end
@@ -197,7 +199,7 @@ function Queue.tick(
 			force = nil
 		else
 			local from = if servable then Queue.choices(line, pool, servable) else pool
-			from = tickets(Queue.others(line, from, o.playing or {}), o.drawn or {}, o.draw or 1)
+			from = tickets(Queue.others(line, from, o.playing or {}), o.drawn or {}, o.draw or 1, servable)
 			local pick = math.floor(nextRandom(q) * #from) + 1
 			archetypeId = from[math.min(pick, #from)].id
 		end

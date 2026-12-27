@@ -16,7 +16,7 @@ local out = process.args[1] or "."
 for i = 2, #process.args do
 	local kind = process.args[i]
 	local world = roblox.Instance.new("Folder")
-	for n, level in { "club", "stage", "hall", "arena", "headliner" } do
+	for n, level in { "club", "stage", "hall", "arena", "headliner", "city" } do
 		if Instruments.has(kind .. "_" .. level) then
 			local at = roblox.CFrame.new(-(n - 3) * 6.4, 0, 0) * roblox.CFrame.Angles(0, math.rad(24), 0)
 			Instruments.build(kind .. "_" .. level, at, 1, world)

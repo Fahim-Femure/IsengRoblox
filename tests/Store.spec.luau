@@ -124,7 +124,7 @@ return function(T)
 	end)
 
 	T.describe("The Instrument Hall", function()
-		T.it("has a place for all fifty, inside its walls, off the way along the right side", function()
+		T.it("has a place for all of them, inside its walls, off the way along the right side", function()
 			local hall, n = store.hall, 0
 			for _, entry in eachItem() do
 				local item = entry.item
@@ -136,8 +136,8 @@ return function(T)
 					T.truthy(item.at[3] > hall.z0 and item.at[3] < hall.z1, item.id)
 				end
 			end
-			T.eq(n, 50)
-			T.eq(#store.signs, 13)
+			T.eq(n, 50 + 4)
+			T.eq(#store.signs, 14)
 			for _, sign in store.signs do
 				T.truthy(sign.at[1] - sign.width / 2 > hall.x0 + 1, sign.name)
 			end

@@ -9,7 +9,7 @@ local sections: { Section } = {
 		name = "Instruments",
 		icon = "guitar",
 		accent = "#B9844F",
-		store = { "guitars", "drums", "keys", "winds" },
+		store = { "guitars", "drums", "keys", "winds", "cities" },
 	},
 	{ id = "microphones", name = "Mics", icon = "mic", accent = "#2E8C86", store = { "microphones" } },
 	{ id = "mixers", name = "Mixers & Amps", icon = "mixer", accent = "#7A75B0", store = { "mixers" } },

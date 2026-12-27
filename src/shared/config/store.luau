@@ -465,6 +465,60 @@ local sections: { Section } = {
 		icon = "sax",
 		items = {},
 	},
+	{
+		-- One instrument from every city, for all to see and only for those who live there (D71).
+		id = "cities",
+		name = "City Specials",
+		zones = {},
+		accent = "#7A75B0",
+		icon = "tour",
+		items = {
+			{
+				id = "organ_city",
+				shop = "buy_organ_city",
+				ref = "organ_city",
+				name = instruments.kindOf.organ.name,
+				use = instruments.kindOf.organ.use,
+				at = { 0, 0, 0 }, -- see `hall`
+				turn = 0,
+				scale = 0.74,
+				kind = "organ",
+			},
+			{
+				id = "vibes_city",
+				shop = "buy_vibes_city",
+				ref = "vibes_city",
+				name = instruments.kindOf.vibes.name,
+				use = instruments.kindOf.vibes.use,
+				at = { 0, 0, 0 }, -- see `hall`
+				turn = 0,
+				scale = 0.74,
+				kind = "vibes",
+			},
+			{
+				id = "theremin_city",
+				shop = "buy_theremin_city",
+				ref = "theremin_city",
+				name = instruments.kindOf.theremin.name,
+				use = instruments.kindOf.theremin.use,
+				at = { 0, 0, 0 }, -- see `hall`
+				turn = 0,
+				scale = 0.74,
+				kind = "theremin",
+			},
+			{
+				id = "keytar_city",
+				shop = "buy_keytar_city",
+				ref = "keytar_city",
+				name = instruments.kindOf.keytar.name,
+				use = instruments.kindOf.keytar.use,
+				at = { 0, 0, 0 }, -- see `hall`
+				turn = 0,
+				scale = 0.74,
+				kind = "keytar",
+			},
+		},
+	},
 }
 
 -- The Instrument Hall: rows from the front to the back, each made of blocks from the left. `wide`: studs for each item.
@@ -550,6 +604,13 @@ local hall: { x0: number, x1: number, z0: number, z1: number, height: number, ro
 			z = 120,
 			blocks = {
 				{ section = "drums", kind = "drums", wide = 7.9, name = "Drum Kits", icon = "drums" },
+				{
+					section = "cities",
+					first = { "organ_city", "vibes_city", "theremin_city", "keytar_city" },
+					wide = 4.4,
+					name = "City Specials",
+					icon = "tour",
+				},
 			},
 		},
 	},

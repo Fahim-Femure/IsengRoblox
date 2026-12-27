@@ -43,37 +43,44 @@ end
 
 return function(T)
 	T.describe("Instruments for Cash", function()
-		T.it("fifty of eleven kinds, each level dearer and better than the one before", function()
-			T.eq(#instruments.list, 50)
-			T.eq(#instruments.kinds, 11)
-			local names = {}
-			for _, item in instruments.list do
-				T.falsy(names[item.name], item.name .. " twice")
-				names[item.name] = true
-			end
-			for _, kind in instruments.kinds do
-				local list = levelsOf(kind)
-				T.eq(#list, if kind.base == nil or #list == 5 then 5 else 4, kind.id)
-				local price, rent, quality = 0, 0, 0
-				if kind.base then
-					local base = catalog.devices[kind.base]
-					rent, quality = base.rent, base.qualityFactor
-					for _, entry in shop do
-						price = if entry.refId == kind.base then entry.baseCost else price
+		T.it(
+			"fifty of eleven kinds, each level dearer and better than the one before, and one from every city",
+			function()
+				T.eq(#instruments.list, 50 + 4)
+				T.eq(#instruments.kinds, 11 + 4)
+				local names = {}
+				for _, item in instruments.list do
+					T.falsy(names[item.name], item.name .. " twice")
+					names[item.name] = true
+				end
+				for _, kind in instruments.kinds do
+					local list = levelsOf(kind)
+					T.eq(
+						#list,
+						if kind.city then 1 elseif kind.base == nil or #list == 5 then 5 else 4,
+						kind.id
+					)
+					local price, rent, quality = 0, 0, 0
+					if kind.base then
+						local base = catalog.devices[kind.base]
+						rent, quality = base.rent, base.qualityFactor
+						for _, entry in shop do
+							price = if entry.refId == kind.base then entry.baseCost else price
+						end
+					end
+					for _, item in list do
+						local def = catalog.devices[item.id]
+						T.truthy(item.price > price, item.id .. " costs more")
+						T.truthy(def.rent > rent, item.id .. " brings more")
+						T.truthy(
+							def.qualityFactor > quality,
+							item.id .. " sounds better, so it is the one that is played"
+						)
+						price, rent, quality = item.price, def.rent, def.qualityFactor
 					end
 				end
-				for _, item in list do
-					local def = catalog.devices[item.id]
-					T.truthy(item.price > price, item.id .. " costs more")
-					T.truthy(def.rent > rent, item.id .. " brings more")
-					T.truthy(
-						def.qualityFactor > quality,
-						item.id .. " sounds better, so it is the one that is played"
-					)
-					price, rent, quality = item.price, def.rent, def.qualityFactor
-				end
 			end
-		end)
+		)
 
 		T.it("the prices and shares of the design", function()
 			local want = {
@@ -101,7 +108,7 @@ return function(T)
 					T.truthy(Catalog.fills(def, kind.base), item.id)
 					T.eq(#def.ports, #base.ports, item.id)
 					T.eq(def.powerDraw, base.powerDraw, item.id)
-				else
+				elseif not kind.city then
 					T.truthy(Catalog.fills(def, item.kind .. "_club"), item.id)
 				end
 			end
@@ -180,7 +187,7 @@ return function(T)
 				)
 				T.truthy(far.Z <= size[3] / 2 + 0.15, item.id .. " is deeper: " .. far.Z)
 			end
-			T.truthy(total < 5200, total .. " parts in all")
+			T.truthy(total < 5600, total .. " parts in all")
 		end)
 
 		T.it("have no glow at the two lowest levels, and some at the others", function()
@@ -190,7 +197,7 @@ return function(T)
 				for _, s in Instruments.shapes(item.id) do
 					lit = lit or s.material == neon
 				end
-				local step = instruments.step[item.level]
+				local step = instruments.step[item.level] or 0 / 0 -- those of a city are as they like
 				if step <= 2 then
 					T.falsy(lit, item.id)
 				elseif step == 3 or step == 4 then
@@ -202,7 +209,7 @@ return function(T)
 		T.it("the hall shows each of them once, on its plinth", function()
 			local StoreHall = env.require("client/world/StoreHall")
 			local spots = StoreHall.spots()
-			T.eq(#spots, 50)
+			T.eq(#spots, #instruments.list)
 			local folder = roblox.Instance.new("Folder")
 			for _, spot in spots do
 				if spot.item.id == "guitar_club" or spot.item.id == "drums_headliner" then

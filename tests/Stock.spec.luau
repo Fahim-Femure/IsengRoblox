@@ -130,6 +130,7 @@ return function(T)
 			for shopId, item in ctx.shop do
 				if item.kind ~= "cable" then
 					local data = rich()
+					data.city.id = item.city or data.city.id
 					local before = data.cash
 					local had = 0
 					for _, one in data.inventory.items do

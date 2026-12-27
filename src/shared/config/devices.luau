@@ -551,6 +551,20 @@ local devices: { Types.DeviceDef } = {
 local CLIP: { Types.PortDef } = {
 	{ id = "out", direction = "out", connector = "XLR", signalClass = "MIC", label = "Clip Mic" },
 }
+local GUITAR_PLUG: { Types.PortDef } = {
+	{
+		id = "out",
+		direction = "out",
+		connector = "TS_QUARTER",
+		signalClass = "INSTRUMENT",
+		label = "Out",
+	},
+}
+local LINE: { Types.PortDef } = {
+	{ id = "out", direction = "out", connector = "TRS_QUARTER", signalClass = "LINE", label = "Out" },
+	{ id = "power", direction = "in", connector = "POWER", signalClass = "POWER", label = "Power" },
+}
+local SOCKETS: { [string]: { Types.PortDef } } = { line = LINE, instrument = GUITAR_PLUG }
 local function byId(id: string?): Types.DeviceDef?
 	for _, def in devices do
 		if def.id == id then
@@ -581,9 +595,9 @@ for _, item in instruments.list do
 			qualityFactor = level.quality,
 			rent = level.rent,
 			channelsProvided = if base then base.channelsProvided else 1,
-			powerDraw = if base then base.powerDraw else 0,
+			powerDraw = if base then base.powerDraw else kind.power or 0,
 			standsFor = if #serves > 0 then serves else nil,
-			ports = if base then base.ports else CLIP,
+			ports = if base then base.ports else SOCKETS[kind.socket or ""] or CLIP,
 		} :: Types.DeviceDef
 	)
 end

@@ -1,4 +1,4 @@
-"""Turns the 50 instruments that are sold for Cash (D57) into plain Roblox parts.
+"""Turns the instruments that are sold for Cash (D57, and D71 for those of one city) into plain Roblox parts.
 
     blender -b --factory-startup --python art/blender/instruments/to_parts.py -- src/shared/ui/instruments [kind ...]
 
@@ -17,6 +17,7 @@ sys.path[:0] = [HERE, os.path.join(HERE, "..", "encore")]
 import lib
 import parts  # before the models: it replaces the shapes of lib
 
+import cities
 import keys
 import rest
 import strings
@@ -24,9 +25,9 @@ import strings
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 OUT, ONLY = ARGS[0], ARGS[1:]
 os.makedirs(OUT, exist_ok=True)
-LEVELS = ("club", "stage", "hall", "arena", "headliner")
+LEVELS = ("club", "stage", "hall", "arena", "headliner", "city")
 KINDS = {"guitar": strings, "acoustic": strings, "bass": strings, "violin": strings, "synth": keys, "beat": keys, "keys": keys,
-         "piano": keys, "drums": rest, "mic": rest, "sax": rest}
+         "piano": keys, "drums": rest, "mic": rest, "sax": rest, "organ": cities, "vibes": cities, "theremin": cities, "keytar": cities}
 
 
 def size_of(root):

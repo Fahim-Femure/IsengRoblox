@@ -221,6 +221,81 @@ local archetypes: { Types.Archetype } = {
 			{ at = "keyboard", npcs = { "c22" } },
 		},
 	},
+	-- One kind of client that only one city has, for the instrument that is only sold there (D71).
+	{
+		id = "organ_trio",
+		displayName = "Organ Trio",
+		items = {
+			{ defId = "drum_kit", weight = 1 },
+			{ defId = "organ_city", weight = 2 },
+			{ defId = "guitar_basic", weight = 1 },
+		},
+		targetSignal = 58,
+		environmentTarget = 4,
+		basePay = 230,
+		sessionSeconds = 20,
+		minReputation = 200,
+		city = "rock",
+		members = {
+			{ at = "organ_city", npcs = { "c44", "c45" } },
+			{ at = "drum_kit", npcs = { "c18", "c23" } },
+			{ at = "guitar_basic", npcs = { "c15", "c35" } },
+		},
+	},
+	{
+		id = "vibes_duo",
+		displayName = "Vibes Duo",
+		items = {
+			{ defId = "vibes_city", weight = 2 },
+			{ defId = "guitar_acoustic", weight = 1 },
+		},
+		targetSignal = 58,
+		environmentTarget = 3,
+		basePay = 150,
+		sessionSeconds = 20,
+		minReputation = 30,
+		city = "jazz",
+		members = {
+			{ at = "vibes_city", npcs = { "c46", "c47" } },
+			{ at = "guitar_acoustic", npcs = { "c42", "c02" } },
+		},
+	},
+	{
+		id = "theremin_duo",
+		displayName = "Theremin Duo",
+		items = {
+			{ defId = "theremin_city", weight = 2 },
+			{ defId = "controller", weight = 1 },
+		},
+		targetSignal = 58,
+		environmentTarget = 3,
+		basePay = 150,
+		sessionSeconds = 20,
+		minReputation = 30,
+		city = "electronic",
+		members = {
+			{ at = "theremin_city", npcs = { "c48", "c49" } },
+			{ at = "controller", npcs = { "c28", "c30" } },
+		},
+	},
+	{
+		id = "keytar_duo",
+		displayName = "Keytar Duo",
+		items = {
+			{ defId = "mic_dynamic", weight = 1 },
+			{ defId = "keytar_city", weight = 2 },
+		},
+		targetSignal = 58,
+		environmentTarget = 3,
+		basePay = 150,
+		sessionSeconds = 20,
+		minReputation = 30,
+		city = "pop",
+		members = {
+			{ at = "keytar_city", npcs = { "c50", "c51" } },
+			{ at = "mic_dynamic", npcs = { "c40", "c08" } },
+		},
+	},
 }
 
 return archetypes

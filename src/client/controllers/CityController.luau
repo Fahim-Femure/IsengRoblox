@@ -10,6 +10,8 @@ local cityFolder = Shared:WaitForChild("city")
 local City = require(cityFolder:WaitForChild("City") :: ModuleScript) :: any
 local CityText = require(cityFolder:WaitForChild("CityText") :: ModuleScript) :: any
 local config = require(Shared:WaitForChild("config"):WaitForChild("cities") :: ModuleScript) :: any
+local Stock = require(Shared:WaitForChild("studio"):WaitForChild("Stock") :: ModuleScript) :: any
+local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
 local economy = require(Shared:WaitForChild("config"):WaitForChild("economy") :: ModuleScript) :: any
 
 local ui = script.Parent.Parent:WaitForChild("ui")
@@ -102,6 +104,24 @@ local function move(cityId: string, request: (() -> ())?)
 	end
 end
 
+-- The client that only this city has, and what they play.
+local function ownRow(cityId: string, isHere: boolean): any?
+	local own = City.own(cityId)
+	if not own then
+		return nil
+	end
+	return {
+		text = "Only here: " .. own.displayName,
+		model = UiModels.speaker(own.id),
+		sub = string.format(
+			if isHere
+				then "They play the %s. The Music Store sells it to you as long as you live here."
+				else "They play the %s, which the Music Store only sells to people who live there.",
+			Stock.nameOf(City.sells(cityId) or "")
+		),
+	}
+end
+
 local function confirmTitle(city: any): string
 	return "Move to " .. city.name .. "?"
 end
@@ -164,6 +184,7 @@ local function confirm(cityId: string, sure: boolean)
 			text = points(state.city.gain),
 			sub = "For bonuses that stay for good. The more your clients paid here, the more you get.",
 		},
+		ownRow(cityId, false),
 		{
 			text = "You start with " .. HudView.short(
 				economy.startingCash * City.scale(there) + City.startCash(there)
@@ -245,6 +266,10 @@ render = function()
 	local about: { any } = { { text = "You are in " .. here.name, sub = here.about } }
 	for _, row in moveRows(state) do
 		table.insert(about, row)
+	end
+	local own = ownRow(mine.id, true)
+	if own then
+		table.insert(about, own)
 	end
 	local rows: { any } = {
 		{

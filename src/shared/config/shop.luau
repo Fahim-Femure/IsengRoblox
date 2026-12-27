@@ -254,7 +254,8 @@ for _, item in instruments.list do
 			refId = item.id,
 			baseCost = item.price,
 			growth = instruments.growth,
-			minReputation = instruments.levelOf[item.level].minReputation,
+			minReputation = item.minReputation or instruments.levelOf[item.level].minReputation,
+			city = instruments.kindOf[item.kind].city,
 		} :: Types.ShopItem
 	)
 end

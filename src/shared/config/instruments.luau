@@ -19,6 +19,9 @@ export type Kind = {
 	short: string, -- in lists of what a band plays
 	use: string, -- on its card in the store
 	turned: boolean?, -- in a studio its front looks at whoever plays it
+	city: string?, -- only sold to players who live there (config/cities, D71)
+	socket: string?, -- without a `base`: a clip mic (nothing said), a "line", or an "instrument" like a guitar
+	power: number?, -- what it draws, without a `base`
 }
 export type Item = {
 	id: string, -- <kind>_<level>
@@ -27,6 +30,7 @@ export type Item = {
 	name: string,
 	price: number,
 	size: { number }, -- studs: x, y, z around its middle; from art/blender/instruments/to_parts.py
+	minReputation: number?, -- instead of the one of its level
 }
 
 local levels: { Level } = {
@@ -36,6 +40,8 @@ local levels: { Level } = {
 	{ id = "arena", name = "Arena", rent = 0.35, quality = 0.99, minReputation = 700 },
 	{ id = "headliner", name = "Headliner", rent = 0.5, quality = 1, minReputation = 1000 },
 }
+-- There is one of each instrument of a city, and it is no better or worse than any other.
+local ofCity: Level = { id = "city", name = "City", rent = 0.12, quality = 0.95, minReputation = 30 }
 
 local kinds: { Kind } = {
 	{
@@ -118,6 +124,41 @@ local kinds: { Kind } = {
 		short = "Violin",
 		use = "For a String Duo. Its clip mic takes a mic input.",
 	},
+	{
+		id = "organ",
+		name = "Rotor Organ",
+		short = "Organ",
+		use = "For an Organ Trio. Line input, needs power.",
+		turned = true,
+		city = "rock",
+		socket = "line",
+		power = 15,
+	},
+	{
+		id = "vibes",
+		name = "Vibraphone",
+		short = "Vibes",
+		use = "For a Vibes Duo. Its clip mic takes a mic input.",
+		turned = true,
+		city = "jazz",
+	},
+	{
+		id = "theremin",
+		name = "Theremin",
+		short = "Theremin",
+		use = "For a Theremin Duo. Line input, needs power.",
+		city = "electronic",
+		socket = "line",
+		power = 5,
+	},
+	{
+		id = "keytar",
+		name = "Keytar",
+		short = "Keytar",
+		use = "For a Keytar Duo. Plugs in like a guitar.",
+		city = "pop",
+		socket = "instrument",
+	},
 }
 
 local function make(kind: string, level: string, name: string, price: number, size: { number }): Item
@@ -175,7 +216,12 @@ local list: { Item } = {
 	make("violin", "hall", "Skylight", 590000, { 1.2, 3.6, 0.7 }),
 	make("violin", "arena", "Fanfold", 6500000, { 1.5, 4.6, 0.7 }),
 	make("violin", "headliner", "Final Bow", 98000000, { 1.5, 4.5, 0.7 }),
+	make("organ", "city", "Rotor Organ", 4000, { 4.3, 4.4, 2.3 }),
+	make("vibes", "city", "Vibraphone", 900, { 5, 3.5, 2.9 }),
+	make("theremin", "city", "Theremin", 700, { 4.4, 5.7, 2 }),
+	make("keytar", "city", "Keytar", 900, { 5.8, 4.3, 2.7 }),
 }
+list[#list - 3].minReputation = 200 -- the organ plays with drums
 
 -- By id: the kind and the level of an item.
 local kindOf: { [string]: Kind }, levelOf: { [string]: Level }, step: { [string]: number } = {}, {}, {}
@@ -186,6 +232,7 @@ for i, level in levels do
 	levelOf[level.id] = level
 	step[level.id] = i
 end
+levelOf[ofCity.id] = ofCity
 
 return {
 	levels = levels,
@@ -193,6 +240,6 @@ return {
 	list = list,
 	kindOf = kindOf,
 	levelOf = levelOf,
-	step = step, -- 1 for Club to 5 for Headliner
+	step = step, -- 1 for Club to 5 for Headliner, nil for the instrument of a city
 	growth = 1.25, -- of the price, with every one of them that is owned
 }

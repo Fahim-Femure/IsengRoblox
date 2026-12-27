@@ -30,6 +30,7 @@ local MESSAGES: { [string]: string } = {
 	SAVE_FOR_FIRST_CLIENT = "Buy the gear for your first client first.",
 	PLOT_TAKEN = "Someone just took that plot. Pick another one.",
 	LOCKED = "You need more reputation for that.",
+	OTHER_CITY = "That is only sold to players in another city.",
 	ALREADY_OWNED = "You already own that.",
 	LAST_STUDIO = "You need at least one studio.",
 	FULL = "You have as many of those as there can be.",

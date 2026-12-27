@@ -32,7 +32,7 @@ local list: { City } = {
 	{
 		id = "rock",
 		name = "Rock City",
-		likes = { "garage_duo", "punk_trio", "cover_band", "metal_four" },
+		likes = { "garage_duo", "punk_trio", "cover_band", "metal_four", "organ_trio" },
 		about = "Loud nights. Garage, punk, cover and metal bands come twice as often.",
 		accent = "#2E8C86",
 		sky = {
@@ -49,7 +49,7 @@ local list: { City } = {
 	{
 		id = "jazz",
 		name = "Jazz City",
-		likes = { "solo_acoustic", "jazz_quartet" },
+		likes = { "solo_acoustic", "jazz_quartet", "vibes_duo" },
 		about = "It is always early evening. Solo and jazz players come twice as often.",
 		accent = "#C98A2B",
 		sky = {
@@ -66,7 +66,7 @@ local list: { City } = {
 	{
 		id = "electronic",
 		name = "Electro City",
-		likes = { "synth_duo" },
+		likes = { "synth_duo", "theremin_duo" },
 		about = "The lights never go out. Synth duos come twice as often.",
 		accent = "#58A6EE",
 		sky = {
@@ -83,7 +83,7 @@ local list: { City } = {
 	{
 		id = "pop",
 		name = "Pop City",
-		likes = { "pop_group", "podcast_duo" },
+		likes = { "pop_group", "podcast_duo", "keytar_duo" },
 		about = "Bright and busy. Pop groups and podcasts come twice as often.",
 		accent = "#E2607A",
 		sky = {

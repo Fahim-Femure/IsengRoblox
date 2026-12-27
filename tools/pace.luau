@@ -40,7 +40,6 @@ local Session = require("../src/shared/clients/Session")
 local Sessions = require("../src/shared/clients/Sessions")
 local Walk = require("../src/shared/clients/Walk")
 local Style = require("../src/shared/clients/Style")
-local archetypes = require("../src/shared/config/archetypes")
 local bandConfig = require("../src/shared/config/bands")
 local cityConfig = require("../src/shared/config/cities")
 local economy = require("../src/shared/config/economy")
@@ -465,6 +464,7 @@ local function play(seed: number, minutes: number, words, route)
 		if nextStep <= 2 then
 			queue.nextArrival = now + economy.queue.firstArrivalSeconds -- nobody comes before the first gear
 		end
+		local archetypes = City.clients(data.city.id)
 		local force = if data.city.sessions == 0 then "solo_acoustic" else nil
 		Quests.refresh(data, BEGIN + now, seed, Actions.servable(data, archetypes, {}))
 		local gap = Queue.gap(economy.queue, #owned) * City.gapMult(data.city) * Robux.gapMult(data.boosts)

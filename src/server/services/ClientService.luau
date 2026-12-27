@@ -27,7 +27,6 @@ local Site = require(Shared:WaitForChild("plot"):WaitForChild("Site") :: ModuleS
 local Studios = require(Shared:WaitForChild("studio"):WaitForChild("Studios") :: ModuleScript) :: any
 local Style = require(Shared:WaitForChild("clients"):WaitForChild("Style") :: ModuleScript) :: any
 local Sessions = require(Shared:WaitForChild("clients"):WaitForChild("Sessions") :: ModuleScript) :: any
-local archetypeList = require(config:WaitForChild("archetypes") :: ModuleScript) :: any
 local bandConfig = require(config:WaitForChild("bands") :: ModuleScript) :: any
 local economy = require(config:WaitForChild("economy") :: ModuleScript) :: any
 local npcList = require(config:WaitForChild("npcs") :: ModuleScript) :: any
@@ -591,7 +590,8 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 		end
 	end
 	-- Nobody comes before there is a plot, nor to a studio that cannot take its first client yet.
-	local servable = Actions.servable(data, archetypeList, st.active)
+	local people = City.clients(data.city.id)
+	local servable = Actions.servable(data, people, st.active)
 	local perks = PassService.perksOf(player)
 	if not (PlotService.hasPlot(player) and Actions.isOpen(data, EconomyService.context(), servable)) then
 		st.queue.nextArrival = now + economy.queue.firstArrivalSeconds
@@ -599,7 +599,7 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 	-- Until the first finished session (also after leaving halfway through it).
 	local force = if inTutorial then TUTORIAL_ARCHETYPE else nil
 	local changed = false
-	local r = Queue.tick(st.queue, now, data.reputation, archetypeList, {
+	local r = Queue.tick(st.queue, now, data.reputation, people, {
 		force = force,
 		gap = Queue.gap(economy.queue, Actions.studioCount(data, EconomyService.context())) * City.gapMult(
 			data.city
@@ -607,7 +607,7 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 		extra = Robux.places(perks),
 		servable = servable,
 		playing = Sessions.kinds(st.active),
-		drawn = Actions.drawn(data, archetypeList),
+		drawn = Actions.drawn(data, people),
 		draw = styleConfig.draw,
 	})
 	local plotIndex = PlotService.indexOf(player)

@@ -103,6 +103,7 @@ end
 local BADGE: { [string]: { icon: string, text: string, face: Color3, tint: Color3 } } = {
 	needed = { icon = "alert", text = "Needed", face = color.accent, tint = color.ink },
 	locked = { icon = "lock", text = "Locked", face = color.panel, tint = color.warn },
+	away = { icon = "lock", text = "Other city", face = color.panel, tint = color.textMuted },
 	owned = { icon = "check", text = "Owned", face = GOOD_FACE, tint = color.good },
 	bought = { icon = "check", text = "Bought", face = GOOD_FACE, tint = color.good },
 	soon = { icon = "clock", text = "Coming soon", face = color.panel, tint = color.textMuted },
@@ -153,7 +154,7 @@ end
 -- Whether it makes sense to ask how many: not for a cable, nor for what cannot be bought yet.
 local function sellsMany(item: any, look: Look): boolean
 	local state = look.state
-	return Store.amount(item, 2) > 1 and state ~= "locked" and state ~= "soon"
+	return Store.amount(item, 2) > 1 and state ~= "locked" and state ~= "soon" and state ~= "away"
 end
 
 -- The button of a card: buys, or says why not. `tells`: how many it buys, if that does not stand beside it.
@@ -198,6 +199,8 @@ local function action(
 	elseif state == "locked" then
 		text = string.format("Reputation %d/%d", player.reputation, Store.minReputation(item))
 		icon = "lock"
+	elseif state == "away" then
+		text, icon = "Only in " .. (Store.cityOf(item) or ""), "lock"
 	elseif good then
 		text, icon = if state == "owned" then "Owned" else "Bought", "check"
 	end
@@ -639,6 +642,8 @@ function StoreView.tag(gui: BillboardGui, item: any, look: Look)
 		second, icon, tint = "Owned", "check", color.good
 	elseif state == "locked" then
 		second, icon, tint = "Reputation " .. Store.minReputation(item), "lock", color.warn
+	elseif state == "away" then
+		second, icon, tint = Store.cityOf(item) or "", "lock", color.textMuted
 	end
 	local title = item.short or item.name
 	local nameW, secondW = widthOf(title, "small") * 1.05, widthOf(second, "small") * 1.05 + 17

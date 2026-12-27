@@ -2,6 +2,7 @@
 -- Where things are in the Music Store, and what a player can do with an item there (D37). Pure: the
 -- server uses it to check that a buyer is in the store, the client for its cards and price tags. The
 -- purchase itself is decided by game/Actions.
+local City = require("../city/City")
 local Economy = require("../economy/Economy")
 local Money = require("../economy/Money")
 local Rent = require("../clients/Rent")
@@ -14,7 +15,7 @@ local store = require("../config/store")
 type Item = store.Item
 type Section = store.Section
 
-export type ItemState = "buy" | "needed" | "short" | "locked" | "owned" | "bought" | "soon"
+export type ItemState = "buy" | "needed" | "short" | "locked" | "away" | "owned" | "bought" | "soon"
 
 -- What the server tells a player about themself (EconomyService snapshot).
 export type Player = {
@@ -25,6 +26,7 @@ export type Player = {
 	shop: { { id: string, needed: boolean } },
 	priceCut: number?, -- share they pay less (city/City)
 	priceScale: number?, -- how many times as much things cost in their city
+	city: { id: string }?, -- where they live
 	wanted: { [string]: string }?, -- what an empty studio of theirs still needs (studio/Needs): its name, by device
 }
 
@@ -178,6 +180,13 @@ function Store.sellPrice(ref: string, player: Player, count: number): number
 	)
 end
 
+-- The name of the only city it is sold in, nil for what is sold everywhere.
+function Store.cityOf(item: Item): string?
+	local entry = shop[item.shop or ""]
+	local city = if entry and entry.city then City.get(entry.city) else nil
+	return if city then city.name else nil
+end
+
 function Store.minReputation(item: Item): number
 	local entry = shop[item.shop or ""]
 	return if entry then entry.minReputation else 0
@@ -192,6 +201,8 @@ function Store.stateOf(item: Item, player: Player, justBought: string?, count: n
 		return "bought"
 	elseif entry.kind == "cable" and Store.owned(item, player) > 0 then
 		return "owned"
+	elseif entry.city and player.city and player.city.id ~= entry.city then
+		return "away"
 	elseif player.reputation < entry.minReputation then
 		return "locked"
 	elseif player.cash < Store.price(item, player, count) then
@@ -215,6 +226,8 @@ function Store.note(item: Item, player: Player, state: ItemState, count: number?
 	local entry = shop[item.shop or ""]
 	if state == "soon" then
 		return "In a later update"
+	elseif state == "away" then
+		return "For studios in " .. (Store.cityOf(item) or "another city")
 	elseif state == "needed" then
 		local room = player.wanted and player.wanted[item.ref or ""]
 		return if room then "For your " .. room else "For your first client"

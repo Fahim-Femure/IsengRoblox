@@ -1,7 +1,10 @@
 --!strict
 -- The city a player is in, the Brand Equity they earned by moving, and the bonuses they bought with it
 -- (GDD 6). Pure rules; game/Actions changes the save with them.
+local Types = require("../types")
+local archetypes = require("../config/archetypes")
 local config = require("../config/cities")
+local shop = require("../config/shop")
 
 export type State = {
 	id: string, -- config/cities
@@ -34,6 +37,40 @@ end
 
 function City.get(cityId: string): config.City?
 	return cityById[cityId]
+end
+
+-- Who lives in a city: everybody but the clients of the others. The same table every time.
+local clientsOf: { [string]: { Types.Archetype } } = {}
+for _, city in config.list do
+	clientsOf[city.id] = {}
+	for _, archetype in archetypes do
+		if archetype.city == nil or archetype.city == city.id then
+			table.insert(clientsOf[city.id], archetype)
+		end
+	end
+end
+function City.clients(cityId: string): { Types.Archetype }
+	return clientsOf[cityId] or clientsOf[config.list[1].id]
+end
+
+-- The client that only this city has.
+function City.own(cityId: string): Types.Archetype?
+	for _, archetype in archetypes do
+		if archetype.city == cityId then
+			return archetype
+		end
+	end
+	return nil
+end
+
+-- The instrument that is only sold there.
+function City.sells(cityId: string): string?
+	for _, entry in shop do
+		if entry.city == cityId then
+			return entry.refId
+		end
+	end
+	return nil
 end
 
 local function whole(value: any, fallback: number): number

@@ -159,6 +159,7 @@ export type Archetype = {
 	basePay: number,
 	sessionSeconds: number,
 	minReputation: number,
+	city: string?, -- they only live there (config/cities)
 	members: { Member }?, -- of a band, the one who speaks for it first; without: one client
 	several: boolean?, -- a band there are enough people for to come more than once at a time (clients/Queue)
 	base: string?, -- of a special band: the kind of client it plays like (clients/Bands)
@@ -224,6 +225,7 @@ export type ShopItem = {
 	baseCost: number,
 	growth: number, -- devices and decor: price grows per owned copy (GDD 7.2); cables: 1
 	minReputation: number,
+	city: string?, -- only for players who live there (config/cities)
 }
 
 export type TutorialCondition = {
