@@ -28,7 +28,7 @@ local HEAD = 1.7 -- studs: the line with the title
 local ChartBoard = {}
 ChartBoard.NAME = "Charts"
 
-local rows: { [string]: { { name: TextLabel, value: TextLabel } } } = {} -- by chart
+local rows: { [string]: { { place: TextLabel, name: TextLabel, value: TextLabel } } } = {} -- by chart
 
 local function text(
 	parent: Instance,
@@ -109,10 +109,12 @@ local function buildSide(folder: Instance, turn: number, letter: string, chart: 
 	rows[chart.id] = {}
 	for i = 1, Charts.PLACES do
 		local y = top + (i - 1) * each
-		text(gui, "Place" .. i, 0.5, y, 1.2, each * 0.88, accent).Text = tostring(i)
+		local place = text(gui, "Place" .. i, 0.5, y, 1.2, each * 0.88, accent)
+		place.Text = tostring(i)
 		local value = text(gui, "Value" .. i, LABEL_W - 5.1, y, 4.6, each * 0.88, C.charcoal)
 		value.TextXAlignment = Enum.TextXAlignment.Right
 		table.insert(rows[chart.id], {
+			place = place,
 			name = text(gui, "Name" .. i, 2, y, LABEL_W - 7.4, each * 0.88, C.charcoal),
 			value = value,
 		})
@@ -141,6 +143,7 @@ function ChartBoard.show(chartId: string, list: { { name: string, value: string 
 		local entry = list[i]
 		row.name.Text = if entry then entry.name elseif i == 1 then "Nobody yet" else ""
 		row.value.Text = if entry then entry.value else ""
+		row.place.Visible = entry ~= nil
 	end
 end
 

@@ -28,7 +28,7 @@ Charts.list = {
 		weekly = true,
 	},
 }
-Charts.PLACES = 8
+Charts.PLACES = 6 -- large enough to read from the lane
 
 function Charts.new(): Week
 	return { id = 0, sessions = 0 }

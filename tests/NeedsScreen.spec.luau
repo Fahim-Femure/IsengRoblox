@@ -2,9 +2,13 @@
 -- home and in the Music Store, and the list of clients. The rules are in tests/Needs.
 local roblox = require("@lune/roblox")
 
+local Bands = require("../src/shared/clients/Bands")
 local Money = require("../src/shared/economy/Money")
 local Offline = require("./lib/Offline")
+local Quote = require("../src/shared/clients/Quote")
 local Store = require("../src/shared/store/Store")
+local Style = require("../src/shared/clients/Style")
+local economy = require("../src/shared/config/economy")
 
 local SOLO = { "mic_dynamic", "guitar_acoustic", "mixer_2ch", "speaker_small", "power_strip_4" }
 local DUO = { "mic_dynamic", "guitar_basic", "mixer_2ch", "speaker_small", "power_strip_4" }
@@ -537,6 +541,26 @@ return function(T)
 			here.state, here.remaining = "seated", nil
 			s.waiting({}, { here })
 			T.eq(s.hud.banner.title, "Ana is here")
+		end)
+
+		T.it("a client nobody can serve yet: the pay is that of the studio the list names", function()
+			local s, state = screen(), player(DUO)
+			s.tell(state)
+			local function pay(regular)
+				local there = Style.apply(Bands.directory.string_duo, nil, "practice_room")
+				return Money.short(Quote.cash(there, economy, state.city, {}, {}, 0, regular))
+			end
+			local client = waiting(1, "string_duo", "Celeste")
+			s.waiting({ client })
+			s.hud.openClients()
+			T.contains(texts(s.gui), pay(0))
+			T.notContains(texts(s.gui), "Regular")
+			client.regular = 1
+			s.waiting({ client })
+			s.hud.openClients()
+			T.contains(texts(s.gui), pay(1))
+			T.contains(texts(s.gui), "Regular")
+			T.truthy(pay(1) ~= pay(0))
 		end)
 
 		T.it("the opening goes through the list, without the quick key", function()

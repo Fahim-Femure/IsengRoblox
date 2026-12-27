@@ -1362,3 +1362,18 @@ Pemilik: suara buka kotak kurang bagus dan kurang besar, dan bangun, transaksi, 
    - Kotak yang dibuka dari tampilan kabel hanya memperlihatkan kabelnya: `WireCamera` menimpa kamera animasi. Kini ia diam selama animasi (`Modes.scene`).
 8. **Tombol kecil dan tipis (permintaan pemilik, 27 Des 2026):** bunyi tombol seperti Inventory terlalu besar. Klik turun 15,6 dB dan diputar 1,8 kali lebih cepat, jadi lebih tinggi dan tipis. Semua suara lain ikut turun 6 sampai 12 dB (`volume` 0,8 jadi 0,4, ditambah per suara), kecuali trek buka kotak. Tes menjaga klik tetap yang paling pelan.
 9. **Belum diuji:** HP, trading antar dua pemain, menjual, dan bunyi pembelian Robux. Claude tidak bisa mendengar; enak atau tidaknya dinilai pemilik.
+
+## 2026-12-27 — D71. Klien langganan, isi khas tiap kota, pencapaian, dan papan peringkat (Revisi 10)
+
+Pemilik: "kerjakan yang belum dikerjakan, lakukan sembari sesi lain sedang berjalan. usahakan tidak bertabrakan". Rancangan di `REVISI_10.md`, cabang `revisi-10`, dari `game-sounds`. Suara tetap milik sesi lain.
+
+1. **Klien langganan** (`clients/Regulars`, `config/regulars`). Dihitung per orang yang bicara atas nama kliennya, hanya sesi bagus. 3, 8, 20 sesi: +10, +20, +30 persen bayaran. Setiap klien kedua adalah orang yang paling kenal pemain. Pindah kota memulai dari nol, supaya bonusnya tidak menumpuk selamanya. Band istimewa tidak ikut.
+2. **Setiap kota punya satu klien dan satu alat musik sendiri.** Klien itu tidak pernah datang di kota lain (`City.clients`). Alatnya berdiri di Music Store untuk semua, supaya pemain melihat apa yang menunggu di kota berikutnya, tetapi server hanya menjualnya kepada yang tinggal di sana (`OTHER_CITY`). Modelnya dari Part (`art/blender/instruments/cities.py`), tanpa unggahan.
+3. **Klien yang menyukai kota atau gaya datang lebih sering hanya kalau bisa dilayani.** Tanpa ini klien kota memenuhi antrean sebelum alatnya terbeli.
+4. **Sebelas pencapaian** (`config/achievements`), tanpa hadiah apa pun, dan tidak satu pun bisa dibeli dengan Robux. Lencana Roblox opsional: nomor 0 berarti Roblox tidak pernah ditanya.
+5. **Papan peringkat** berbentuk kaset raksasa di taman, x -62. Datanya di OrderedDataStore: `TopCollection_v1`, dan `TopSessions_v1_<minggu>` yang mulai kosong setiap Senin (UTC). Kuncinya nomor pengguna; kalau Roblox meminta data seseorang dihapus, hapus kunci itu di kedua tempat. Alat dari menu Admin tidak dihitung.
+6. **Angka yang berubah:** drum kit 3.000 menjadi 2.200, bass 1.000 menjadi 800, mixer 8 kanal 3.500 menjadi 2.400, dan alat Recording Studio beserta Pop Group terbuka di reputasi 550 (tadinya 700). Penyebab jeda 13 menit di Recording Studio adalah reputasi, bukan uang. Simulator, setelah dibangun sampai terisi: Band Room 10 menjadi 7 menit, Recording Studio 13 menjadi 4 menit. Kota pertama 116 menjadi 112 menit, kota kedua 98 tetap 98, kota ketiga 91 menjadi 87.
+7. **Simulator** sekarang mengisi Recording Studio dengan daftar yang sama dengan saran HUD, dan menghitung klien langganan.
+8. **Bayaran klien yang belum bisa dilayani** di daftar sekarang dihitung untuk ruang yang disebut di bawahnya. Tadinya terlalu rendah.
+9. **Simpanan versi 11** (`regulars`, `achieved`, `week`). Simpanan lama tetap terbuka.
+10. **Belum diuji:** papan peringkat dengan DataStore sungguhan (API Studio mati), lencana, HP sungguhan, dan model orang yang diimpor (uji coba memakai berkas tanpa folder `Assets`).

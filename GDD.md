@@ -146,7 +146,7 @@ satisfaction = 0.5 * signalFit        -- studioSignalScore terhadap target klien
 - Antrean klien berdasarkan reputasi dan spesialisasi studio. Minimal satu klien di antrean bisa dilayani studio yang kosong (D39).
 - Satu klien aktif per studio; semua studio boleh jalan bersamaan (D38).
 - Pemain boleh menolak klien (tanpa penalti kecil di awal) untuk menunggu klien yang cocok.
-- Klien kembali jika puas (repeat customer, bonus loyalitas).
+- Klien kembali jika puas: setelah 3, 8, dan 20 sesi bagus di satu kota seseorang jadi Regular, Friend, lalu Superfan, dan membayar 10, 20, 30 persen lebih (D71).
 
 ---
 
@@ -186,7 +186,7 @@ Mengubah spesialisasi dikenai biaya (tidak gratis) agar keputusan terasa bermakn
   2. Kota Jazz
   3. Kota Elektronik
   4. Kota Pop
-- Kota baru membuka archetype baru dan alat baru, bukan sekadar pengganda angka.
+- Kota baru membuka archetype baru dan alat baru, bukan sekadar pengganda angka. Sejak D71: Rock City Organ Trio dan organ, Jazz City Vibes Duo dan vibraphone, Electro City Theremin Duo dan theremin, Pop City Keytar Duo dan keytar.
 
 ---
 
@@ -267,8 +267,8 @@ Dekorasi, poster, lampu panggung, skin alat, tema ruangan. Tidak memengaruhi gam
 - **Tutorial (5 menit pertama):** satu mic, satu kabel, satu klien. Pemain merasakan sambungan benar vs salah.
 - **Quest harian dan mingguan:** "layani 5 klien rock", "capai kepuasan 90%". Rincian: D41; sejak D69 mulai dari studio pertama.
 - **Event musiman:** klien khusus, dekorasi tema.
-- **Koleksi:** katalog alat, achievements, lencana.
-- **Leaderboard opsional:** pendapatan mingguan, reputasi tertinggi. Tidak wajib untuk progres.
+- **Koleksi:** katalog alat, 11 pencapaian, dan lencana Roblox untuk masing-masing (D71).
+- **Papan peringkat:** nilai koleksi tertinggi dan sesi terbanyak minggu ini, di taman (D71). Bukan pendapatan, karena uang setiap kota berlipat seribu. Tidak wajib untuk progres.
 - **Kunjungi studio pemain lain (opsional, fase 3):** melihat desain teman tanpa ketergantungan.
 
 ---

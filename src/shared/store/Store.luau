@@ -187,6 +187,20 @@ function Store.cityOf(item: Item): string?
 	return if city then city.name else nil
 end
 
+-- The section with the instruments of all cities begins with the one that is sold to this player.
+function Store.forPlayer(section: Section, player: Player): Section
+	local mine, others = {}, {}
+	for _, item in section.items do
+		if not Store.cityOf(item) then
+			return section
+		end
+		table.insert(if Store.stateOf(item, player) == "away" then others else mine, item)
+	end
+	local sorted = table.clone(section)
+	sorted.items = table.move(others, 1, #others, #mine + 1, mine)
+	return sorted
+end
+
 function Store.minReputation(item: Item): number
 	local entry = shop[item.shop or ""]
 	return if entry then entry.minReputation else 0

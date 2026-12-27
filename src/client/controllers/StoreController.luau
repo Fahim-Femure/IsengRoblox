@@ -165,15 +165,28 @@ local function drawPanel()
 		local size = gui.AbsoluteSize / Theme.scale()
 		local left, right, top = HudController.sectionRoom()
 		local tabs = Store.tabs(cashier)
-		panelFrame = StoreView.panel(layer, which, tabs, lookOf, me(), HudController.isShort(), size, {
-			open = StoreController.browse,
-			buy = buy,
-			close = function()
-				StoreController.browse(nil)
-			end,
-			count = count,
-			setCount = setCount,
-		}, left, right, top, before)
+		panelFrame = StoreView.panel(
+			layer,
+			Store.forPlayer(which, me()),
+			tabs,
+			lookOf,
+			me(),
+			HudController.isShort(),
+			size,
+			{
+				open = StoreController.browse,
+				buy = buy,
+				close = function()
+					StoreController.browse(nil)
+				end,
+				count = count,
+				setCount = setCount,
+			},
+			left,
+			right,
+			top,
+			before
+		)
 		local cards = (panelFrame :: Frame):FindFirstChild("Cards") :: ScrollingFrame
 		cards.CanvasPosition = scroll
 	end

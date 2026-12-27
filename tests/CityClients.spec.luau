@@ -111,6 +111,12 @@ return function(T)
 			known.reputation = 0
 			T.eq(Store.stateOf(item, known), "locked")
 			T.eq(Store.cityOf(Store.byRef("synth")), nil)
+			local tabs = Store.tabs(false)
+			local section = Store.forPlayer(tabs[#tabs], known)
+			T.eq(section.items[1].ref, "vibes_city", "what they can buy comes first")
+			T.eq(#section.items, 4)
+			T.eq(tabs[#tabs].items[1].ref, "organ_city", "the store itself stays as it is")
+			T.eq(Store.forPlayer(tabs[1], known), tabs[1])
 		end)
 	end)
 

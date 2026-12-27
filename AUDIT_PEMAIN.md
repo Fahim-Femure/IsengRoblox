@@ -6,7 +6,7 @@ Permintaan pemilik: uji game di Roblox Studio sebagai auditor dari sudut pandang
 
 **Belum diuji:** HP sungguhan (sentuhan dan kelancaran), simpan dan muat (API Studio mati), pembelian Robux, dan lebih dari dua pemain.
 
-Kolom *Status* diisi oleh Revisi 9 (`REVISI_9.md`), cabang `revisi-9`. Dari 35 temuan: 30 selesai, 2 sebagian (B2, C14), dan 3 belum (B1, E1, E2).
+Kolom *Status* diisi oleh Revisi 9 (`REVISI_9.md`) dan Revisi 10 (`REVISI_10.md`), cabang `revisi-10`. Dari 35 temuan: 32 selesai dan 3 sebagian (B1, B2, C14).
 
 ## A. Memblokir pemain baru
 
@@ -19,8 +19,8 @@ Kolom *Status* diisi oleh Revisi 9 (`REVISI_9.md`), cabang `revisi-9`. Dari 35 t
 
 | # | Masalah | Bukti | Status |
 |---|---|---|---|
-| B1 | **Tidak ada musik.** Game studio musik ini sunyi, juga saat band bermain. | Selama sesi tidak ada satu pun suara milik game. | **Belum.** Suara harus diunggah ke akun Roblox pemilik, dan sesi lain sedang membuatnya. |
-| B2 | **Sesi hanya menunggu.** 20 detik tanpa apa pun untuk dilihat atau dilakukan. | Tidak ada lampu, not, atau penonton. Semua klien bermain persis 20 detik. | Sebagian. Not musik naik dari pemain dan speaker, sewarna kabelnya. Musiknya ikut B1. |
+| B1 | **Tidak ada musik.** Game studio musik ini sunyi, juga saat band bermain. | Selama sesi tidak ada satu pun suara milik game. | Sebagian. Klik, uang, bangunan, kabel, dan klien sudah bersuara (D70). Musik saat band bermain belum ada. |
+| B2 | **Sesi hanya menunggu.** 20 detik tanpa apa pun untuk dilihat atau dilakukan. | Tidak ada lampu, not, atau penonton. Semua klien bermain persis 20 detik. | Sebagian. Not musik naik dari pemain dan speaker, sewarna kabelnya. Yang belum: musiknya (B1). |
 | B3 | **Ruang baru kosong dan tidak ada yang memberi tahu isinya.** Setelah membeli Practice Room (400 Cash), HUD langsung menyuruh mengejar Band Room (16K). Practice Room butuh sekitar 900 Cash alat lagi. | Simulator: ruang dibeli menit 9, baru menghasilkan menit 18, setelah sekitar 20 sesi dengan klien dan bayaran yang hampir sama. Terulang di Band Room (34 lalu 46) dan Recording Studio (72 lalu 84). Tab ruang kosong bertuliskan "Free". Gambar 3. | Selesai. HUD: "Fill the Practice Room, 5 pieces to buy for 486 Cash", dengan daftar, "Buy all", dan "Place it". |
 | B4 | **Mutu sesi tidak terlihat.** Pemain hanya melihat "+54 +1". Tidak ada yang menjelaskan apa itu "great session" di Quests, apa itu Comfort, atau apa yang menaikkan bayaran. | Satu poster 30 Cash membuat reputasi per sesi tiga kali lipat (+1 menjadi +3), tetapi game tidak pernah mengatakannya. | Selesai. "Loved it!", "Bare room", dan seterusnya di bawah bayaran, dan "Comfort 0 of 2" di kotak klien. |
 | B5 | **Bayaran di daftar klien salah saat ruangnya sibuk.** Pengali ruangan tidak ikut dihitung. | Garage Duo tertulis 95 saat Band Room sibuk, dan 3.96K saat kosong. Pemain bisa menolak klien yang justru paling mahal. Gambar 4. | Selesai. |
@@ -43,7 +43,7 @@ Kolom *Status* diisi oleh Revisi 9 (`REVISI_9.md`), cabang `revisi-9`. Dari 35 t
 | C11 | Setiap kali membeli, semua gambar barang hilang sekejap. | Rekaman layar. | Selesai. Direkam lagi: tidak ada gambar yang hilang. |
 | C12 | Urutan barang di rak teracak: mixer 2, 8, ampli, 4, 16. | `config/store`: pengurutan yang tidak stabil. | Selesai. |
 | C13 | Klien yang tidak bisa dilayani hanya ditulis "missing gear", dengan tombol Accept yang tetap menyala. | Gambar 3. | Selesai. "Practice needs 1 more Dynamic Mic and 4-Channel Mixer", tombolnya "Not yet" dan mati. |
-| C14 | Tidak ada pengaturan (suara), dan alat yang salah beli tidak bisa dijual. | | Sebagian. Alat bisa dijual separuh harga. Pengaturan suara menunggu B1. |
+| C14 | Tidak ada pengaturan (suara), dan alat yang salah beli tidak bisa dijual. | | Sebagian. Alat bisa dijual separuh harga. Tombol bisu di game belum ada; pengatur volume Roblox tetap berlaku. |
 | C15 | Di HP kecil tombol harga di toko Robux terpotong. | | Selesai di layar tiruan. |
 | C16 | Pesan menyebut "Tap Suggest connection", tombolnya bernama "Suggest". | | Selesai. |
 
@@ -63,8 +63,8 @@ Kolom *Status* diisi oleh Revisi 9 (`REVISI_9.md`), cabang `revisi-9`. Dari 35 t
 
 | # | Masalah | Bukti | Status |
 |---|---|---|---|
-| E1 | Kota baru tidak membawa klien atau alat baru, padahal GDD bagian 6 menjanjikannya. | Kota 1 selesai menit 124, kota 2 butuh 102 menit, kota 3 butuh 95 menit, dengan isi yang sama. | **Belum.** Butuh klien dan alat baru per kota: keputusan pemilik. |
-| E2 | Tidak ada klien langganan, papan peringkat, atau lencana. | GDD 4.3, 9, dan 16.4. | **Belum.** Lencana harus dibuat di Roblox; klien langganan dan papan peringkat butuh rancangan. |
+| E1 | Kota baru tidak membawa klien atau alat baru, padahal GDD bagian 6 menjanjikannya. | Kota 1 selesai menit 124, kota 2 butuh 102 menit, kota 3 butuh 95 menit, dengan isi yang sama. | Selesai (D71). Setiap kota punya satu jenis klien dan satu alat musik yang tidak ada di kota lain. |
+| E2 | Tidak ada klien langganan, papan peringkat, atau lencana. | GDD 4.3, 9, dan 16.4. | Selesai (D71): klien langganan, papan peringkat di taman, dan 11 pencapaian. Lencananya tinggal dibuat pemilik (`PANDUAN_LENCANA.md`); tanpa itu pencapaian tetap jalan. |
 | E3 | Daftar "KEEP" sebelum pindah kota tidak menyebut isi kotak Encore dan pass, padahal keduanya tetap ada. | | Selesai. |
 | E4 | Menyambung kabel kurang berarti setelah tutorial: tanpa satu kabel pun klien tetap membayar 38 persen. | Dihitung dari aturan game. | Selesai. Sesi tanpa suara ditolak sekali dengan penjelasan; menekan lagi tetap memulainya, supaya tidak ada klien yang tersangkut. |
 

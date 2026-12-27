@@ -179,7 +179,7 @@ def run(client, line, outdir):
         time.sleep(float(rest))
     elif word in ("shot", "look"):
         parts = rest.split()
-        args = {"capture_id": parts[0]}
+        args = {"capture_id": parts[0], "datamodel_type": "Client"}
         if word == "look":
             args["camera_position"] = [float(v) for v in parts[1:4]]
             args["look_at_position"] = [float(v) for v in parts[4:7]]

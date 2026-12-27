@@ -283,9 +283,9 @@ local function render()
 			local studioId, verdict = place.studioId, place.verdict
 			-- Where they would play, also if they have to wait for it: what they pay depends on it.
 			local offered = if verdict ~= "UNFIT" then studioId else nil
-			local where = ""
+			local where, best = "", offered
 			if verdict == "UNFIT" then
-				local best = bestFor(rooms, archetype) or studioId
+				best = bestFor(rooms, archetype) or studioId
 				where = "\n" .. shortName(best) .. " " .. lacks(gear[best] or {}, archetype)
 			elseif several then
 				where = "\n" .. whereText(place, w.holds == true, rooms, gear, archetype)
@@ -301,7 +301,7 @@ local function render()
 				text = if grade
 					then archetype.displayName
 					else string.format("%s, %s", w.name, archetype.displayName),
-				cash = cashOf(archetype, offered, rooms, w.regular),
+				cash = cashOf(archetype, best, rooms, w.regular), -- also in a studio that lacks something for them
 				-- Said only where it is more than usual.
 				reputation = if Fame.more(archetype, economy) > 0
 					then Fame.of(archetype, "bonus", economy)

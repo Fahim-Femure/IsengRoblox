@@ -20,3 +20,26 @@ Sisanya di `AUDIT_PEMAIN.md`: B1 dan C14 (musik dan suara), E1 (isi baru per kot
 | D69.5 | **Jeda ruang**: Band Room dan Recording Studio lebih cepat terisi setelah dibangun. |
 
 Simpanan naik ke versi 11 (klien langganan dan pencapaian). Simpanan lama tetap terbuka.
+
+## Hasil
+Selesai 27 Des 2026 di `revisi-10`, satu commit per poin. Suara terbaru dari `game-sounds` sudah digabungkan ke sini. Alasan dan angkanya di D71.
+
+| | Sebelum | Sesudah |
+|---|---|---|
+| Band Room terisi setelah dibangun | 10 menit | 7 menit |
+| Recording Studio terisi setelah dibangun | 13 menit | 4 menit |
+| Kota pertama selesai | menit 116 | menit 112 |
+
+### Yang dicoba di Studio
+Di jendela Studio kedua dengan berkas terpisah, supaya Studio yang dipakai sesi suara tidak terganggu:
+- Pindah ke Jazz City, membeli vibraphone (keytar ditolak dengan pesan), menaruhnya, dan satu sesi Vibes Duo sampai mulai bermain.
+- Pil "Regular" dan bayaran 10 persen lebih di daftar klien (dengan syarat yang dipersingkat hanya di berkas uji).
+- Jendela Achievements, papan peringkat dengan nama pemain, dan bagian City Specials di toko, juga di layar HP tiruan.
+- Tidak ada error dari game di Output.
+
+**Belum dicoba:** papan peringkat dengan DataStore sungguhan, lencana, HP sungguhan, dan tampilan dengan model orang yang diimpor.
+
+### Yang perlu dilihat pemilik
+1. Keempat alat musik kota: Music Store, baris paling belakang di Instrument Hall.
+2. Kaset papan peringkat di taman, di seberang Trading Post.
+3. `PANDUAN_LENCANA.md`, kalau mau lencana di profil Roblox pemain.
