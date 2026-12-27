@@ -8,7 +8,7 @@ local config = require("../src/shared/config/sounds")
 local sheet = require("../src/shared/config/soundSheet")
 
 -- A client with a sheet of its own. Sounds are stand-ins that note what they are told; time stands still until `pass`.
-local function client(takes, id)
+local function client(takes, id, click)
 	local now = 10
 	local later = {}
 	local made = {}
@@ -17,7 +17,7 @@ local function client(takes, id)
 		sounds = {
 			volume = 0.5,
 			cues = {
-				click = { volume = 1, pitch = 0, apart = 0.05 },
+				click = click or { volume = 1, pitch = 0, apart = 0.05 },
 				land = { volume = 0.8, pitch = 0.1, apart = 0.05, near = 40 },
 			},
 		},
@@ -175,6 +175,17 @@ return function(T)
 			end
 		end)
 
+		-- The owner on 2026-12-27: a key like Inventory was far too loud. Small and very thin.
+		T.it("a key is hardly there, and nothing is quieter", function()
+			local click = config.cues.click
+			T.truthy(config.volume * click.volume <= 0.07, "small")
+			T.truthy((click.speed or 1) >= 1.5, "thin")
+			for name, cue in config.cues do
+				T.truthy(name == "click" or cue.volume > click.volume, name)
+				T.truthy(config.volume * cue.volume <= 0.5, name .. " is not over the top")
+			end
+		end)
+
 		T.it("no sound reaches into the next one", function()
 			local all = {}
 			for name, takes in sheet.cues do
@@ -229,6 +240,16 @@ return function(T)
 			for _, s in c.made do
 				T.falsy(s.playing)
 			end
+		end)
+
+		T.it("a sound that is played faster still begins at its place, and is over sooner", function()
+			local c = client(TAKES, nil, { volume = 1, pitch = 0, apart = 0.05, speed = 2 })
+			c.Sfx.play("click")
+			local p = c.plays()[1]
+			T.eq(p.speed, 2)
+			T.near(p.at, 0.94, 1e-6, "0.03 s of real time early")
+			c.pass(0.24)
+			T.falsy(p.sound.playing)
 		end)
 
 		T.it("the same sound at the same moment is played once", function()

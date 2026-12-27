@@ -1360,4 +1360,5 @@ Pemilik: suara buka kotak kurang bagus dan kurang besar, dan bangun, transaksi, 
    - Gedung naik tanpa suara, karena kamera saat membangun lebih jauh dari batas dengar. Suara di dunia kini mengikuti jarak pemain kalau itu lebih dekat.
    - Bayaran klien hilang di studio yang jauh, karena plot 400 studs lebarnya. Yang milik pemain sendiri tidak pernah terdengar lebih jauh dari 30 studs; milik tetangga tetap memudar.
    - Kotak yang dibuka dari tampilan kabel hanya memperlihatkan kabelnya: `WireCamera` menimpa kamera animasi. Kini ia diam selama animasi (`Modes.scene`).
-8. **Belum diuji:** HP, trading antar dua pemain, menjual, dan bunyi pembelian Robux. Claude tidak bisa mendengar; enak atau tidaknya dinilai pemilik.
+8. **Tombol kecil dan tipis (permintaan pemilik, 27 Des 2026):** bunyi tombol seperti Inventory terlalu besar. Klik turun 15,6 dB dan diputar 1,8 kali lebih cepat, jadi lebih tinggi dan tipis. Semua suara lain ikut turun 6 sampai 12 dB (`volume` 0,8 jadi 0,4, ditambah per suara), kecuali trek buka kotak. Tes menjaga klik tetap yang paling pelan.
+9. **Belum diuji:** HP, trading antar dua pemain, menjual, dan bunyi pembelian Robux. Claude tidak bisa mendengar; enak atau tidaknya dinilai pemilik.
