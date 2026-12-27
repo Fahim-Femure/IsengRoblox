@@ -60,6 +60,49 @@ local function middle(gui: SurfaceGui, size: number): Frame
 	return frame
 end
 
+-- The light of the neon guitar on the plush behind it (D73): lines along its outline, wide and faint to narrow and
+-- bright. Each has: how far it reaches to either side in studs, what is added to what lies under it, and its colour.
+local HALO_PIXELS = 8 -- per stud: a line is a hundred pixels wide at most
+local HALO = {
+	{ 6.2, 0.03, "#D9541E" },
+	{ 5, 0.035, "#DE5F20" },
+	{ 3.9, 0.05, "#E56C25" },
+	{ 2.9, 0.07, "#EB7A2B" },
+	{ 2, 0.1, "#F28A33" },
+	{ 1.3, 0.13, "#F89B3D" },
+	{ 0.7, 0.16, "#FFB04A" },
+}
+
+local function drawHalo(part: BasePart, line: string)
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Halo"
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = HALO_PIXELS
+	gui.LightInfluence = 0
+	gui.MaxDistance = 700
+	local points = {}
+	for x, y in string.gmatch(line, "(%S+) (%S+)") do
+		table.insert(points, Path2DControlPoint.new(UDim2.fromScale(tonumber(x) or 0, tonumber(y) or 0)))
+	end
+	table.insert(points, points[1]) -- closed by hand, and a little further: `Closed` leaves a gap in a line this wide
+	table.insert(points, points[2])
+	for i, layer in HALO do
+		local path = Instance.new("Path2D")
+		path.Color3 = Color3.new(1, 1, 1) -- the gradient tints this
+		path.Thickness = 2 * (layer[1] :: number) * HALO_PIXELS
+		path.ZIndex = i
+		-- A Path2D has no transparency of its own, and a CanvasGroup is opaque on a surface in the world.
+		local fade = Instance.new("UIGradient")
+		fade.Color = ColorSequence.new(Color3.fromHex(layer[3] :: string))
+		fade.Transparency = NumberSequence.new(1 - (layer[2] :: number))
+		fade.Parent = path
+		path:SetControlPoints(points)
+		path.Parent = gui
+	end
+	gui.Parent = part
+end
+
 local function heightOf(item: any): number
 	if item.prop then
 		return (PROP_HEIGHT :: any)[item.prop]
@@ -75,7 +118,10 @@ local function dress(part: Instance)
 	end
 	local text, icon = part:GetAttribute("SignText"), part:GetAttribute("SignIcon")
 	local panel, itemId = part:GetAttribute("PanelIcon"), part:GetAttribute("StoreItem")
-	if part:GetAttribute("Cashier") then
+	local halo = part:GetAttribute("Halo")
+	if typeof(halo) == "string" then
+		drawHalo(part, halo)
+	elseif part:GetAttribute("Cashier") then
 		local options = { object = "Cashier", action = "See everything", reach = store.cashier.reach }
 		Prompts.new(part, options, function()
 			onCashier()

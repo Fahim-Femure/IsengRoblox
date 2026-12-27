@@ -1,7 +1,7 @@
 --!strict
--- Builds the Music Store (D37) after the approved Figma design: a giant amp head with brick walls and a
--- glass roof, and a section with its own furniture for every kind of gear. Sizes are those of the design
--- (art/concept/_tools/gen.mjs on branch art-2d-concepts, storeShell and FURN).
+-- Builds the Music Store (D37): the lot, the rooms, the glass roof, and a section with its own furniture for every kind of
+-- gear. Sizes are those of the approved Figma design (art/concept/_tools/gen.mjs on branch art-2d-concepts, FURN). The
+-- building around it, a guitar case with a glowing guitar in its lid, is in lib/StoreCase (D73).
 --
 -- Two frames are used below. Lot: x from the left as seen from the street, z away from it (config/store).
 -- Furniture: its own middle, front towards +Z, turned by `turn` degrees.
@@ -19,6 +19,7 @@ local AssetLibrary = require(script.Parent:WaitForChild("AssetLibrary") :: Modul
 local Kit = require(script.Parent:WaitForChild("Kit") :: ModuleScript) :: any
 local PlotBuilder = require(script.Parent:WaitForChild("PlotBuilder") :: ModuleScript) :: any
 local Props = require(script.Parent:WaitForChild("Props") :: ModuleScript) :: any
+local StoreCase = require(script.Parent:WaitForChild("StoreCase") :: ModuleScript) :: any
 
 local hex = Color3.fromHex
 local CHARCOAL, GRAPHITE, SLATE = hex("#2B2A2E"), hex("#45434A"), hex("#6E6A74")
@@ -106,11 +107,6 @@ local function rod(f: CFrame, name: string, color: Color3, a: Vector3, b: Vector
 	return p
 end
 
--- A square bar from `a` to `b` in a frame.
-local function beam(f: CFrame, name: string, color: Color3, a: Vector3, b: Vector3, thick: number): Part
-	return part(name, Vector3.new(thick, thick, (b - a).Magnitude), f * CFrame.lookAt((a + b) / 2, b), color)
-end
-
 local function furniture(x: number, z: number, turn: number, y: number?): CFrame
 	return DESIGN * CFrame.new(x - HALF, y or 0.1, -z) * CFrame.Angles(0, math.rad(turn), 0)
 end
@@ -144,13 +140,6 @@ end
 local function buildShell()
 	lot("StoreFloor", OAK, 5, 0, 18, 59, 0.1, 59, WOOD)
 	lot("Doorstep", WALNUT, 26, 0, 16, 38, 0.12, 18, WOOD)
-	local brick = Enum.Material.Brick
-	lot("StoreWall", BRICK, 4, 0, 18, 5, 16, 60, brick)
-	lot("StoreWall", BRICK, 59, 0, 18, 60, 16, 60, brick)
-	-- The back wall of the shop, with the way into the Instrument Hall.
-	lot("StoreWall", BRICK, 5, 0, 59, DOORWAY[1], 16, 60, brick)
-	lot("StoreWall", BRICK, DOORWAY[2], 0, 59, 59, 16, 60, brick)
-	lot("StoreWall", BRICK, DOORWAY[1], DOOR_HIGH, 59, DOORWAY[2], 16, 60, brick)
 	for _, x in DOORWAY do
 		lot("DoorFrame", AMBER, x - 0.25, 0, 58.85, x + 0.25, DOOR_HIGH, 60.15)
 	end
@@ -167,17 +156,7 @@ local function buildShell()
 	ghost(
 		lot("ZoneCarpet", BRICK, DOORWAY[1] + 0.6, 0.1, 46, DOORWAY[2] - 0.6, 0.14, 59, Enum.Material.Fabric)
 	)
-	lot("Plinth", CHARCOAL, 60, 0, 18, 60.35, 1.2, 60)
-	lot("Plinth", CHARCOAL, 3.65, 0, 18, 4, 1.2, 60)
-	-- A solid rim over the furniture; the middle is glass, so the camera has room and the store light.
-	for _, b in { { 4, 20, 8, 60 }, { 56, 20, 60, 60 }, { 8, 56, 56, 60 }, { 4, 18, 60, 20 } } do
-		lot("RoofRim", CHARCOAL, b[1], 16, b[2], b[3], 16.6, b[4])
-	end
-	for _, b in
-		{ { 8, 20, 8.25, 56 }, { 55.75, 20, 56, 56 }, { 8.25, 55.75, 55.75, 56 }, { 8.25, 20, 55.75, 20.25 } }
-	do
-		ghost(lot("RoofLight", AMBER, b[1], 16.05, b[2], b[3], 16.5, b[4]))
-	end
+	-- The middle of the roof is glass, so the camera has room and the store light.
 	local eaves, ridge, middle = 16.6, 19.6, 38
 	for _, edge in { 20, 56 } do
 		-- One pane per side, from the rim up to the ridge, with thin bars on it.
@@ -188,7 +167,7 @@ local function buildShell()
 		local pane = ghost(part("RoofGlass", Vector3.new(48, 0.15, length), DESIGN * slope, GLASS))
 		pane.Transparency = 0.72
 		pane.CanQuery = false
-		for x = -20, 20, 4 do
+		for x = -16, 16, 8 do
 			ghost(
 				part(
 					"RoofBar",
@@ -217,29 +196,17 @@ local function buildShell()
 	ghost(lot("RoofRidge", CHARCOAL, 8, 19.65, 37.75, 56, 20, 38.25))
 end
 
--- The Instrument Hall behind the shop (D57): the same bricks, a dark ceiling with three strips of glass, and a low plinth
+-- The Instrument Hall behind the shop (D57): a dark ceiling with three strips of glass, and a low plinth
 -- under every instrument. The instruments themselves are drawn by every screen (client/world/StoreHall).
 local function buildHall()
-	local h, brick = store.hall, Enum.Material.Brick
+	local h = store.hall
 	local top = h.height
 	lot("StoreFloor", WALNUT, h.x0 + 1, 0, h.z0 - 1, h.x1 - 1, 0.1, h.z1 - 1, WOOD)
-	lot("StoreWall", BRICK, h.x0, 0, h.z0, h.x0 + 1, top, h.z1, brick)
-	lot("StoreWall", BRICK, h.x1 - 1, 0, h.z0, h.x1, top, h.z1, brick)
-	lot("StoreWall", BRICK, h.x0 + 1, 0, h.z1 - 1, h.x1 - 1, top, h.z1, brick)
-	lot("Plinth", CHARCOAL, h.x1, 0, h.z0, h.x1 + 0.35, 1.2, h.z1)
-	lot("Plinth", CHARCOAL, h.x0 - 0.35, 0, h.z0, h.x0, 1.2, h.z1)
-	local x = h.x0
 	for _, glass in { { 12, 20 }, { 28, 36 }, { 44, 52 } } do
-		lot("RoofRim", CHARCOAL, x, top, h.z0, glass[1], top + 0.6, h.z1)
 		local pane = ghost(lot("RoofGlass", GLASS, glass[1], top + 0.2, h.z0, glass[2], top + 0.4, h.z1))
 		pane.Transparency = 0.6
 		pane.CanQuery = false
-		for z = h.z0 + 11, h.z1 - 6, 11 do
-			ghost(lot("RoofBar", CHARCOAL, glass[1], top, z - 0.15, glass[2], top + 0.5, z + 0.15))
-		end
-		x = glass[2]
 	end
-	lot("RoofRim", CHARCOAL, x, top, h.z0, h.x1, top + 0.6, h.z1)
 	-- The way along the right wall, past every row.
 	ghost(lot("ZoneCarpet", BRICK, 54.4, 0.1, h.z0 - 1, 58, 0.14, h.z1 - 3, Enum.Material.Fabric))
 	for _, section in store.sections do
@@ -295,178 +262,6 @@ local function buildLights()
 			light.Shadows = false
 			light.Parent = spot
 		end
-	end
-end
-
--- Front ----------------------------------------------------------------------------
-
--- "Music Store" as strokes on a grid: width, then lines of x, y pairs (the design's own letters).
-local LETTERS: { [string]: { width: number, strokes: { { number } } } } = {
-	M = { width = 3, strokes = { { 0, 0, 0, 3, 1.5, 1.3, 3, 3, 3, 0 } } },
-	u = { width = 1.7, strokes = { { 0, 2, 0, 0.5, 0.45, 0, 1.25, 0, 1.7, 0.5 }, { 1.7, 2, 1.7, 0 } } },
-	s = {
-		width = 1.6,
-		strokes = {
-			{ 1.6, 1.75, 1.2, 2, 0.4, 2, 0, 1.6, 0.35, 1.1, 1.25, 0.9, 1.6, 0.45, 1.2, 0, 0.4, 0, 0, 0.25 },
-		},
-	},
-	i = { width = 0, strokes = { { 0, 0, 0, 2 }, { 0, 2.7, 0, 3.1 } } },
-	c = {
-		width = 1.6,
-		strokes = { { 1.6, 1.6, 1.15, 2, 0.45, 2, 0, 1.5, 0, 0.5, 0.45, 0, 1.15, 0, 1.6, 0.4 } },
-	},
-	S = {
-		width = 2.1,
-		strokes = {
-			{
-				2.1,
-				2.6,
-				1.6,
-				3,
-				0.5,
-				3,
-				0,
-				2.5,
-				0,
-				2,
-				0.5,
-				1.6,
-				1.6,
-				1.4,
-				2.1,
-				1,
-				2.1,
-				0.5,
-				1.6,
-				0,
-				0.5,
-				0,
-				0,
-				0.4,
-			},
-		},
-	},
-	t = { width = 1.1, strokes = { { 0.35, 2.8, 0.35, 0.4, 0.75, 0, 1.1, 0 }, { 0, 2, 1.1, 2 } } },
-	o = {
-		width = 1.7,
-		strokes = { { 0.45, 0, 0, 0.5, 0, 1.5, 0.45, 2, 1.25, 2, 1.7, 1.5, 1.7, 0.5, 1.25, 0, 0.45, 0 } },
-	},
-	r = { width = 1.1, strokes = { { 0, 0, 0, 2 }, { 0, 1.3, 0.55, 2, 1.1, 2 } } },
-	e = {
-		width = 1.7,
-		strokes = {
-			{ 0, 1.05, 1.7, 1.05, 1.7, 1.5, 1.25, 2, 0.45, 2, 0, 1.5, 0, 0.5, 0.45, 0, 1.3, 0, 1.7, 0.3 },
-		},
-	},
-}
-local LETTER_GAP, WORD_GAP = 1.15, 1.3
-
--- Letters standing on the sign: a flat bar per stroke, a disc on every corner.
-local function buildName(text: string, centre: number, y: number, z: number, scale: number, thick: number)
-	local width = -LETTER_GAP
-	for ch in string.gmatch(text, ".") do
-		width += if ch == " " then WORD_GAP else LETTERS[ch].width + LETTER_GAP
-	end
-	local x = centre - width * scale / 2 - HALF
-	local depth = 0.25
-	for ch in string.gmatch(text, ".") do
-		if ch == " " then
-			x += WORD_GAP * scale
-			continue
-		end
-		local letter = LETTERS[ch]
-		for _, line in letter.strokes do
-			local before: Vector3? = nil
-			for i = 1, #line, 2 do
-				local p = Vector3.new(x + line[i] * scale, y + line[i + 1] * scale, -z + depth / 2)
-				local disc = ghost(
-					rod(
-						DESIGN,
-						"Letter",
-						CHARCOAL,
-						p - Vector3.zAxis * depth / 2,
-						p + Vector3.zAxis * depth / 2,
-						thick / 2
-					)
-				)
-				disc.CanQuery = false
-				if before then
-					local bar = ghost(
-						part(
-							"Letter",
-							Vector3.new(depth, thick, (p - before).Magnitude),
-							DESIGN
-								* CFrame.lookAt((before + p) / 2, p, Vector3.zAxis)
-								* CFrame.Angles(0, 0, math.pi / 2),
-							CHARCOAL
-						)
-					)
-					bar.CanQuery = false
-				end
-				before = p
-			end
-		end
-		x += (letter.width + LETTER_GAP) * scale
-	end
-end
-
-local function buildFront()
-	for _, b in { { 4, 8 }, { 24, 26 }, { 38, 40 }, { 56, 60 } } do
-		lot("FrontPillar", CHARCOAL, b[1], 0, 16, b[2], 12, 18)
-	end
-	for _, x in { 8, 40 } do
-		lot("WindowBase", BRICK, x, 0, 16, x + 16, 2, 18, Enum.Material.Brick)
-		lot("WindowLedge", AMBER, x - 0.3, 2, 15.6, x + 16.3, 2.4, 18)
-		lot("WindowBar", CHARCOAL, x + 7.8, 2.4, 16.4, x + 8.2, 12, 16.8)
-		-- Not Enum.Material.Glass: Roblox draws no writing behind that, and every sign in here is one (audit D1).
-		local pane = lot("WindowGlass", GLASS, x, 2.4, 16.5, x + 16, 12, 16.6)
-		pane.Transparency = 0.8
-		pane.CastShadow = false
-	end
-	for _, x in { 25.65, 38 } do
-		ghost(lot("DoorTrim", AMBER, x, 0, 15.85, x + 0.35, 12, 16))
-	end
-	lot("AmpHead", CHARCOAL, 4, 12, 16, 60, 20, 18)
-	ghost(lot("AmpTrim", AMBER, 4, 12, 15.7, 60, 12.4, 16))
-	ghost(lot("NameFrame", AMBER, 7.6, 13.4, 15.8, 56.4, 19, 16))
-	ghost(lot("NamePanel", CREAM, 8, 13.8, 15.6, 56, 18.6, 15.8))
-	for i, x in { 11.4, 15.4, 48.6 } do
-		local at = Vector3.new(x - HALF, 16.2, -15.6)
-		ghost(rod(DESIGN, "Knob", CHARCOAL, at, at + Vector3.zAxis * 0.9, 1.3))
-		local tip = at + Vector3.new(if i == 3 then 0.6 else -0.55, 0.9, 0.95)
-		ghost(beam(DESIGN, "KnobMark", CREAM, at + Vector3.zAxis * 0.95, tip, 0.24))
-	end
-	local lamp = Vector3.new(52.8 - HALF, 16.2, -15.6)
-	ghost(rod(DESIGN, "SignLamp", AMBER, lamp, lamp + Vector3.zAxis * 0.6, 0.9)).Material = Enum.Material.Neon
-	buildName("Music Store", 32, 14.8, 15.6, 0.95, 0.5)
-
-	-- Steel corners and the carrying handle of the amp.
-	for _, left in { true, false } do
-		local a, b = if left then 3.7 else 57.6, if left then 6.4 else 60.3
-		for _, y in { 0, 17.6 } do
-			local top = if y == 0 then 2 else 20
-			ghost(lot("Corner", SILVER, a, y, 15.4, b, top, 15.7, METAL))
-			local side = if left then 3.7 else 60
-			ghost(lot("Corner", SILVER, side, y, 15.7, side + 0.3, top, 18, METAL))
-		end
-		ghost(lot("Corner", SILVER, a, 20, 15.4, b, 20.3, 18, METAL))
-	end
-	for _, x in { 22, 40 } do
-		ghost(lot("HandleFoot", SILVER, x, 20, 16.3, x + 2, 21, 17.7, METAL))
-	end
-	local bend = { { 23, 21 }, { 25.5, 22.6 }, { 38.5, 22.6 }, { 41, 21 } }
-	for i = 2, #bend do
-		local a, b = bend[i - 1], bend[i]
-		ghost(
-			beam(
-				DESIGN,
-				"Handle",
-				WALNUT,
-				Vector3.new(a[1] - HALF, a[2], -17),
-				Vector3.new(b[1] - HALF, b[2], -17),
-				0.9
-			)
-		)
 	end
 end
 
@@ -726,7 +521,9 @@ function StoreBuilder.build(parent: Instance)
 	buildYard()
 	buildShell()
 	buildHall()
-	buildFront()
+	-- Its left front corner, looking at the street (lib/StoreCase).
+	local b = store.building
+	StoreCase.build(DESIGN * CFrame.new(b.x0 - HALF, 0, -b.z0) * CFrame.Angles(0, math.pi, 0), folder)
 	buildFurniture()
 	buildSigns()
 	buildGoods()

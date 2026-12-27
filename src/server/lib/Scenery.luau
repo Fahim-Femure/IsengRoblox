@@ -595,6 +595,11 @@ function Scenery.build(parent: Instance)
 	local plate = Workspace:FindFirstChild("Baseplate")
 	if plate and plate:IsA("BasePart") then
 		plate.Transparency = 1
+		for _, inst in plate:GetChildren() do
+			if inst:IsA("Texture") then
+				inst.Transparency = 1 -- its grid lay over the lawns
+			end
+		end
 	end
 	buildGround()
 	buildStreet()

@@ -1391,3 +1391,16 @@ Pemilik memilih "Hiasan dulu" dari `PLAN_KUNJUNGAN.md`. Cabang `hiasan`, dari `r
 7. **Kesalahan lama di alat pengubah model:** rotasi ditulis tiga angka di belakang koma, sehingga bagian yang panjang miring dua derajat. Sekarang lima angka. Alat musik lama belum dibuat ulang karena bagiannya pendek dan miringnya tidak terlihat.
 8. **Tes trading acak peka terhadap beban.** `TradeService.spec` memakai jam yang dipercepat dan gagal sekali saat simulator berjalan bersamaan dengan semua tes. Sendirian selalu lulus. Jangan jalankan `tools/pace` bersamaan dengan semua tes.
 9. **Dicoba di Studio:** kedua belas barang dibeli, ditaruh sekaligus di Practice Room, dan dilihat dari dalam. HP sungguhan belum.
+
+## 2026-12-27 — D73. Gedung Music Store baru: koper gitar dengan gitar neon
+
+Desain dari sesi desain (Figma, halaman "Music Store baru"), menurut pesan sesi itu atas permintaan pemilik: "lakukan design ulang terhadap music store ... berikan gambar gitar di atas music storenya, berikan efek glow." Cabang `music-store`, dari `hiasan`.
+
+1. **Bentuknya** koper gitar terbuka. Toko dan Instrument Hall ada di bagian bawahnya, stiker keempat kota menempel di dinding luar, dan di tutupnya tergantung gitar dengan garis neon. Lantai, perabot, papan bagian, barang, dan titik teleport tidak berubah.
+2. **Bentuknya berupa data** (`server/lib/MusicStoreParts`, dibuat `art/music-store/to_parts.py` dari `store.py` milik sesi desain) dan dibangun `lib/StoreCase`. Kalau panjang Instrument Hall berubah, ubah `D` di `store.py`; `tests/StoreCase` mengingatkan.
+3. **Cahayanya lebih lemah dari usulan desain,** karena pemilik dua kali mengeluhkan silau (D61, D62): hanya tabung dan senar yang Neon, lampunya terang 0,7 dengan jangkauan 9 stud. Warna tabung lebih gelap dari desain (#D27015), karena Neon membuatnya lebih terang dan kekuningan.
+4. **Pendar di beludru tidak memakai `halo.png`,** karena mengunggahnya butuh izin pemilik. Sebagai gantinya setiap layar menggambar tujuh garis tembus pandang mengikuti bentuk gitar (`client/world/StoreWorld`, Path2D). Dari dekat ada sinar tipis di sudut-sudutnya. Kalau pemilik mengizinkan unggahan, gambar itu lebih halus.
+5. **Path2D di permukaan dunia:** warna dasarnya hitam, dan UIGradient mewarnai di atasnya, jadi `Color3` harus putih. `CanvasGroup` tidak menjadi tembus pandang di sana.
+6. **Batas part kota hampir habis:** 16.497 dari 16.500. Tulisan di dinding memakai satu lembar per sisi, dan kesebelas lampu bergantung pada satu part, supaya muat. Bangunan berikutnya di kota harus menghemat dulu di tempat lain.
+7. **Ikut diperbaiki:** kotak-kotak bawaan `Baseplate` Roblox yang samar terlihat di atas rumput sekarang disembunyikan (`lib/Scenery`).
+8. **Dicoba di Studio:** dari halaman toko, ujung jalan, samping, dalam toko, dan Instrument Hall, siang hari; pendarnya juga di Electro City. Belum di HP. Senar yang menyala bergantian (usulan sesi desain) tidak dibuat.

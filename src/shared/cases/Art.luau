@@ -26,6 +26,7 @@ local MATERIAL: { [string]: Enum.Material } = {
 	g = Enum.Material.Glass,
 	m = Enum.Material.Metal,
 	s = Enum.Material.SmoothPlastic,
+	f = Enum.Material.Fabric,
 }
 
 type Paint = { material: Enum.Material, color: Color3, clear: number, own: boolean }

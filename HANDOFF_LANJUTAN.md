@@ -54,6 +54,7 @@ Semua alat dan ruangan sejak Band Room masih berbentuk balok (`src/shared/ui/Sto
    - **Audit pemain dan Revisi 9 (D69, `AUDIT_PEMAIN.md`, `REVISI_9.md`) selesai di `revisi-9`** (dari `m5-trading`), sudah dicoba di Studio, belum di-push. Yang belum: musik dan suara (sesi lain mengerjakannya, dan unggahannya butuh izin pemilik), isi baru per kota, klien langganan, papan peringkat, dan lencana.
    - **Revisi 10 (D71, `REVISI_10.md`) selesai di `revisi-10`** (dari `game-sounds`, jadi berisi semuanya sampai sekarang), dicoba di Studio dengan berkas terpisah, belum di-push dan belum digabung ke `revisi-9`. Klien langganan, klien dan alat khas tiap kota, pencapaian, papan peringkat, dan jeda ruang yang lebih pendek. Sisa audit: musik saat band bermain dan tombol bisu.
    - **Dua belas hiasan baru (D72) selesai di cabang `hiasan`** (dari `revisi-9`), sudah dicoba di Studio, belum di-push. Ini tahap A dari `PLAN_KUNJUNGAN.md`; berikutnya tahap B, kunjungan dan Applause.
+   - **Gedung Music Store baru (D73) selesai di cabang `music-store`** (dari `hiasan`), sudah dicoba di Studio, belum di-push. Gambar `halo.png` belum diunggah: tanyakan pemilik dulu. Jumlah part kota tinggal 3 dari batas.
    - **Sejak 27 Des 2026 pemilik kembali meminta uji di Studio.** Caranya tanpa mengambil layar: `tools/studio/play.py`, lihat §5.
 6. Gabungkan `m2-alpha` ke `main` setelah playtest dan persetujuan pemilik.
 
