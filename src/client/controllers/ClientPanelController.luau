@@ -15,6 +15,7 @@ local Bands = require(Shared:WaitForChild("clients"):WaitForChild("Bands") :: Mo
 local Money = require(Shared:WaitForChild("economy"):WaitForChild("Money") :: ModuleScript) :: any
 local Needs = require(Shared:WaitForChild("studio"):WaitForChild("Needs") :: ModuleScript) :: any
 local Quote = require(Shared:WaitForChild("clients"):WaitForChild("Quote") :: ModuleScript) :: any
+local Regulars = require(Shared:WaitForChild("clients"):WaitForChild("Regulars") :: ModuleScript) :: any
 local Rent = require(Shared:WaitForChild("clients"):WaitForChild("Rent") :: ModuleScript) :: any
 local Style = require(Shared:WaitForChild("clients"):WaitForChild("Style") :: ModuleScript) :: any
 local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: ModuleScript) :: any
@@ -226,14 +227,22 @@ local function defsIn(rooms: { any }, studioId: string?): { string }
 	return {}
 end
 
--- What a client pays in this studio.
-local function cashOf(archetype: any, studioId: string?, rooms: { any }): number
+-- What a client pays in this studio. `regular`: how well they know the player (clients/Regulars).
+local function cashOf(archetype: any, studioId: string?, rooms: { any }, regular: number?): number
 	local state, there = StateController.get(), Style.apply(archetype, styleOf(studioId), studioId)
 	if not state then
 		return there.basePay
 	end
 	local rent = Rent.best(defsIn(rooms, studioId), archetype.items)
-	return Quote.cash(there, economy, state.city, state.perks, state.boosts, rent)
+	return Quote.cash(there, economy, state.city, state.perks, state.boosts, rent, regular)
+end
+
+-- The pill of a client the player knows.
+local function regularTag(rank: number?): any?
+	local level = Regulars.level(rank)
+	return if level
+		then { text = level.name, color = Color3.fromHex(level.color), ink = Color3.fromHex(level.ink) }
+		else nil
 end
 
 local function render()
@@ -288,11 +297,11 @@ local function render()
 			local leaves = math.floor(w.leavesIn)
 			local grade = Bands.gradeOf(archetype.id)
 			table.insert(rows, {
-				tag = if grade then Panel.gradeTag(grade) else nil,
+				tag = if grade then Panel.gradeTag(grade) else regularTag(w.regular),
 				text = if grade
 					then archetype.displayName
 					else string.format("%s, %s", w.name, archetype.displayName),
-				cash = cashOf(archetype, offered, rooms),
+				cash = cashOf(archetype, offered, rooms, w.regular),
 				-- Said only where it is more than usual.
 				reputation = if Fame.more(archetype, economy) > 0
 					then Fame.of(archetype, "bonus", economy)
@@ -373,7 +382,7 @@ local function refreshOffers()
 	for _, w in line do
 		local place = places[w.id]
 		if place.verdict == "OK" and place.studioId and not accepted[w.id] then
-			local cash = cashOf(archetypes[w.archetypeId], place.studioId, rooms)
+			local cash = cashOf(archetypes[w.archetypeId], place.studioId, rooms, w.regular)
 			table.insert(offers, { id = w.id, studioId = place.studioId, cash = cash, client = w })
 		end
 	end

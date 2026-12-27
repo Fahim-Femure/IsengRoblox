@@ -225,7 +225,7 @@ return function(T)
 			old.version, old.trades = 9, nil
 			old.collection = { items = {}, shown = {} } :: any
 			local data = Schema.migrate(old)
-			T.eq(data.version, 10)
+			T.eq(data.version, Schema.CURRENT_VERSION)
 			T.eq(next(data.trades.held), nil)
 			T.eq(data.collection.started, false)
 			old.collection.items[Collection.keyOf(RARE, 4)] = { band = RARE, serial = 4, at = 0 }

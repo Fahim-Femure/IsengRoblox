@@ -24,11 +24,15 @@ local messages = {
 		cables = "Missing cables",
 		signal = "Weak signal",
 		room = "Bare room",
+		regular = "A regular now!", -- (config/regulars)
+		friend = "A friend now!",
+		superfan = "A superfan now!",
 	} :: { [string]: string },
 	advice = {
 		cables = "They pay for what they hear. Connect every instrument before you start.",
 		signal = "A stronger signal pays more. Better mics, mixers and cables help.",
 		room = "A cosy room pays more. The Music Store has rugs, lamps and posters.",
+		regular = "Whoever loved it three times is a regular. They come more often and pay 10% more.",
 	} :: { [string]: string },
 	-- Why a trade does not happen (trade/Swap, server/services/TradeService). "_THEM": it is about the other player. %s is
 	-- their name.

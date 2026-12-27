@@ -18,6 +18,7 @@ local Inventory = require("../studio/Inventory")
 local Layout = require("../studio/Layout")
 local Needs = require("../studio/Needs")
 local Quests = require("../quests/Quests")
+local Regulars = require("../clients/Regulars")
 local Robux = require("../robux/Robux")
 local Satisfaction = require("../clients/Satisfaction")
 local Scale = require("../economy/Scale")
@@ -560,7 +561,7 @@ function Actions.startingCash(data: any, ctx: Context): number
 	return ctx.economy.startingCash * City.scale(data.city) + City.startCash(data.city)
 end
 
--- Leaves for another city (GDD 6): studios, gear, cables, staff, Cash, reputation and quests are gone, and
+-- Leaves for another city (GDD 6): studios, gear, cables, staff, Cash, reputation, quests and regulars are gone, and
 -- the player starts over with the Cash everybody starts with. Brand Equity and bonuses, the collection, who
 -- they have met and what they did in all stay. Returns the Brand Equity earned.
 function Actions.move(data: any, ctx: Context, cityId: string): (number?, ActionError?)
@@ -581,6 +582,7 @@ function Actions.move(data: any, ctx: Context, cityId: string): (number?, Action
 		data.cables[cableId] = true
 	end
 	data.staff = {}
+	data.regulars = Regulars.new()
 	data.reputation = 0
 	data.cash = Actions.startingCash(data, ctx) + unclaimed
 	gatherCrew(data)
@@ -1094,24 +1096,28 @@ export type Settlement = {
 	equipmentFit: number,
 	environmentFit: number,
 	remark: Satisfaction.Remark,
+	regular: number?, -- they are this much of a regular from now on (clients/Regulars)
 }
 
 -- Pays a finished session (GDD 4.2, 7.2): satisfaction from the studio's evaluation for this
 -- archetype (as clients/Style gives it) and the studio's comfort, then Cash, reputation (never below 0)
 -- and stats. `perks`: the passes the player has now (robux/Robux). They and boosts bring Cash, but neither
 -- reputation nor anything towards Brand Equity. The instruments out of Encore cases bring reputation, and only that.
+-- `npcId`: who speaks for the client, nil for a special band; whoever knows the player pays more.
 function Actions.settle(
 	data: any,
 	ctx: Context,
 	archetype: Types.Archetype,
 	evaluation: Types.Evaluation,
 	comfort: number,
-	perks: Robux.Perks?
+	perks: Robux.Perks?,
+	npcId: string?
 ): Settlement
 	local r = Satisfaction.evaluate(evaluation, archetype, comfort, ctx.economy)
 	local basePay = archetype.basePay
 		* (1 + Style.overshoot(archetype, evaluation.signalScore))
 		* (1 + Rent.played(evaluation))
+		* (1 + Regulars.pay(Regulars.rank(data.regulars, npcId)))
 		* City.scale(data.city)
 	local mods: Economy.PayoutMods = { prestige = City.payBonus(data.city) }
 	local earned = Economy.payout(basePay, r.satisfaction, ctx.economy.satisfactionMult, mods)
@@ -1128,6 +1134,7 @@ function Actions.settle(
 	data.stats.revenue += pay
 	data.city.sessions += 1
 	data.city.revenue += earned
+	local risen = if npcId and r.tier == "bonus" then Regulars.note(data.regulars, npcId) else nil
 	return {
 		pay = pay,
 		reputationDelta = data.reputation - before,
@@ -1137,6 +1144,7 @@ function Actions.settle(
 		equipmentFit = r.equipmentFit,
 		environmentFit = r.environmentFit,
 		remark = Satisfaction.remark(r, ctx.economy.weights),
+		regular = risen,
 	}
 end
 

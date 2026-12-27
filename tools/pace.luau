@@ -33,6 +33,7 @@ local Income = require("../src/shared/clients/Income")
 local Queue = require("../src/shared/clients/Queue")
 local Quests = require("../src/shared/quests/Quests")
 local Robux = require("../src/shared/robux/Robux")
+local Regulars = require("../src/shared/clients/Regulars")
 local Route = require("../src/shared/clients/Route")
 local Schema = require("../src/shared/save/Schema")
 local Session = require("../src/shared/clients/Session")
@@ -501,7 +502,19 @@ local function play(seed: number, minutes: number, words, route)
 				bands.first = bands.first or now
 			end
 		end
+		local here: { [string]: boolean } = {}
+		for _, entry in active do
+			here[entry.npc] = true
+		end
+		for _, w in queue.waiting do
+			here[(w :: any).npc or ""] = true
+		end
 		for _, w in result.arrived do
+			local people = Regulars.speakers(archetypeById[w.archetypeId])
+			if not w.special then
+				(w :: any).npc = Regulars.choose(people, w.id, here, data.regulars)
+				here[(w :: any).npc] = true
+			end
 			w.arrivedAt = now + walkToQueue(w.id % 2 + 1, table.find(queue.waiting, w) or 1)
 		end
 		for _, entry in active do
@@ -518,7 +531,8 @@ local function play(seed: number, minutes: number, words, route)
 				entry.archetype,
 				evaluate(data, id, entry.archetype),
 				Actions.comfort(data, ctx, id),
-				words.robux
+				words.robux,
+				if entry.npc ~= "" then entry.npc else nil
 			)
 			local minute = now // 60 + 1
 			income[minute] = (income[minute] or 0) + data.cash - before
@@ -579,6 +593,7 @@ local function play(seed: number, minutes: number, words, route)
 			Sessions.open(active, {
 				session = Session.new(w.id, w.archetypeId, studioId),
 				archetype = archetype,
+				npc = w.npc or "",
 				seatAt = if helped then math.max(there, techFree) else there,
 			})
 			for _, room in rooms do

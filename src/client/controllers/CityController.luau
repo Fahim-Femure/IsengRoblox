@@ -149,7 +149,7 @@ local function confirm(cityId: string, sure: boolean)
 			tag = { text = "LOSE", color = color.badInk, ink = color.text },
 			text = "Studios, gear, cables, staff",
 			sub = string.format(
-				"Also %s Cash and %s reputation. Clients who are here leave unpaid.",
+				"Also %s Cash, %s reputation and your regulars. Clients who are here leave unpaid.",
 				HudView.short(state.cash),
 				HudView.withCommas(state.reputation)
 			),

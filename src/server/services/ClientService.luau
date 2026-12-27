@@ -20,6 +20,7 @@ local City = require(Shared:WaitForChild("city"):WaitForChild("City") :: ModuleS
 local Encore = require(Shared:WaitForChild("clients"):WaitForChild("Encore") :: ModuleScript) :: any
 local Fit = require(Shared:WaitForChild("clients"):WaitForChild("Fit") :: ModuleScript) :: any
 local Route = require(Shared:WaitForChild("clients"):WaitForChild("Route") :: ModuleScript) :: any
+local Regulars = require(Shared:WaitForChild("clients"):WaitForChild("Regulars") :: ModuleScript) :: any
 local Robux = require(Shared:WaitForChild("robux"):WaitForChild("Robux") :: ModuleScript) :: any
 local Session = require(Shared:WaitForChild("clients"):WaitForChild("Session") :: ModuleScript) :: any
 local Site = require(Shared:WaitForChild("plot"):WaitForChild("Site") :: ModuleScript) :: any
@@ -85,7 +86,6 @@ local ClientService = {}
 
 local archetypes: { [string]: any } = Bands.directory
 local chance = Random.new()
-local npcsByArchetype: { [string]: { any } } = {}
 local npcById: { [string]: any } = {}
 local states: { [Player]: PlayerClients } = {}
 local settledCallbacks: { (player: Player, result: any) -> () } = {}
@@ -176,6 +176,7 @@ local function push(player: Player)
 		return
 	end
 	local now = os.clock()
+	local data = SaveService.get(player)
 	local waiting = {}
 	for _, w in st.queue.waiting do
 		local guest = st.guests[w.id]
@@ -190,6 +191,7 @@ local function push(player: Player)
 			),
 			special = w.special == true,
 			holds = Assign.holds(w.special, w.arrivedAt, now),
+			regular = if data and guest then Regulars.rank(data.regulars, guest.npc.id) else 0,
 		})
 	end
 	local active = {}
@@ -208,19 +210,8 @@ local function push(player: Player)
 	Net.remote("ClientState"):FireClient(player, { waiting = waiting, active = active })
 end
 
--- One of `list` for this client: the next in turn who is not on the plot already, if there is one.
-local function pick(list: { any }, waitingId: number, busy: { [string]: boolean }): any
-	for i = 0, #list - 1 do
-		local npc = list[(waitingId - 1 + i) % #list + 1]
-		if not busy[npc.id] then
-			return npc
-		end
-	end
-	return list[(waitingId - 1) % #list + 1]
-end
-
--- The people of a new client, the one who speaks for them first (ClientGroup.Person).
-local function peopleOf(st: PlayerClients, archetypeId: string, waitingId: number): { any }
+-- The people of a new client, the one who speaks for them first (ClientGroup.Person). `known`: clients/Regulars.
+local function peopleOf(st: PlayerClients, archetypeId: string, waitingId: number, known: any?): { any }
 	local busy: { [string]: boolean } = {}
 	local function note(group: any)
 		for _, id in group.ids do
@@ -236,16 +227,13 @@ local function peopleOf(st: PlayerClients, archetypeId: string, waitingId: numbe
 	local archetype = archetypes[archetypeId]
 	if archetype.members then
 		local people = {}
-		for _, member in archetype.members do
-			local list = {}
-			for _, id in member.npcs do
-				table.insert(list, npcById[id])
-			end
-			table.insert(people, { npc = pick(list, waitingId, busy), at = member.at })
+		for i, member in archetype.members do
+			local id = Regulars.choose(member.npcs, waitingId, busy, if i == 1 then known else nil)
+			table.insert(people, { npc = npcById[id], at = member.at })
 		end
 		return people
 	end
-	return { { npc = pick(npcsByArchetype[archetypeId], waitingId, busy) } }
+	return { { npc = npcById[Regulars.choose(Regulars.speakers(archetype), waitingId, busy, known)] } }
 end
 
 -- The gear in a studio as Layout sees it.
@@ -373,14 +361,17 @@ local function settle(player: Player, data: any, a: Active)
 	local studioId = a.session.studioId
 	local evaluation = evaluateActive(data, a)
 	local comfort, perks = Actions.comfort(data, ctx, studioId), PassService.perksOf(player)
-	local result = Actions.settle(data, ctx, a.archetype, evaluation, comfort, perks)
+	local known = if Bands.gradeOf(a.archetype.id) then nil else a.npc.id -- special bands are nobody's regulars
+	local result = Actions.settle(data, ctx, a.archetype, evaluation, comfort, perks, known)
 	EconomyService.logCash(player, false, result.pay, data.cash, "Session", a.archetype.id)
 	result.name = if Bands.gradeOf(a.archetype.id) then a.archetype.displayName else a.npc.name
 	result.archetypeId = a.archetype.id
 	result.kind = Bands.kindOf(a.archetype) -- for the quests
 	result.studioId = studioId
 	TelemetryService.note(player, "settled", result)
-	ClientGroup.paid(a.group, player.UserId, result.pay, result.reputationDelta, result.remark)
+	local level = Regulars.level(result.regular)
+	local remark = if level then level.id else result.remark
+	ClientGroup.paid(a.group, player.UserId, result.pay, result.reputationDelta, remark)
 	clearActive(player, studioId)
 	StudioService.push(player, studioId, nil)
 	EconomyService.push(player)
@@ -537,10 +528,11 @@ end
 
 -- The people of a new client come out of the station and walk to the line.
 local function welcome(player: Player, st: PlayerClients, w: any, plotIndex: number, now: number)
-	local people = peopleOf(st, w.archetypeId, w.id)
+	local data = SaveService.get(player)
+	local people = peopleOf(st, w.archetypeId, w.id, if data then data.regulars else nil)
 	local grade = Bands.gradeOf(w.archetypeId)
 	local show = if grade then { grade = grade, name = archetypes[w.archetypeId].displayName } else nil
-	local side, blocks = w.id % 2 + 1, blocksOf(SaveService.get(player))
+	local side, blocks = w.id % 2 + 1, blocksOf(data)
 	local group = ClientGroup.new(plotIndex, people, side, show)
 	local place = freePlace(st)
 	if grade then
@@ -856,8 +848,6 @@ function ClientService.init()
 	end
 	for _, n in npcList do
 		npcById[n.id] = n
-		npcsByArchetype[n.archetypeId] = npcsByArchetype[n.archetypeId] or {}
-		table.insert(npcsByArchetype[n.archetypeId], n)
 	end
 	ClientFigures.init()
 	StudioService.setRequirementProvider(ClientService.requirementFor)

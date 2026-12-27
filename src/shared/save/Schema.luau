@@ -1,5 +1,5 @@
 --!strict
--- Player save data, version 10 (GDD 12.3, 16.3, D35, D36, D38, D47, D54, D56, D57, D63). `template()` is a fresh player; `migrate(raw)` turns
+-- Player save data, version 11 (GDD 4.3, 12.3, 16.3, D35, D36, D38, D47, D54, D56, D57, D63, D71). `template()` is a fresh player; `migrate(raw)` turns
 -- whatever the data store returned into valid current data, or refuses data from a newer version
 -- so an older server never overwrites it.
 local Cases = require("../cases/Cases")
@@ -11,6 +11,7 @@ local Layout = require("../studio/Layout")
 local Money = require("../economy/Money")
 local Quests = require("../quests/Quests")
 local Receipts = require("../robux/Receipts")
+local Regulars = require("../clients/Regulars")
 local Robux = require("../robux/Robux")
 local Site = require("../plot/Site")
 local Studios = require("../studio/Studios")
@@ -57,9 +58,10 @@ export type Data = {
 	cases: Cases.State, -- what came out of the Encore cases, and what is on the stage (version 7)
 	roof: boolean, -- whether they want to see roofs on their studios (version 9)
 	trades: Swap.State, -- with other players: what is held right now, and today's share (version 10)
+	regulars: Regulars.State, -- who comes back because they liked it here, in this city (version 11)
 }
 
-local CURRENT_VERSION = 10
+local CURRENT_VERSION = 11
 local MAX_CASH = Money.MOST -- far above any legitimate balance; a guard against corrupted values
 
 local Schema = {}
@@ -91,6 +93,7 @@ function Schema.template(): Data
 		cases = Cases.new(),
 		roof = true,
 		trades = Swap.new(),
+		regulars = Regulars.new(),
 	}
 end
 
@@ -260,6 +263,7 @@ function Schema.migrate(raw: any): (Data?, string?)
 		cases = Cases.restore(raw.cases),
 		roof = raw.roof ~= false,
 		trades = Swap.restore(raw.trades),
+		regulars = Regulars.restore(raw.regulars),
 	}
 
 	local inv = raw.inventory

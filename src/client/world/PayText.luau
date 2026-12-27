@@ -14,6 +14,7 @@ local Money = require(Shared:WaitForChild("economy"):WaitForChild("Money") :: Mo
 local messages = require(Shared:WaitForChild("config"):WaitForChild("messages") :: ModuleScript) :: any
 
 local color, px = Theme.color, Theme.px
+local GLAD: { [string]: boolean } = { great = true, regular = true, friend = true, superfan = true }
 local LOW, HIGH = 1.6, 4.2 -- studs over the head: where it starts and where it ends
 local SECONDS = 4
 local H, WORDS_H = 34, 19 -- design pixels: the numbers, and the words under them
@@ -68,7 +69,7 @@ function PayText.show(head: BasePart, cash: number, reputation: number, remark: 
 		x += 26 + wide + 12
 	end
 	if words then
-		local tint = if remark == "great" then color.good else color.warn
+		local tint = if GLAD[remark :: string] then color.good else color.warn
 		local label =
 			Theme.textAt(plate, words, "small", tint, (w - wordsW) / 2 - 4, H - 5, wordsW + 8, WORDS_H)
 		label.TextXAlignment = Enum.TextXAlignment.Center
