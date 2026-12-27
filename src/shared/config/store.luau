@@ -8,6 +8,7 @@
 --
 -- Behind the shop lies the Instrument Hall (D57): the better instruments of config/instruments stand there in rows, one
 -- block for each kind, the simplest on the left. `hall` below says which block is where; the rest is worked out.
+local furnishings = require("./furnishings")
 local instruments = require("./instruments")
 
 export type Item = {
@@ -536,7 +537,7 @@ local hall: { x0: number, x1: number, z0: number, z1: number, height: number, ro
 	x0 = 4,
 	x1 = 60,
 	z0 = 60,
-	z1 = 126,
+	z1 = 136,
 	height = 16,
 	rows = {
 		{
@@ -613,6 +614,12 @@ local hall: { x0: number, x1: number, z0: number, z1: number, height: number, ro
 				},
 			},
 		},
+		{
+			z = 130,
+			blocks = {
+				{ section = "decor", first = {}, wide = 4.1, name = "Decor", icon = "lamp" }, -- config/furnishings
+			},
+		},
 	},
 }
 local HALL_LEFT, BLOCK_GAP = 6, 0.8 -- studs: where a row begins, and between two blocks
@@ -620,9 +627,6 @@ local ROW_DEPTH = 9.6 -- of the floor that belongs to a row
 local ON_PLINTH = 0.6 -- height of a plinth, for all but what is as large as a drum kit
 local LOW = 0.3
 local SHRINK: { [string]: number } = { drums = 0.82, piano = 0.86 } -- the largest take less room on display
-
-export type HallSign = { name: string, icon: string, accent: string, at: { number }, width: number }
-local signs: { HallSign } = {}
 
 local function sectionOf(id: string): Section
 	for _, section in sections do
@@ -632,6 +636,31 @@ local function sectionOf(id: string): Section
 	end
 	error("no section " .. id)
 end
+
+-- The decor of config/furnishings, all in one row, the large ones smaller than they are.
+local SHOWN_WIDE = 3.4
+do
+	local block = hall.rows[#hall.rows].blocks[1]
+	local decor = sectionOf(block.section)
+	for _, made in furnishings.list do
+		table.insert(block.first :: { string }, made.id)
+		table.insert(decor.items, {
+			id = made.id,
+			shop = "buy_" .. made.id,
+			ref = made.id,
+			gain = string.format("+%d Comfort", made.comfort),
+			name = made.name,
+			use = made.use,
+			at = { 0, 0, 0 },
+			turn = 0,
+			scale = math.min(1, math.floor(SHOWN_WIDE / made.size[1] * 100) / 100),
+			kind = "decor",
+		})
+	end
+end
+
+export type HallSign = { name: string, icon: string, accent: string, at: { number }, width: number }
+local signs: { HallSign } = {}
 
 for _, row in hall.rows do
 	local x = HALL_LEFT
@@ -700,7 +729,7 @@ for _, section in sections do
 end
 
 return {
-	size = { 64, 131 }, -- the lot, x and z
+	size = { 64, hall.z1 + 8 }, -- the lot, x and z
 	gap = 8, -- between the lot and the first plots
 	building = { x0 = 4, x1 = 60, z0 = 16, z1 = hall.z1 },
 	hall = hall,

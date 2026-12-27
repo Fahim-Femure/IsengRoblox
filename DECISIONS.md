@@ -1377,3 +1377,17 @@ Pemilik: "kerjakan yang belum dikerjakan, lakukan sembari sesi lain sedang berja
 8. **Bayaran klien yang belum bisa dilayani** di daftar sekarang dihitung untuk ruang yang disebut di bawahnya. Tadinya terlalu rendah.
 9. **Simpanan versi 11** (`regulars`, `achieved`, `week`). Simpanan lama tetap terbuka.
 10. **Belum diuji:** papan peringkat dengan DataStore sungguhan (API Studio mati), lencana, HP sungguhan, dan model orang yang diimpor (uji coba memakai berkas tanpa folder `Assets`).
+
+## 2026-12-27 — D72. Dua belas hiasan baru (tahap A dari kunjungan studio)
+
+Pemilik memilih "Hiasan dulu" dari `PLAN_KUNJUNGAN.md`. Cabang `hiasan`, dari `revisi-9`.
+
+1. **Isinya:** Set List, Tempo Clock, Road Case, Pick Rug, Drum Planter, Gig Posters, Piano Key Rug, Gold Record, Record Shelf, Lounge Sofa, Stage Lamp, Guitar Rack. Harga 90 sampai 1,5 juta Cash, terbuka dari reputasi 5 sampai 700, jadi setiap studio punya hiasan baru untuk dikejar. Semuanya di satu tempat: `config/furnishings`.
+2. **Dari Part, tanpa unggahan** (`art/blender/instruments/decor.py`), 21 sampai 76 Part per barang. Tidak ada yang bercahaya (D61, D62); Stage Lamp hanya pajangan.
+3. **Berbeda dari rancangan:** poster kota diganti Gig Posters, karena gambar yang berubah menurut kota butuh cara membangun yang lain.
+4. **Ekonomi tidak berubah.** Comfort 1 sampai 2 per barang, dan bayaran klien sudah punya batas Comfort. Hiasan mahal hanya untuk gaya.
+5. **Instrument Hall bertambah satu baris** di belakang (z 130) dan tokonya 13 stud lebih panjang.
+6. **Barang dinding yang tebal** digantung lebih ke depan (`studio/Layout`), supaya tidak tenggelam di balik panel akustik.
+7. **Kesalahan lama di alat pengubah model:** rotasi ditulis tiga angka di belakang koma, sehingga bagian yang panjang miring dua derajat. Sekarang lima angka. Alat musik lama belum dibuat ulang karena bagiannya pendek dan miringnya tidak terlihat.
+8. **Tes trading acak peka terhadap beban.** `TradeService.spec` memakai jam yang dipercepat dan gagal sekali saat simulator berjalan bersamaan dengan semua tes. Sendirian selalu lulus. Jangan jalankan `tools/pace` bersamaan dengan semua tes.
+9. **Dicoba di Studio:** kedua belas barang dibeli, ditaruh sekaligus di Practice Room, dan dilihat dari dalam. HP sungguhan belum.

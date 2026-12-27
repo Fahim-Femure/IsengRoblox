@@ -34,6 +34,7 @@ local TOUCH = 0.02 -- gear may touch
 local SEARCH_STEP = 0.5
 local WALL_FACE = 0.5 -- centre of a poster to the outside of a side wall
 local BACK_FACE = 0.85 -- the back wall also carries acoustic panels
+local THIN = 0.4 -- what is deeper than this, like a shelf, hangs that much further into the room
 
 local deviceById: { [string]: Types.DeviceDef } = {}
 for _, def in devices do
@@ -185,15 +186,16 @@ end
 local function onWall(studio: Types.StudioDef, defId: string, x: number, z: number): Spot
 	local w, d = studio.size[1], studio.size[2]
 	local half = visualOf(defId).size[1] / 2
+	local out = math.max(0, visualOf(defId).size[3] - THIN) / 2
 	local low = Layout.WALL + half
 	if d - z < math.min(x, w - x) then
-		return { x = round(math.clamp(x, low, w - low)), z = d - BACK_FACE, r = 0 }
+		return { x = round(math.clamp(x, low, w - low)), z = d - BACK_FACE - out, r = 0 }
 	end
 	local along = round(math.clamp(z, low, d - low))
 	if x < w / 2 then
-		return { x = WALL_FACE, z = along, r = 90 }
+		return { x = WALL_FACE + out, z = along, r = 90 }
 	end
-	return { x = w - WALL_FACE, z = along, r = 270 }
+	return { x = w - WALL_FACE - out, z = along, r = 270 }
 end
 
 -- The nearest spot to `wish` that is inside the room, with position and turn on their steps.

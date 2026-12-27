@@ -3,6 +3,7 @@
 -- matches the model at `scale` and is what shows if the model is not imported. `asset` is the model
 -- name in the Assets folder; with `tiered` the studio's stage is added (SM_Amp_Basic_T1, D8).
 -- Models are enlarged (D31): at the size of a real amp or mixer the plugs are too small to tap.
+local furnishings = require("./furnishings")
 local instruments = require("./instruments")
 
 export type Visual = {
@@ -292,6 +293,20 @@ for _, item in instruments.list do
 		scale = 1,
 		prop = item.id,
 		turned = instruments.kindOf[item.kind].turned,
+		made = true,
+	}
+end
+
+for _, item in furnishings.list do
+	visuals[item.id] = {
+		size = item.size,
+		elevation = item.hangs or 0,
+		color = { 0x6F, 0x44, 0x29 },
+		asset = assetOf(item.id),
+		scale = 1,
+		prop = item.id,
+		wall = if item.hangs then true else nil,
+		flat = item.flat,
 		made = true,
 	}
 end

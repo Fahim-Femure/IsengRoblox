@@ -2,6 +2,7 @@
 -- M1 shop (GDD 7.3, D27 K1). Prices are server-authoritative; the client copy is display only.
 -- Device/decor price for the next copy = baseCost * growth ^ owned (GDD 7.2).
 local Types = require("../types")
+local furnishings = require("./furnishings")
 local instruments = require("./instruments")
 
 local shop: { Types.ShopItem } = {
@@ -256,6 +257,20 @@ for _, item in instruments.list do
 			growth = instruments.growth,
 			minReputation = item.minReputation or instruments.levelOf[item.level].minReputation,
 			city = instruments.kindOf[item.kind].city,
+		} :: Types.ShopItem
+	)
+end
+
+for _, item in furnishings.list do
+	table.insert(
+		shop,
+		{
+			id = "buy_" .. item.id,
+			kind = "decor",
+			refId = item.id,
+			baseCost = item.price,
+			growth = furnishings.growth,
+			minReputation = item.minReputation,
 		} :: Types.ShopItem
 	)
 end

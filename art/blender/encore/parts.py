@@ -319,8 +319,8 @@ for name in ("M", "box", "cyl", "ico", "ball", "prism", "tube", "ring", "lathe",
 
 
 # ------------------------------------------------------------------ writing
-def num(v):
-    s = f"{v:.3f}".rstrip("0").rstrip(".")
+def num(v, digits=3):
+    s = f"{v:.{digits}f}".rstrip("0").rstrip(".")
     return "0" if s in ("-0", "") else s
 
 
@@ -345,7 +345,7 @@ def parts_of(ob, palette):
         if code not in palette:
             palette.append(code)
         p = w.translation
-        out.append(shape + " ".join([str(palette.index(code) + 1)] + [num(max(s, .02)) for s in size] + [num(v) for v in p] + [num(v) for v in (q.x, q.y, q.z)]))
+        out.append(shape + " ".join([str(palette.index(code) + 1)] + [num(max(s, .02)) for s in size] + [num(v) for v in p] + [num(v, 5) for v in (q.x, q.y, q.z)]))  # with fewer digits a long part leans by two degrees
     return out
 
 

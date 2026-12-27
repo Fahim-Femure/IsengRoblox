@@ -1,6 +1,6 @@
 # PLAN: kunjungi studio pemain lain
 
-Status: **rancangan, belum ada kode.** Permintaan pemilik, 27 Des 2026: "Kunjungi studio. Rancangan melihat dan memberi suka pada studio pemain lain, tanpa kode dulu." Rujukan: `GDD.md` 9 (kunjungi studio, opsional) dan 16.4, `MAP.md` §1.
+Status: **tahap A (hiasan) selesai di cabang `hiasan` (D72).** Tahap B sampai D masih rancangan. Permintaan pemilik, 27 Des 2026: "Kunjungi studio. Rancangan melihat dan memberi suka pada studio pemain lain, tanpa kode dulu." Rujukan: `GDD.md` 9 (kunjungi studio, opsional) dan 16.4, `MAP.md` §1.
 
 ## Tujuan
 Pemain punya alasan untuk menghias, dan alasan untuk melihat plot tetangganya. Tetap opsional: tidak ada progres yang butuh pemain lain (GDD pilar 1).
@@ -57,7 +57,7 @@ Dengan 5 hiasan, hampir semua studio terlihat sama, dan applause tidak menilai a
 
 | Tempat | Hiasan |
 |---|---|
-| Dinding | jam metronom, rak piringan hitam, pigura piringan emas, papan setlist, poster kota (ikut kota tempat tinggal) |
+| Dinding | jam metronom, rak piringan hitam, pigura piringan emas, papan setlist, tiga poster konser |
 | Lantai | sofa, peti roadcase, tanaman dalam drum, karpet panjang, karpet bentuk pick |
 | Berdiri | lampu sorot kecil tanpa silau, rak gitar pajangan |
 
@@ -79,7 +79,7 @@ Dengan 5 hiasan, hampir semua studio terlihat sama, dan applause tidak menilai a
 ## Tahap
 | Tahap | Isi | Selesai jika |
 |---|---|---|
-| A | 12 hiasan baru | Dua studio dengan isi berbeda langsung terlihat beda; simulator menunjukkan kecepatan progres tidak berubah |
+| A, selesai | 12 hiasan baru | Dua studio dengan isi berbeda langsung terlihat beda; simulator menunjukkan kecepatan progres tidak berubah |
 | B | Neighbors, Visit, Applaud, angka di gerbang | Dua pemain di Studio saling berkunjung dan memberi applause; percobaan curang ditolak server |
 | C | Papan mingguan dan dua pencapaian | Applause dari dua pemain muncul di kaset |
 | D (nanti) | **Studio of the Week**: salinan studio juara minggu lalu berdiri di satu plot kosong | Lihat di bawah |

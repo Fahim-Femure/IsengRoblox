@@ -283,7 +283,7 @@ end
 -- Lamps under the rim and the ridge: under a glass roof the room would be as blue as the sky.
 local function buildLights()
 	for _, x in { 14, 32, 50 } do
-		for _, z in { 27, 41, 53, 72, 90, 108, 121 } do
+		for _, z in { 27, 41, 53, 72, 90, 108, 120, 131 } do
 			local at = DESIGN * CFrame.new(x - HALF, 13.5, -z)
 			local spot = ghost(part("StoreLight", Vector3.new(0.2, 0.2, 0.2), at, CHALK))
 			spot.Transparency = 1

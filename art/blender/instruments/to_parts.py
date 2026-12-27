@@ -1,4 +1,4 @@
-"""Turns the instruments that are sold for Cash (D57, and D71 for those of one city) into plain Roblox parts.
+"""Turns the instruments that are sold for Cash (D57, and D71 for those of one city), and the decor (D72), into plain Roblox parts.
 
     blender -b --factory-startup --python art/blender/instruments/to_parts.py -- src/shared/ui/instruments [kind ...]
 
@@ -18,6 +18,7 @@ import lib
 import parts  # before the models: it replaces the shapes of lib
 
 import cities
+import decor
 import keys
 import rest
 import strings
@@ -27,7 +28,7 @@ OUT, ONLY = ARGS[0], ARGS[1:]
 os.makedirs(OUT, exist_ok=True)
 LEVELS = ("club", "stage", "hall", "arena", "headliner", "city")
 KINDS = {"guitar": strings, "acoustic": strings, "bass": strings, "violin": strings, "synth": keys, "beat": keys, "keys": keys,
-         "piano": keys, "drums": rest, "mic": rest, "sax": rest, "organ": cities, "vibes": cities, "theremin": cities, "keytar": cities}
+         "piano": keys, "drums": rest, "mic": rest, "sax": rest, "organ": cities, "vibes": cities, "theremin": cities, "keytar": cities, "decor": decor}
 
 
 def size_of(root):
@@ -57,7 +58,7 @@ for kind, module in KINDS.items():
         continue
     palette, fields = [], []
     parts.TOL[0], parts.SOFT[0] = .02, .42
-    for level in LEVELS:
+    for level in decor.NAMES if kind == "decor" else LEVELS:
         make = getattr(module, f"{kind}_{level}", None)
         if not make:
             continue

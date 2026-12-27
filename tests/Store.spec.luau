@@ -136,8 +136,8 @@ return function(T)
 					T.truthy(item.at[3] > hall.z0 and item.at[3] < hall.z1, item.id)
 				end
 			end
-			T.eq(n, 50 + 4)
-			T.eq(#store.signs, 14)
+			T.eq(n, 50 + 4 + 12)
+			T.eq(#store.signs, 15)
 			for _, sign in store.signs do
 				T.truthy(sign.at[1] - sign.width / 2 > hall.x0 + 1, sign.name)
 			end
