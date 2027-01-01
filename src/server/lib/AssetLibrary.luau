@@ -2,7 +2,7 @@
 -- The imported 3D models (D30, D31): the `Assets` folder of the place, made in Blender and imported
 -- once (art/blender/README.md). It is not in this repository's Rojo tree, so every caller must cope
 -- with a missing model: `clone` then returns nil and the greybox block stays visible. Newer gear has a
--- simple look of its own until then (ui/StoreProps, deviceVisuals `prop`), and newer bands need no import at all
+-- simple look of its own until then (ui/StoreProps, deviceVisuals `prop`), and the special bands need no import at all
 -- (ui/BandArt).
 --
 -- Models are visuals only. Collision, taps and reach use the blocks PlotBuilder makes around them.
@@ -18,6 +18,7 @@ local UiModels = require(Shared:WaitForChild("ui"):WaitForChild("UiModels") :: M
 local AssetLibrary = {}
 
 local index: { [string]: Model }? = nil
+local made: { [string]: boolean } = {} -- by ui/BandArt
 
 local function build(): { [string]: Model }
 	local map: { [string]: Model } = {}
@@ -60,8 +61,9 @@ function AssetLibrary.clone(name: string, cf: CFrame, scale: number?, parent: In
 		index = build()
 	end
 	local known = index :: { [string]: Model }
-	if not known[name] and BandArt.has(name) then
-		known[name] = BandArt.model(name)
+	if not made[name] and BandArt.has(name) then
+		made[name] = true
+		known[name] = BandArt.model(name) -- also if an older model of it was imported
 	end
 	local prop = if known[name] then nil else UiModels.propOf(name)
 	if prop then

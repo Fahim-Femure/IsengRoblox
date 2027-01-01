@@ -169,8 +169,9 @@ def trunk(b, paint, chest=1.72, belt=1.28, deep=0.9, belt_paint=None, top=0.22):
         box(0, b.waist - 0.08, 0, belt + 0.06, 0.36, deep + 0.06, belt_paint or paint.dark(0.3))
 
 
-def arm(b, s, sleeve, hand=None, up=(0.62, 0.58), low=(0.56, 0.62), cuff=None, bare=False, glove=1.0, deep=None, cap=True):
-    """`up` and `low`: how wide the upper and the lower sleeve are at their top and bottom. `bare`: skin below the elbow."""
+def arm(b, s, sleeve, hand=None, up=(0.62, 0.58), low=(0.56, 0.62), cuff=None, bare=False, glove=1.0, deep=None, cap=True, upper=None):
+    """`up` and `low`: how wide the upper and the lower sleeve are at their top and bottom. `bare`: skin below the elbow;
+    `upper`: another paint above it."""
     hand = hand or b.skin
     below = b.skin if bare else sleeve
     x = s * b.wide
@@ -178,8 +179,8 @@ def arm(b, s, sleeve, hand=None, up=(0.62, 0.58), low=(0.56, 0.62), cuff=None, b
     with limb(side(s) + "UpperArm"):
         long = b.shoulder - b.elbow
         if cap:
-            cyl(x, b.shoulder, 0, up[0] / 2, d - 0.03, sleeve, "f")
-        taper(x, b.shoulder - long / 2 - 0.04, 0, long + 0.08, (up[1], d), (up[0], d), sleeve)
+            cyl(x, b.shoulder, 0, up[0] / 2, d - 0.03, upper or sleeve, "f")
+        taper(x, b.shoulder - long / 2 - 0.04, 0, long + 0.08, (up[1], d), (up[0], d), upper or sleeve)
     with limb(side(s) + "LowerArm"):
         long = b.elbow - b.wrist
         d = deep or max(low)
@@ -248,8 +249,8 @@ def skirt(b, y0, y1, low, high, paint, n=8, hem=None, squash=0.8, limb_="LowerTo
             if high > 0.06:
                 # a strip as wide as the top, and a ramp on each side of it
                 bar(p, q, high * wide, thick, tint, up=unit(cross(sub(q, p), across)))
-                triangle(add(q, mul(across, -high * wide / 2)), a0, b0, thick, tint)
-                triangle(add(q, mul(across, high * wide / 2)), a1, b1, thick, tint)
+                corner(add(q, mul(across, -high * wide / 2)), b0, a0, thick, tint)
+                corner(add(q, mul(across, high * wide / 2)), b1, a1, thick, tint)
             else:
                 triangle(a0, a1, p, thick, tint)
             if hem:

@@ -192,6 +192,7 @@ function Pose.at(
 		Head = body * head,
 		UpperTorso = body,
 		LowerTorso = body,
+		Tag = body, -- over the hat: what the name of somebody in a special band hangs on
 		LeftUpperArm = upperL,
 		LeftLowerArm = lowerL,
 		LeftHand = lowerL,

@@ -235,7 +235,7 @@ local function buildDisplays(frame: CFrame, data: any, plot: Instance, parent: I
 			if not isPool then
 				hideIf(model, { block })
 			end
-			local top = if isPool then 5.7 else 4.8
+			local top = if isPool then 5.9 else 4.8
 			local text = string.format("#%03d / %d", item.serial, grade.supply)
 			if isPool then
 				numberPlate(

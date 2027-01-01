@@ -1,5 +1,5 @@
--- The special bands out of plain parts (D75): everybody is there, stands on the ground and can move; what parts do by
--- themselves is understood; and the game puts all of it in place.
+-- The special bands out of plain parts (D75, D76): everybody is there, stands on the ground and can move; what parts do by
+-- themselves is understood; a higher grade has more to show; and the game puts all of it in place.
 local roblox = require("@lune/roblox")
 
 local Offline = require("./lib/Offline")
@@ -10,11 +10,25 @@ local npcs = require("../src/shared/config/npcs")
 local staff = require("../src/shared/config/staff")
 
 local CFrame, Color3, Vector3 = roblox.CFrame, roblox.Color3, roblox.Vector3
-local MOST = 160 -- parts of one figure, as in art/bands/build.py
-local MOST_ON_SHOW = 170
+-- As in art/bands/build.py: how many parts a figure, its gear and the display may have, and how high and wide that is.
+local MOST = {
+	rare = { person = 136, gear = 90, display = 136, high = 5, wide = 3.6 },
+	epic = { person = 180, gear = 110, display = 170, high = 5, wide = 3.6 },
+	legendary = { person = 200, gear = 150, display = 230, high = 5, wide = 4 },
+	mythical = { person = 252, gear = 170, display = 300, high = 6, wide = 4 }, -- it stands on the pool
+}
 -- How many numbers each thing takes that a part does by itself (client/world/Live).
-local NUMBERS =
-	{ spin = 7, swing = { 8, 9 }, bob = { 4, 5 }, hang = 3, blink = 1, glow = 2, window = 3, smoke = 1 }
+local NUMBERS = {
+	spin = 7,
+	swing = { 8, 9 },
+	bob = { 4, 5 },
+	hang = 3,
+	blink = 1,
+	glow = 2,
+	window = 3,
+	smoke = { 1, 2 },
+	spark = 2,
+}
 
 local env = Offline.new()
 local BandArt = env.require("shared/ui/BandArt")
@@ -22,11 +36,9 @@ local Live = env.require("client/world/Live")
 local Neon = env.require("shared/ui/Neon")
 local Pose = env.require("client/world/Pose")
 
-local made = {}
-for _, band in config.list do
-	if band.made then
-		table.insert(made, band)
-	end
+local gradeById = {}
+for _, grade in config.grades do
+	gradeById[grade.id] = grade
 end
 
 local function personOf(band, member)
@@ -34,7 +46,7 @@ local function personOf(band, member)
 end
 
 local function eachPerson(call)
-	for _, band in made do
+	for _, band in config.list do
 		for _, member in band.members do
 			call(personOf(band, member), band, member)
 		end
@@ -78,20 +90,20 @@ end
 
 return function(T)
 	T.describe("Bands out of plain parts", function()
-		T.it("six of them, with everybody, their gear and its display", function()
-			T.eq(#made, 6)
+		T.it("all of them, with everybody, their gear and its display", function()
+			T.eq(#config.list, 23)
 			local people = 0
-			for _, band in made do
-				T.eq(band.grade, "epic", band.id)
+			for _, band in config.list do
 				T.truthy(BandArt.has(band.item.asset), band.item.asset)
 				T.truthy(BandArt.has("SM_Display_" .. band.model), band.id)
-				people += #band.members
 			end
-			T.eq(people, 21)
 			eachPerson(function(name)
+				people += 1
 				T.truthy(BandArt.has(name), name)
+				T.truthy(#BandArt.read(name).groups > 10, name)
 			end)
-			T.falsy(BandArt.has("CH_CopperHowl_Rook"), "that one is imported")
+			T.eq(people, 74)
+			T.falsy(BandArt.has("CH_c01_Ava"), "ordinary clients are imported")
 		end)
 
 		T.it("nobody has the name of somebody else in town", function()
@@ -102,12 +114,10 @@ return function(T)
 			for _, person in staff do
 				taken[person.npc.name] = person.id
 			end
-			for _, band in config.list do
-				if not band.made then
-					for _, member in band.members do
-						taken[member.name] = band.id
-					end
-				end
+			-- There are two of these since M3: one is a client, one plays in a band.
+			for name, id in { Otis = "c44", Remy = "c51" } do
+				T.eq(taken[name], id)
+				taken[name] = nil
 			end
 			eachPerson(function(_, band, member)
 				T.falsy(taken[member.name], member.name .. " is also in " .. tostring(taken[member.name]))
@@ -117,10 +127,10 @@ return function(T)
 
 		T.it("every part belongs to a limb that moves, and there are not too many", function()
 			local limbs = Pose.at(0, 0, 0, false, nil, nil, 0)
-			eachPerson(function(name)
+			eachPerson(function(name, band)
 				local model = BandArt.model(name)
 				local parts = model:GetChildren()
-				T.truthy(#parts <= MOST, name .. ": " .. #parts)
+				T.truthy(#parts <= MOST[band.grade].person, name .. ": " .. #parts)
 				T.eq(model:GetAttribute(BandArt.COUNT), #parts, name)
 				for _, part in parts do
 					local limb = string.sub(part.Name, #name + 2)
@@ -195,24 +205,73 @@ return function(T)
 		end)
 
 		T.it("their gear stands on the ground, its display fits in front of a plot", function()
-			for _, band in made do
+			for _, band in config.list do
+				local most = MOST[band.grade]
 				local gear = BandArt.model(band.item.asset)
-				T.truthy(#gear:GetChildren() >= 30, band.item.asset)
+				local count = #gear:GetChildren()
+				T.truthy(count >= 20 and count <= most.gear, band.item.asset .. ": " .. count)
 				T.eq(gear:GetAttribute(BandArt.RIG), nil)
-				local _, size = BandArt.model("SM_Display_" .. band.model):GetBoundingBox()
-				T.truthy(size.Y < 5.1, band.id .. ": " .. size.Y)
-				T.truthy(
-					size.X < 3.6 and size.Z < 3.2,
-					string.format("%s: %.2f x %.2f", band.id, size.X, size.Z)
-				)
-				local count = #BandArt.model("SM_Display_" .. band.model):GetChildren()
-				T.truthy(count <= MOST_ON_SHOW, band.id .. ": " .. count)
+				local display = BandArt.model("SM_Display_" .. band.model)
+				count = #display:GetChildren()
+				T.truthy(count <= most.display, band.id .. ": " .. count)
+				-- The plate with the grade hangs over it, the next pedestal stands beside it.
+				local low, high, wide = 1e9, -1e9, 0
+				for _, part in display:GetChildren() do
+					local bottom, top = heights(part)
+					low, high = math.min(low, bottom), math.max(high, top)
+					local at = part.CFrame.Position
+					wide = math.max(wide, math.abs(at.X), math.abs(at.Z))
+				end
+				T.truthy(low > -0.06, band.id .. " at " .. low)
+				T.truthy(high < most.high, band.id .. ": " .. high)
+				T.truthy(wide * 2 < most.wide, band.id .. ": " .. wide * 2)
 			end
+		end)
+
+		T.it("a higher grade has more to show: light, its colours, and how much of it moves", function()
+			local light, colours, moving = {}, {}, {}
+			for _, band in config.list do
+				local names = { band.item.asset, "SM_Display_" .. band.model }
+				for _, member in band.members do
+					table.insert(names, personOf(band, member))
+				end
+				local glowing, seen, kinds, live = 0, {}, 0, 0
+				for _, name in names do
+					for _, part in BandArt.model(name, "whole"):GetChildren() do
+						if part.Material == roblox.Enum.Material.Neon then
+							glowing += 1
+							if not seen[part.Color:ToHex()] then
+								seen[part.Color:ToHex()] = true
+								kinds += 1
+							end
+						end
+						local does = part:GetAttribute(BandArt.LIVE)
+						if does and not string.find(does, "^blink") then
+							live += 1
+						end
+					end
+				end
+				if band.grade == "rare" then
+					T.eq(glowing, 0, band.id .. " glows")
+				else
+					T.truthy(glowing > 0, band.id .. " does not glow")
+				end
+				local function least(of, value)
+					of[band.grade] = math.min(of[band.grade] or math.huge, value)
+				end
+				least(light, glowing)
+				least(colours, kinds)
+				least(moving, live)
+			end
+			T.truthy(colours.legendary >= 2, "two colours of light")
+			T.truthy(colours.mythical >= 3, "and three")
+			T.truthy(light.epic < light.legendary and light.legendary < light.mythical, "light")
+			T.truthy(moving.rare < moving.legendary and moving.legendary < moving.mythical, "moving")
 		end)
 
 		T.it("what parts do by themselves is understood", function()
 			local kinds = {}
-			for _, band in made do
+			for _, band in config.list do
 				local names = { band.item.asset, "SM_Display_" .. band.model }
 				for _, member in band.members do
 					table.insert(names, personOf(band, member))
@@ -226,8 +285,12 @@ return function(T)
 							local least = if type(want) == "table" then want[1] else want
 							local most = if type(want) == "table" then want[2] else want
 							T.truthy(#words - 1 >= least and #words - 1 <= most, name .. ": " .. one)
+							-- Smoke and sparks end with their colour.
+							local coloured = words[1] == "spark" or (words[1] == "smoke" and #words == 3)
 							for i = 2, #words do
-								T.truthy(tonumber(words[i]), name .. ": " .. one)
+								local isColour = coloured and i == #words
+								local value = tonumber(words[i], if isColour then 16 else 10)
+								T.truthy(value and (not isColour or #words[i] == 6), name .. ": " .. one)
 							end
 							kinds[words[1]] = true
 						end
@@ -240,7 +303,7 @@ return function(T)
 		end)
 
 		T.it("everybody blinks, or has a reason not to", function()
-			local hidden = { Blaise = true, Dorian = true } -- behind dark glasses
+			local hidden = { Blaise = true, Dorian = true, Saul = true, Lume = true } -- behind dark glasses, a visor
 			eachPerson(function(name, _, member)
 				local blinks = false
 				for _, group in BandArt.read(name).groups do
@@ -350,16 +413,15 @@ return function(T)
 	T.describe("In the game", function()
 		T.it("the server copies none of them for the pictures: every screen makes its own", function()
 			local listed = UiModels.all()
-			for _, band in made do
+			for _, band in config.list do
 				T.falsy(table.find(listed, band.item.asset), band.id)
 				T.falsy(table.find(listed, personOf(band, band.members[1])), band.id)
 				T.eq(UiModels.npc(band.members[1].name, band.id), personOf(band, band.members[1]))
 			end
-			T.truthy(table.find(listed, "SM_Guitar_Legend_CopperHowl"), "those that were imported are")
 		end)
 
 		T.it("they play what the kind of client they are like plays", function()
-			for _, band in made do
+			for _, band in config.list do
 				local has = {}
 				for _, archetype in archetypes do
 					if archetype.id == band.base then
@@ -413,9 +475,13 @@ return function(T)
 			end
 			local ClientFigures = game_.require("server/lib/ClientFigures")
 			ClientFigures.init()
-			local grade = { color = "#B8D84A", ink = "#1E1D22", displayName = "Epic" }
 			local figures = {}
-			for _, band in made do
+			for _, band in config.list do
+				local grade = gradeById[band.grade]
+				local lights = #grade.floor.discs
+				for _, ring in grade.floor.rings do
+					lights += ring.n
+				end
 				for i, member in band.members do
 					local npc = { id = band.id, name = member.name, model = personOf(band, member) }
 					local f =
@@ -425,17 +491,33 @@ return function(T)
 					local model = f.model
 					local ground = model:GetPivot().Position.Y
 					local top = ground + model:GetAttribute(BandArt.TOP)
-					local chest = model:FindFirstChild(npc.model .. "_UpperTorso")
-					local tag = chest:FindFirstChild("NameTag")
-					local low = chest.CFrame.Position.Y + tag.StudsOffsetWorldSpace.Y - 0.45
+					-- Roblox draws no sign of a part that is hidden behind others: it hangs on one over the hat.
+					local sign = model:FindFirstChild(npc.model .. "_Tag")
+					T.eq(sign.Transparency, 1, "which nobody sees")
+					local tag = sign:FindFirstChild("NameTag")
+					local low = sign.CFrame.Position.Y + tag.StudsOffsetWorldSpace.Y - 0.45
 					T.truthy(low > top and low < top + 0.5, member.name .. ": the name is just over the hat")
-					T.truthy(model:FindFirstChild(npc.model .. "_Ring"), member.name .. " stands in a light")
-					T.falsy(model:FindFirstChild(npc.model .. "_Beam"), "nothing shines through them")
-					if i == 1 then
-						local head = model:FindFirstChild(npc.model .. "_Head")
-						T.falsy(head:FindFirstChildOfClass("PointLight"), "nor onto them")
-						local plate = head:FindFirstChild("GradeTag")
-						local bottom = head.CFrame.Position.Y + plate.StudsOffsetWorldSpace.Y - 0.95
+					local found, sparks = 0, nil
+					for _, part in model:GetChildren() do
+						if part.Name == npc.model .. "_Ring" then
+							found += 1
+							local does = part:GetAttribute(BandArt.LIVE)
+							if does and string.find(does, "^spark") then
+								sparks = does
+							end
+						end
+					end
+					T.eq(found, lights, member.name .. " stands in the light of the grade")
+					T.eq(sparks ~= nil, grade.floor.sparks > 0, member.name .. ": sparks")
+					T.eq(
+						model:GetAttribute(BandArt.COUNT),
+						#model:GetChildren(),
+						"screens wait for all of it"
+					)
+					local plate = sign:FindFirstChild("GradeTag")
+					T.eq(plate ~= nil, i == 1, member.name .. ": one plate for a band")
+					if plate then
+						local bottom = sign.CFrame.Position.Y + plate.StudsOffsetWorldSpace.Y - 0.95
 						T.truthy(bottom > low + 0.9, member.name .. ": and the plate over the name")
 					end
 				end
@@ -470,29 +552,30 @@ return function(T)
 				for _, part in f.model:GetChildren() do
 					T.truthy(part.LocalTransparencyModifier >= 0.9, part.Name .. " hides the ports")
 				end
-				local chest = f.model:FindFirstChild(f.model.Name .. "_UpperTorso")
-				T.eq(chest:FindFirstChild("NameTag").Enabled, false)
+				T.eq(f.model:FindFirstChild("NameTag", true).Enabled, false)
 			end
 			look(false)
 			for _, f in figures do
 				local chest = f.model:FindFirstChild(f.model.Name .. "_UpperTorso")
 				T.eq(chest.LocalTransparencyModifier, 0, "and back again")
-				T.eq(chest:FindFirstChild("NameTag").Enabled, true)
+				T.eq(f.model:FindFirstChild("NameTag", true).Enabled, true)
 			end
 
-			-- Whoever is far away is moved in one frame out of three.
-			camera.CFrame = figures[1].model:GetPivot() * CFrame.new(0, 5, -160)
-			local part = figures[1].model:FindFirstChild("CH_ClinkerLoom_Tarn_Head")
-			local moved, last = 0, part.CFrame
-			for _ = 1, 30 do
-				now += 1 / 60
-				step(1 / 60)
-				if not (part.CFrame == last) then
-					moved += 1
-					last = part.CFrame
+			-- Who is not near is moved in every second frame, who is far away in one out of three.
+			local part = figures[1].model:FindFirstChild(figures[1].model.Name .. "_Head")
+			for away, want in { [20] = 30, [70] = 15, [160] = 10 } do
+				camera.CFrame = figures[1].model:GetPivot() * CFrame.new(0, 5, -away)
+				local moved, last = 0, part.CFrame
+				for _ = 1, 30 do
+					now += 1 / 60
+					step(1 / 60)
+					if not (part.CFrame == last) then
+						moved += 1
+						last = part.CFrame
+					end
 				end
+				T.eq(moved, want, away .. " studs away")
 			end
-			T.eq(moved, 10)
 		end)
 
 		T.it("what stands on a pedestal moves there, at its size", function()

@@ -64,22 +64,33 @@ local function toWorld(frame: CFrame, p: any): Vector3
 	return frame * Vector3.new(plotConfig.size[1] - p.x, p.y, p.z)
 end
 
--- How far over the middle of `part` something is that should be `gap` over the whole figure; `usual` for the imported
--- ones, which are all the same height. Somebody in a band out of plain parts may wear a lighthouse.
-local function over(figure: Model, part: Instance?, gap: number, usual: number): number
+-- What the signs of somebody in a special band hang on: a part over their hat, which goes with the body and cannot be seen.
+-- Roblox draws no sign of a part that is hidden behind others, and under all they wear their chest and their head are.
+local function signOf(figure: Model): BasePart?
 	local top = figure:GetAttribute(BandArt.TOP)
-	if typeof(top) ~= "number" or not (part and part:IsA("BasePart")) then
-		return usual
+	if typeof(top) ~= "number" then
+		return nil
 	end
-	return figure:GetPivot().Position.Y + top + gap - part.CFrame.Position.Y
+	local sign = Instance.new("Part")
+	sign.Name = figure.Name .. "_Tag"
+	sign.Size = Vector3.new(0.2, 0.2, 0.2)
+	sign.CFrame = figure:GetPivot() * CFrame.new(0, top, 0)
+	sign.Transparency = 1
+	sign.Anchored = true
+	sign.CanCollide = false
+	sign.CanQuery = false
+	sign.CanTouch = false
+	sign.CastShadow = false
+	sign.Parent = figure
+	return sign
 end
 
 local function nameTag(figure: Model, name: string)
-	local chest = figure:FindFirstChild(figure.Name .. "_UpperTorso")
+	local sign = signOf(figure)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "NameTag"
 	gui.Size = UDim2.fromScale(4, 0.9)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, over(figure, chest, 0.6, 3.4), 0)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, if sign then 0.6 else 3.4, 0)
 	gui.MaxDistance = 80
 	gui.LightInfluence = 0
 	local text = Instance.new("TextLabel")
@@ -91,24 +102,24 @@ local function nameTag(figure: Model, name: string)
 	text.TextStrokeTransparency = 0.4
 	text.Text = name
 	text.Parent = gui
-	gui.Parent = chest or figure
+	gui.Parent = sign or figure:FindFirstChild(figure.Name .. "_UpperTorso") or figure
 end
 
--- A flat or tall cylinder that stands on the ground under the figure and goes with it (NpcController moves
--- every part of the model).
+-- A light that goes with the figure (NpcController moves every part of the model).
 local function glow(
 	figure: Model,
 	name: string,
-	height: number,
-	width: number,
+	shape: Enum.PartType,
+	size: Vector3,
+	at: CFrame,
 	transparency: number,
 	tint: Color3
-)
+): Part
 	local part = Instance.new("Part")
 	part.Name = figure.Name .. "_" .. name
-	part.Shape = Enum.PartType.Cylinder
-	part.Size = Vector3.new(height, width, width)
-	part.CFrame = figure:GetPivot() * CFrame.new(0, height / 2, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	part.Shape = shape
+	part.Size = size
+	part.CFrame = figure:GetPivot() * at
 	part.Material = Enum.Material.Neon
 	part.Color = tint
 	part.Transparency = transparency
@@ -118,30 +129,57 @@ local function glow(
 	part.CanTouch = false
 	part.CastShadow = false
 	part.Parent = figure
+	return part
 end
 
--- A light on the ground for everyone in a special band; over the one who speaks for it also a spotlight and
--- a plate with the grade, as colour and as a word (D17), and the band's name. The bands out of plain parts (D75) have
--- colours of their own, so nothing shines through them or onto them: only the ground, in the very colour of the plate.
+local UPRIGHT = CFrame.Angles(0, 0, math.pi / 2) -- a cylinder lies along its X
+
+-- The light on the ground, in the very colour of the plate (ui/Neon): more of it the rarer the band is (config/bands).
+local function floor(figure: Model, grade: any)
+	local tint = Neon.color(Color3.fromHex(grade.color))
+	for i, disc in grade.floor.discs do
+		local high, wide = 0.14 - i * 0.02, disc[1] * 2
+		local part = glow(
+			figure,
+			"Ring",
+			Enum.PartType.Cylinder,
+			Vector3.new(high, wide, wide),
+			CFrame.new(0, high / 2, 0) * UPRIGHT,
+			disc[2],
+			tint
+		)
+		if i == 1 and grade.floor.sparks > 0 then
+			part:SetAttribute(
+				BandArt.LIVE,
+				"spark " .. grade.floor.sparks .. " " .. string.sub(grade.color, 2)
+			)
+		end
+	end
+	for _, ring in grade.floor.rings do
+		for i = 1, ring.n do
+			local stroke = glow(
+				figure,
+				"Ring",
+				Enum.PartType.Block,
+				Vector3.new(ring.long, 0.1, 0.14),
+				CFrame.Angles(0, 2 * math.pi * i / ring.n, 0) * CFrame.new(0, 0.06, -ring.r),
+				0.1,
+				tint
+			)
+			stroke:SetAttribute(BandArt.LIVE, "spin 0 0 0 0 1 0 " .. ring.speed)
+		end
+	end
+end
+
+-- The light on the ground for everyone in a special band; over the one who speaks for it also a plate with the grade, as
+-- colour and as a word (D17), and the band's name. They have colours of their own (D75), so nothing shines through them or
+-- onto them.
 local function decorate(figure: Model, show: Show, leads: boolean)
-	local tint = Color3.fromHex(show.grade.color)
-	local own = figure:GetAttribute(BandArt.TOP) ~= nil
-	glow(figure, "Ring", 0.12, 3.6, 0.35, if own then Neon.color(tint) else tint)
-	if not leads then
-		return
-	end
-	local head = figure:FindFirstChild(figure.Name .. "_Head") or figure:FindFirstChildWhichIsA("BasePart")
-	if not own then
-		glow(figure, "Beam", 11, 3, 0.86, tint)
-		local light = Instance.new("PointLight")
-		light.Color = tint
-		light.Range = 14
-		light.Brightness = 1.6
-		light.Shadows = false
-		light.Parent = head
-	end
-	if head then
-		GradeTag.add(head, show.grade, show.name, nil, over(figure, head, 2.2, 4.4), 160)
+	floor(figure, show.grade)
+	figure:SetAttribute(BandArt.COUNT, #figure:GetChildren())
+	local sign = figure:FindFirstChild(figure.Name .. "_Tag")
+	if leads and sign then
+		GradeTag.add(sign, show.grade, show.name, nil, 2.2, 160)
 	end
 end
 

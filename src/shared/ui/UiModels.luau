@@ -140,8 +140,8 @@ function UiModels.isMade(defId: string): boolean
 	return v ~= nil and v.made == true
 end
 
--- Every model the client can ask for, without those it makes itself (instruments for Cash, and bands out of plain parts:
--- ui/BandArt).
+-- Every model the client can ask for, without those it makes itself: instruments for Cash, and everything of the special
+-- bands (ui/BandArt).
 function UiModels.all(): { string }
 	local seen: { [string]: boolean } = {}
 	local list: { string } = {}
@@ -168,21 +168,6 @@ function UiModels.all(): { string }
 	add(UiModels.DESK)
 	for _, npc in npcs do
 		add(UiModels.npc(npc.name, npc.archetypeId))
-	end
-	local spoken: { [string]: boolean } = {}
-	for _, band in bands.list do
-		spoken[band.id] = band.made
-	end
-	for _, npc in Bands.npcs do -- the first of each band speaks for it
-		if not spoken[npc.archetypeId] then
-			spoken[npc.archetypeId] = true
-			add(npc.model)
-		end
-	end
-	for _, band in bands.list do
-		if not band.made then
-			add(band.item.asset)
-		end
 	end
 	for _, person in staff do
 		add(UiModels.staff(person.id))

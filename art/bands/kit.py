@@ -174,6 +174,12 @@ def live(what):
     place it is called in."""
     words = what.split()
     base, where, scale, flipped = STATE["place"]
+    if words[0] in ("smoke", "spark"):  # how many a second, and the colour
+        before = STATE["live"]
+        STATE["live"] = (before + " | " if before else "") + what
+        yield
+        STATE["live"] = before
+        return
     n = [float(w) for w in words[1:]]
     if words[0] in ("spin", "swing", "hang"):
         n[:3] = add(where, mul(apply(base, n[:3]), scale))
@@ -255,25 +261,30 @@ def wedge(u, y, f, w, h, d, paint, rot=(0, 0, 0)):
     put("W", (w, h, d), matmul(turn(rot), turn((0, 180, 0))), (u, y, f), paint)
 
 
-def _right(p, a, b, depth, paint):
-    """A right-angled triangle with the corner at p, the legs to a and b, `depth` thick across them."""
+def corner(p, a, b, depth, paint):
+    """A right-angled triangle with the corner at p, the legs to a and b, `depth` thick across them: one wedge."""
     y, z = sub(a, p), sub(b, p)
     hy, hz = length(y), length(z)
     if hy < 0.012 or hz < 0.012:
         return
     # The right angle of a WedgePart is at -y, +z.
     y, z = mul(y, 1 / hy), mul(z, -1 / hz)
+    z = unit(sub(z, mul(y, dot(y, z))))  # if it is not quite square
     put("W", (depth, hy, hz), cols(cross(y, z), y, z), mul(add(a, b), 0.5), paint)
 
 
 def triangle(a, b, c, depth, paint):
-    """Any triangle in space, `depth` thick, as one or two wedges."""
+    """Any triangle in space, `depth` thick: one wedge if it has a right angle, otherwise two."""
+    for p, q, r in ((a, b, c), (b, c, a), (c, a, b)):
+        if abs(dot(unit(sub(q, p)), unit(sub(r, p)))) < 0.004:
+            corner(p, q, r, depth, paint)
+            return
     sides = sorted(((a, b, c), (b, c, a), (c, a, b)), key=lambda s: -length(sub(s[1], s[0])))
     a, b, c = sides[0]
     ab = unit(sub(b, a))
     foot = add(a, mul(ab, dot(sub(c, a), ab)))
-    _right(foot, c, a, depth, paint)
-    _right(foot, c, b, depth, paint)
+    corner(foot, c, a, depth, paint)
+    corner(foot, c, b, depth, paint)
 
 
 def _inside(p, a, b, c):

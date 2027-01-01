@@ -1,8 +1,7 @@
 --!strict
 -- The special bands (GDD 16, D13-D20, names from D26): fictional, rare, and here for a visit. They play
 -- like a kind of ordinary client (`base`, config/archetypes), so a studio that can serve those can serve
--- them. Models: art/blender/legendary, epic, rare and mythic on branch art-3d-blender; art/bands for the ones that are
--- `made` (D75).
+-- them. Models: out of plain parts, by art/bands (D75, D76; shared/ui/BandArt).
 --
 -- When they come is decided by clients/Encore alone. Nothing that can be bought with Robux may ever have a
 -- part in it (D13, D47): that would make them paid random items.
@@ -23,6 +22,13 @@ export type Grade = {
 	firstPrice: number?,
 	supply: number, -- that many of each piece, in all servers together (D16)
 	when: string, -- in the info panel
+	floor: Floor,
+}
+-- The light on the ground under everybody in such a band (server/lib/ClientFigures): the rarer they are, the more of it.
+export type Floor = {
+	discs: { { number } }, -- how far out it goes, and how clear it is
+	rings: { { r: number, n: number, long: number, speed: number } }, -- n strokes that go round, in degrees a second
+	sparks: number, -- a second
 }
 export type Member = { name: string, at: string } -- at: the device they stand at
 export type Band = {
@@ -33,7 +39,6 @@ export type Band = {
 	grade: string,
 	base: string,
 	city: string?, -- plays only there
-	made: boolean?, -- out of plain parts, by art/bands (shared/ui/BandArt); the others are imported models
 	members: { Member }, -- the one who speaks for them first
 }
 
@@ -53,6 +58,7 @@ local grades: { Grade } = {
 		firstPrice = 750,
 		supply = 5000,
 		when = "From your 2nd studio",
+		floor = { discs = { { 1.8, 0.4 } }, rings = {}, sparks = 0 },
 	},
 	{
 		id = "epic",
@@ -67,6 +73,7 @@ local grades: { Grade } = {
 		price = 20000,
 		supply = 1500,
 		when = "Once you have a Band Room",
+		floor = { discs = { { 1.7, 0.35 }, { 2.1, 0.72 } }, rings = {}, sparks = 0 },
 	},
 	{
 		id = "legendary",
@@ -81,6 +88,11 @@ local grades: { Grade } = {
 		price = 120000,
 		supply = 500,
 		when = "Once you have a Band Room, one per city",
+		floor = {
+			discs = { { 1.7, 0.3 }, { 2.1, 0.68 } },
+			rings = { { r = 2.45, n = 12, long = 0.72, speed = 24 } },
+			sparks = 4,
+		},
 	},
 	{
 		id = "mythical",
@@ -96,6 +108,14 @@ local grades: { Grade } = {
 		price = 500000,
 		supply = 50,
 		when = "After your first move to a new city",
+		floor = {
+			discs = { { 1.7, 0.25 }, { 2.15, 0.6 }, { 2.95, 0.84 } },
+			rings = {
+				{ r = 2.4, n = 16, long = 0.5, speed = 20 },
+				{ r = 2.95, n = 9, long = 1.3, speed = -32 },
+			},
+			sparks = 7,
+		},
 	},
 }
 
@@ -263,7 +283,6 @@ local list: { Band } = {
 		item = { word = "Snare", asset = "SM_Snare_Epic_ClinkerLoom" },
 		grade = "epic",
 		base = "metal_four",
-		made = true,
 		members = {
 			{ name = "Tarn", at = "mic_dynamic" },
 			{ name = "Cog", at = "guitar_basic" },
@@ -278,7 +297,6 @@ local list: { Band } = {
 		item = { word = "Mic", asset = "SM_Mic_Epic_IndigoParlor" },
 		grade = "epic",
 		base = "jazz_quartet",
-		made = true,
 		members = {
 			{ name = "Opal", at = "mic_condenser" },
 			{ name = "Basil", at = "piano" },
@@ -293,7 +311,6 @@ local list: { Band } = {
 		item = { word = "Synth", asset = "SM_Synth_Epic_AphelionDesk" },
 		grade = "epic",
 		base = "synth_duo",
-		made = true,
 		members = {
 			{ name = "Orla", at = "synth" },
 			{ name = "Blaise", at = "mic_dynamic" },
@@ -308,7 +325,6 @@ local list: { Band } = {
 		item = { word = "Controller", asset = "SM_Controller_Epic_BitrateBeacon" },
 		grade = "epic",
 		base = "synth_duo",
-		made = true,
 		members = {
 			{ name = "Bo", at = "synth" },
 			{ name = "Wick", at = "controller" },
@@ -321,7 +337,6 @@ local list: { Band } = {
 		item = { word = "Keyboard", asset = "SM_Keyboard_Epic_PenthouseCurfew" },
 		grade = "epic",
 		base = "cover_band",
-		made = true,
 		members = {
 			{ name = "Coral", at = "mic_dynamic" },
 			{ name = "Dorian", at = "keyboard" },
@@ -336,7 +351,6 @@ local list: { Band } = {
 		item = { word = "Mic", asset = "SM_Mic_Epic_StaticPorch" },
 		grade = "epic",
 		base = "podcast_duo",
-		made = true,
 		members = {
 			{ name = "Gus", at = "mic_dynamic" },
 			{ name = "Maude", at = "mic_dynamic" },

@@ -1,6 +1,6 @@
 --!strict
--- Builds the special bands that are made out of plain parts (D75, config/bands `made`), so nothing has to be uploaded to
--- Roblox: the people, what they sell, and how that stands in front of a plot. The shapes come from art/bands, written as
+-- Builds the special bands (config/bands) out of plain parts (D75, D76), so nothing has to be uploaded to Roblox: the
+-- people, what they sell, and how that stands in front of a plot. The shapes come from art/bands, written as
 -- text into the folder "bands" beside this file: one file for each band, one field for each of them.
 --
 -- The names are those of the imported models: CH_<model>_<name> with parts named after the R15 limb they move with, the
@@ -25,14 +25,12 @@ type Read = { groups: { Group }, rig: string?, top: number? }
 
 local index: { [string]: Where } = {}
 for _, band in config.list do
-	if band.made then
-		for _, member in band.members do
-			index["CH_" .. band.model .. "_" .. member.name] =
-				{ file = band.id, field = member.name, isFigure = true }
-		end
-		index[band.item.asset] = { file = band.id, field = "gear", isFigure = false }
-		index["SM_Display_" .. band.model] = { file = band.id, field = "display", isFigure = false }
+	for _, member in band.members do
+		index["CH_" .. band.model .. "_" .. member.name] =
+			{ file = band.id, field = member.name, isFigure = true }
 	end
+	index[band.item.asset] = { file = band.id, field = "gear", isFigure = false }
+	index["SM_Display_" .. band.model] = { file = band.id, field = "display", isFigure = false }
 end
 
 local files: { [string]: any } = {}

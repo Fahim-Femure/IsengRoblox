@@ -29,10 +29,12 @@ function LiveGear.read(model: Model): Gear
 	for _, part in model:GetChildren() do
 		local what = part:GetAttribute(BandArt.LIVE)
 		if part:IsA("BasePart") and typeof(what) == "string" then
+			local live = Live.read(what)
 			table.insert(
 				gear.pieces,
-				{ part = part, live = Live.read(what), rest = gear.pivot:ToObjectSpace(part.CFrame) }
+				{ part = part, live = live, rest = gear.pivot:ToObjectSpace(part.CFrame) }
 			)
+			Live.start(part, live)
 		end
 	end
 	return gear

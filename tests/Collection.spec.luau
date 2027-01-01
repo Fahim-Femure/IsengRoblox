@@ -9,10 +9,9 @@ local Collection = require("../src/shared/collection/Collection")
 local Deal = require("../src/shared/collection/Deal")
 local Schema = require("../src/shared/save/Schema")
 local SerialBook = require("../src/server/lib/SerialBook")
-local UiModels = require("../src/shared/ui/UiModels")
+
 local config = require("../src/shared/config/bands")
 local plot = require("../src/shared/config/plot")
-local tints = require("../src/shared/config/assetTints")
 
 local MYTHIC = #plot.pedestals.x + 1
 
@@ -75,18 +74,13 @@ end
 return function(T)
 	T.describe("Band gear", function()
 		T.it("every band has a piece with a picture and a display", function()
-			local listed, seen = UiModels.all(), {}
+			local seen = {}
 			local BandArt = Offline.new().require("shared/ui/BandArt")
 			for _, band in config.list do
 				local item, display = band.item.asset, "SM_Display_" .. band.model
 				T.falsy(seen[item], band.id .. " shares its gear")
 				seen[item] = true
-				if band.made then -- out of plain parts (D75)
-					T.truthy(BandArt.has(item) and BandArt.has(display), band.id)
-				else
-					T.truthy(table.find(listed, item), band.id .. " picture")
-					T.truthy(tints[display], band.id .. " display")
-				end
+				T.truthy(BandArt.has(item) and BandArt.has(display), band.id)
 				T.eq(Bands.gearName(band.id), band.name .. " " .. band.item.word)
 			end
 		end)

@@ -141,12 +141,21 @@ return function(T)
 		end)
 
 		T.it("the picture of who speaks for them is there", function()
-			local listed = UiModels.all()
 			T.eq(UiModels.npc("Grit", "brittle_coil"), "CH_BrittleCoil_Grit")
-			for _, b in config.list do
-				local name = UiModels.npc(b.members[1].name, b.id)
-				-- Those out of plain parts are made on every screen (tests/BandArt).
-				T.eq(name ~= nil and table.find(listed, name) ~= nil, not b.made, b.id)
+			for _, b in config.list do -- made on every screen (tests/BandArt)
+				T.eq(UiModels.npc(b.members[1].name, b.id), "CH_" .. b.model .. "_" .. b.members[1].name)
+			end
+		end)
+
+		T.it("the rarer they are, the more light there is on the ground", function()
+			local before = 0
+			for _, g in config.grades do
+				local much = #g.floor.discs + g.floor.sparks
+				for _, ring in g.floor.rings do
+					much += ring.n
+				end
+				T.truthy(much > before, g.id)
+				before = much
 			end
 		end)
 	end)

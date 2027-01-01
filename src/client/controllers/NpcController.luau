@@ -27,7 +27,8 @@ local messages = require(Shared:WaitForChild("config"):WaitForChild("messages") 
 local plotConfig = require(Shared:WaitForChild("config"):WaitForChild("plot") :: ModuleScript) :: any
 
 local VIEW_DISTANCE = 220
-local FAR = 110 -- studs; who is further away and made of many parts is only moved in every third frame
+-- Who is made of many parts and further away than this many studs is moved in every second or only every third frame.
+local MIDDLE, FAR = 48, 110
 local SPEED = plotConfig.visitors.speed
 local TURN = 9 -- how quickly a figure turns
 local GHOST = 0.65 -- how little is seen of people in the Wire view
@@ -130,7 +131,9 @@ local function add(model: Instance)
 				local live = part:GetAttribute(BandArt.LIVE)
 				if typeof(live) == "string" then
 					f.live[#f.parts] = Live.read(live)
-					Live.start(part, f.live[#f.parts])
+					if not GuiService.ReducedMotionEnabled then
+						Live.start(part, f.live[#f.parts])
+					end
 				end
 			end
 		end
@@ -147,7 +150,9 @@ local function add(model: Instance)
 	end)
 	model:GetAttributeChangedSignal("PaidId"):Connect(function()
 		local cash, reputation = model:GetAttribute("PaidCash"), model:GetAttribute("PaidReputation")
-		local head = model:FindFirstChild(model.Name .. "_Head") or model:FindFirstChild("Head")
+		local head = model:FindFirstChild(model.Name .. "_Tag") -- of a special band: the head is under a hat
+			or model:FindFirstChild(model.Name .. "_Head")
+			or model:FindFirstChild("Head")
 		if
 			model:GetAttribute("PaidTo") == Players.LocalPlayer.UserId
 			and head
@@ -264,7 +269,12 @@ local function step(dt: number)
 			setGhost(f, closeUp and model:GetAttribute("Playing") ~= true) -- a show is there to be seen
 			f.at = at
 			local away = (at - camera.CFrame.Position).Magnitude
-			if f.rig and away > FAR and away < VIEW_DISTANCE and frame % 3 ~= f.turn then
+			if
+				f.rig
+				and away > MIDDLE
+				and away < VIEW_DISTANCE
+				and frame % (if away > FAR then 3 else 2) ~= f.turn % 2
+			then
 				continue
 			elseif away < VIEW_DISTANCE then
 				local walking = distance < walk.length and direction ~= nil

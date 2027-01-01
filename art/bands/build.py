@@ -1,11 +1,11 @@
-"""Makes the special bands of D75 out of plain Roblox parts.
+"""Makes the special bands out of plain Roblox parts (D75, D76).
 
     python art/bands/build.py                           writes src/shared/ui/bands/<band>.luau
     python art/bands/build.py --picture out [band ...]  out/<band>.json (everybody in a row) and out/<band>_gear.json (what
                                                         they sell, and how it stands in front of a plot), for look_bands.py
 
-One file here for each band; kit.py has the shapes, people.py the bodies, stands.py the base of the displays.
-shared/ui/BandArt builds the models in the game.
+One file here for each band; kit.py has the shapes, people.py the bodies, pieces.py what several of them wear, stands.py the
+base of the displays. shared/ui/BandArt builds the models in the game.
 """
 import importlib
 import json
@@ -16,11 +16,28 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import kit
 
-BANDS = ("clinker_loom", "indigo_parlor", "aphelion_desk", "bitrate_beacon", "penthouse_curfew", "static_porch")
-MOST = 160  # parts in one figure: each of them is moved in every frame
-MOST_GEAR, MOST_DISPLAY = 110, 170
+BANDS = {
+    "clinker_loom": "epic", "indigo_parlor": "epic", "aphelion_desk": "epic", "bitrate_beacon": "epic",
+    "penthouse_curfew": "epic", "static_porch": "epic",
+    "copper_howl": "legendary", "lantern_quarter": "legendary", "neon_abacus": "legendary",
+    "starling_avenue": "legendary", "tidebell": "mythical",
+    "ember_turbine": "epic", "moonlit_tram": "epic", "sugar_satellite": "epic", "juniper_ferry": "epic",
+    "brittle_coil": "rare", "tin_basilisk": "rare", "brine_fins": "rare", "saffron_quay": "rare",
+    "cobalt_tea_room": "rare", "vault_daybreak": "rare", "gumdrop_signal": "rare", "willow_bench": "rare",
+}
+# How many parts a grade may have: in one figure (each of them is moved in every frame), in the gear, and on show. And how
+# high its display may be: the plate with the grade hangs over it (server/lib/PlotBuilder).
+MOST = {
+    "rare": (136, 90, 136, 4.95),
+    "epic": (180, 110, 170, 4.95),
+    "legendary": (200, 150, 230, 4.95),
+    "mythical": (252, 170, 300, 5.9),
+}
 GAME = os.path.join(HERE, "..", "..", "src", "shared", "ui", "bands")
 HEAD = "--!strict\n-- Made by art/bands/build.py. Do not edit by hand; shared/ui/BandArt reads it.\nreturn {\n"
+
+
+WRONG = []  # what has to be put right before the game gets it
 
 
 def thing(name, make):
@@ -32,31 +49,35 @@ def thing(name, make):
 def report(band, m, most):
     low, high = m.box()
     print("%-17s %-34s %4d parts   u %.2f..%.2f  y %.2f..%.2f  f %.2f..%.2f" % (band, m.name, len(m.parts), low[0], high[0], low[1], high[1], low[2], high[2]))
-    assert len(m.parts) <= most, f"{m.name}: {len(m.parts)} parts, {most} at most"
+    if len(m.parts) > most:
+        WRONG.append(f"{m.name}: {len(m.parts)} parts, {most} at most")
     return low, high
 
 
 def checked(band, name):
     """All models of a band: the figures, what they sell, and its display."""
+    person, piece, shown, tall = MOST[BANDS[name]]
     members = []
     for make in band.MEMBERS:
         m = make()
-        low, high = report(name, m, MOST)
+        low, high = report(name, m, person)
         assert all(p.limb for p in m.parts), m.name + ": something belongs to no limb"
-        assert low[1] > -0.05, m.name + " stands in the ground"
+        if low[1] < -0.05 or high[1] > 7.9:
+            WRONG.append(m.name + " stands in the ground, or does not fit through a door")
         m.top = high[1]
         members.append(m)
     gear = thing(*band.ITEM)
-    low, high = report(name, gear, MOST_GEAR)
+    low, high = report(name, gear, piece)
     assert abs(low[1]) < 0.06, gear.name + " does not stand on the ground"
     display = thing("display", band.display)
-    low, high = report(name, display, MOST_DISPLAY)
-    assert high[1] < 4.95 and low[1] > -0.02, "the display is too high"
+    low, high = report(name, display, shown)
+    if high[1] > tall or low[1] < -0.02:
+        WRONG.append(f"the display is too high: {high[1]:.2f}, {tall} at most")
     return members, gear, display
 
 
 def picture(out, name, members, gear, display):
-    parts, step = [], 3.9
+    parts, step = [], 3.9 if BANDS[name] in ("rare", "epic") else 4.8
     for i, m in enumerate(members):  # from the left as seen from the front
         parts += kit.for_picture(m, (-(i - (len(members) - 1) / 2) * step, 0, 0))
     json.dump({"parts": parts}, open(os.path.join(out, name + ".json"), "w"))
@@ -87,6 +108,11 @@ def main():
         os.makedirs(GAME, exist_ok=True)
     for name in args or BANDS:
         made = checked(importlib.import_module(name), name)
+        if WRONG:
+            print("  ".join(["WRONG:"] + WRONG))
+            if not out:
+                sys.exit(1)
+            WRONG.clear()
         if out:
             picture(out, name, *made)
         else:
