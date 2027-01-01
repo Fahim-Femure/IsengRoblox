@@ -59,10 +59,9 @@ local function picture(parent: Instance, offer: Offer, x: number, y: number, w: 
 	local box = Theme.box(parent, "PictureBox", x, y, w, h, color.face, 8)
 	box.ClipsDescendants = true
 	Theme.box(box, "Turntable", w * 0.18, h - 25, w * 0.64, 16, color.faceShade, 8)
-	local folder = ReplicatedStorage:FindFirstChild(UiModels.FOLDER)
 	local name = UiModels.gear(offer.bandId)
-	local source = folder and name and folder:FindFirstChild(name)
-	if source and source:IsA("Model") then
+	local source = if name then ModelThumb.source(name) else nil
+	if source then
 		ModelThumb.show(Theme.box(box, "Stage", 6, 5, w - 12, h - 18), source:Clone(), true)
 	end
 end

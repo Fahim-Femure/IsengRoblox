@@ -12,27 +12,36 @@ local StoreProps = require(
 	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ui"):WaitForChild("StoreProps") :: ModuleScript
 ) :: any
 
+local BandArt = require(
+	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ui"):WaitForChild("BandArt") :: ModuleScript
+) :: any
+
 local FOV = 20
 local DEVICE_VIEW = Vector3.new(-0.62, 0.36, -0.7).Unit -- from the front (-Z), a little above
 local NPC_VIEW = Vector3.new(-0.42, 0.16, -0.9).Unit
 local SILHOUETTE = Color3.fromRGB(0x2B, 0x2A, 0x2E)
 local BUST_ZOOM = 1.15 -- frame height in head heights
+local HAT_ZOOM = 1.62 -- of somebody in a band out of plain parts: what is on the head is half of who they are
 
 local ModelThumb = {}
 
 local made: { [string]: Model } = {}
 
--- The model with this name: a copy the server put there, or one that is made here (shared/ui/Instruments). To be
--- cloned, not used.
+-- The model with this name: a copy the server put there, or one that is made here (shared/ui/Instruments, BandArt). To
+-- be cloned, not used.
 function ModelThumb.source(name: string): Model?
 	local folder = ReplicatedStorage:FindFirstChild(UiModels.FOLDER)
 	local model = folder and folder:FindFirstChild(name)
 	if model and model:IsA("Model") then
 		return model
 	end
-	local prop = if made[name] then nil else UiModels.propOf(name)
-	if prop then
-		made[name] = StoreProps.build(prop)
+	if not made[name] then
+		local prop = UiModels.propOf(name)
+		if prop then
+			made[name] = StoreProps.build(prop)
+		elseif BandArt.has(name) then
+			made[name] = BandArt.model(name, if UiModels.isNpc(name) then "bust" else "whole")
+		end
 	end
 	return made[name]
 end
@@ -133,7 +142,11 @@ function ModelThumb.new(parent: Instance, name: string?, silhouette: boolean?): 
 		if npc then
 			local head = model:FindFirstChild(original.Name .. "_Head")
 			if head and head:IsA("BasePart") then
-				box, size = head.CFrame * CFrame.new(0, -head.Size.Y * 0.12, 0), head.Size * BUST_ZOOM
+				if original:GetAttribute(BandArt.TOP) then
+					box, size = head.CFrame * CFrame.new(0, head.Size.Y * 0.16, 0), head.Size * HAT_ZOOM
+				else
+					box, size = head.CFrame * CFrame.new(0, -head.Size.Y * 0.12, 0), head.Size * BUST_ZOOM
+				end
 			end
 		end
 		local direction = if npc then NPC_VIEW else DEVICE_VIEW

@@ -3,8 +3,10 @@
 -- during the session. The server only says which way a figure goes and since when (attributes, see
 -- ClientFigures); all motion is local, so it costs no network traffic and decides nothing.
 --
--- Figures are 15 separate meshes named after the R15 parts, with the feet at the pivot and the
--- front at -Z. Each frame every part is placed from its rest offset and the joints above it.
+-- Figures are separate parts named after the R15 limbs, with the feet at the pivot and the front at -Z: 15 meshes, or
+-- up to 160 plain parts for somebody in a band of D75, where several move with one limb and some also by themselves
+-- (world/Live). Each frame every part is placed from its rest offset and the joints above it.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -12,6 +14,8 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Walk = require(Shared:WaitForChild("clients"):WaitForChild("Walk") :: ModuleScript) :: any
+local BandArt = require(Shared:WaitForChild("ui"):WaitForChild("BandArt") :: ModuleScript) :: any
+local Live = require(script.Parent.Parent:WaitForChild("world"):WaitForChild("Live") :: ModuleScript) :: any
 local PayText =
 	require(script.Parent.Parent:WaitForChild("world"):WaitForChild("PayText") :: ModuleScript) :: any
 local Pose = require(script.Parent.Parent:WaitForChild("world"):WaitForChild("Pose") :: ModuleScript) :: any
@@ -23,9 +27,11 @@ local messages = require(Shared:WaitForChild("config"):WaitForChild("messages") 
 local plotConfig = require(Shared:WaitForChild("config"):WaitForChild("plot") :: ModuleScript) :: any
 
 local VIEW_DISTANCE = 220
+local FAR = 110 -- studs; who is further away and made of many parts is only moved in every third frame
 local SPEED = plotConfig.visitors.speed
 local TURN = 9 -- how quickly a figure turns
-local GHOST = 0.65
+local GHOST = 0.65 -- how little is seen of people in the Wire view
+local GHOST_MANY = 0.93 -- the same for who is made of many parts, which lie one behind the other
 local PART_COUNT = 15
 local SIT_SPEED = 5 -- per second
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
@@ -35,6 +41,9 @@ local FLASH_MIN, FLASH_MAX = 0.8, 2.6 -- seconds between two pictures of one of 
 type Figure = {
 	parts: { BasePart },
 	names: { string }, -- R15 name of each part, same order
+	live: { [number]: any }, -- what some of them do by themselves (world/Live), by their place in `parts`
+	rig: any?, -- its own joints (world/Pose), nil for the imported ones
+	turn: number, -- which of the three frames it is moved in when it is far away
 	rest: { CFrame }, -- of each part from the feet
 	frames: { CFrame },
 	hip: number, -- height of a plain rig's pivot; it is moved as a whole
@@ -55,6 +64,7 @@ type Figure = {
 local NpcController = {}
 
 local figures: { [Model]: Figure } = {}
+local frame, count = 0, 0
 local byId: { [number]: Figure } = {}
 
 -- Takes over the way the server sent.
@@ -75,7 +85,9 @@ local function add(model: Instance)
 	if typeof(hip) ~= "number" then
 		-- The model streams in as a whole, but its children may arrive a moment after it.
 		local deadline = os.clock() + 5
-		local wanted = PART_COUNT + (if model:GetAttribute("Watches") then 1 else 0) -- with the phone
+		local parts = model:GetAttribute(BandArt.COUNT)
+		local wanted = (if typeof(parts) == "number" then parts else PART_COUNT)
+			+ (if model:GetAttribute("Watches") then 1 else 0) -- with the phone
 		while #model:GetChildren() < wanted and os.clock() < deadline do
 			task.wait()
 		end
@@ -84,9 +96,14 @@ local function add(model: Instance)
 		return
 	end
 	local home = model:GetPivot()
+	local rig = model:GetAttribute(BandArt.RIG)
+	count += 1
 	local f: Figure = {
 		parts = {},
 		names = {},
+		live = {},
+		rig = if typeof(rig) == "string" then Pose.rig(rig) else nil,
+		turn = count % 3,
 		rest = {},
 		frames = {},
 		hip = if typeof(hip) == "number" then hip else 0,
@@ -110,6 +127,11 @@ local function add(model: Instance)
 				table.insert(f.names, string.sub(part.Name, #model.Name + 2))
 				table.insert(f.rest, home:ToObjectSpace(part.CFrame))
 				table.insert(f.frames, part.CFrame)
+				local live = part:GetAttribute(BandArt.LIVE)
+				if typeof(live) == "string" then
+					f.live[#f.parts] = Live.read(live)
+					Live.start(part, f.live[#f.parts])
+				end
 			end
 		end
 	end
@@ -150,11 +172,12 @@ end
 local function setGhost(f: Figure, ghost: boolean)
 	if f.ghost ~= ghost then
 		f.ghost = ghost
+		local clear = if not ghost then 0 elseif f.rig then GHOST_MANY else GHOST
 		for _, part in f.parts do
-			part.LocalTransparencyModifier = if ghost then GHOST else 0
+			part.LocalTransparencyModifier = clear
 			-- A special band's light would tint the ports, which are told apart by colour (D17).
 			for _, extra in part:GetChildren() do
-				if extra:IsA("BillboardGui") or extra:IsA("Light") then
+				if extra:IsA("BillboardGui") or extra:IsA("Light") or extra:IsA("ParticleEmitter") then
 					extra.Enabled = not ghost
 				end
 			end
@@ -204,8 +227,32 @@ local function flash(f: Figure)
 	end
 end
 
+-- Puts every part in its place. `joints`: from world/Pose.
+local function place(f: Figure, root: CFrame, joints: { [string]: CFrame }, now: number, still: boolean)
+	local at: { [string]: CFrame } = {} -- of each limb; several parts share one
+	local upright = root.Rotation
+	for i, name in f.names do
+		local limb = at[name]
+		if not limb then
+			limb = root * (joints[name] or CFrame.identity)
+			at[name] = limb
+		end
+		local live = f.live[i]
+		if live then
+			limb = Live.limb(live, limb, upright, now, still)
+			if not (still or f.ghost) and #live.looks > 0 then
+				f.parts[i].LocalTransparencyModifier = Live.clear(live, now + f.phase)
+			end
+		end
+		f.frames[i] = limb * f.rest[i]
+	end
+	Workspace:BulkMoveTo(f.parts, f.frames, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
 local function step(dt: number)
 	local closeUp = WireCamera.isOpen()
+	local still = GuiService.ReducedMotionEnabled
+	frame += 1
 	local camera = Workspace.CurrentCamera
 	local now, serverNow = os.clock(), Workspace:GetServerTimeNow()
 	for model, f in figures do
@@ -216,7 +263,10 @@ local function step(dt: number)
 			local at = Vector3.new(p.x, p.y, p.z)
 			setGhost(f, closeUp and model:GetAttribute("Playing") ~= true) -- a show is there to be seen
 			f.at = at
-			if (at - camera.CFrame.Position).Magnitude < VIEW_DISTANCE then
+			local away = (at - camera.CFrame.Position).Magnitude
+			if f.rig and away > FAR and away < VIEW_DISTANCE and frame % 3 ~= f.turn then
+				continue
+			elseif away < VIEW_DISTANCE then
 				local walking = distance < walk.length and direction ~= nil
 				local goal = if walking then Vector3.new(direction.x, 0, direction.z) else f.look
 				-- Whoever came for a band turns to it, and the phone goes up while it is near.
@@ -258,12 +308,10 @@ local function step(dt: number)
 						model:GetAttribute("Playing") == true,
 						model:GetAttribute("Plays"),
 						stride,
-						f.photo
+						f.photo,
+						f.rig
 					)
-					for i, name in f.names do
-						f.frames[i] = root * (joints[name] or CFrame.identity) * f.rest[i]
-					end
-					Workspace:BulkMoveTo(f.parts, f.frames, Enum.BulkMoveMode.FireCFrameChanged)
+					place(f, root, joints, now, still)
 				end
 			else
 				f.facing, f.seated = nil, 0

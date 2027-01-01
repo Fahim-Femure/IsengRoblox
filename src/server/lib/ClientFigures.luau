@@ -19,7 +19,9 @@ local plotConfig = require(Shared:WaitForChild("config"):WaitForChild("plot") ::
 
 local lib = script.Parent
 local AssetLibrary = require(lib:WaitForChild("AssetLibrary") :: ModuleScript) :: any
+local BandArt = require(Shared:WaitForChild("ui"):WaitForChild("BandArt") :: ModuleScript) :: any
 local GradeTag = require(lib:WaitForChild("GradeTag") :: ModuleScript) :: any
+local Neon = require(Shared:WaitForChild("ui"):WaitForChild("Neon") :: ModuleScript) :: any
 local PlotBuilder = require(lib:WaitForChild("PlotBuilder") :: ModuleScript) :: any
 
 local SPEED = plotConfig.visitors.speed
@@ -62,11 +64,22 @@ local function toWorld(frame: CFrame, p: any): Vector3
 	return frame * Vector3.new(plotConfig.size[1] - p.x, p.y, p.z)
 end
 
+-- How far over the middle of `part` something is that should be `gap` over the whole figure; `usual` for the imported
+-- ones, which are all the same height. Somebody in a band out of plain parts may wear a lighthouse.
+local function over(figure: Model, part: Instance?, gap: number, usual: number): number
+	local top = figure:GetAttribute(BandArt.TOP)
+	if typeof(top) ~= "number" or not (part and part:IsA("BasePart")) then
+		return usual
+	end
+	return figure:GetPivot().Position.Y + top + gap - part.CFrame.Position.Y
+end
+
 local function nameTag(figure: Model, name: string)
+	local chest = figure:FindFirstChild(figure.Name .. "_UpperTorso")
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "NameTag"
 	gui.Size = UDim2.fromScale(4, 0.9)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, 3.4, 0)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, over(figure, chest, 0.6, 3.4), 0)
 	gui.MaxDistance = 80
 	gui.LightInfluence = 0
 	local text = Instance.new("TextLabel")
@@ -78,7 +91,7 @@ local function nameTag(figure: Model, name: string)
 	text.TextStrokeTransparency = 0.4
 	text.Text = name
 	text.Parent = gui
-	gui.Parent = figure:FindFirstChild(figure.Name .. "_UpperTorso") or figure
+	gui.Parent = chest or figure
 end
 
 -- A flat or tall cylinder that stands on the ground under the figure and goes with it (NpcController moves
@@ -108,23 +121,27 @@ local function glow(
 end
 
 -- A light on the ground for everyone in a special band; over the one who speaks for it also a spotlight and
--- a plate with the grade, as colour and as a word (D17), and the band's name.
+-- a plate with the grade, as colour and as a word (D17), and the band's name. The bands out of plain parts (D75) have
+-- colours of their own, so nothing shines through them or onto them: only the ground, in the very colour of the plate.
 local function decorate(figure: Model, show: Show, leads: boolean)
 	local tint = Color3.fromHex(show.grade.color)
-	glow(figure, "Ring", 0.12, 3.6, 0.35, tint)
+	local own = figure:GetAttribute(BandArt.TOP) ~= nil
+	glow(figure, "Ring", 0.12, 3.6, 0.35, if own then Neon.color(tint) else tint)
 	if not leads then
 		return
 	end
-	glow(figure, "Beam", 11, 3, 0.86, tint)
 	local head = figure:FindFirstChild(figure.Name .. "_Head") or figure:FindFirstChildWhichIsA("BasePart")
-	local light = Instance.new("PointLight")
-	light.Color = tint
-	light.Range = 14
-	light.Brightness = 1.6
-	light.Shadows = false
-	light.Parent = head
+	if not own then
+		glow(figure, "Beam", 11, 3, 0.86, tint)
+		local light = Instance.new("PointLight")
+		light.Color = tint
+		light.Range = 14
+		light.Brightness = 1.6
+		light.Shadows = false
+		light.Parent = head
+	end
 	if head then
-		GradeTag.add(head, show.grade, show.name, nil, 4.4, 160)
+		GradeTag.add(head, show.grade, show.name, nil, over(figure, head, 2.2, 4.4), 160)
 	end
 end
 

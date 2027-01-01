@@ -121,6 +121,8 @@ function Art.part(s: Shape, at: CFrame, scale: number, parent: Instance, own: Co
 	local p: BasePart
 	if s.kind == "W" then
 		p = Instance.new("WedgePart")
+	elseif s.kind == "K" then
+		p = Instance.new("CornerWedgePart")
 	else
 		local round = Instance.new("Part")
 		if s.kind == "C" then
