@@ -99,7 +99,7 @@ function Prompts.draw(
 
 	local textW = 0
 	local function write()
-		object.Text, action.Text = prompt.ObjectText, prompt.ActionText
+		object.Text, action.Text = Theme.say(prompt.ObjectText), Theme.say(prompt.ActionText)
 		textW = math.max(Theme.textWidth(object.Text, "small"), Theme.textWidth(action.Text, "item"))
 		-- One line alone stands in the middle.
 		local alone = object.Text == ""

@@ -497,7 +497,9 @@ function TradeView.open(gui: ScreenGui, seat: Seat, calls: Calls): (Frame, (seco
 		function(seconds: number)
 			local label = countdown
 			if label then
-				label.Text = if seconds > 0 then string.format("Trade in %d", math.ceil(seconds)) else "Trade"
+				label.Text = Theme.say(
+					if seconds > 0 then string.format("Trade in %d", math.ceil(seconds)) else "Trade"
+				)
 			end
 		end
 end

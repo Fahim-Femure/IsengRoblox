@@ -14,6 +14,9 @@ local ui = script.Parent.Parent:WaitForChild("ui")
 local Cues = require(
 	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("sound"):WaitForChild("Cues") :: ModuleScript
 ) :: any
+local Lang = require(
+	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("lang"):WaitForChild("Lang") :: ModuleScript
+) :: any
 local Sfx = require(script.Parent.Parent:WaitForChild("world"):WaitForChild("Sfx") :: ModuleScript) :: any
 local HudView = require(ui:WaitForChild("HudView") :: ModuleScript) :: any
 local Taps = require(ui:WaitForChild("Taps") :: ModuleScript) :: any
@@ -174,6 +177,7 @@ local function renderLeft()
 		Admin = hud.admin and not (hud.rack or hud.placing or hud.storePanel),
 	})
 	parts.left.setQuests(hud.quests or 0)
+	parts.language.Visible = free or hud.picker ~= nil
 end
 
 -- The close-up on a phone: every line on the screen makes the sockets smaller (audit C1).
@@ -339,6 +343,10 @@ local function build()
 		end
 	)
 	p.leftHolder.Position = UDim2.fromOffset(margin, leftY)
+	p.language = HudView.languageKey(root, Lang.get(), function()
+		press("Language", nil)
+	end)
+	p.language.Position = UDim2.fromOffset(margin + px(HudView.TILE_W) + gap, leftY)
 
 	-- Banners, wiring bar and messages stay as close to the screen centre as the free column between
 	-- the keys on both sides allows. The banners begin in the top bar, beside Roblox's own buttons.
@@ -467,6 +475,7 @@ function HudController.init()
 	root.Size = UDim2.fromScale(1, 1)
 	root.BackgroundTransparency = 1
 	root.Parent = gui
+	Lang.onChanged(queueBuild)
 
 	-- Modal panels (shop, clients, placement) sit above the HUD and below the top bar.
 	panels = Instance.new("ScreenGui")
@@ -511,6 +520,10 @@ end
 -- The Teleport key.
 function HudController.onTravel(callback: () -> ())
 	callbacks.Travel = callback
+end
+
+function HudController.onLanguage(callback: () -> ())
+	callbacks.Language = callback
 end
 
 function HudController.onQuests(callback: () -> ())

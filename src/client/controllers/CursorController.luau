@@ -89,7 +89,7 @@ function CursorController.start()
 		modal.Visible = open or freed
 		dot.Visible = close and not modal.Visible
 		hint.Visible = close and not open and UserInputService.KeyboardEnabled
-		hint.Text = if freed then "Alt: look around again" else "Alt: use the cursor"
+		hint.Text = Theme.say(if freed then "Alt: look around again" else "Alt: use the cursor")
 	end)
 end
 

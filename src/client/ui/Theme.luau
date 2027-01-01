@@ -3,7 +3,12 @@
 -- it uses. Sizes are written in design pixels (the 844 x 390 phone frame in Figma, page "HUD game
 -- (UI)") and go through `px`, so one number scales the whole HUD to the screen.
 local TextService = game:GetService("TextService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+
+local Lang = require(
+	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("lang"):WaitForChild("Lang") :: ModuleScript
+) :: any
 
 local Theme = {}
 
@@ -142,8 +147,15 @@ end
 -- wider (measured in Figma), which WIDER covers.
 local WIDER = 1.05
 
+-- The words in the language of the player (D74). `text`, `textAt`, `textWidth`, `paragraph` and `title` do this by
+-- themselves; whoever sets the Text of a label later on asks for it here.
+function Theme.say(value: string, context: string?): string
+	return Lang.text(value, context)
+end
+
 function Theme.textWidth(value: string, style: TextStyle): number
-	local width = TextService:GetTextSize(value, Theme.textSize(style), FONT, Vector2.new(10000, 1000)).X
+	local width =
+		TextService:GetTextSize(Theme.say(value), Theme.textSize(style), FONT, Vector2.new(10000, 1000)).X
 	return math.ceil(width * WIDER) + 2
 end
 
@@ -158,10 +170,12 @@ function Theme.text(parent: Instance?, value: string, style: TextStyle, color: C
 	t.TextXAlignment = Enum.TextXAlignment.Left
 	t.TextYAlignment = Enum.TextYAlignment.Center
 	t.TextTruncate = Enum.TextTruncate.AtEnd
-	t.Text = value
+	t.Text = Theme.say(value)
 	t.Parent = parent
 	return t
 end
+
+local ONE_LINE = 24 -- design pixels; a higher box may hold several lines, unless it is the face of a key
 
 -- Text in a box given in design pixels.
 function Theme.textAt(
@@ -177,12 +191,17 @@ function Theme.textAt(
 	local t = Theme.text(parent, value, style, color)
 	t.Position = UDim2.fromOffset(px(x), px(y))
 	t.Size = UDim2.fromOffset(px(w), px(h))
+	-- The boxes are made for the English words; longer ones get smaller instead of being cut off.
+	if t.Text ~= value and w > 0 and (h <= ONE_LINE or (parent ~= nil and parent.Name == "Face")) then
+		Theme.fit(t, style, w)
+	end
 	return t
 end
 
 -- Makes one line of text smaller until it fits `w` design pixels.
 function Theme.fit(label: TextLabel, style: TextStyle, w: number)
-	local room, wide = px(w), Theme.textWidth(label.Text, style)
+	local room = px(w)
+	local wide = Theme.textWidth(label.Text, style) * label.TextSize / Theme.textSize(style)
 	if wide > room then
 		label.TextSize = math.max(8, math.floor(label.TextSize * room / wide))
 	end

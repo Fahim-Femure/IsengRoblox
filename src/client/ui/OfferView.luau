@@ -185,7 +185,7 @@ function OfferView.card(
 	time.TextXAlignment = Enum.TextXAlignment.Right
 	action(frame, offer, cash, x, h - KEY_H - 12, textW, buy, getCash)
 	local function setTime(seconds: number?)
-		time.Text = OfferView.timeText(seconds)
+		time.Text = Theme.say(OfferView.timeText(seconds))
 	end
 	setTime(offer.seconds)
 	return frame, setTime

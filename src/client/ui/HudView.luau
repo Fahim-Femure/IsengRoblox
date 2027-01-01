@@ -95,7 +95,7 @@ end
 -- How many lines a text takes in a column, breaking between words as TextWrapped does.
 local function lineCount(value: string, style: string, w: number): number
 	local lines, line = 1, ""
-	for _, word in string.split(value, " ") do
+	for _, word in string.split(Theme.say(value), " ") do
 		local longer = if line == "" then word else line .. " " .. word
 		if line ~= "" and widthOf(longer, style) > w then
 			lines += 1
@@ -257,6 +257,20 @@ function HudView.leftKeys(
 		}
 end
 
+-- The small key beside the left column: which language the texts are in, and a tap for the other one (D74).
+HudView.LANGUAGE_W, HudView.LANGUAGE_H = 40, 30
+function HudView.languageKey(parent: Instance, code: string, press: () -> ()): TextButton
+	local b, face = Theme.key(parent, "Language", color.panel, color.well, 10)
+	b.Size = UDim2.fromOffset(px(HudView.LANGUAGE_W), px(HudView.LANGUAGE_H))
+	Theme.stroke(b, color.line)
+	centered(face, string.upper(code), "body", color.text)
+	b.Activated:Connect(function()
+		Theme.pop(b)
+		press()
+	end)
+	return b
+end
+
 -- `room` is the height there is for the column; the pictures shrink to fit it.
 function HudView.keys(parent: Instance, state: KeysState, room: number, press: (string) -> ()): (Frame, Keys)
 	local tileH = math.min(TILE_H, math.floor((room - KEY_H) / 3 - GAP))
@@ -307,7 +321,7 @@ function HudView.keys(parent: Instance, state: KeysState, room: number, press: (
 		press("View")
 	end)
 	result.setView = function(value: string)
-		viewLabel.Text = value
+		viewLabel.Text = Theme.say(value)
 		for name, icon in pictures do
 			icon.Visible = name == value
 		end
@@ -343,7 +357,7 @@ function HudView.keys(parent: Instance, state: KeysState, room: number, press: (
 		for shows, icon in looks do
 			icon.Visible = shows == on
 		end
-		roofLabel.Text = if on then "Roof on" else "Roof off"
+		roofLabel.Text = Theme.say(if on then "Roof on" else "Roof off")
 		roofLabel.TextSize = labelSize
 		Theme.fit(roofLabel, "small", TILE_W - 39)
 	end
@@ -444,10 +458,11 @@ function HudView.pickerBar(parent: Instance, press: (action: string) -> ()): (Fr
 	label.TextXAlignment = Enum.TextXAlignment.Center
 	key("Next", "arrow_right", 184, 48, false)
 	local build = key("Build", "Build here", 240, BAR_W - 246, true)
-	return bar, function(state: PickerState)
-		label.Text = state.label
-		build.Visible = state.free
-	end
+	return bar,
+		function(state: PickerState)
+			label.Text = Theme.say(state.label)
+			build.Visible = state.free
+		end
 end
 
 -- Placing an item (D36): turn it, put it down or leave it -------------------------------
@@ -504,7 +519,8 @@ function HudView.placerBar(
 	if byClick then
 		return bar,
 			function(state: PlacerState)
-				label.Text = if state.ok then state.label .. "\nClick to put it here" else state.label
+				label.Text =
+					Theme.say(if state.ok then state.label .. "\nClick to put it here" else state.label)
 				label.TextColor3 = if state.ok then color.text else color.bad
 			end
 	end
@@ -516,7 +532,7 @@ function HudView.placerBar(
 	end)
 	return bar,
 		function(state: PlacerState)
-			label.Text = state.label
+			label.Text = Theme.say(state.label)
 			label.TextColor3 = if state.ok then color.text else color.bad
 			placeFace.BackgroundTransparency = if state.ok then 0 else 0.6
 			placeLabel.TextTransparency = if state.ok then 0 else 0.4
@@ -613,7 +629,7 @@ function HudView.studios(
 	local function set(now: { StudioKey })
 		for i, row in rows do
 			local studio = now[i]
-			row.status.Text = studio.timeLeft or STUDIO_TEXT[studio.status]
+			row.status.Text = studio.timeLeft or Theme.say(STUDIO_TEXT[studio.status], "room")
 			row.status.TextColor3 = (if studio.id == current then STUDIO_INK else STUDIO_COLOR)[studio.status]
 			row.bar.Visible = studio.progress ~= nil
 			row.bar.Size = UDim2.new(math.clamp(studio.progress or 0, 0, 1), 0, 0, px(3))
@@ -656,7 +672,7 @@ function HudView.clientBanner(
 		end
 		local done = 0
 		return function(b: ClientBanner)
-			title.Text = b.title
+			title.Text = Theme.say(b.title)
 			clock.Text = b.timeLeft or ""
 			local now = math.floor(math.clamp(b.progress or 0, 0, 1) * #bars + 0.5)
 			if now ~= done then
@@ -672,10 +688,10 @@ function HudView.clientBanner(
 	local hint = Theme.textAt(frame, "", "small", color.textMuted, 14, 31, textW, 18)
 	local size, small = title.TextSize, hint.TextSize
 	local function fill(banner: ClientBanner)
-		title.Text = banner.title
+		title.Text = Theme.say(banner.title)
 		title.TextSize = size
 		Theme.fit(title, "item", textW)
-		hint.Text = banner.hint or ""
+		hint.Text = Theme.say(banner.hint or "")
 		hint.TextSize = small
 		Theme.fit(hint, "small", textW)
 	end
@@ -814,7 +830,7 @@ function HudView.message(
 			label.Position = UDim2.fromOffset(px(38), px(2))
 			label.Size = UDim2.fromOffset(px(w - 50), px(h - 4))
 			wrap(label, lines)
-			label.Text = value
+			label.Text = Theme.say(value)
 		end
 end
 

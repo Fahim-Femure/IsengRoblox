@@ -1404,3 +1404,17 @@ Desain dari sesi desain (Figma, halaman "Music Store baru"), menurut pesan sesi 
 6. **Batas part kota hampir habis:** 16.497 dari 16.500. Tulisan di dinding memakai satu lembar per sisi, dan kesebelas lampu bergantung pada satu part, supaya muat. Bangunan berikutnya di kota harus menghemat dulu di tempat lain.
 7. **Ikut diperbaiki:** kotak-kotak bawaan `Baseplate` Roblox yang samar terlihat di atas rumput sekarang disembunyikan (`lib/Scenery`).
 8. **Dicoba di Studio:** dari halaman toko, ujung jalan, samping, dalam toko, dan Instrument Hall, siang hari; pendarnya juga di Electro City. Belum di HP. Senar yang menyala bergantian (usulan sesi desain) tidak dibuat.
+
+## 2027-01-01 — D74. Bahasa Indonesia
+
+Pemilik: "siapkan bahasa indonesia dulu saja", lalu "tidak usah tes dan uji, nanti saja. saya butuh cepat". Cabang `bahasa-indonesia`, dari `music-store`.
+
+1. **Teks di kode tetap Inggris.** `shared/lang/Lang` menerjemahkannya saat digambar, dengan kamus `shared/lang/id` yang kuncinya kalimat Inggris. `%s` dan `%d` di kunci mewakili kata dan angka. Kalimat yang tidak ada di kamus tampil dalam bahasa Inggris, jadi tidak ada layar yang kosong.
+2. **Dipasang di `ui/Theme`,** supaya lebar teks ikut dihitung dari kata Indonesia. Teks yang lebih panjang dari kotaknya mengecil. Label yang isinya diganti kemudian memakai `Theme.say`.
+3. **Papan dan nama alat di dunia** ditulis server dalam bahasa Inggris, lalu diterjemahkan `LanguageController` di layar masing-masing pemain.
+4. **Pilihannya otomatis** dari `Player.LocaleId` (akun berbahasa Indonesia). Tombol kecil "EN" / "ID" di kanan kolom kiri HUD menggantinya saat itu juga.
+5. **Pilihan dari tombol belum disimpan.** Menyimpannya mengubah skema data pemain, dan itu tidak dikerjakan tanpa tes. Saat masuk lagi, bahasanya kembali mengikuti akun.
+6. **Tetap Inggris:** nama band dan alatnya, nama kota, nama instrumen, Music Store, Trading Post, Encore, Cash, Brand Equity, menu admin, dan pesan saat pemain dikeluarkan dari server.
+7. **Belum diuji sama sekali,** atas permintaan pemilik: tes, lint, `rojo build`, dan Studio belum dijalankan; tes untuk `Lang` belum ditulis. Sebelum cabang ini digabungkan: jalankan semuanya, lihat HUD di ukuran HP, dan cari kalimat yang masih Inggris.
+
+**Untuk teks baru:** tulis dalam bahasa Inggris seperti biasa, lalu tambahkan kalimatnya ke `shared/lang/id`.

@@ -135,7 +135,7 @@ end
 local function drawBubble(bubble: Bubble, text: string, r: Rect, side: Side, screen: Vector2)
 	if bubble.text ~= text then
 		bubble.text = text
-		bubble.label.Text = text
+		bubble.label.Text = Theme.say(text)
 	end
 	local w, h = Theme.textWidth(text, "item") + px(20), px(30)
 	local gap = px(12 + BOUNCE) + px(BOUNCE) * math.sin(os.clock() * BOUNCE_SPEED)
