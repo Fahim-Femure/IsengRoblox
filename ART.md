@@ -81,17 +81,17 @@ Merek orisinal dan bertingkat. **Bukan plesetan merek nyata.** Nama di bawah ini
 
 Grade alat band (GDD 16.0) **terpisah** dari tier studio T1–T5. Tier menunjukkan tahap studio; grade menunjukkan kelangkaan.
 
-| Grade | Bentuk | Glow | Kostum anggota band |
+| Grade | Alat | Cahaya | Orangnya |
 |---|---|---|---|
-| Rare | arketipe dasar (§2.2), finishing warna band + 1 aksen | tidak ada | kit kostum bersama: ganti warna, aksesori, rambut |
-| Epic | arketipe + 1 detail bentuk unik | 1 mesh `_Glow` | semi-unik: 1 bagian kostum khusus per anggota |
-| Legendary | bentuk khas band (D14) | 1–2 mesh glow + denyut/partikel | unik |
-| Mythical | sepenuhnya unik | multi-mesh beranimasi + partikel + pajangan khusus | unik |
+| Rare | arketipe dasar (§2.2) dengan warna dan tanda khas band | tidak ada | kostum dari tempat asal band |
+| Epic | arketipe + 1 detail bentuk unik | satu cahaya hidup | sama, dengan bagian yang bergerak |
+| Legendary | bentuk khas band (D14) | dua warna, berdenyut atau memercik | siluet lebih besar, satu benda besar yang bergerak |
+| Mythical | sepenuhnya unik | tiga warna, hampir semuanya bergerak, pajangan khusus di kolam | sama, dan dikitari tetes cahaya |
 
 - Semua grade wajib lulus uji siluet dengan efek mati. Alat Epic ke atas harus terbedakan dari alat T5 biasa.
 - Penamaan mesh: `SM_<Kategori>_<Grade>_<BandId>`, contoh `SM_Guitar_Rare_<BandId>`, `SM_Guitar_Epic_<BandId>`, `SM_Guitar_Mythic_<BandId>`. Alat Legendary tetap memakai `_Legend_` (D14).
 - Warna grade (UI dan aksen pajangan) harus berbeda dari warna port (§4). Nilai hex ditetapkan sesi desain 2D lalu dicatat di DECISIONS.
-- **Band baru sejak D75** tidak memakai kolom kostum di atas. Setiap orang punya wajah, ukuran badan, dan bentuk kepala sendiri, dan dibuat dari Part Roblox. Aturannya di `art/bands/README.md`.
+- **Semua band istimewa** (D75, D76) dibuat dari Part Roblox, bukan mesh. Setiap orang punya wajah, ukuran badan, dan bentuk kepala sendiri. Aturan dan batas jumlah part-nya di `art/bands/README.md`. Model Blender di cabang `art-3d-blender` untuk band tidak dipakai lagi.
 
 ## 3. Anggaran segitiga
 

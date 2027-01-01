@@ -418,6 +418,7 @@ Di bagian ini, "band legendaris" dan "alat legendaris" di 16.1–16.4 berlaku un
 | Mythical | 1 | hanya setelah prestige pertama, di kota mana pun | bentuk sepenuhnya unik, efek beranimasi multi-mesh, pajangan khusus | 50 | penuh + pajangan unik |
 
 Aturan:
+- Sejak D76 kolom "Produksi aset" tidak dipakai lagi: setiap band, juga yang Rare, punya kostum sendiri dari Part Roblox. Pembeda tiap grade ada di ART.md §2.4.
 - Peluang setiap grade diambil dari config dan dihitung di server. Aturan 16.1 (tidak bisa dipengaruhi Robux) berlaku untuk semua grade.
 - Peluang ini gratis, jadi Roblox tidak mewajibkan pengungkapannya. Tetap tampilkan peluang per grade di panel info supaya transparan.
 - Urutan peluang: Rare > Epic > Legendary > Mythical. Angkanya ditentukan dari playtest.

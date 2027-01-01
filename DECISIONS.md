@@ -1443,3 +1443,50 @@ Permintaan pemilik: "kerjakan band istimewa berikutnya. gunakan style yang lebih
 
     **Belum dicoba:** di HP, dan sesi penuh kelima band yang lain.
 12. **Yang tersisa:** 17 band Rare, dan membuat ulang 17 band lama dengan gaya ini kalau pemilik mau.
+
+## 2027-01-02 — D76. Tujuh belas band istimewa lama dibuat ulang
+
+Permintaan pemilik: "redesign juga band yang sebelumnya sudah ada. karena designnya pasti akan kalah dengan design terbaru. padahal grade yang ada di dalam game bisa terbilang sudah lebih tinggi." Cabang `band-redesign`, dari `band-epic`.
+
+1. **Yang dibuat ulang:** 53 orang, 17 alat, dan 17 pajangan dengan gaya D75: 1 Mythical, 4 Legendary, 4 Epic, dan 8 Rare. Sekarang ke-23 band di game dibuat dengan cara yang sama, jadi "abu-abu tanpa wajah" (D14) dan kit kostum bersama (D17) tidak berlaku lagi untuk band mana pun. Gambarnya: `art/bands/preview.jpg`.
+2. **Yang tetap:** nama band dan anggota, ceritanya, warna dasarnya, tanda khas alatnya, pemain apa memegang apa, harga, peluang, pasokan, dan simpanan pemain.
+3. **Tangga grade.** Band yang lebih langka sekarang terlihat lebih langka:
+
+   | Grade | Orang dan alat | Lantai di bawah mereka | Batas part: orang, alat, pajangan |
+   |---|---|---|---|
+   | Rare | wajah dan kostum sendiri, tanpa cahaya | satu lingkaran | 136, 90, 136 |
+   | Epic | satu cahaya hidup | dua lingkaran | 180, 110, 170 |
+   | Legendary | siluet lebih besar, satu benda besar yang bergerak, dua warna cahaya | dua lingkaran, goresan yang berputar, percikan | 200, 150, 230 |
+   | Mythical | hampir semuanya bergerak, tetes cahaya mengitari mereka | tiga lingkaran, dua cincin berlawanan arah, percikan | 252, 170, 300 |
+
+   Tes menjaga aturan ini: band Rare tidak menyala sama sekali, Legendary punya sedikitnya dua warna cahaya, dan Mythical tiga.
+4. **Tempat asal yang mereka pakai:**
+
+   | Band | Grade | Yang dipakai |
+   |---|---|---|
+   | Tidebell | Mythical | pasang laut: gaun ombak dengan lira sebesar pintu, lonceng yang ditinggali, kerang nautilus |
+   | Copper Howl | Legendary | malam konser di kota tembaga: kepala serigala, syal panjang, terompet pabrik, simbal seperti bulan |
+   | Lantern Quarter | Legendary | klub bawah tanah: topi lentera, tutup piano, kontrabas di punggung, lampion kertas |
+   | Neon Abacus | Legendary | toko kalkulator bekas: manik sempoa di rambut, di bahu, dan di badan |
+   | Starling Avenue | Legendary | atap rumah tempat jalak berkumpul: sayap, tudung berparuh, rok langit malam |
+   | Ember Turbine | Epic | bengkel mesin jet: dua mesin di bahu, sirip pendingin, knalpot, baling-baling |
+   | Moonlit Tram | Epic | trem terakhir: rok berupa gerbong, kondektur dengan halte dan bulannya |
+   | Sugar Satellite | Epic | siaran dari luar angkasa: pita panel surya, helm kaca, rambut yang dikitari satelit |
+   | Juniper Ferry | Epic | kapal penyeberangan: topi berupa kapal, kapten dengan kemudi |
+   | Brittle Coil | Rare | band garasi: semuanya ditambal lakban |
+   | Tin Basilisk | Rare | daur ulang: mahkota, ember, sisik, dan tong dari kaleng |
+   | Brine Fins | Rare | pantai: papan selancar, alat selam, pelampung, baju hiu |
+   | Saffron Quay | Rare | dermaga sore: mantel kuning, peti ikan, rok senja |
+   | Cobalt Tea Room | Rare | rumah teh: topi teko yang berasap, topi cangkir, lima cangkir di kepala |
+   | Vault Daybreak | Rare | ruang besi bank: pintu besinya, dan matahari di baliknya |
+   | Gumdrop Signal | Rare | toko permen: rambut permen jeli, permen bungkus, dan lolipop |
+   | Willow Bench | Rare | bangku taman: mahkota dahan willow, topi bunga daisy, keranjang piknik |
+5. **Satu jalur untuk semua band.** Penanda `made` di `config/bands`, sorot lampu grade, dan salinan model band di `UiModels` dihapus. Model band yang dulu diimpor ke folder `Assets` di place tidak dipakai lagi. Pemilik boleh menghapusnya di Studio, atau membiarkannya: pemain tidak mengunduhnya.
+6. **Nama yang hilang diperbaiki.** Roblox tidak menggambar tulisan yang menempel pada part yang tertutup part lain. Nama beberapa anggota band D75 (misalnya Sable) karena itu tidak pernah terlihat. Nama dan pelat grade sekarang menempel pada part tak terlihat di atas topi. Cabang `band-epic` masih punya kesalahan ini.
+7. **Aura di pedestal (D54) disetel ulang.** Lampunya mewarnai benda yang dipajang: Tidebell yang pirus dan mutiara terlihat merah muda semua, dan alat Legendary kuning. Lampu itu sekarang sekitar seperdelapannya, garis tepi di sekeliling bendanya dihapus, dan warnanya dikoreksi dengan `ui/Neon`. Cincin di tanah, percikan, lingkaran di atas, dan berkas cahaya tetap ada.
+8. **Kesalahan lama pada aura diperbaiki.** Alat yang baru ditaruh di pedestal naik dari bawah tanah, dan auranya dibuat sebelum sampai di atas, lalu tertinggal di bawah tanah. Sekarang aura menunggu sampai alatnya berdiri.
+9. **Beban.** Satu band memakan 0,24 sampai 0,99 milidetik per frame di laptop, paling berat Tidebell. Orang yang lebih jauh dari 48 stud digerakkan di setiap frame kedua, dan lebih dari 110 stud di setiap frame ketiga. Membuka koleksi berisi 23 alat: satu frame terpanjang 77 milidetik.
+10. **Dicek di Studio** dengan kode game sendiri: ke-23 band bermain di panggung uji dengan nama, pelat, dan lantainya; sesi penuh Copper Howl dan Tidebell; ketujuh tempat pajangan termasuk kolam Mythical dengan nomor serinya; daftar klien, daftar koleksi, dan potret semua juru bicara; tampilan Wire dengan Copper Howl di dalam ruangan.
+
+    **Belum dicoba:** di HP, sesi penuh band yang lain, dan beberapa pemain sekaligus. Simulator ekonomi tidak dijalankan, karena tidak ada harga, bayaran, atau peluang yang berubah.
+11. **Yang tersisa:** 17 band Rare di daftar (GDD 16.0).

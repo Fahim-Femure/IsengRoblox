@@ -113,7 +113,7 @@ Kriteria penerimaan:
 - Rilis publik, pantau metrik harian.
 - Pembaruan berkala: alat baru, klien baru, kota baru, event musiman.
 - Opsional: melamar Roblox Jumpstart, fitur kunjungi studio pemain lain, leaderboard (sudah ada sejak D71: "Koleksi dengan valuasi tertinggi", GDD 16.4, dan sesi mingguan).
-- Gelombang band istimewa berikutnya: Epic 6 selesai (D75); tinggal Rare 17 (GDD 16.0), dirilis bertahap sebagai konten live-ops.
+- Gelombang band istimewa berikutnya: Epic 6 selesai (D75), 17 band yang lama dibuat ulang dengan gaya yang sama (D76); tinggal Rare 17 (GDD 16.0), dirilis bertahap sebagai konten live-ops.
 - Trading dan jual beli antar pemain dengan Cash (GDD 16.3). **Dikodekan di `m5-trading` (D68)** dengan keempat syarat di bawah, belum dicoba dengan dua pemain sungguhan. Syarat sebelum rilis:
   - kelayakan dicek lewat `PolicyService` `IsPaidItemTradingAllowed`;
   - transfer atomik dengan session lock;
