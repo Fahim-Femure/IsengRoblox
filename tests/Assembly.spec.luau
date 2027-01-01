@@ -219,6 +219,70 @@ return function(T)
 				aura.remove()
 			end
 		end)
+
+		T.it("is round the piece, not on it: no lamp that colours it, no line round every part", function()
+			for _, grade in bands.grades do
+				local aura = Aura.new(block, grade.id)
+				aura.update(100)
+				aura.update(107)
+				local folder = world:FindFirstChild("Aura")
+				local lamp = folder:FindFirstChild("Source"):FindFirstChildOfClass("PointLight")
+				T.truthy(lamp.Brightness > 0 and lamp.Brightness < 0.5, grade.id .. ": " .. lamp.Brightness)
+				T.falsy(folder:FindFirstChildWhichIsA("Highlight", true), grade.id)
+				-- Seen in the colour of the plate, not as a lamp (ui/Neon).
+				local wave = folder:FindFirstChild("Wave")
+				T.truthy(wave.Color.R < 0.6 and wave.Color.G < 0.6 and wave.Color.B < 0.6, grade.id)
+				aura.remove()
+			end
+		end)
+
+		T.it("waits until a new piece has come up out of the ground", function()
+			local busy, step, now = true, nil, 10
+			local place = roblox.Instance.new("DataModel"):GetService("Workspace")
+			local plots = roblox.Instance.new("Folder")
+			plots.Name = "Plots"
+			plots.Parent = place
+			local camera = roblox.Instance.new("Camera")
+			camera.CFrame = roblox.CFrame.new(0, 5, 0)
+			camera.Parent = place
+			place.CurrentCamera = camera
+			local late = Offline.new({
+				Assemble = {
+					isBusy = function()
+						return busy
+					end,
+				},
+			}, {
+				Workspace = place,
+				GuiService = { ReducedMotionEnabled = false },
+				RunService = {
+					PreRender = {
+						Connect = function(_, callback)
+							step = callback
+						end,
+					},
+				},
+			})
+			late.clock = function()
+				return now
+			end
+			local group = roblox.Instance.new("Folder")
+			group.Parent = plots
+			local pedestal = block:Clone()
+			pedestal.Name = "Pedestal"
+			pedestal:SetAttribute("Grade", "legendary")
+			pedestal.CFrame = roblox.CFrame.new(10, -7, 20)
+			pedestal.Parent = group
+			late.require("client/world/Aura").start()
+			step()
+			T.eq(place:FindFirstChild("Aura"), nil, "still on its way")
+			busy = false
+			pedestal.CFrame = roblox.CFrame.new(10, 1.1, 20)
+			now += 1
+			step()
+			local source = place:FindFirstChild("Aura"):FindFirstChild("Source")
+			T.truthy(math.abs(source.CFrame.Position.Y - 0.52) < 0.01, "on the ground")
+		end)
 	end)
 
 	T.describe("Roofs", function()

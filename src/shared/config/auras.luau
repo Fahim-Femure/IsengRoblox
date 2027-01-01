@@ -1,15 +1,14 @@
 --!strict
 -- The aura round a piece of band gear on its pedestal (D54), by grade (config/bands): the rarer, the more there is
--- of it. client/world/Aura draws it.
+-- of it. client/world/Aura draws it. It is round the piece, never on it: the pieces have colours of their own (D76).
 export type Aura = {
 	waves: number, -- rings of light that run out over the ground
 	sparks: number, -- that rise, per second
 	orbs: number, -- lights with a tail that circle the piece
 	halo: number, -- pieces of a ring that turns over it, 0 = none
 	rays: number, -- of light behind it
-	light: number, -- brightness of its lamp
+	light: number, -- brightness of its lamp: more than this, and everything near by has the colour of the grade
 	range: number, -- studs
-	outline: boolean,
 	speed: number, -- of everything that turns
 	shift: number, -- how far its colour wanders, as a share of the colour wheel
 }
@@ -21,9 +20,8 @@ local auras: { [string]: Aura } = {
 		orbs = 1,
 		halo = 0,
 		rays = 0,
-		light = 0.8,
+		light = 0.1,
 		range = 9,
-		outline = false,
 		speed = 0.8,
 		shift = 0,
 	},
@@ -33,9 +31,8 @@ local auras: { [string]: Aura } = {
 		orbs = 2,
 		halo = 0,
 		rays = 0,
-		light = 1.3,
+		light = 0.16,
 		range = 12,
-		outline = false,
 		speed = 1,
 		shift = 0,
 	},
@@ -45,9 +42,8 @@ local auras: { [string]: Aura } = {
 		orbs = 3,
 		halo = 12,
 		rays = 0,
-		light = 2,
+		light = 0.24,
 		range = 15,
-		outline = true,
 		speed = 1.2,
 		shift = 0.03,
 	},
@@ -57,9 +53,8 @@ local auras: { [string]: Aura } = {
 		orbs = 5,
 		halo = 16,
 		rays = 8,
-		light = 3,
+		light = 0.34,
 		range = 22,
-		outline = true,
 		speed = 1.4,
 		shift = 0.09,
 	},

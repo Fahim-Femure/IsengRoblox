@@ -7,7 +7,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
-local config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("config")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local config = Shared:WaitForChild("config")
+local Assemble = require(script.Parent:WaitForChild("Assemble") :: ModuleScript) :: any
+local Neon = require(Shared:WaitForChild("ui"):WaitForChild("Neon") :: ModuleScript) :: any
 local auras = require(config:WaitForChild("auras") :: ModuleScript) :: any
 local bands = require(config:WaitForChild("bands") :: ModuleScript) :: any
 
@@ -35,7 +38,7 @@ local function glow(
 		p.Shape = shape
 	end
 	p.Size = size
-	p.Color = color
+	p.Color = Neon.color(color)
 	p.Transparency = clear
 	p.Material = Enum.Material.Neon
 	p.Anchored = true
@@ -142,19 +145,6 @@ function Aura.new(block: BasePart, gradeId: string, still: boolean?): Drawn?
 	lamp.Range = look.range
 	lamp.Shadows = false
 	lamp.Parent = source
-	-- Round the model of the piece; a folder cannot be outlined.
-	local outlined = if look.outline and block.Parent
-		then block.Parent:FindFirstChildWhichIsA("Model")
-		else nil
-	if outlined then
-		local line = Instance.new("Highlight")
-		line.Adornee = outlined
-		line.FillTransparency = 1
-		line.OutlineColor = tint:Lerp(Color3.new(1, 1, 1), 0.3)
-		line.OutlineTransparency = 0.15
-		line.DepthMode = Enum.HighlightDepthMode.Occluded
-		line.Parent = folder
-	end
 
 	local began: number? = nil
 	local function update(t: number)
@@ -185,6 +175,7 @@ function Aura.new(block: BasePart, gradeId: string, still: boolean?): Drawn?
 			local a = turn * 0.25 + i * TAU / look.rays
 			ray.CFrame = CFrame.new(top + Vector3.new(0, 0.2, 0))
 				* CFrame.Angles(0, a, 0)
+				* CFrame.new(0, 0, r) -- from beside the piece, not through it
 				* CFrame.Angles(0.42, 0, 0)
 				* CFrame.new(0, high * 0.85 * size, 0)
 			ray.Transparency = 0.8 + 0.12 * math.sin(turn * 1.3 + i * 2.1)
@@ -193,8 +184,9 @@ function Aura.new(block: BasePart, gradeId: string, still: boolean?): Drawn?
 		if look.shift > 0 and not still then
 			local now = Color3.fromHSV((hue + look.shift * math.sin(turn * 0.6)) % 1, saturation, value)
 			lamp.Color = now
+			local shown = Neon.color(now)
 			for _, wave in waves do
-				wave.Color = now
+				wave.Color = shown
 			end
 		end
 	end
@@ -231,11 +223,12 @@ function Aura.start()
 			lastLook = now
 			for block, grade in blocks do
 				local here = block:IsDescendantOf(Workspace)
-				local near = here and (block.Position - camera.CFrame.Position).Magnitude < NEAR
+				local near = here and (block.CFrame.Position - camera.CFrame.Position).Magnitude < NEAR
 				if not near and drawn[block] then
 					drawn[block].remove()
 					drawn[block] = nil
-				elseif near and not drawn[block] then
+				elseif near and not drawn[block] and not Assemble.isBusy(block.Parent) then
+					-- Not before it stands where it belongs: a new one comes up out of the ground (world/Assemble).
 					drawn[block] = Aura.new(block, grade, GuiService.ReducedMotionEnabled)
 				end
 				if not here then
