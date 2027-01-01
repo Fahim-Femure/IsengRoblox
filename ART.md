@@ -91,6 +91,7 @@ Grade alat band (GDD 16.0) **terpisah** dari tier studio T1–T5. Tier menunjukk
 - Semua grade wajib lulus uji siluet dengan efek mati. Alat Epic ke atas harus terbedakan dari alat T5 biasa.
 - Penamaan mesh: `SM_<Kategori>_<Grade>_<BandId>`, contoh `SM_Guitar_Rare_<BandId>`, `SM_Guitar_Epic_<BandId>`, `SM_Guitar_Mythic_<BandId>`. Alat Legendary tetap memakai `_Legend_` (D14).
 - Warna grade (UI dan aksen pajangan) harus berbeda dari warna port (§4). Nilai hex ditetapkan sesi desain 2D lalu dicatat di DECISIONS.
+- **Band baru sejak D75** tidak memakai kolom kostum di atas. Setiap orang punya wajah, ukuran badan, dan bentuk kepala sendiri, dan dibuat dari Part Roblox. Aturannya di `art/bands/README.md`.
 
 ## 3. Anggaran segitiga
 

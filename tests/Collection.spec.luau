@@ -3,6 +3,7 @@
 local task = require("@lune/task")
 
 local Actions = require("../src/shared/game/Actions")
+local Offline = require("./lib/Offline")
 local Bands = require("../src/shared/clients/Bands")
 local Collection = require("../src/shared/collection/Collection")
 local Deal = require("../src/shared/collection/Deal")
@@ -75,11 +76,17 @@ return function(T)
 	T.describe("Band gear", function()
 		T.it("every band has a piece with a picture and a display", function()
 			local listed, seen = UiModels.all(), {}
+			local BandArt = Offline.new().require("shared/ui/BandArt")
 			for _, band in config.list do
-				T.truthy(table.find(listed, band.item.asset), band.id .. " picture")
-				T.falsy(seen[band.item.asset], band.id .. " shares its gear")
-				seen[band.item.asset] = true
-				T.truthy(tints["SM_Display_" .. band.model], band.id .. " display")
+				local item, display = band.item.asset, "SM_Display_" .. band.model
+				T.falsy(seen[item], band.id .. " shares its gear")
+				seen[item] = true
+				if band.made then -- out of plain parts (D75)
+					T.truthy(BandArt.has(item) and BandArt.has(display), band.id)
+				else
+					T.truthy(table.find(listed, item), band.id .. " picture")
+					T.truthy(tints[display], band.id .. " display")
+				end
 				T.eq(Bands.gearName(band.id), band.name .. " " .. band.item.word)
 			end
 		end)

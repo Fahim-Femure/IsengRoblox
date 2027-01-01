@@ -78,7 +78,7 @@ end
 
 return function(T)
 	T.describe("Special bands", function()
-		T.it("the first wave: 8 rare, 4 epic, a legendary one per city, 1 mythical", function()
+		T.it("so far: 8 rare, all 10 epic, a legendary one per city, 1 mythical", function()
 			local count, cities = {}, {}
 			local seen = {}
 			for _, b in config.list do
@@ -92,7 +92,7 @@ return function(T)
 				end
 			end
 			T.eq(count.rare, 8)
-			T.eq(count.epic, 4)
+			T.eq(count.epic, 10)
 			T.eq(count.legendary, 4)
 			T.eq(count.mythical, 1)
 		end)
@@ -145,7 +145,8 @@ return function(T)
 			T.eq(UiModels.npc("Grit", "brittle_coil"), "CH_BrittleCoil_Grit")
 			for _, b in config.list do
 				local name = UiModels.npc(b.members[1].name, b.id)
-				T.truthy(name and table.find(listed, name), b.id)
+				-- Those out of plain parts are made on every screen (tests/BandArt).
+				T.eq(name ~= nil and table.find(listed, name) ~= nil, not b.made, b.id)
 			end
 		end)
 	end)

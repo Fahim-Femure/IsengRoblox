@@ -55,6 +55,7 @@ Semua alat dan ruangan sejak Band Room masih berbentuk balok (`src/shared/ui/Sto
    - **Revisi 10 (D71, `REVISI_10.md`) selesai di `revisi-10`** (dari `game-sounds`, jadi berisi semuanya sampai sekarang), dicoba di Studio dengan berkas terpisah, belum di-push dan belum digabung ke `revisi-9`. Klien langganan, klien dan alat khas tiap kota, pencapaian, papan peringkat, dan jeda ruang yang lebih pendek. Sisa audit: musik saat band bermain dan tombol bisu.
    - **Dua belas hiasan baru (D72) selesai di cabang `hiasan`** (dari `revisi-9`), sudah dicoba di Studio, belum di-push. Ini tahap A dari `PLAN_KUNJUNGAN.md`; berikutnya tahap B, kunjungan dan Applause.
    - **Gedung Music Store baru (D73) selesai di cabang `music-store`** (dari `hiasan`), sudah dicoba di Studio, belum di-push. Gambar `halo.png` belum diunggah: tanyakan pemilik dulu. Jumlah part kota tinggal 3 dari batas.
+   - **Enam band Epic terakhir dengan gaya baru (D75) selesai di cabang `band-epic`** (dari `music-store`), sudah dicoba di Studio, belum di HP. Dari Part biasa, tanpa unggahan; panduannya `art/bands/README.md`. Cabang `bahasa-indonesia` juga berasal dari `music-store` dan belum dites; saat digabung, yang bentrok hanya berkas catatan. Berikutnya kalau pemilik mau: 17 band Rare, lalu 17 band lama dengan gaya ini.
    - **Sejak 27 Des 2026 pemilik kembali meminta uji di Studio.** Caranya tanpa mengambil layar: `tools/studio/play.py`, lihat §5.
 6. Gabungkan `m2-alpha` ke `main` setelah playtest dan persetujuan pemilik.
 
@@ -73,6 +74,7 @@ Di Git Bash, jalankan dulu `export PATH="$HOME/.rokit/bin:$PATH"`.
 | Gambar tanpa Studio | peta: `lune run tools/look town.json` lalu Blender dengan `tools/look.py`; layar: `lune run tools/screen <folder>`; ikon: `lune run tools/icons icons.html` |
 | Model kotak Encore, alat Cash, dan stiker ikon | ubah skrip di `art/blender/encore`, `instruments`, atau `icons`, lalu Blender 4.2 dengan `to_parts.py` di folder itu (perintahnya di awal berkas); gambar: `lune run tools/cases <folder>` dan `lune run tools/instruments <folder> guitar` |
 | Animasi buka kotak Encore | adegan 3D di game (D67): ubah skrip di `art/blender/encore/openings`, lalu `bash play_all.sh` dan `python to_luau.py` di folder itu (perintahnya di `README.md`); gambar: `lune run tools/openings <folder> forgefire` lalu Blender dengan `tools/openings.py`. Filmnya (D64) tidak ikut git: hanya ada di `art/openings/` pada worktree `.claude/worktrees/case-openings` |
+| Band istimewa bergaya baru | ubah `art/bands/<band>.py`, lalu `python art/bands/build.py`; gambar: `lune run tools/bands <folder> play` lalu Blender dengan `art/bands/look_bands.py` |
 | Simbol satu warna | ubah `art/blender/icons/glyphs.json`, lalu `python art/blender/icons/glyphs_to_luau.py src/shared/ui/IconGlyphs.luau` |
 | Hasil playtest | `lune run tools/report`, atau `lune run tools/report 3` untuk 3 hari terakhir |
 | Simulator ekonomi | `lune run tools/pace 90 staff podcast/electronic/rock` (penjelasan di awal berkasnya); beberapa kota: `lune run tools/pace 400 staff cities` |
@@ -103,7 +105,7 @@ Sebelum commit: tes lulus, `stylua --check`, `selene`, dan `rojo build` bersih, 
 | `src/server/lib/` | Pembangun plot (`PlotBuilder`: `Yard`, `Shells` untuk ruangan, `Houses` untuk bentuk luarnya, `Carpets` untuk lantainya, `Gear`, `Sockets`) dan toko, NPC (`ClientFigures`, `ClientGroup`, `FanCrowd`), model (`AssetLibrary`) |
 | `src/client/controllers/`, `ui/`, `world/` | Tampilan saja; server yang memutuskan |
 
-Modul di `src/shared` adalah logika murni tanpa Instance, kecuali `ui/StoreProps`, `ui/Instruments`, `ui/Stickers`, dan `cases/Art`.
+Modul di `src/shared` adalah logika murni tanpa Instance, kecuali `ui/StoreProps`, `ui/Instruments`, `ui/Stickers`, `ui/BandArt`, dan `cases/Art`.
 
 ## 7. Menguji di Studio
 - Place: **Rent The Studio** (di cloud, belum dipublikasikan). Folder `Assets` ada di place, bukan di git.

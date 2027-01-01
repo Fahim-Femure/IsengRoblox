@@ -1404,3 +1404,42 @@ Desain dari sesi desain (Figma, halaman "Music Store baru"), menurut pesan sesi 
 6. **Batas part kota hampir habis:** 16.497 dari 16.500. Tulisan di dinding memakai satu lembar per sisi, dan kesebelas lampu bergantung pada satu part, supaya muat. Bangunan berikutnya di kota harus menghemat dulu di tempat lain.
 7. **Ikut diperbaiki:** kotak-kotak bawaan `Baseplate` Roblox yang samar terlihat di atas rumput sekarang disembunyikan (`lib/Scenery`).
 8. **Dicoba di Studio:** dari halaman toko, ujung jalan, samping, dalam toko, dan Instrument Hall, siang hari; pendarnya juga di Electro City. Belum di HP. Senar yang menyala bergantian (usulan sesi desain) tidak dibuat.
+
+## 2027-01-02 — D75. Enam band Epic terakhir, dengan gaya baru
+
+Permintaan pemilik: "kerjakan band istimewa berikutnya. gunakan style yang lebih baik." Cabang `band-epic`, dari `music-store`. Nomor D74 dipakai bahasa Indonesia di cabang `bahasa-indonesia`.
+
+1. **Gaya barunya.** Tujuh belas band lama berupa balok abu-abu tanpa wajah (D14) dengan kit kostum bersama (D17). Mulai sekarang setiap band memakai tempat asalnya, dan aturannya:
+   - setiap orang punya wajah, mata yang berkedip, dan ukuran badan sendiri;
+   - baju bersisi datar dan bersudut, kepala dan tangan membulat;
+   - satu bentuk rambut atau topi yang besar per orang, sehingga dikenali sebagai siluet hitam;
+   - satu cahaya hidup per band.
+
+   Untuk band baru, aturan ini menggantikan "abu-abu tanpa wajah" di D14 dan kit kostum di D17. Warna grade, pelat, dan pajangannya tetap.
+2. **Bandnya,** 21 orang:
+
+   | Band | Bermain seperti | Anggota | Menjual | Tempat asal |
+   |---|---|---|---|---|
+   | Clinker Loom | `metal_four` | Tarn, Cog, Sable, Hob | Snare | pengecoran logam tua |
+   | Indigo Parlor | `jazz_quartet` | Opal, Basil, Dov, Pim | Mic | ballroom hotel yang sudah tutup; mereka hantunya |
+   | Aphelion Desk | `synth_duo` | Orla, Blaise, Selby, Tilda | Synth | planetarium: planet, matahari, bulan, komet |
+   | Bitrate Beacon | `synth_duo` | Bo, Wick | Controller | mercusuar dengan konsol bekas |
+   | Penthouse Curfew | `cover_band` | Coral, Dorian, Gio, Tess | Keyboard | atap gedung, tahun 80-an |
+   | Static Porch | `podcast_duo` | Gus, Maude, Emmet | Mic | teras rumah penyiar radio |
+
+   Dengan ini kesepuluh band Epic lengkap. Penthouse Curfew memakai `cover_band`, bukan `pop_group`, supaya band Epic tidak dibayar lebih dari band Legendary.
+3. **Dari Part, tanpa unggahan.** `art/bands/` menulis bentuknya sebagai teks, `shared/ui/BandArt` membangunnya. Panduannya di `art/bands/README.md`, gambarnya di `art/bands/preview.jpg`. Batasnya 160 part per orang, 110 per alat, dan 170 per pajangan.
+4. **Bagian yang bergerak sendiri** (`client/world/Live`): mata, topi yang melayang, lampu mercusuar yang berputar, jendela yang menyala bergantian, asap dari cerobong Hob. Server hanya menuliskannya sebagai atribut, setiap layar menggerakkannya sendiri. Berhenti untuk pemain yang memilih gerak lebih sedikit.
+5. **Sendi sendiri per orang.** `world/Pose` menerima ukuran badan, dan hantu melayang tanpa melangkah. Klien biasa dan band lama bergerak persis seperti sebelumnya: 36.288 posisi dibandingkan, selisihnya 0.
+6. **Lampu sorot grade tidak menembus band baru.** Sorot itu mewarnai wajah mereka jadi hijau. Mereka hanya mendapat lingkaran di lantai dan pelat namanya. Band lama tetap memakai sorot.
+7. **Warna yang menyala dikoreksi** (`shared/ui/Neon`). Neon di Roblox jauh lebih terang dari warnanya: oranye terlihat kuning lemon dan jendela jadi putih silau. Diukur di Studio dengan 216 warna, pada dua setelan warna Studio ("Default" dan "Retro"). Baru dipakai band ini; lampu lain di game tidak diubah.
+8. **Di tampilan Wire** band baru dibuat lebih tembus pandang (0,93, yang lain 0,65), karena banyak part bertumpuk menutupi colokan.
+9. **Ekonomi tidak bergeser.** Simulator 120 menit, sebelum dan sesudah: waktu membuka tiap studio berbeda paling banyak 2 menit, dan band Epic tetap datang rata-rata 1,3 kali.
+10. **Nama dicek ulang** di internet pada 2 Januari 2027: tidak ada band dengan nama yang persis sama. Merek dagang belum dicek.
+11. **Dicoba di Studio:**
+    - Clinker Loom satu sesi penuh: datang, duduk, diterima, bermain, membayar.
+    - Keenam band berjalan, duduk, dan bermain dengan kode game, 21 orang sekaligus: 60 frame per detik di laptop, 0,6 milidetik per frame untuk satu band.
+    - Daftar klien, kartu penawaran alat, dan keenam pajangan dengan nomor serinya.
+
+    **Belum dicoba:** di HP, dan sesi penuh kelima band yang lain.
+12. **Yang tersisa:** 17 band Rare, dan membuat ulang 17 band lama dengan gaya ini kalau pemilik mau.

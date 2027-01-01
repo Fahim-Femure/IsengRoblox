@@ -1,7 +1,8 @@
 --!strict
 -- The special bands (GDD 16, D13-D20, names from D26): fictional, rare, and here for a visit. They play
 -- like a kind of ordinary client (`base`, config/archetypes), so a studio that can serve those can serve
--- them. Models: art/blender/legendary, epic, rare and mythic on branch art-3d-blender.
+-- them. Models: art/blender/legendary, epic, rare and mythic on branch art-3d-blender; art/bands for the ones that are
+-- `made` (D75).
 --
 -- When they come is decided by clients/Encore alone. Nothing that can be bought with Robux may ever have a
 -- part in it (D13, D47): that would make them paid random items.
@@ -32,6 +33,7 @@ export type Band = {
 	grade: string,
 	base: string,
 	city: string?, -- plays only there
+	made: boolean?, -- out of plain parts, by art/bands (shared/ui/BandArt); the others are imported models
 	members: { Member }, -- the one who speaks for them first
 }
 
@@ -251,6 +253,94 @@ local list: { Band } = {
 		members = {
 			{ name = "Wren", at = "guitar_acoustic" },
 			{ name = "Abe", at = "mic_dynamic" },
+		},
+	},
+	-- The second wave (D75): people who wear the place they come from.
+	{
+		id = "clinker_loom",
+		name = "Clinker Loom",
+		model = "ClinkerLoom",
+		item = { word = "Snare", asset = "SM_Snare_Epic_ClinkerLoom" },
+		grade = "epic",
+		base = "metal_four",
+		made = true,
+		members = {
+			{ name = "Tarn", at = "mic_dynamic" },
+			{ name = "Cog", at = "guitar_basic" },
+			{ name = "Sable", at = "bass" },
+			{ name = "Hob", at = "drum_kit" },
+		},
+	},
+	{
+		id = "indigo_parlor",
+		name = "Indigo Parlor",
+		model = "IndigoParlor",
+		item = { word = "Mic", asset = "SM_Mic_Epic_IndigoParlor" },
+		grade = "epic",
+		base = "jazz_quartet",
+		made = true,
+		members = {
+			{ name = "Opal", at = "mic_condenser" },
+			{ name = "Basil", at = "piano" },
+			{ name = "Dov", at = "bass" },
+			{ name = "Pim", at = "drum_kit" },
+		},
+	},
+	{
+		id = "aphelion_desk",
+		name = "Aphelion Desk",
+		model = "AphelionDesk",
+		item = { word = "Synth", asset = "SM_Synth_Epic_AphelionDesk" },
+		grade = "epic",
+		base = "synth_duo",
+		made = true,
+		members = {
+			{ name = "Orla", at = "synth" },
+			{ name = "Blaise", at = "mic_dynamic" },
+			{ name = "Selby", at = "controller" },
+			{ name = "Tilda", at = "controller" },
+		},
+	},
+	{
+		id = "bitrate_beacon",
+		name = "Bitrate Beacon",
+		model = "BitrateBeacon",
+		item = { word = "Controller", asset = "SM_Controller_Epic_BitrateBeacon" },
+		grade = "epic",
+		base = "synth_duo",
+		made = true,
+		members = {
+			{ name = "Bo", at = "synth" },
+			{ name = "Wick", at = "controller" },
+		},
+	},
+	{
+		id = "penthouse_curfew",
+		name = "Penthouse Curfew",
+		model = "PenthouseCurfew",
+		item = { word = "Keyboard", asset = "SM_Keyboard_Epic_PenthouseCurfew" },
+		grade = "epic",
+		base = "cover_band",
+		made = true,
+		members = {
+			{ name = "Coral", at = "mic_dynamic" },
+			{ name = "Dorian", at = "keyboard" },
+			{ name = "Gio", at = "bass" },
+			{ name = "Tess", at = "drum_kit" },
+		},
+	},
+	{
+		id = "static_porch",
+		name = "Static Porch",
+		model = "StaticPorch",
+		item = { word = "Mic", asset = "SM_Mic_Epic_StaticPorch" },
+		grade = "epic",
+		base = "podcast_duo",
+		made = true,
+		members = {
+			{ name = "Gus", at = "mic_dynamic" },
+			{ name = "Maude", at = "mic_dynamic" },
+			{ name = "Emmet", at = "mic_dynamic" },
 		},
 	},
 	{
