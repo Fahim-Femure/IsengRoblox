@@ -1490,3 +1490,18 @@ Permintaan pemilik: "redesign juga band yang sebelumnya sudah ada. karena design
 
     **Belum dicoba:** di HP, sesi penuh band yang lain, dan beberapa pemain sekaligus. Simulator ekonomi tidak dijalankan, karena tidak ada harga, bayaran, atau peluang yang berubah.
 11. **Yang tersisa:** 17 band Rare di daftar (GDD 16.0).
+
+## 2027-01-02 — D77. Musik saat band bermain, dan tombol suara
+
+Pemilik: "lanjut progres berikutnya". Claude memilih musik, karena game tentang studio musik ini masih sunyi saat sesi (audit B1, B2, C14; GDD bagian 11). Rencananya di `PLAN_MUSIK.md`, cabang `session-music`, dari `band-redesign`.
+
+1. **Yang terdengar mengikuti kabelnya.** Sinyal yang cukup terdengar jernih. Di bawah sasaran klien, nada tinggi dan rendahnya hilang, lalu suaranya pecah. Tanpa kabel, sesi sunyi. Kalau kabel dicabut atau dipasang saat sesi berjalan, bunyinya ikut berubah dalam satu detik.
+2. **Dinding meredam.** Di dalam studio dan di tampilan Wire lagunya penuh. Di luar pelan dan teredam, dan hilang setelah 60 studs.
+3. **Hanya satu lagu pada satu waktu:** studio yang ada di layar, lalu studio tempat pemain berdiri, lalu yang terdekat. Dua lagu bersamaan hanya jadi bising. Pergantiannya memudar.
+4. **Server menulis lagu, waktu mulai, dan mutu sinyal** pada orang pertama di band (`Song`, `SongAt`, `SongShare`). Semua pemain mendengar bagian lagu yang sama, juga tamu di plot orang lain. Tidak ada remote baru untuk ini.
+5. **Satu lagu per jenis klien (15) dan per band istimewa (23).** Band tanpa lagu sendiri memakai lagu jenis kliennya. Semuanya instrumental.
+6. **Tombol suara** di sebelah kolom kiri, bergantian: semua, tanpa musik, tanpa suara. Langkah kaki ikut. Pilihannya disimpan (simpanan versi 12, `sound`; remote `RequestSound`). Semua bunyi lewat dua `SoundGroup` (`world/Mixer`).
+7. **Sumber lagu:** Stable Audio 3 Small Music, dijalankan di laptop seperti D70. Alatnya di `art/music/`. **Lagunya belum ada:** modelnya 2,3 GB dan syaratnya harus disetujui pemilik. Sampai itu selesai `config/songs` kosong, dan sesi tetap sunyi seperti sebelumnya.
+8. **Dicek di Studio 2 Jan 2027** dengan trek buka kotak sebagai pengganti lagu: di dalam keras 0,35, di luar 0,08 dengan nada tinggi -36 dB; kabel buruk -22 dB dengan distorsi 0,46; berpindah bolak-balik antara dua studio memudar dan kembali ke posisi lagu yang benar; ketiga keadaan tombol.
+
+   **Belum dicoba:** lagu aslinya, HP, dua pemain di satu server, dan pilihan tombol setelah keluar dan masuk lagi dengan simpanan Roblox sungguhan (baru lewat tes).

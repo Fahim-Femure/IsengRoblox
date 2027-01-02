@@ -296,7 +296,7 @@ Kamera mendekat ke rak, port bercahaya, kabel animasi, umpan balik suara kecil (
 - **Gaya visual:** low-poly bersih dengan warna hangat, mudah dibaca di layar kecil.
 - **Musik:** buatan sendiri atau berlisensi jelas; **jangan memakai lagu atau band nyata**. Nama band, album, dan merek dalam game harus fiktif.
 - **SFX:** klik konektor, kabel terpasang, dengung, feedback, kasir.
-- **Suara klien:** loop latihan pendek yang berubah kualitas sesuai `studioSignalScore` (bagus: bersih; buruk: noise).
+- **Suara klien:** loop latihan pendek yang berubah kualitas sesuai `studioSignalScore` (bagus: bersih; buruk: noise). Pemutarnya ada sejak D77.
 
 ---
 

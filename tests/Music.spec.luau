@@ -151,6 +151,9 @@ return function(T)
 			T.eq(Songs.of("solo_acoustic", SHEET), nil)
 			T.eq(Songs.of(nil, SHEET), nil)
 			T.eq(Songs.of(5, SHEET), nil)
+			local early = { copper_howl = { id = 0, at = 1, length = 20 }, metal_four = SHEET.metal_four }
+			T.eq(Songs.of("copper_howl", early), SHEET.metal_four, "its file is not on Roblox yet")
+			T.eq(Songs.of("punk_trio", { punk_trio = { id = 0, at = 1, length = 20 } }), nil)
 		end)
 
 		T.it("every song that was uploaded belongs to somebody and is long enough for a session", function()

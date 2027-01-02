@@ -29,12 +29,19 @@ for _, band in bands.list do
 	baseOf[band.id] = band.base
 end
 
--- `id`: a kind of client or a special band. A band without a song of its own plays that of its kind.
+-- `id`: a kind of client or a special band. A band without a song of its own plays that of its kind. A song with the
+-- number 0 is not on Roblox yet.
 function Songs.of(id: any, songs: { [string]: Song }): Song?
 	if type(id) ~= "string" then
 		return nil
 	end
-	return songs[id] or songs[baseOf[id] or ""]
+	for _, name in { id, baseOf[id] } do
+		local song = songs[name]
+		if song and song.id > 0 then
+			return song
+		end
+	end
+	return nil
 end
 
 -- Where in its file a song is, this long after it began; nil once it is over.

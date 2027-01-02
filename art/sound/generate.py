@@ -27,8 +27,8 @@ THREADS, AT_ONCE = 6, 2  # so that the computer can be used meanwhile
 ALL = GAME | CASES
 
 
-def load():
-    with open(f"{MODEL}/model_config.json") as f:
+def load(folder=MODEL):
+    with open(f"{folder}/model_config.json") as f:
         config = json.load(f)
     for c in config["model"]["conditioning"]["configs"]:
         if c["type"] == "t5gemma":
@@ -37,7 +37,7 @@ def load():
     model = create_diffusion_cond_from_config(config)
     # One tensor after the other: their own loader holds all of it twice, which is too much for this computer.
     own, left = model.state_dict(), set()
-    with safe_open(f"{MODEL}/model.safetensors", framework="numpy") as f, torch.no_grad():
+    with safe_open(f"{folder}/model.safetensors", framework="numpy") as f, torch.no_grad():
         for key in f.keys():
             name = next(iter(remap_state_dict_keys({key: None}, own)))
             if name in own and tuple(own[name].shape) == tuple(f.get_slice(key).get_shape()):
@@ -50,6 +50,15 @@ def load():
     return StableAudioModel(model, config, "cpu", False)
 
 
+def be_polite():
+    """Everything else on this computer goes first."""
+    torch.set_num_threads(THREADS)
+    if os.name == "nt":  # below normal
+        kernel = ctypes.windll.kernel32
+        kernel.GetCurrentProcess.restype = ctypes.c_void_p
+        kernel.SetPriorityClass(ctypes.c_void_p(kernel.GetCurrentProcess()), 0x4000)
+
+
 def main():
     args = sys.argv[1:]
     tries = 2
@@ -59,11 +68,7 @@ def main():
         del args[i:i + 2]
     out, names = args[0], args[1:] or list(ALL)
     os.makedirs(out, exist_ok=True)
-    torch.set_num_threads(THREADS)
-    if os.name == "nt":  # below normal: everything else goes first
-        kernel = ctypes.windll.kernel32
-        kernel.GetCurrentProcess.restype = ctypes.c_void_p
-        kernel.SetPriorityClass(ctypes.c_void_p(kernel.GetCurrentProcess()), 0x4000)
+    be_polite()
     began = time.time()
     model = load()
     print(f"loaded in {time.time() - began:.0f} s", flush=True)

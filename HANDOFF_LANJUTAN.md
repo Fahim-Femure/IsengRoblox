@@ -57,6 +57,7 @@ Semua alat dan ruangan sejak Band Room masih berbentuk balok (`src/shared/ui/Sto
    - **Gedung Music Store baru (D73) selesai di cabang `music-store`** (dari `hiasan`), sudah dicoba di Studio, belum di-push. Gambar `halo.png` belum diunggah: tanyakan pemilik dulu. Jumlah part kota tinggal 3 dari batas.
    - **Enam band Epic terakhir dengan gaya baru (D75) selesai di cabang `band-epic`** (dari `music-store`), sudah dicoba di Studio, belum di HP. Dari Part biasa, tanpa unggahan; panduannya `art/bands/README.md`. Cabang `bahasa-indonesia` juga berasal dari `music-store` dan belum dites; saat digabung, yang bentrok hanya berkas catatan.
    - **Tujuh belas band lama dibuat ulang (D76) di cabang `band-redesign`** (dari `band-epic`), sudah dicoba di Studio, belum di HP. Semua band istimewa sekarang dari Part, dan tangga grade-nya ada di D76 dan `art/bands/README.md`. Cabang ini juga memperbaiki nama yang hilang di atas kepala dan aura pedestal. Berikutnya kalau pemilik mau: 17 band Rare di daftar.
+   - **Musik sesi dan tombol suara (D77, `PLAN_MUSIK.md`) selesai dikodekan di cabang `session-music`** (dari `band-redesign`), sudah dicoba di Studio dengan trek pengganti. Lagunya belum ada: pemilik perlu menyetujui syarat Stable Audio 3 Small Music di Hugging Face dan mengizinkan unduhannya, lalu `art/music/README.md`. Saat `bahasa-indonesia` digabung ke sini: tombol bahasa dan tombol suara memakai tempat yang sama di `HudController.build`, dan git tidak akan melaporkannya sebagai bentrok. Taruh tombol bahasa di bawah tombol suara.
    - **Sejak 27 Des 2026 pemilik kembali meminta uji di Studio.** Caranya tanpa mengambil layar: `tools/studio/play.py`, lihat §5.
 6. Gabungkan `m2-alpha` ke `main` setelah playtest dan persetujuan pemilik.
 
@@ -76,6 +77,7 @@ Di Git Bash, jalankan dulu `export PATH="$HOME/.rokit/bin:$PATH"`.
 | Model kotak Encore, alat Cash, dan stiker ikon | ubah skrip di `art/blender/encore`, `instruments`, atau `icons`, lalu Blender 4.2 dengan `to_parts.py` di folder itu (perintahnya di awal berkas); gambar: `lune run tools/cases <folder>` dan `lune run tools/instruments <folder> guitar` |
 | Animasi buka kotak Encore | adegan 3D di game (D67): ubah skrip di `art/blender/encore/openings`, lalu `bash play_all.sh` dan `python to_luau.py` di folder itu (perintahnya di `README.md`); gambar: `lune run tools/openings <folder> forgefire` lalu Blender dengan `tools/openings.py`. Filmnya (D64) tidak ikut git: hanya ada di `art/openings/` pada worktree `.claude/worktrees/case-openings` |
 | Band istimewa | ubah `art/bands/<band>.py`, lalu `python art/bands/build.py`; gambar: `lune run tools/bands <folder> play` lalu Blender dengan `art/bands/look_bands.py` |
+| Lagu klien | `art/music/README.md` |
 | Simbol satu warna | ubah `art/blender/icons/glyphs.json`, lalu `python art/blender/icons/glyphs_to_luau.py src/shared/ui/IconGlyphs.luau` |
 | Hasil playtest | `lune run tools/report`, atau `lune run tools/report 3` untuk 3 hari terakhir |
 | Simulator ekonomi | `lune run tools/pace 90 staff podcast/electronic/rock` (penjelasan di awal berkasnya); beberapa kota: `lune run tools/pace 400 staff cities` |
@@ -100,8 +102,9 @@ Sebelum commit: tes lulus, `stylua --check`, `selene`, dan `rojo build` bersih, 
 | `src/shared/cases/` | Kotak Encore: peluang, kepemilikan, dan panggung (`Cases`), model dari Part (`Art`, `art/`), adegan buka kotak dari Blender (`scenes/`) dan pembacanya (`Reel`); daftarnya di `config/cases`, layanannya `CaseService`, panggungnya `server/lib/EncoreStage`, auranya `client/world/CaseAura`. Pemutar adegannya `client/world/CaseScene`, dengan `CaseSet`, `CaseEvents`, dan `CaseSound` |
 | `src/shared/config/instruments.luau` | 50 alat Cash (D57). `config/devices`, `shop`, `deviceVisuals`, dan `store` mengambil bagiannya dari sini; modelnya `ui/Instruments`, pengali bayarannya `clients/Rent` |
 | `src/shared/config/town.luau` | Palet dan jarak gaya peta (D58). Bendanya di `server/lib/Props`, `Trees`, dan `Turf`; `Scenery` dan `Park` memasangnya; tepi plot terpilih di `client/world/PlotEdge` |
+| `src/shared/sound/` | Bunyi apa untuk kejadian apa (`Cues`), dan musik sesi (`Songs`); diputar oleh `client/world/Sfx` dan `Music`, lewat saluran di `world/Mixer` |
 | `src/shared/ui/` | Ikon (`IconArt`, `IconGlyphs`, `Stickers`), model kecil dari Part (`StoreProps`, `Instruments`) |
-| `src/shared/save/Schema.luau` | Simpanan versi 8 dan pemindahan dari versi lama |
+| `src/shared/save/Schema.luau` | Simpanan versi 12 dan pemindahan dari versi lama |
 | `src/server/services/` | Remote dan keadaan server; setiap remote divalidasi dengan `Guard` dan `RateLimit` |
 | `src/server/lib/` | Pembangun plot (`PlotBuilder`: `Yard`, `Shells` untuk ruangan, `Houses` untuk bentuk luarnya, `Carpets` untuk lantainya, `Gear`, `Sockets`) dan toko, NPC (`ClientFigures`, `ClientGroup`, `FanCrowd`), model (`AssetLibrary`) |
 | `src/client/controllers/`, `ui/`, `world/` | Tampilan saja; server yang memutuskan |

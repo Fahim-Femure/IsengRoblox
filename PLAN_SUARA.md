@@ -36,4 +36,4 @@ Hanya dua tempat berbunyi: gedung mendarat (satu suara bawaan Roblox) dan animas
 Stability AI Community License. Untuk pemakaian komersial diminta mendaftar di stability.ai/license (pemilik). "Powered by Stability AI" dicantumkan di deskripsi game sebagai jaga-jaga, karena lisensinya tidak jelas untuk game yang hanya memakai hasilnya.
 
 ## Tidak termasuk
-Musik latar, suara latihan band klien, dan tombol bisu (Roblox punya pengatur volume sendiri).
+Musik latar. Musik band klien dan tombol bisu menyusul di `PLAN_MUSIK.md` (D77).

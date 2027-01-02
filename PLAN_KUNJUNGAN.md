@@ -66,7 +66,7 @@ Dengan 5 hiasan, hampir semua studio terlihat sama, dan applause tidak menilai a
 - Nama dan bentuknya tidak memakai merek atau band nyata.
 
 ### 6. Data
-- Simpanan versi 12: `applause = { total, week, given }`. `given` berisi hari dan id pemilik yang sudah diberi hari itu, paling banyak 5.
+- Simpanan versi 13 (12 dipakai D77): `applause = { total, week, given }`. `given` berisi hari dan id pemilik yang sudah diberi hari itu, paling banyak 5.
 - Pemberi dan penerima ada di server yang sama, jadi server mengubah kedua simpanan yang sedang terbuka. Tidak perlu transfer tiga langkah seperti trade, karena tidak ada barang yang bisa hilang atau berlipat. Risiko terburuk: satu applause tidak tercatat kalau server mati.
 - Papan mingguan: `TopApplause_v1_<minggu>`, dengan cara yang sama seperti sesi.
 - Pindah kota tidak menghapus applause.
