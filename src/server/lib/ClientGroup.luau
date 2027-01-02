@@ -63,6 +63,11 @@ function ClientGroup.setPlaying(group: Group, playing: boolean)
 	end
 end
 
+-- What they play while their session runs, and how good their signal is (0 to 1). The first one carries it for all.
+function ClientGroup.setSong(group: Group, id: string, share: number)
+	ClientFigures.setSong(group.figures[1], id, share)
+end
+
 -- The one who speaks for them pays. `remark`: what they say about it (clients/Satisfaction).
 function ClientGroup.paid(group: Group, userId: number, cash: number, reputation: number, remark: string)
 	ClientFigures.paid(group.figures[1], userId, cash, reputation, remark)

@@ -257,6 +257,30 @@ function HudView.leftKeys(
 		}
 end
 
+-- The small key beside the left column: what one hears (sound/Songs.Mode). A tap goes on to the next.
+HudView.SOUND_KEY = KEY_H
+local SOUND_ICON = { all = "sound_on", effects = "music_off", none = "sound_off" }
+function HudView.soundKey(parent: Instance, press: () -> ()): (TextButton, (mode: string) -> ())
+	local size = HudView.SOUND_KEY
+	local b, face = Theme.key(parent, "Sound", color.panel, color.well, 12)
+	b.Size = UDim2.fromOffset(px(size), px(size))
+	Theme.stroke(b, color.line)
+	local looks: { [string]: Frame } = {}
+	for mode, icon in SOUND_ICON do
+		local tint = if mode == "all" then color.accent else color.textMuted
+		looks[mode] = Icons.draw(face, icon, (size - 26) / 2, (size - 3 - 26) / 2, 26, tint, color.panel)
+	end
+	b.Activated:Connect(function()
+		Theme.pop(b)
+		press()
+	end)
+	return b, function(mode: string)
+		for name, icon in looks do
+			icon.Visible = name == mode
+		end
+	end
+end
+
 -- `room` is the height there is for the column; the pictures shrink to fit it.
 function HudView.keys(parent: Instance, state: KeysState, room: number, press: (string) -> ()): (Frame, Keys)
 	local tileH = math.min(TILE_H, math.floor((room - KEY_H) / 3 - GAP))

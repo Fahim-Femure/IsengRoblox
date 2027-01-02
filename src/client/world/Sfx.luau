@@ -11,6 +11,8 @@ local Cues = require(Shared:WaitForChild("sound"):WaitForChild("Cues") :: Module
 local config = require(Shared:WaitForChild("config"):WaitForChild("sounds") :: ModuleScript) :: any
 local sheet = require(Shared:WaitForChild("config"):WaitForChild("soundSheet") :: ModuleScript) :: any
 
+local Mixer = require(script.Parent:WaitForChild("Mixer") :: ModuleScript) :: any
+
 local SCREEN, WORLD = 8, 8 -- sounds at the same time
 -- Roblox swallows the first 10 to 20 ms when a player that has played before jumps to another place (measured in Studio on
 -- 2026-12-27): all of a click. So it begins this much earlier, in the silence before the sound.
@@ -36,6 +38,7 @@ function Sfx.newSound(parent: Instance): any
 	s.SoundId = string.format("rbxassetid://%.0f", sheet.id)
 	s.RollOffMinDistance = NEAR
 	s.RollOffMaxDistance = FAR
+	Mixer.route(s, "Effects")
 	s.Parent = parent
 	return s
 end

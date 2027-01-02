@@ -276,7 +276,9 @@ function Offline.new(fakes, services, remote)
 		local cf = roblox.CFrame.new(at)
 		table.insert(env.terrain, { shape = "Ball", cf = cf, size = size, material = material.Name })
 	end
+	local soundService = roblox.Instance.new("Folder") -- the channels of world/Mixer lie in it
 	local standard = {
+		SoundService = soundService,
 		ReplicatedStorage = setmetatable({}, {
 			__index = function(_, key)
 				if key == "WaitForChild" or key == "FindFirstChild" then

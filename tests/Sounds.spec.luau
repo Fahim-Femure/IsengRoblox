@@ -381,7 +381,7 @@ return function(T)
 	T.describe("SoundController", function()
 		-- The controller with a screen and remotes that a test speaks through.
 		local function start()
-			local heard, listening, added = {}, {}, nil
+			local heard, listening, added, screen = {}, {}, nil, { asked = {} }
 			local gui = roblox.Instance.new("ScreenGui")
 			local env = Offline.new({
 				Sfx = {
@@ -390,8 +390,35 @@ return function(T)
 						table.insert(heard, name)
 					end,
 				},
+				Mixer = {
+					set = function(mode)
+						screen.mixer = mode
+					end,
+					route = function() end,
+				},
+				Music = { start = function() end },
+				HudController = {
+					setSound = function(mode)
+						screen.key = mode
+					end,
+					onSound = function(call)
+						screen.press = call
+					end,
+					hint = function(_, value)
+						screen.hint = value
+					end,
+				},
+				StateController = {
+					onChanged = function(call)
+						screen.state = call
+					end,
+				},
 			}, {
 				Players = {
+					GetPlayers = function()
+						return {}
+					end,
+					PlayerAdded = { Connect = function() end },
 					LocalPlayer = {
 						WaitForChild = function()
 							return {
@@ -414,6 +441,9 @@ return function(T)
 							listening[name] = call
 						end,
 					},
+					FireServer = function(_, value)
+						table.insert(screen.asked, name .. " " .. value)
+					end,
 				}
 			end)
 			local first = roblox.Instance.new("TextButton")
@@ -421,6 +451,7 @@ return function(T)
 			env.require("client/controllers/SoundController").start()
 			return {
 				first = first,
+				screen = screen,
 				add = function(inst)
 					added(inst)
 				end,
@@ -448,6 +479,22 @@ return function(T)
 			quiet:SetAttribute("Quiet", true)
 			s.add(quiet)
 			T.falsy(pcall(s.tap, quiet), "nothing listens to it")
+		end)
+
+		T.it("the key for what one hears: as it was last time, and every tap is kept", function()
+			local s = start().screen
+			s.state({ sound = "effects" })
+			T.eq(s.mixer, "effects", "as the save has it")
+			T.eq(s.key, "effects")
+			T.eq(#s.asked, 0)
+			s.press()
+			T.eq(s.mixer, "none")
+			s.press()
+			T.eq(s.key, "all")
+			T.eq(table.concat(s.asked, ", "), "RequestSound none, RequestSound all")
+			T.truthy(string.find(s.hint, "everything"))
+			s.state({ sound = "none" }) -- an answer to the tap before, which comes late
+			T.eq(s.mixer, "all", "does not take the last tap back")
 		end)
 
 		T.it("speaks up for what the server says, once each time", function()

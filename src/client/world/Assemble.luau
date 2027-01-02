@@ -12,6 +12,7 @@ local Assembly = require(
 	ReplicatedStorage:WaitForChild("Shared"):WaitForChild("plot"):WaitForChild("Assembly") :: ModuleScript
 ) :: any
 local Modes = require(script.Parent:WaitForChild("Modes") :: ModuleScript) :: any
+local Mixer = require(script.Parent:WaitForChild("Mixer") :: ModuleScript) :: any
 local Sfx = require(script.Parent:WaitForChild("Sfx") :: ModuleScript) :: any
 
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
@@ -88,6 +89,7 @@ local function dust(cf: CFrame, size: Vector3, puffs: number, cue: string, own: 
 		thud.PlaybackSpeed = 0.55
 		thud.Volume = 0.5
 		thud.RollOffMaxDistance = 120
+		Mixer.route(thud, "Effects")
 		thud.Parent = part
 		thud:Play()
 	end

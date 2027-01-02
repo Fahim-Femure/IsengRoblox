@@ -8,6 +8,7 @@
 --   RequestBuild(typeId, x, z, turn)  buys a studio and puts it on the plot (plot/Site)
 --   RequestRelocate(studioId, x, z, turn), RequestSell(studioId)
 --   RequestRoof(on)                   whether the player sees roofs on their own studios
+--   RequestSound(mode)                what the player wants to hear: "all", "effects" or "none" (sound/Songs)
 --   RequestTravel(where)              "store", "cases", "trade", "home" or the id of an own studio
 --   RequestPlace(itemId, studioId, x, z, turn)   also moves an item that is placed already
 --   RequestUnplace(itemId)
@@ -87,6 +88,7 @@ export type RemoteName =
 	| "RequestRelocate"
 	| "RequestSell"
 	| "RequestRoof"
+	| "RequestSound"
 	| "RequestCase"
 	| "RequestStage"
 	| "RequestTrade"
@@ -130,6 +132,7 @@ local NAMES: { RemoteName } = {
 	"RequestRelocate",
 	"RequestSell",
 	"RequestRoof",
+	"RequestSound",
 	"RequestCase",
 	"RequestStage",
 	"RequestTrade",

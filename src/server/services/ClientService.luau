@@ -24,6 +24,7 @@ local Regulars = require(Shared:WaitForChild("clients"):WaitForChild("Regulars")
 local Robux = require(Shared:WaitForChild("robux"):WaitForChild("Robux") :: ModuleScript) :: any
 local Session = require(Shared:WaitForChild("clients"):WaitForChild("Session") :: ModuleScript) :: any
 local Site = require(Shared:WaitForChild("plot"):WaitForChild("Site") :: ModuleScript) :: any
+local Songs = require(Shared:WaitForChild("sound"):WaitForChild("Songs") :: ModuleScript) :: any
 local Studios = require(Shared:WaitForChild("studio"):WaitForChild("Studios") :: ModuleScript) :: any
 local Style = require(Shared:WaitForChild("clients"):WaitForChild("Style") :: ModuleScript) :: any
 local Sessions = require(Shared:WaitForChild("clients"):WaitForChild("Sessions") :: ModuleScript) :: any
@@ -355,6 +356,15 @@ function soundsRight(data: any, a: Active): boolean
 	return Actions.isReady(evaluation) and evaluation.signalScore >= a.archetype.targetSignal
 end
 
+-- Lets everybody near them hear what they play, as good as it is wired (client/world/Music).
+local function letHear(data: any, a: Active)
+	local evaluation = evaluateActive(data, a)
+	local share = if Actions.isHeard(evaluation)
+		then Songs.share(evaluation.signalScore, a.archetype.targetSignal)
+		else 0
+	ClientGroup.setSong(a.group, a.archetype.id, share)
+end
+
 local function settle(player: Player, data: any, a: Active)
 	local ctx = EconomyService.context()
 	local studioId = a.session.studioId
@@ -442,6 +452,10 @@ end
 function start(player: Player, st: PlayerClients, active: Active): (boolean, string?)
 	local ok, err = Session.start(active.session, os.clock(), active.archetype.sessionSeconds)
 	if ok then
+		local data = SaveService.get(player)
+		if data then
+			letHear(data, active)
+		end
 		ClientGroup.setPlaying(active.group, true)
 		if Bands.gradeOf(active.archetype.id) then
 			sendCrowdHome(player, st) -- the door is closed, the red light is on
@@ -635,6 +649,11 @@ local function tickPlayer(player: Player, st: PlayerClients, now: number)
 	end
 	for _, a in Sessions.finished(st.active, now) do
 		settle(player, data, a)
+	end
+	for _, a in st.active do
+		if a.session.state == "playing" then
+			letHear(data, a) -- cables can come and go while they play
+		end
 	end
 	local holding = 0
 	for _, w in lineOf(st, now) do

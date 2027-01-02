@@ -41,7 +41,12 @@ export type Figure = {
 	watches: number?, -- the figure it takes pictures of (its id)
 	gone: boolean,
 	playing: boolean,
+	song: Song?,
 }
+
+-- What a client plays while their session runs, for everybody who can hear it (client/world/Music): which song
+-- (sound/Songs.of), since when (server time), and how good their signal is, 0 to 1.
+export type Song = { id: string, at: number, share: number }
 
 -- How a special band is set apart (M3): its grade (config/bands) and its name.
 export type Show = { grade: any, name: string }
@@ -301,6 +306,15 @@ local function givePhone(figure: Model)
 	phone.Parent = figure
 end
 
+local function sing(f: Figure)
+	local model, song = f.model, f.song
+	if model and song then
+		model:SetAttribute("SongAt", song.at)
+		model:SetAttribute("SongShare", song.share)
+		model:SetAttribute("Song", song.id)
+	end
+end
+
 local lastId = 0
 local function nextId(): number
 	lastId += 1
@@ -329,6 +343,7 @@ local function appear(f: Figure, npc: any, plays: string?, show: Show?, leads: b
 			return
 		end
 		f.model = model
+		sing(f)
 		send(f)
 		model.Parent = folder
 	end)
@@ -489,6 +504,20 @@ function ClientFigures.setPlaying(f: Figure, playing: boolean)
 	if f.model then
 		f.model:SetAttribute("Playing", playing)
 	end
+end
+
+-- It is the one whose song is heard. Called again when the signal changes: the song goes on.
+function ClientFigures.setSong(f: Figure, id: string, share: number)
+	local song = f.song
+	if song and song.id == id then
+		if song.share == share then
+			return
+		end
+		song.share = share
+	else
+		f.song = { id = id, at = now(), share = share }
+	end
+	sing(f)
 end
 
 -- Walks home and is gone. `studio` and `items`: where it is now, if in a studio.

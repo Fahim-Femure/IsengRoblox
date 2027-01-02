@@ -24,6 +24,7 @@ local Satisfaction = require("../clients/Satisfaction")
 local Scale = require("../economy/Scale")
 local Score = require("../signal/Score")
 local Site = require("../plot/Site")
+local Songs = require("../sound/Songs")
 local Stock = require("../studio/Stock")
 local Studios = require("../studio/Studios")
 local Rent = require("../clients/Rent")
@@ -372,6 +373,15 @@ function Actions.setRoof(data: any, on: boolean): boolean
 		return false
 	end
 	data.roof = on
+	return true
+end
+
+-- What the player wants to hear (sound/Songs.Mode). False if that is so already, or if there is no such choice.
+function Actions.setSound(data: any, mode: any): boolean
+	if data.sound == mode or not Songs.isMode(mode) then
+		return false
+	end
+	data.sound = mode
 	return true
 end
 

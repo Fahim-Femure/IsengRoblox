@@ -104,11 +104,22 @@ local function onRoof(player: Player, on: unknown)
 	end
 end
 
+local function onSound(player: Player, mode: unknown)
+	if not RateLimit.allow(player, "RequestSound", 2, 4) then
+		return
+	end
+	local data = dataOf(player)
+	if data and typeof(mode) == "string" and Actions.setSound(data, mode) then
+		EconomyService.push(player)
+	end
+end
+
 function BuildService.start()
 	Net.remote("RequestBuild").OnServerEvent:Connect(onBuild)
 	Net.remote("RequestRelocate").OnServerEvent:Connect(onRelocate)
 	Net.remote("RequestSell").OnServerEvent:Connect(onSell)
 	Net.remote("RequestRoof").OnServerEvent:Connect(onRoof)
+	Net.remote("RequestSound").OnServerEvent:Connect(onSound)
 end
 
 return BuildService

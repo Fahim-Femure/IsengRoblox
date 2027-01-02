@@ -87,6 +87,7 @@ local hud: any = {
 	placing = nil, -- HudView.PlacerState while the player places an item
 	byClick = false, -- and a click puts it down (world/Pointer)
 	roof = nil, -- whether the player's studios show their roofs; nil until the server has said so
+	sound = "all", -- what the player hears (sound/Songs.Mode)
 	shelf = nil, -- how high the shelf of the inventory is while it is open, in design pixels
 	message = nil, -- { value, kind, untilTime } while a message is up
 }
@@ -161,6 +162,11 @@ local function roofShown(): boolean?
 	return hud.roof
 end
 
+-- The close-up on a phone: every line on the screen makes the sockets smaller (audit C1).
+local function isTight(): boolean
+	return hud.rack and gui.AbsoluteSize.Y < PHONE_HEIGHT
+end
+
 -- The left column. Not in the close-up, where the space is needed for the ports.
 local function renderLeft()
 	if not parts then
@@ -174,11 +180,7 @@ local function renderLeft()
 		Admin = hud.admin and not (hud.rack or hud.placing or hud.storePanel),
 	})
 	parts.left.setQuests(hud.quests or 0)
-end
-
--- The close-up on a phone: every line on the screen makes the sockets smaller (audit C1).
-local function isTight(): boolean
-	return hud.rack and gui.AbsoluteSize.Y < PHONE_HEIGHT
+	parts.sound.Visible = not (hud.placing or hud.storePanel or hud.shelf or isTight())
 end
 
 -- While the tutorial tells which cable is next, the banner of the client has nothing to add until they can start.
@@ -339,6 +341,11 @@ local function build()
 		end
 	)
 	p.leftHolder.Position = UDim2.fromOffset(margin, leftY)
+	p.sound, p.setSound = HudView.soundKey(root, function()
+		press("Sound", nil)
+	end)
+	p.sound.Position = UDim2.fromOffset(margin + px(HudView.TILE_W) + gap, leftY)
+	p.setSound(hud.sound)
 
 	-- Banners, wiring bar and messages stay as close to the screen centre as the free column between
 	-- the keys on both sides allows. The banners begin in the top bar, beside Roblox's own buttons.
@@ -529,6 +536,10 @@ function HudController.onGear(callback: () -> ())
 	callbacks.Gear = callback
 end
 
+function HudController.onSound(callback: () -> ())
+	callbacks.Sound = callback
+end
+
 function HudController.onRoof(callback: () -> ())
 	callbacks.Roof = callback
 end
@@ -597,6 +608,13 @@ function HudController.setAdmin(on: boolean)
 	if hud.admin ~= on then
 		hud.admin = on
 		queueBuild() -- the others make room for it
+	end
+end
+
+function HudController.setSound(mode: string)
+	hud.sound = mode
+	if parts then
+		parts.setSound(mode)
 	end
 end
 

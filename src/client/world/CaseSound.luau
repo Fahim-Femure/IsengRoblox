@@ -8,6 +8,8 @@ local Reel = require(Shared:WaitForChild("cases"):WaitForChild("Reel") :: Module
 local caseConfig = require(Shared:WaitForChild("config"):WaitForChild("cases") :: ModuleScript) :: any
 local config = require(Shared:WaitForChild("config"):WaitForChild("caseScenes") :: ModuleScript) :: any
 
+local Mixer = require(script.Parent:WaitForChild("Mixer") :: ModuleScript) :: any
+
 local CaseSound = {}
 
 -- By how hard the camera is shaken: from how much on, which sound, how fast and how loud.
@@ -25,6 +27,7 @@ local function sound(id: string, parent: Instance): Sound
 	local s = Instance.new("Sound")
 	s.Name = "CaseSound"
 	s.SoundId = id
+	Mixer.route(s, "Effects")
 	s.Parent = parent
 	return s
 end

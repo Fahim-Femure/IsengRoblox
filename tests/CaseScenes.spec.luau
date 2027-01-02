@@ -1211,6 +1211,13 @@ return function(T)
 			local made = require("@lune/luau").load(source, {
 				debugName = "CaseSound",
 				environment = {
+					script = {
+						Parent = {
+							WaitForChild = function()
+								return { path = "Mixer" }
+							end,
+						},
+					},
 					Instance = fake.Instance,
 					os = {
 						clock = function()
@@ -1241,6 +1248,11 @@ return function(T)
 						return if node.path == "Reel"
 							then Reel
 							elseif node.path == "cases" then cases
+							elseif node.path == "Mixer" then {
+								route = function(s, name)
+									s.channel = name
+								end,
+							}
 							else tuned
 					end,
 				},

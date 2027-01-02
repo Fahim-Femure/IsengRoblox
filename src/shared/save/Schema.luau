@@ -1,5 +1,5 @@
 --!strict
--- Player save data, version 11 (GDD 4.3, 12.3, 16.3, D35, D36, D38, D47, D54, D56, D57, D63, D71). `template()` is a fresh player; `migrate(raw)` turns
+-- Player save data, version 12 (GDD 4.3, 12.3, 16.3, D35, D36, D38, D47, D54, D56, D57, D63, D71, D77). `template()` is a fresh player; `migrate(raw)` turns
 -- whatever the data store returned into valid current data, or refuses data from a newer version
 -- so an older server never overwrites it.
 local Achievements = require("../collection/Achievements")
@@ -16,6 +16,7 @@ local Receipts = require("../robux/Receipts")
 local Regulars = require("../clients/Regulars")
 local Robux = require("../robux/Robux")
 local Site = require("../plot/Site")
+local Songs = require("../sound/Songs")
 local Studios = require("../studio/Studios")
 local Style = require("../clients/Style")
 local Swap = require("../trade/Swap")
@@ -63,9 +64,10 @@ export type Data = {
 	regulars: Regulars.State, -- who comes back because they liked it here, in this city (version 11)
 	achieved: Achievements.State, -- what they can be proud of (version 11)
 	week: Charts.Week, -- sessions this week, for the board in the park (version 11)
+	sound: Songs.Mode, -- what they want to hear (version 12)
 }
 
-local CURRENT_VERSION = 11
+local CURRENT_VERSION = 12
 local MAX_CASH = Money.MOST -- far above any legitimate balance; a guard against corrupted values
 
 local Schema = {}
@@ -100,6 +102,7 @@ function Schema.template(): Data
 		regulars = Regulars.new(),
 		achieved = Achievements.new(),
 		week = Charts.new(),
+		sound = "all",
 	}
 end
 
@@ -272,6 +275,7 @@ function Schema.migrate(raw: any): (Data?, string?)
 		regulars = Regulars.restore(raw.regulars),
 		achieved = Achievements.restore(raw.achieved),
 		week = Charts.restore(raw.week),
+		sound = if Songs.isMode(raw.sound) then raw.sound else "all",
 	}
 
 	local inv = raw.inventory

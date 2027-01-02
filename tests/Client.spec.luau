@@ -322,7 +322,23 @@ return function(T)
 						ry + rh <= size[2] - (if size[2] < 500 then 90 else 0),
 						"clear of the jump button"
 					)
+					-- The key for the sound, beside the left column.
+					local key = root:FindFirstChild("Sound")
+					local pressedSound = 0
+					Hud.onSound(function()
+						pressedSound += 1
+					end)
+					Offline.tap(key)
+					T.eq(pressedSound, 1)
+					local sx, sy, sw, sh = Offline.place(key)
+					T.truthy(sw >= 44 and sh >= 44, "large enough for a thumb")
+					for _, name in { "LeftKeys", "Keys", "Banners", "StudioKeys", "Wallet" } do
+						local x, y, w, h = Offline.place(root:FindFirstChild(name))
+						local apart = x >= sx + sw or x + w <= sx or y >= sy + sh or y + h <= sy
+						T.truthy(apart, "sound on " .. name .. ", " .. size[1] .. " x " .. size[2])
+					end
 					Hud.setRackControls(true)
+					T.eq(root:FindFirstChild("Sound").Visible, size[2] >= 500, "not over the sockets")
 					T.falsy(roof().Visible, "the close-up has none anyway")
 					Hud.setRackControls(false)
 					T.truthy(roof().Visible)

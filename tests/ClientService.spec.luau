@@ -54,6 +54,9 @@ local function world(studios)
 			group.studio = studio.id
 		end,
 		setPlaying = none,
+		setSong = function(group, id, share)
+			group.song = { id = id, share = share }
+		end,
 		paid = function(group, userId, cash, reputation, remark)
 			group.paid = {
 				userId = userId,
@@ -275,6 +278,26 @@ return function(T)
 			-- With a cable or two it is the player's own business.
 			T.eq(w.ask("RequestStartSession", "garage_booth")[2], true, "nobody is stuck with a client")
 			T.eq(w.activeIn("garage_booth").state, "playing")
+			T.eq(w.groups[1].song.share, 0, "and nobody hears a note")
+		end)
+
+		T.it("everybody hears what they play, as good as it is wired at that moment", function()
+			local w = world({ "garage_booth" })
+			fill(w, 1)
+			w.ask("RequestAccept", w.heard.ClientState[1].waiting[1].id, nil)
+			w.seat()
+			T.eq(w.groups[1].song, nil, "not before they play")
+			w.service.wireNow(PLAYER)
+			w.ask("RequestStartSession", "garage_booth")
+			T.eq(w.groups[1].song.id, w.activeIn("garage_booth").archetypeId)
+			T.eq(w.groups[1].song.share, 1)
+			local cables = w.data.studios.garage_booth.connections
+			w.data.studios.garage_booth.connections = {}
+			w.tick(1)
+			T.eq(w.groups[1].song.share, 0, "the cables were pulled out")
+			w.data.studios.garage_booth.connections = cables
+			w.tick(1)
+			T.eq(w.groups[1].song.share, 1)
 		end)
 
 		T.it("the start can be asked for while they walk in, once it sounds right (D69)", function()
