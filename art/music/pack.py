@@ -30,6 +30,22 @@ GAP = 1.0  # seconds of silence between two songs
 MOST = 6.5 * 60  # seconds in one file: Roblox takes 7 minutes
 LOUD = -17.0  # dB over the whole song, weighted like an ear hears
 TOP = 10 ** (-1 / 20)
+# One file per song: 50 MB at once is too much for a page, and for one file of a page.
+LOADER = """(async()=>{
+  say.textContent='Siap, silakan ketuk';show();
+  for(const cue of new Set(pads.map(b=>b.dataset.cue)))await load(cue).catch(()=>{});
+})();
+"""
+LOAD = """const files={};
+const load=cue=>files[cue]??=fetch(cue+'.json').then(r=>{if(!r.ok)throw r.status;return r.json()}).then(x=>Object.assign(sounds,x)).catch(e=>{delete files[cue];throw e});
+let asked=0;
+const play=async(cue,src)=>{
+  const mine=++asked;
+  if(!sounds[src]){say.textContent='Memuat lagu';try{await load(cue)}catch{say.textContent='Lagu gagal dimuat, ketuk sekali lagi';return}show()}
+  if(mine!==asked)return;
+  now=player(src);now.play().catch(()=>{});
+};
+"""
 
 
 def db(x):
@@ -119,7 +135,7 @@ def page(folder, out):
     from audition import PAGE
 
     os.makedirs(out, exist_ok=True)
-    sections, packed, count = "", {}, 0
+    sections, made, size, count = "", 0, 0, 0
     for title, list_ in (("Klien", CLIENTS), ("Band istimewa", BANDS)):
         cards = ""
         for name, (label, _) in list_.items():
@@ -127,7 +143,7 @@ def page(folder, out):
             if not keys:
                 continue
             count += 1
-            pads = ""
+            pads, packed = "", {}
             for i, key in enumerate(keys, 1):
                 mp3 = f"{out}/{key}.mp3"
                 ffmpeg("-i", f"{folder}/{key}.wav", "-map_metadata", "-1", "-b:a", "128k", mp3)
@@ -135,18 +151,29 @@ def page(folder, out):
                 os.remove(mp3)
                 pads += f'<button data-cue="{name}" data-take="{key[-2:]}" data-src="{key}" aria-pressed="false" aria-label="{label}, pilihan {i}">{i}</button>'
             pads += f'<button data-cue="{name}" data-take="lagi" data-src="" aria-pressed="false" style="grid-column:1/-1;min-height:44px;font-size:15px">Buat lagi</button>'
+            with open(f"{out}/{name}.json", "w") as f:
+                json.dump(packed, f, indent=0)
+            made, size = made + len(packed), size + os.path.getsize(f"{out}/{name}.json")
             cards += f"<div><h3>{label}</h3><div class=pads>{pads}</div></div>"
         if cards:
             sections += f"<section><h2>{title}</h2><div class=grid>{cards}</div></section>"
-    with open(f"{out}/sounds.json", "w") as f:
-        json.dump(packed, f, indent=0)
     text = PAGE.replace("Contoh suara game", "Contoh lagu klien").replace("contoh efek suara", "contoh lagu")
     text = text.replace("Pilihan suara: ", "Pilihan lagu: ").replace("localStorage.getItem('picks'", "localStorage.getItem('songs'")
     text = text.replace("localStorage.setItem('picks'", "localStorage.setItem('songs'")
-    mb = f"{os.path.getsize(f'{out}/sounds.json') / 1e6:.1f}"
+    a, b = text.index("(async()=>{"), text.index("const player=")
+    text = text[:a] + text[b:]
+    for old, new in (
+        ("sounds=null;", "sounds={};"),
+        ("  if(src&&!sounds)return;\n", ""),
+        ("  if(src){now=player(src);now.play().catch(()=>{})}\n", "  asked++;\n"),
+        ("const show=", LOAD + "const show="),
+        ("  show();\n});", "  show();\n  if(src)play(cue,src);\n});\n" + LOADER.rstrip()),
+    ):
+        assert text.count(old) == 1, old
+        text = text.replace(old, new)
     with open(f"{out}/index.html", "w", encoding="utf-8") as f:
-        f.write(text.replace("__SECTIONS__", sections).replace("__COUNT__", str(count)).replace("__MB__", mb))
-    print(count, "songs,", len(packed), "tries,", mb, "MB")
+        f.write(text.replace("__SECTIONS__", sections).replace("__COUNT__", str(count)))
+    print(count, "songs,", made, "tries,", round(size / 1e6, 1), "MB")
 
 
 def write(songs):
