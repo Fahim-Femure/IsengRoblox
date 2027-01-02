@@ -30,7 +30,7 @@ Satu tombol kecil di sebelah kolom kiri, dengan tiga keadaan bergantian: semua s
 Stable Audio 3 Small Music, saudara dari model suara yang sudah dipakai (D70), dijalankan di laptop yang sama. Alatnya di `art/music/`. Yang harus dilakukan pemilik: menyetujui syarat model di Hugging Face, memilih lagu dengan mendengarkan, dan mengizinkan unggahan.
 
 ## Langkah
-**Status 2 Jan 2027:** langkah 1 sampai 3 selesai (D77). Langkah 4 menunggu pemilik.
+**Status 3 Jan 2027:** keempat langkah selesai (D77). Belum dicoba di HP dan dengan dua pemain.
 
 1. Pemutar, aturan, tombol, simpanan, dan tesnya.
 2. Alat pembuat lagu, halaman untuk memilih, dan penyusun berkasnya.
